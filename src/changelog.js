@@ -75,11 +75,13 @@ export const CHANGELOG = [
       "🔴 **【続き904】①補足を畳むのをやめた**（ユーザー指摘「もっと詳しくの手前が補足文が中途半端な状態になってる。あくまでもっと詳しくは**補足を全て記載し終わった後**に持ってきませんか？」）。畳む形は以前の指摘（「現状テキストが多すぎる」）で入れたものだが、続き888 で**効果文の方を畳んだ**のでその用は足りている。🔴 **A/B**: 3行で畳む形へ戻すと、いちばん長い補足（マスチェンジ・377字）で**131px が隠れた**＝報告どおりを再現。⚠ `.is-clamped` の規則は残した（また畳みたくなった時のため・使っていない旨を書いた）。",
       "🔴 **②新カード3枚の効果文は、言い回しを自分で発明せず既にある札から写した**: 幼体の【色者】「全員は」→「プレイヤーは」（親の我忘れの白き龍）／3枚とも手札効果を「**これを**〜」（補足には最初からそう書いてあったのに文だけ抜けていた）／白塔「これ**は**あなたの手札に加えない」（印刷された2枚＝ジャンプ台・バスストップがどちらも「は」）／白塔の壊す条件を「〜してもよい。そうしたなら、」（実装は MAY ＝任意なのに、文が条件のように読めた）。フレーバーも3枚とも入れた。🔴 **英語の効果文も入れた**——この3枚は名前だけで、英語で遊ぶ人には日本語が出ていた。⚠ **続き898 の検査にこのセットが入っていなかった**（名簿から漏れ）⇒ 足した。",
       "🔴🔴 **③撮って見つけた: 補足が開発メモそのものだった**（続き895 ③(b) の志炎者と**同じ形で2回目**）。`**2枚目の【色者】カード**`・🔴・「ユーザー判断 2026-11-28」が**全員の画面に出ていた**。⇒ プレイヤーに読ませる文へ書き直し、開発の事情は JS のコメントへ。**2回目なので機械で止めた（34本目・check-card-notes.mjs）**: 補足135件に `**`・🔴・ⓘ・「ユーザー判断」・「続き」・手元のフォルダの道が混ざっていないか。⚠ **`⚠` は落とさない**（印刷から変えた断りの house style・実測10枚）。⚠ 母数を毎回出す。🔴 A/B で3件を名指しで落ちる。🔴 **数字では1つも落ちなかった。絵を見て初めて分かった。**",
+      "🔴 **【続き905】惑う白龍の幼体の基本効果に「これは他のカードの効果の対象にならない。」を書いた**（ユーザー判断 2026-11-29）。⚠ **守りはこの文で効いているのではない**——続き886 の裁定は「**色者は**他のカードの効果の対象にならない」＝守りは【色者】という**種類**に付いており、実装（`untargetable-cards.js`）は色者の表から引いている。**この1行を消しても守りは外れないし、書いたから増えるのでもない**（実測で、判定がカードの文を1文字も見ていないことまで見た）。⚠ 言い回しは**親の我忘れの白き龍から一字一句写した**（英語も）。⚠ 行が1つ増えるので**クレジットに被らないか測った**（下端 86.4%・限度94%。長い札3枚も回帰で 77.6〜92.4%）。🔴 **撮って並べた**（幼体と親で同じ見え方）。⚠ `untargetable-cards.js` に残っていた「幼体の文には無い」という**古い注も書き換えた**（続き803 の教訓）。実測 OK 23 / NG 0。",
     ],
     devItemsEn: [
       "[Continuation 904] The card note is no longer clamped to three lines; the more button now follows the whole note and only opens the effect text.",
       "The three new cards had their effect wording aligned with existing printed cards, gained flavour text, and finally got English effect text — the checker had been missing that set.",
       "A screenshot revealed the three notes were raw developer memos, the same trap as the Shien cards, so a new check now scans every card note for developer markup.",
+      "[Continuation 905] The hatchling dragon now carries the same opening line as its parent, stating that it cannot be targeted by other cards' effects. The protection does not come from that sentence: it belongs to the Shikija kind and the code reads the Shikija table, so deleting the line would not remove the protection, and writing it adds none. The wording was copied character for character from the parent in both languages, the extra line was measured against the credit line, and a stale comment in the code was corrected.",
     ],
   },
   {

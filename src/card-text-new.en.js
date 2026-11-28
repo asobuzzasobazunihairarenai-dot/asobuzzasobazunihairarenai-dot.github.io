@@ -13,7 +13,9 @@ export const CARD_TEXT_NEW_EN = {
   "new-white-young-dragon": {
     name: "Nox Aether Hatchling, the Bewildered",
     flavor: "It has not yet learned how to forget.",
-    basic: "【Shikija】\n{白}Players within 3 spaces draw 1 card.\n{黒}Players within 3 spaces discard half of their hand.",
+    // 🔴【続き905】日本語に1行足したので、英語も**親の我忘れの白き龍から写した**
+    //   （言い回しを自分で発明しない）。経緯は ja の方に書いた。
+    basic: "This card cannot be targeted by other cards' effects.\n【Shikija】\n{白}Players within 3 spaces draw 1 card.\n{黒}Players within 3 spaces discard half of their hand.",
     arrival: "You are forced to move 1 space.",
     hand: "Place this face-up on any space.",
   },
