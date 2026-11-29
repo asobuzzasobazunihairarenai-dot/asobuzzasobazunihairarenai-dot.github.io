@@ -99,6 +99,7 @@ export const CHANGELOG = [
       "到達効果を処理している最中に、**手札のカードをタップしてもう1つ効果を使えてしまう**のを直しました。",
       "表向きで置くカードが裏向きで飛んでいた件、**ほかに4か所**同じものがあったので直しました。",
       "黒のキューブ ノワールのカード補足が古い内容のままだったのを書き直しました。",
+      "色者の演出が、あとから出る説明のお知らせに隠れていたのを直しました。",
     ],
     fixesEn: [
       "Three newly added cards showed developer markup in their notes. Fixed.",
@@ -114,6 +115,7 @@ export const CHANGELOG = [
       "You can no longer tap a hand card and start a second effect while an arrival effect is being resolved.",
       "Four more places where a face-up card flew face-down have been fixed.",
       "The card note for the Black Cube, Noir, was out of date and has been rewritten.",
+      "The Shikija sequence was hidden behind the text notice that follows it; the notice now waits.",
     ],
     devItems: [
       "🔴 **【続き904】①補足を畳むのをやめた**（ユーザー指摘「もっと詳しくの手前が補足文が中途半端な状態になってる。あくまでもっと詳しくは**補足を全て記載し終わった後**に持ってきませんか？」）。畳む形は以前の指摘（「現状テキストが多すぎる」）で入れたものだが、続き888 で**効果文の方を畳んだ**のでその用は足りている。🔴 **A/B**: 3行で畳む形へ戻すと、いちばん長い補足（マスチェンジ・377字）で**131px が隠れた**＝報告どおりを再現。⚠ `.is-clamped` の規則は残した（また畳みたくなった時のため・使っていない旨を書いた）。",
@@ -152,6 +154,8 @@ export const CHANGELOG = [
       "ⓘ **タップで中身を見る道は、ずらすだけで開いた。** `.board-card` は元からホバー／長押しの対象で `getVisibleCardId` も表向きの盤面カードを返すので、**新しい仕組みは1つも足していない**（実測: 覗いている帯を押すと下の札に当たる／いちばん上の所は一番上の札に当たる＝対照）。",
       "🔴 **検査を1節足した**（check-css ④・4辺）。ずらしと回転が**同じ transform に同居している**ことと、JS が `style.transform` を書いていないことを見る。どちらかを別の所へ書くともう一方が黙って消えるので、A/B で4通り崩して**4通りとも名指しで落ちる**ことを確かめた（指紋で元に戻したことも照合）。",
       "⚠ **実測 OK 36 / NG 0**（4辺とも: 42%・外側へ伸びる・席ごとの向き 0/90/180/270度・--stack-i 0,1,2・z 10,11,12・印はいちばん下／対照: 盤面のマスの重なりはずらさない）。⚠ **WebGL が絵を動かすところは測れていない**（ヘッドレスはソフトウェア描画で板が作られず `debugProjectElement` が null）。⚠ **本実装の絵は撮れていない**（この端末は空きメモリ739MBで撮影が時間切れになる）。見え方はモックの絵（4倍拡大）で確かめた。",
+      "🔴 **【#901】色者の見せ場とお知らせを同時に出していた。** お知らせ（`.effect-reason-modal`・**z-index 10600**）と見せ場（`.shikija-show`・**10400**）は**どちらも画面の真ん中**なので、同時に出すとお知らせが見せ場の上に座る（報告「色者の演出がしっかり出ていなかった。何かのモーダルに被ったりもしていた」）。⇒ **絵が終わってから言葉**の順に（送る側・受け取る側の両方）。⚠ `close()` は 220ms のフェードを**始めるだけ**なので、**薄れ終わるまで待ってから**お知らせを出す（待たないと実測で**濃さ1のまま重なった**）。⚠ 色者以外のお知らせは**今までどおり即座に**。",
+      "⚠ **実測の対照を時刻で測ろうとして2回落ちた。** お知らせには**枠待ち**（`waitForNoticeSlot`・前のお知らせから1300ms＋演出待ち）があるので、「何msで出たか」は見せ場とは無関係な理由で揺れる（1357ms・2472ms で嘘のNG）。⇒ 対照は**返ってくる約束が見せ場を待っているか**（実測 1ms）で測る形へ。⚠ 見張りを見せ場の終了700ms後に止めて**お知らせを撮り逃した**のも同じ家族（枠待ちの分まで待つ）。",
     ],
     devItemsEn: [
       "[Continuation 904] The card note is no longer clamped to three lines; the more button now follows the whole note and only opens the effect text.",
@@ -190,6 +194,8 @@ export const CHANGELOG = [
       "A new check keeps the offset and the rotation in the same transform; it was broken four ways and named each one.",
       "The badge is moved to the bottom card so it stays at the slot; its contents are unchanged.",
       "36 checks pass. What WebGL paints could not be measured headless, and no screenshot of the real build was taken on this machine.",
+      "[#901] The Shikija sequence (z 10400) and the notice that explains it (z 10600) are both centred and were shown at the same time, so the notice covered the sequence. The notice now waits until the sequence has faded out, on both the sending and the receiving side.",
+      "Measuring the control by wall-clock time failed twice because notices pass through a 1300 ms queue gate; the control now measures whether the returned promise waits for the sequence at all.",
     ],
   },
   {

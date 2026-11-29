@@ -24,7 +24,7 @@ import { optionLabel } from "./card-effects.js"; // UI英語化フェーズ11
 import { setThumbSrc } from "./image-thumbs.js"; // #505: 小さく出す絵は小さい版を貼る
 // 🔴【続き882】【色者】の表（どのカードが色者か・白黒の効果）。色者が2枚になったので決め打ちをやめた。
 import { hasShikijaDial, shikijaRuleOf } from "./shikija-dial.js";
-import { openShikijaShow } from "./shikija-show.js"; // 【#869・続き896】色者の見せ場（画面いっぱいの4拍）
+import { openShikijaShow, SHIKIJA_SHOW_MS } from "./shikija-show.js"; // 【#869・続き896】色者の見せ場（画面いっぱいの4拍）
 import { noirLockColorForSeat } from "./noir-lock-color.js"; // 【続き899】ノワールが置かれた色スロットの色
 import { registerSelfHandPhaseProvider } from "./hand-phase-mark.js"; // 【#885・続き901】フェイズをエンジンへ渡す
 import { registerArrivalBusyProvider } from "./arrival-busy-mark.js"; // 【#892・続き909】到達処理中を伝える
@@ -2873,7 +2873,9 @@ onEffectReasonEvents(({ fromPlayer, cardId, text, shikija }) => {
   // 🔴【#728・続き791】色者の演出も**同じ形で**出す（出さないと「送った人の画面にしか
   //   演出が出ない」という半端な形になる＝#592・#621 の家族）。
   //   ⚠ 盤面に出る分はここで、円盤の分は下の showEffectReasonModal に渡す。
-  if (shikija) playShikijaBoardBeats(shikija);
+  // 🔴【#901・続き920】送る側と**同じ順番**にする。見せ場（10400）とお知らせ（10600）は
+  //   どちらも画面の真ん中なので、同時に出すとお知らせが見せ場の上に座る。
+  //   ⇒ **絵が終わってから言葉**。⚠ ここは**待たない**（相手の画面の進行を止めない＝続き902）。
   // 🔴【#729・続き790】色者の件は**他の人の画面でも行動ログに残す**。
   //   走らせるのは1つのクライアントだけなので、ここで残さないと
   //   「自分の画面にだけ履歴が在る」という半端な形になる（#592 の家族）。
@@ -2882,7 +2884,9 @@ onEffectReasonEvents(({ fromPlayer, cardId, text, shikija }) => {
     try { logAction("shikija", { player: fromPlayer, cardId, text }); } catch (err) {}
   }
   // 🔴【#728・続き791】円盤の演出も同じく渡す（渡さないと相手の画面では円盤が光らない）。
-  showEffectReasonModal(cardId, text, { dial: shikija?.dial ?? null });
+  const お知らせ = () => showEffectReasonModal(cardId, text, { dial: shikija?.dial ?? null });
+  if (shikija) playShikijaBoardBeats(shikija).then(お知らせ);
+  else お知らせ();
 });
 // 試練の儀式「踏んだカード」の中央じらしフリップ演出を、実行者以外の全プレイヤーにも再生する
 // （ユーザー要望2026-08-08。踏んだカードは公開情報。本人はannounceSteppedCardForEffect内で
@@ -3881,11 +3885,22 @@ async function announceEffectChoiceForEffect(cardId, player, optionLabel) {
 //   ⚠ 受け側（onEffectReasonEvents）でも同じ名前を取り出すこと（続き756 の実害）。
 function announceEffectNoticeForEffect(cardId, text, shikija = null) {
   if (isOnlineMode()) broadcastEffectReason({ fromPlayer: getSelfSeat(), cardId, text, shikija });
-  showEffectReasonModal(cardId, text, { dial: shikija?.dial ?? null }); // 戻り値のPromiseは待たない
+  // 🔴【#901・続き920】見せ場とお知らせを**同時に出さない。**
+  //   お知らせ（.effect-reason-modal・z-index 10600）と見せ場（.shikija-show・10400）は
+  //   **どちらも画面の真ん中**なので、同時に出すとお知らせが見せ場の上に座る
+  //   （ユーザー報告「色者の演出がしっかり出ていなかった。何かのモーダルに被ったりもしていた」）。
+  //   ⇒ **絵（見せ場）が終わってから、言葉（お知らせ）**。#869 の「捨て色から順に見せる」
+  //     という元の筋とも合う。⚠ 見せ場が無い通知（色者以外）は**今までどおり即座に**出す。
+  if (!shikija) {
+    showEffectReasonModal(cardId, text, { dial: null }); // 戻り値のPromiseは待たない
+    return Promise.resolve();
+  }
   // 🔴【#882・続き902】**見せ場の終わりを返す**（呼ぶ側が待つかどうかを決められるように）。
   //   ⚠ 待つのは色者の処理だけ（`色者のお知らせ`）。他の呼び出しは戻り値を使っていないので
   //     **今までと1ミリも変わらない**。
-  return playShikijaBoardBeats(shikija);
+  return playShikijaBoardBeats(shikija).then(() => {
+    showEffectReasonModal(cardId, text, { dial: shikija?.dial ?? null }); // 戻り値のPromiseは待たない
+  });
 }
 
 // 🔴【#728・続き791】色者の演出のうち**盤面に出る分**（第3拍の尾・第4拍の輪と光）。
@@ -3961,6 +3976,11 @@ function playShikijaBoardBeats(shikija) {
               /* 見せ場が転んでも対局は止めない */
             } finally {
               show.close();
+              // 🔴【#901・続き920】**幕が薄れ終わるまで待ってから**終わったことにする。
+              //   close() はフェード（SHIKIJA_SHOW_MS.消える）を始めるだけなので、ここで
+              //   返してしまうと、次に出るお知らせ（z-index 10600・画面の真ん中）が
+              //   **まだ濃いままの幕の上に重なる**（実測で濃さ 1 のまま重なった）。
+              await new Promise((ok) => setTimeout(ok, SHIKIJA_SHOW_MS.消える + 80));
             }
           })();
         }
@@ -10991,6 +11011,11 @@ export function debugShowCardNote(cardId) {
 //   見た目だけを出す（状態は1つも変えない）。
 export function debugShikijaBeats(shikija) {
   return playShikijaBoardBeats(shikija);
+}
+// 🔴【#901・続き920】**見せ場とお知らせの順番**を実測するための覗き穴（本物の入口）。
+//   ⚠ アプリ側からは呼ばない。⚠ オンラインではないので中継は走らない。
+export function debugShikijaNotice(cardId, text, shikija) {
+  return announceEffectNoticeForEffect(cardId, text, shikija);
 }
 export function debugActivePickerType() {
   return activeEffectPicker ? activeEffectPicker.type : null;

@@ -682,6 +682,8 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
   // 2026-11-29（続き912）
   899, // 駒を選ばせている間、候補でない駒を薄くする（提案）
   900, // ノワールの補足（出てはいたが中身が古かった）
+  // 2026-11-29（続き920）
+  901, // 色者の見せ場がお知らせに被っていた（同時に出していた）
 ]);
 
 // ── 【続き603・2026-10-20】報告してくれた人へ伝える「直した内容」 ───────────────────
@@ -1411,6 +1413,10 @@ export const BUG_REPORT_FIX_NOTES = {
   900: {
     ja: "**出ます。** ただし中身が古かったので書き直しました。それまでの補足は「エイドス専用のファーストカード」で始まり、そのあと**カードの面に書いてあることをそのまま繰り返して**いました——いまはどのカードも効果文が面に出るので、繰り返しても読む人の役に立ちません。⇒ **カードに書いていないこと**だけにしました: ①ロックエリアに置いたまま何度でも使える（ロックした札が取り除かれてスロットが空けば、また使える）②ロックできなかった時はドローも移動もしない③**ロックフェイズにふつうにロックした時はドローが付かない**（ドローが付くのはノワールの手札効果で置いた時だけ）。",
     en: "Yes, it does. The text was out of date, though, so we rewrote it. It used to start by calling Noir an Eidos-only First card and then repeated what is printed on the card itself, which is no longer useful now that every card shows its text. The note now covers only what the card does not say: that it can be used again whenever its slot is freed, that nothing happens if the lock does not, and that a normal lock during the lock phase does not give you the draw.",
+  },
+  901: {
+    ja: "直しました。原因は**見せ場とお知らせを同時に出していた**ことです。色者の見せ場（円盤→捨色→棘→カード）と、そのあとの文章のお知らせは**どちらも画面の真ん中**に出るうえ、お知らせの方が手前に重なる決まりだったので、せっかくの見せ場の上に座ってしまっていました。⇒ **絵（見せ場）が終わってから、言葉（お知らせ）**を出す順番にしました。幕が薄れ終わるまで待ってから出すので、重なりません。⚠ 色者以外のお知らせは今までどおりすぐ出ます。",
+    en: "Fixed. The four-beat Shikija sequence and the text notice that follows it both appear in the centre of the screen, and the notice was drawn on top, so it sat over the sequence. The notice now waits until the sequence has faded out. Other notices are unchanged.",
   },
 };
 
