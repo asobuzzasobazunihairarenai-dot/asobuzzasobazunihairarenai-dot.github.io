@@ -126,6 +126,31 @@ let 対になっている = false;
     else NG("白紙のブーストカードの守りが外れている（ロックした白紙を捨てさせられる）");
   }
 
+  // 🔴 日本語に印がある札は、**英語の文にも同じ一行が出る**こと（続き907）。
+  //   判定は日本語で行う（下）ので**ルールは食い違わない**が、文が片方にしか無いと
+  //   「英語だと、どこにも書いていないのに守られる札」になって読んでも分からない。
+  {
+    const 全 = (c) => [c?.basic, c?.subtitle, c?.arrival, c?.hand].filter(Boolean).join("\n");
+    const 印ja = /他のカードの効果の対象にならない/;
+    const 印en = /cannot be targeted by other cards' effects/i;
+    const ct = await import("file://" + path.join(ROOT, "src/card-text.js").replace(/\\/g, "/"));
+    const JA = ct.getAllCardTextJa();
+    const EN = {};
+    for (const f of ["card-text.en.js", "card-text-ex0.en.js", "card-text-1st.en.js", "card-text-0th.en.js", "card-text-cf.en.js", "card-text-new.en.js"]) {
+      const m = await import("file://" + path.join(ROOT, "src", f).replace(/\\/g, "/"));
+      for (const v of Object.values(m)) {
+        if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+        for (const [id, c] of Object.entries(v)) if (c && typeof c === "object") EN[id] = c;
+      }
+    }
+    const ja在り = Object.keys(JA).filter((id) => 印ja.test(全(JA[id])));
+    const 欠け = ja在り.filter((id) => !印en.test(全(EN[id])));
+    const 逆 = Object.keys(EN).filter((id) => 印en.test(全(EN[id])) && !印ja.test(全(JA[id] || {})));
+    console.log("  ⓘ 印のある札: 日本語 " + ja在り.length + " 枚 / 英語 " + (ja在り.length - 欠け.length + 逆.length) + " 枚");
+    if (欠け.length === 0 && 逆.length === 0) OK("日本語と英語で、印のある札がぴったり同じ");
+    else NG("ja/en で食い違う: 英語に無い " + (欠け.join(",") || "0") + " ／ 英語にだけ在る " + (逆.join(",") || "0"));
+  }
+
   // 🔴 言語でルールが変わらないこと（英語に切り替えても同じ判定）。
   {
     const i18n = await import("file://" + path.join(ROOT, "src/i18n.js").replace(/\\/g, "/"));
