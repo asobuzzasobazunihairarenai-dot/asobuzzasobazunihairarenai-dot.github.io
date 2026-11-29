@@ -51,6 +51,21 @@ export function getCardText(cardId) {
   };
 }
 
+// 🔴【続き906】**いまの言語に関わらず、日本語の文**を返す。
+//   ルールの判定に使うためのもの（`untargetable-cards.js` が「これは他のカードの効果の
+//   対象にならない。」と書いてあるかを見る）。**言語で挙動が変わってはいけない**ので、
+//   `getCardText` ではなくこちらを使うこと——英語に切り替えただけで守りが外れる／増える、
+//   という事故を作らないため。
+export function getCardTextJa(cardId) {
+  return JA[cardId] || null;
+}
+
+// 🔴【続き906】日本語の文の表そのもの（id → 文）。**書き換えないこと**（読むだけ）。
+//   一覧を組む所（「この文を持つ札をぜんぶ数える」）のために開けてある。
+export function getAllCardTextJa() {
+  return JA;
+}
+
 // 表示用カード名。非ja言語はテキストデータの name を返し、無ければ null
 // （呼び出し側が cards-data.js の日本語名にフォールバックする）。
 export function getCardName(cardId) {

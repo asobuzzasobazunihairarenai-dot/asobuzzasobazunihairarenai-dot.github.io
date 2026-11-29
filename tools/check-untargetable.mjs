@@ -41,21 +41,31 @@ for (const 名 of ["isTargetableToken", "isCardIdentityPublic", "isProtectedCard
 //   ＝公開済みの src/*.js から export を消さない。続き423 の実害と同じ家族）。
 if (/export function isTargetableByOtherCardEffects\b/.test(葉)) OK("古い名前も残してある（キャッシュの古い端末のため）");
 else NG("古い名前（isTargetableByOtherCardEffects）を消している——キャッシュの古い端末が壊れる");
-// 🔴🔴 **名簿は手書きしない。色者の表（shikija-dial.js）から引く**（続き886・#870）。
-//   続き882 で色者が2枚目（惑う白龍の幼体）になった時、名簿の方を足し忘れて
-//   **幼体だけ守られなかった**（パーティの効果で回収できた）。表から引けば、
-//   3枚目が増えた日に自動で守られる。
-if (/CARDS_WITH_SHIKIJA_DIAL/.test(葉)) OK("名簿を色者の表から引いている（名前を手書きしない）");
-else NG("名簿を手書きしている——色者が増えた日に、その札だけ守られなくなる（#870 の実害）");
-// ⚠ 読んでよいのは shikija-dial.js **だけ**（あれ自身が何も import しない葉なので輪にならない）。
+// 🔴🔴 **守りの出どころは「カードの効果文」**（ユーザー判断 2026-11-29・続き906）。
+//   「やっぱりこの守りを『色者』につけるのをやめて、効果文で判断するようにしよう！」
+//   ⇒ 名簿も種類も見ない。**文に「他のカードの効果の対象にならない」と書いてあるか**だけ。
+//   ⚠ 続き886 までは色者の表から引いていた。その時の事情（#870）は「名簿を手書きしていて
+//     2枚目を足し忘れた」なので、文で判断すれば**名簿そのものが要らない**＝同じ穴は掘れない。
+if (/CARDS_WITH_SHIKIJA_DIAL/.test(葉)) NG("まだ色者の表から引いている（続き906 で文による判断へ変えた）");
+else OK("色者の表を見ていない（守りはカードの文で決まる）");
+if (/他のカードの効果の対象にならない/.test(葉)) OK("文の印（他のカードの効果の対象にならない）で判断している");
+else NG("文の印が無い——何を見て判断しているのか分からない");
+// 🔴 判定は**日本語の文**で行う（`getCardText` は今の言語の文を返すので、英語に切り替えただけで
+//   守りが外れる／増える＝**言語でルールが変わる**）。
+if (/getCardTextJa/.test(葉) && !/\bgetCardText\b\s*\(/.test(葉)) OK("日本語の文で判断している（言語でルールが変わらない）");
+else NG("getCardTextJa ではなく今の言語の文を見ている——英語に切り替えると守りが変わる");
+// ⚠ 読んでよいのは card-text.js **だけ**（あちらは i18n.js と文の表しか読まない＝輪にならない。
+//   card-effect-engine.js も元から card-text.js を読んでいるので、依存は増えていない）。
 {
   const 読む = [...葉.matchAll(/^import\s[^\n]*from\s+"\.\/([\w.-]+)"/gm)].map((m) => m[1]);
-  const よそ = 読む.filter((f) => f !== "shikija-dial.js");
-  if (よそ.length === 0) OK("葉が読むのは色者の表だけ（" + (読む.join(",") || "何も読まない") + "）");
+  const よそ = 読む.filter((f) => f !== "card-text.js");
+  if (よそ.length === 0) OK("葉が読むのは文の表だけ（" + (読む.join(",") || "何も読まない") + "）");
   else NG("葉がよそを import している: " + よそ.join(",") + "（輪になり得る）");
-  const 表 = fs.readFileSync(path.join(ROOT, "src/shikija-dial.js"), "utf8");
-  if (/^import\s/m.test(表)) NG("色者の表が何かを import している（葉のままにすること）");
-  else OK("色者の表は何も import していない（葉のまま）");
+  const 文表 = fs.readFileSync(path.join(ROOT, "src/card-text.js"), "utf8");
+  const その先 = [...文表.matchAll(/^import\s[^\n]*from\s+"\.\/([\w.-]+)"/gm)].map((m) => m[1]);
+  const 怪しい = その先.filter((f) => !/^card-text[\w.-]*\.js$/.test(f) && f !== "i18n.js");
+  if (怪しい.length === 0) OK("その card-text.js も、文の表と i18n.js しか読んでいない（輪にならない）");
+  else NG("card-text.js が " + 怪しい.join(",") + " を読んでいる（輪になり得る）");
 }
 
 // ── 🔴 ② 判定そのものを動かす（決め打ちの8例）────────────────────────
@@ -67,7 +77,7 @@ let 対になっている = false;
     [{ cardId: "first-red", location: { zone: "lock" } }, false, "ファースト（ロック＝常に公開）"],
     [{ cardId: "eternal-blue", location: { zone: "lock" } }, false, "エターナル（ロック＝常に公開）"],
     [{ cardId: "ex0-white-dragon", location: { zone: "lock" } }, false, "龍（ロック）"],
-    // 🔴 続き882 で増えた2枚目の色者。名簿を手書きしていると、ここだけ true になる（#870）。
+    // 🔴 2枚目の色者。文に1行書いてあるから守られる（続き905で書いた）。
     [{ cardId: "new-white-young-dragon", location: { zone: "cell", faceUp: true }, faceUp: true }, false, "幼体（表向きのマス）"],
     [{ cardId: "new-white-young-dragon", location: { zone: "cell" }, faceUp: false }, true, "幼体（裏向きのマス＝秘匿なので対象にできる）"],
     [{ cardId: "ex0-white-dragon", location: { zone: "cell" }, faceUp: true }, false, "龍（表向きのマス＝公開）"],
@@ -95,6 +105,37 @@ let 対になっている = false;
   const 手表 = mod.isTargetableToken({ cardId: "ex0-white-dragon", location: { zone: "hand", player: "A" }, faceUp: true });
   if (手表 === true) OK("手札は faceUp を見ずに秘匿として扱う（faceUp は自分の画面の話）");
   else NG("手札の faceUp を見てしまっている（state.js の faceUpForLocation は hand で player==='A' を返すだけ）");
+
+  // ── 🔴 文で判断していることを、母数ごと見る（続き906）────────────────
+  {
+    const 文で = mod.NOT_TARGETABLE_CARD_IDS;
+    console.log("  ⓘ 文に『他のカードの効果の対象にならない』と書いてある札: " + 文で.size + " 枚");
+    // 母数が崩れたら分かるようにする（0しか出ない検査にしない）。
+    if (文で.size >= 20) OK("文で守られる札が " + 文で.size + " 枚（数え方は生きている）");
+    else NG("文で守られる札が " + 文で.size + " 枚しかない——文の読み方が壊れている");
+    for (const id of ["ex0-white-dragon", "new-white-young-dragon"]) {
+      if (文で.has(id)) OK("色者 " + id + " は**文に書いてあるから**守られる");
+      else NG("色者 " + id + " の文に印が無い（続き905 で書いた1行が消えていないか）");
+    }
+    // 🔴 対照: 文に書いていない札は守られない（＝種類では守っていない）。
+    if (!文で.has("red-dash") && mod.isProtectedCardKind("red-dash") === false) OK("対照: 文に書いていない札は守られない");
+    else NG("文に書いていない札まで守っている（種類で判断していないか）");
+    // 🔴 ブーストの白紙は**文を1文字も持たない**ので、総合ルールの受け（first-/eternal-）で守る。
+    const 白紙 = "first-blank-red";
+    if (!文で.has(白紙) && mod.isProtectedCardKind(白紙) === true) OK("白紙のブーストカードは総合ルールの受けで守られている（文は空）");
+    else NG("白紙のブーストカードの守りが外れている（ロックした白紙を捨てさせられる）");
+  }
+
+  // 🔴 言語でルールが変わらないこと（英語に切り替えても同じ判定）。
+  {
+    const i18n = await import("file://" + path.join(ROOT, "src/i18n.js").replace(/\\/g, "/"));
+    const 前 = mod.isTargetableToken({ cardId: "ex0-white-dragon", location: { zone: "cell" }, faceUp: true });
+    i18n.setLang("en");
+    const 後 = mod.isTargetableToken({ cardId: "ex0-white-dragon", location: { zone: "cell" }, faceUp: true });
+    i18n.setLang("ja");
+    if (前 === false && 後 === false) OK("英語に切り替えても守りは同じ（日本語の文で判断している）");
+    else NG("言語で判定が変わる（ja=" + 前 + " en=" + 後 + "）——getCardTextJa を使うこと");
+  }
 
   const 絞った = mod.filterTargetableTokens([
     { cardId: "first-red", location: { zone: "lock" } },
