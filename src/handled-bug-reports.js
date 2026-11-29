@@ -679,6 +679,9 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
   // 2026-11-29（続き910）
   897, // 表向きで置く札が、裏向きで飛んで着いてからめくれていた
   898, // 到達効果が始まるまでの間、右下のボタンが押せてしまった
+  // 2026-11-29（続き912）
+  899, // 駒を選ばせている間、候補でない駒を薄くする（提案）
+  900, // ノワールの補足（出てはいたが中身が古かった）
 ]);
 
 // ── 【続き603・2026-10-20】報告してくれた人へ伝える「直した内容」 ───────────────────
@@ -1400,6 +1403,14 @@ export const BUG_REPORT_FIX_NOTES = {
   898: {
     ja: "直しました。そして**押さない方がいい**というご意見に賛成です。前の回に「到達効果の処理中はスキップを出さない」を入れたのですが、**見直すきっかけが無く**、到達の演出（約1.8秒）の間は画面が描き直されないので、**旗は立っているのにボタンは出たまま**でした。到達の深さが変わった時に必ず見直すようにしたので、置いた瞬間に消えます。🔴 **「他にもあるのでは」というご指摘のとおりでした**——**手札のカードはタップできたまま**で、その間にもう1つ手札効果を始められました（効果の最中かどうかを見る判定が、**到達効果だけ見ていなかった**）。手札を使い始める入口は1か所にまとめてあるので、そこを直して**タップもドラッグも**塞がりました。",
     en: "Fixed, and we agree they should not be pressable. The previous fix hid the skip button while an arrival effect was resolving, but nothing re-evaluated the button during the roughly 1.8 second animation, so the flag was set while the button stayed visible. The buttons now refresh whenever the arrival depth changes. Your hunch about other buttons was right: hand cards were still tappable, and a second hand effect could be started, because the busy check did not include arrival effects. All hand-use entry points go through one gate, so both tapping and dragging are now blocked.",
+  },
+  899: {
+    ja: "入れました。駒をタップして相手を選ぶ場面で、**候補でない駒を薄く**します（候補の駒は今までどおり光ります）。これで「光っていない駒も押せるのか」で迷わなくなります。⚠ 薄くなるだけで、押せる／押せないは今までと同じです。ⓘ 作っている途中で1つ学びがありました——駒は盤面を描き直すたびに作り直されるので、**ゆっくり薄くなる指定（transition）を付けると毎回やり直しになって、いつまでも薄くなりません**。指定を外して、すぐ薄くなる形にしてあります。",
+    en: "Added. When you pick an opponent by tapping a piece, the pieces that are not valid targets are now dimmed, while valid ones keep their glow, so it is clear which pieces can be tapped. Only the appearance changes; what can be tapped is unchanged. One thing we learned while building it: pieces are rebuilt every time the board redraws, so a fade transition restarted every frame and never actually dimmed them. The dimming is now immediate.",
+  },
+  900: {
+    ja: "**出ます。** ただし中身が古かったので書き直しました。それまでの補足は「エイドス専用のファーストカード」で始まり、そのあと**カードの面に書いてあることをそのまま繰り返して**いました——いまはどのカードも効果文が面に出るので、繰り返しても読む人の役に立ちません。⇒ **カードに書いていないこと**だけにしました: ①ロックエリアに置いたまま何度でも使える（ロックした札が取り除かれてスロットが空けば、また使える）②ロックできなかった時はドローも移動もしない③**ロックフェイズにふつうにロックした時はドローが付かない**（ドローが付くのはノワールの手札効果で置いた時だけ）。",
+    en: "Yes, it does. The text was out of date, though, so we rewrote it. It used to start by calling Noir an Eidos-only First card and then repeated what is printed on the card itself, which is no longer useful now that every card shows its text. The note now covers only what the card does not say: that it can be used again whenever its slot is freed, that nothing happens if the lock does not, and that a normal lock during the lock phase does not give you the draw.",
   },
 };
 

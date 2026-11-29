@@ -30950,3 +30950,20 @@ body.is-tablet-device .card-detail-zoom-btn {
   padding: calc(0.3rem / var(--so7-icon-btn-k)) calc(0.78rem / var(--so7-icon-btn-k));
   font-size: calc(1.05rem / var(--so7-icon-btn-k));
 }
+
+/* 🔴【#899・続き912】駒を選ばせている間は、**候補でない駒を薄くする**。
+   ユーザー提案「カード効果の中でプレイヤーを選択する時で、駒をタップする場合、選択可能な
+   対象の駒をハイライトして、それ以外の駒を目立たなくするといいかも！」。
+   候補の駒は既に光っている（.is-effect-target-piece・#383）が、**光っていない駒も押せるのか**が
+   分からなかった。
+   ⚠ 薄くするのは **.piece ではなく子の面**。`opacity` が1でない要素は preserve-3d が
+     平らに潰れるので（教訓1 の filter と同じ家族）、立方体そのものに掛けると駒が板になる。
+   ⚠ WebGL も祖先の opacity を見て描くので、絵も一緒に薄くなる（board-3d の visibilityOf）。
+   ⚠ 当たり判定は変えない（薄いだけ）。押せる／押せないは候補の名簿が決める。
+   🔴 ⚠ **transition を付けない。** 駒（.piece）は render のたびに作り直される（#375）ので、
+     transition を付けると**毎回1から始め直して**、薄くなる前に次の駒に入れ替わる
+     ＝実測で computed opacity が 1 のまま動かなかった（外したら 0.3 になった）。
+     **作り直される要素に transition は効かない。** */
+body.so7-picking-pieces .piece:not(.is-effect-target-piece) :is(.piece-face, .piece-glow) {
+  opacity: 0.3;
+}

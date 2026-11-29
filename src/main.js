@@ -10048,6 +10048,16 @@ function setEffectTargetPieces(ids) {
     const el = table.querySelector(`.piece[data-token-id="${id}"]`);
     if (el) el.classList.add("is-effect-target-piece");
   }
+  // 🔴【#899・続き912】ユーザー提案「駒をタップする場合、**選択可能な対象の駒をハイライトして、
+  //   それ以外の駒を目立たなくする**といいかも！」。光っている駒だけでは
+  //   「光っていない駒も押せるのか」が分からない。⇒ 選ばせている間だけ、**候補でない駒を薄くする**。
+  //   ⚠ 薄くするのは `.piece` ではなく**子の面**（`.piece-face` / `.piece-glow`）。
+  //     `opacity` が1でない要素は **preserve-3d が平らに潰れる**（教訓1 の filter と同じ家族）ので、
+  //     立方体そのものに掛けると駒が平たい板になる。
+  //   ⚠ WebGL は祖先まで遡って `opacity` を見る（board-3d の visibilityOf）ので、**絵も一緒に薄くなる**。
+  //   ⚠ 当たり判定は触らない（薄いだけ。押せる／押せないは今までどおり候補の名簿で決まる）。
+  document.body.classList.toggle("so7-picking-pieces", effectTargetPieceIds.size > 0);
+  flushBoard3d(); // 薄さは WebGL も描き直さないと絵に出ない
 }
 // 候補のマスの上に乗っている駒のidを集める（相手の駒を選ばせる効果のため）。
 function pieceIdsOnCells(locs) {

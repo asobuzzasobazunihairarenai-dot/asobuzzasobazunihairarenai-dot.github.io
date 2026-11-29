@@ -58,24 +58,28 @@ export const CHANGELOG = [
       "拡大カードのボタンがすっきりしました",
       "ブーストカードに効果の説明が出るようになりました",
       "盤面を見ている間、カードを長押しして拡大できるようになりました",
+      "駒をタップして相手を選ぶ時、選べる駒が分かりやすくなりました",
     ],
     summaryEn: [
       "Card notes are no longer cut off part-way",
       "The buttons on the enlarged card are tidier",
       "Boost cards now show their one rule",
       "You can now long-press a card while viewing the board",
+      "It is clearer which pieces you can tap when choosing an opponent",
     ],
     items: [
       "カードの詳細を開いた時、**補足が3行で切られて**「もっと詳しく」が出ていたのをやめました。補足は**最後まで**そのまま出て、「もっと詳しく」はその**後ろ**で効果文を開くボタンになりました。",
       "到達効果・手札効果・【状況】で画面の右に出る大きなカードの、**「カードの詳細」と「キープ」のボタンがアイコンだけ**になりました（🔍 と 📌）。場所は今までと同じカードの下で、**カードの絵には何も重なりません**。何のボタンかは、**マウスを乗せる・長押しする**と名前が出ます。指で押す端末では、押しやすい大きさに広げてあります。⚠ 「このカードを手札に加える」は**字のまま**です（押すと手札が増えるので、押し間違いを避けるため）。",
       "ブーストモードで使う**ブーストカード**（色のベタ塗りの札）に、**「これは他のカードの効果の対象にならない。」**と出るようになりました。前からそういう札でしたが、カードには書かれていなかったので、見て分かるようにしました。",
       "カード効果で何かを選んでいる時の「**盤面を見る**」中に、盤面のカードを**長押しすると拡大**できるようになりました。そのまま指を上へ払うと**カードの補足**も開きます。これまでは覆いが手前にあって、盤面に指が届いていませんでした。あわせて、覗いている間に**盤面をタップしても覗くのをやめなく**なりました（戻るのは今までどおり同じボタンです）。⚠ 掴む・動かすは今までどおりできません（見るだけ）。",
+      "カード効果で**駒をタップして相手を選ぶ**場面で、**候補でない駒が薄く**なるようになりました（候補の駒は今までどおり光ります）。「光っていない駒も押せるのか」で迷わなくなります。⚠ 見た目だけの変更で、押せる／押せないは今までと同じです。",
     ],
     itemsEn: [
       "The card detail view no longer cuts the note off after three lines. The whole note is shown, and the more button now sits after it and opens the effect text instead.",
       "On the large card shown at the right during arrival, hand and Situation effects, the card-details and keep buttons are now icons only. They sit where they always did, below the card, and nothing covers the artwork. Hover or long-press to see what each one does, and on touch devices they are larger so they are easy to press. The add-to-hand button stays as words, since pressing it changes your hand.",
       "The plain coloured Boost cards now state that they cannot be targeted by other cards' effects. That was always true of them, but it was not written anywhere on the card.",
       "While you are viewing the board during a card-effect choice, you can now long-press a card on the board to enlarge it, and swipe up from there to open its note. The overlay used to sit in front, so your finger never reached the board. Tapping the board no longer ends the viewing either; the same button still takes you back. You still cannot pick anything up, so it stays view-only.",
+      "When an effect asks you to choose an opponent by tapping their piece, pieces that are not valid targets are now dimmed while valid ones keep their glow, so it is clear which ones you can tap. Only the appearance changes; what can be tapped is unchanged.",
     ],
     fixes: [
       "新しく足した3枚のカードの補足に、**開発用の記号がそのまま出ていた**のを直しました。",
@@ -90,6 +94,7 @@ export const CHANGELOG = [
       "効果が不発に終わった時、**少し間を置いてから**知らせるようになりました（間の長さは毎回変わります）。すぐに出ると、相手が何を持っていないかが分かってしまうためです。",
       "到達効果を処理している最中に、**手札のカードをタップしてもう1つ効果を使えてしまう**のを直しました。",
       "表向きで置くカードが裏向きで飛んでいた件、**ほかに4か所**同じものがあったので直しました。",
+      "黒のキューブ ノワールのカード補足が古い内容のままだったのを書き直しました。",
     ],
     fixesEn: [
       "Three newly added cards showed developer markup in their notes. Fixed.",
@@ -104,6 +109,7 @@ export const CHANGELOG = [
       "When an effect fizzles, the notice now appears after a short, randomly varying pause, so an instant result no longer reveals what the other players do not hold.",
       "You can no longer tap a hand card and start a second effect while an arrival effect is being resolved.",
       "Four more places where a face-up card flew face-down have been fixed.",
+      "The card note for the Black Cube, Noir, was out of date and has been rewritten.",
     ],
     devItems: [
       "🔴 **【続き904】①補足を畳むのをやめた**（ユーザー指摘「もっと詳しくの手前が補足文が中途半端な状態になってる。あくまでもっと詳しくは**補足を全て記載し終わった後**に持ってきませんか？」）。畳む形は以前の指摘（「現状テキストが多すぎる」）で入れたものだが、続き888 で**効果文の方を畳んだ**のでその用は足りている。🔴 **A/B**: 3行で畳む形へ戻すと、いちばん長い補足（マスチェンジ・377字）で**131px が隠れた**＝報告どおりを再現。⚠ `.is-clamped` の規則は残した（また畳みたくなった時のため・使っていない旨を書いた）。",
@@ -133,6 +139,9 @@ export const CHANGELOG = [
       "🔴🔴 **【#893・ユーザー裁定】不発は「少し間を置いてから・毎回ちがう長さで」出す。** 出口は `announceEffectFizzleForEffect` の**1か所**なので、ここで待てば**善処の原則の72か所ぜんぶ**と、これから足すカードに効く（ユーザー指示「これは全体の話なので同様なものには既存もこれからも同じ運用で」）。⚠ **聞いたうえでの不発にも同じ間**を置く——分けると、また間の長さで見分けられる。⚠ 長さは 0.55〜1.7秒のランダム（固定だと「きっかり◯秒＝誰も聞かれていない」と読める）。ⓘ 自動送りは**自分のフェイズの進み方**の設定（しかも端末ごと）なので、OFF にしても隠れない。",
       "🔴🔴 **【#898 の続き・ユーザー指摘】手札のタップが塞がっていなかった。** 「手札のカードはタップして反応するようになってしまってないか確認してください！そこがあやしいかも!」＝**そのとおり**。`isAnyEffectProcessingBusy()` は**到達効果の処理中を見ていない**（ゲート侵攻・手札効果・選択待ち・確認・接触の5つだけ）ので、到達の演出中は**自分のハンドフェイズのまま別の手札をタップして、もう1つ手札効果を始められた**。⇒ `isEffectBusyForHandUse()`（＝既存＋到達）を作り、**手札を使う入口の門番**（`confirmHandEffectUseNow`。5つの入口が全部ここを通る＝#642 で1か所に寄せてある）だけを厳しくした。⚠ `isAnyEffectProcessingBusy()` 自体には足さない——あちらは割り込みの窓の門にも使われていて、busy だと**窓を閉じて帰る**（到達中に閉じると割り込める場面を1つ失う）。",
       "🔴 **【#897 総点検】同じ書き方が他に4か所あった**（ピュアバーガー／隠し財産の1枚版と複数枚版／ゲートチャージ）。**5か所とも**動かす時に `landFaceUp` を渡す形へ。🔴 **検査を1本足した**（35本目・`tools/check-land-face-up.mjs`）——「カードを動かした直後に、その同じ札を表へ返している」のに `landFaceUp` を渡していない所を名指しする。⚠ 判定は素朴（置いた札を別の変数で持ち直すと見落とす＝実際に1か所は手で見つけた）。**見落とすことはあっても、嘘の指摘は出さない**向きに倒してある。🔴 A/B で1か所を戻すと名指しで落ちる。",
+      "🔴🔴 **【#899】作り直される要素に `transition` を付けると、いつまでも効かない。** 候補でない駒を薄くする規則に `transition: opacity .18s` を付けたら、**実測で computed opacity が 1 のまま動かなかった**——駒（`.piece`）は render のたびに作り直される（#375）ので、**毎回1から始め直して**、薄くなる前に次の駒へ入れ替わる。外したら 0.3 になった。⚠ 薄くするのは `.piece` ではなく**子の面**（`opacity` が1でない要素は preserve-3d が平らに潰れる＝教訓1 の filter と同じ家族）。⚠ WebGL は祖先の opacity を見るので絵も一緒に薄くなる（`flushBoard3d()` で描き直す）。⚠ 当たり判定は触らない。",
+      "🔴 **【#900】ノワールの補足は「出ていたが古かった」。** 「エイドス専用のファーストカード」で始まり（マイデッキ戦の黒・ノワールのお試しでも使うので正しくない）、そのあと**カードの面に書いてあることの写し**だった（続き888 から文は面に出る）。⇒ **カードに書いていないこと**だけに: ①スロットが空けばまた使える ②ロックできなければ引かないし動かない ③**ロックフェイズのふつうのロックにはドローが付かない**（#895 の取り違えの元）。",
+      "⚠ **実測の対照を1つ間違えた（記録）。** 「補足を持たない札」の例にブーストの白紙を選んだが、**あちらにも補足は在る**（続き907 で1行書いた）。対照は「直す前の文がどこにも残っていない」に直した。**対照に選ぶ札は、本当にその条件かを確かめてから。**",
     ],
     devItemsEn: [
       "[Continuation 904] The card note is no longer clamped to three lines; the more button now follows the whole note and only opens the effect text.",
@@ -162,6 +171,9 @@ export const CHANGELOG = [
       "[#893] The fizzle notice now waits a random 0.55 to 1.7 seconds. There is a single announce site, so this covers all 72 do-not-ask sites and any future card. The same pause applies after a real decline, otherwise the timing would still give it away.",
       "[#898 follow-up] Hand cards were still tappable during an arrival effect, because the busy check did not include arrival processing. A dedicated check is now used by the single gate that all five hand-use entry points pass through; the shared busy function is left alone because it also guards the interrupt window.",
       "[#897 sweep] Four more places had the same pattern and are fixed, and a new check flags move-then-flip without landFaceUp before release.",
+      "[#899] A transition on an element that is rebuilt every render never takes effect: pieces are recreated each frame, so the fade restarted every time and the computed opacity stayed at 1. Removing the transition fixed it. The opacity goes on the faces, not the cube, since a non-unit opacity flattens preserve-3d.",
+      "[#900] Noir's card note did exist but was stale: it called the card Eidos-only and then repeated the text now printed on the card. It now covers only what the card does not say.",
+      "[A measurement note] The blank boost card was a bad control for having no note, since it does have one; the control was changed to checking that the old wording is gone.",
     ],
   },
   {
