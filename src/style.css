@@ -30909,3 +30909,44 @@ body.is-tablet-device .card-arrival-modal-add-to-hand {
 #card-note-modal.is-over-notice {
   z-index: 10661;
 }
+
+/* 🔴【続き908・案E】拡大カード（到達・手札効果・【状況】）のボタンを**アイコンだけ**にする。
+   ユーザー判断「今の状態のボタンをアイコンに変える感じ」「カードの絵にアイコンがかぶるのは
+   微妙な気がしてきちゃった」⇒ **場所は今のまま（カードの下）で、字だけ落とす**。
+   ⚠ 言葉は消していない。title（ホバー・長押し）と読み上げに移してある。
+   ⚠ **このファイルの末尾に置く**。pin/keep の元の規則は 10,700行台に在るので、
+     ここより前＝後から書いたこちらが勝つ（続き857 の教訓）。 */
+.card-arrival-modal-pin,
+.card-arrival-modal-keep,
+.card-detail-zoom-btn {
+  padding: 0.3rem 0.85rem;
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+/* アイコンのボタンを1列に。⚠ 空の時は場所を取らない（モーダルの縦の隙間が1つ増えないように）。 */
+.card-arrival-modal-icons {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: center;
+}
+.card-arrival-modal-icons:empty {
+  display: none;
+}
+/* 指で押す端末ではステージごと縮むぶんを打ち消す（#453・#569 の家族）。
+   ⚠ 「このカードを手札に加える」は**字のまま**なので、ここには含めない
+   （あちらは押すと手札が増える行動で、アイコンだと押し間違いが怖い＝続き905 で伝えた判断）。 */
+body.is-phone-device .card-arrival-modal-pin,
+body.is-tablet-device .card-arrival-modal-pin,
+body.is-phone-device .card-arrival-modal-keep,
+body.is-tablet-device .card-arrival-modal-keep,
+body.is-phone-device .card-detail-zoom-btn,
+body.is-tablet-device .card-detail-zoom-btn {
+  /* 🔴 **ステージごと縮むぶんを割って打ち消す**（rem の決め打ちだと、縮む端末ほど小さくなる
+     ＝#453・#569 の家族。続き801 のおまかせ／スキップと同じ手）。
+     ⚠ 字だけ落としてアイコンにしたので、**押す所はむしろ大きくする**必要がある
+     ——実測で、決め打ちのままだと実画面 22px しかなかった。 */
+  --so7-icon-btn-k: max(0.35, var(--stage-scale, 1));
+  padding: calc(0.3rem / var(--so7-icon-btn-k)) calc(0.78rem / var(--so7-icon-btn-k));
+  font-size: calc(1.05rem / var(--so7-icon-btn-k));
+}

@@ -106,19 +106,32 @@ export function showCardArrivalModal(cardId, options = {}) {
   box.setAttribute("aria-label", def.name);
   modal.appendChild(box);
 
+  // 🔴【続き908・案E】アイコンのボタンは**1列に並べる**。モーダルは縦並びなので、
+  //   そのまま足すと小さな丸薬が段違いに積まれて「ばらばらに置いた」ように見える。
+  //   ⚠ 字のままの「このカードを手札に加える」はこの列に**入れない**（右下のまま）。
+  const iconRow = document.createElement("div");
+  iconRow.className = "card-arrival-modal-icons";
+  modal.appendChild(iconRow);
+
   const persistent = isCardArrivalModalPersistent();
   if (!persistent) {
     // 自動で消えるのを止めて、手動で✕を押すまで表示し続けられるようにするボタン
     // （デフォルトの「消えない」設定の間は最初から消えないため、このボタン自体が不要）。
     const pinBtn = document.createElement("button");
     pinBtn.className = "card-arrival-modal-pin";
+    // 🔴【続き908・案E】**アイコンだけ**にした（ユーザー判断「今の状態のボタンをアイコンに
+    //   変える感じ」「カードの絵にアイコンがかぶるのは微妙」＝場所は今のまま・字だけ落とす）。
+    //   ⚠ 言葉は消さずに title と読み上げへ移す。絵文字だけでは何のボタンか分からないので、
+    //     **触れば名前が出る**ようにしておく。
     pinBtn.textContent = t("ca.pin");
+    pinBtn.title = t("ca.pinAria");
+    pinBtn.setAttribute("aria-label", t("ca.pinAria"));
     pinBtn.addEventListener("click", (e) => {
       e.stopPropagation(); // モーダル本体のクリックで即座に消えてしまわないように
       clearTimeout(currentTimer);
       pinBtn.remove(); // 止めた後はこのボタン自体は不要（触る/✕でいつでも閉じられる）
     });
-    modal.appendChild(pinBtn);
+    iconRow.appendChild(pinBtn);
   }
 
   modal.appendChild(createModalCloseX(dismiss));
@@ -127,14 +140,16 @@ export function showCardArrivalModal(cardId, options = {}) {
   // ⚠ 押したら**自動で消えるのを止める**（詳細を読んでいる間に下の札が消えると、
   //   閉じた時に「手札に加える」が無くなる）。
   const detailBtn = createCardDetailButton(cardId, { 前: () => clearTimeout(currentTimer) });
-  if (detailBtn) modal.appendChild(detailBtn);
+  if (detailBtn) iconRow.appendChild(detailBtn);
 
   // 「キープ」ボタン（ユーザー要望2026-08-08）。押すと自動消滅タイマーを止め、currentModal管理
   // から外して、ターン終了の一括クローズや次の到達での置き換えの対象外にする（＝ターンを跨いでも
   // ✕で閉じるまで残る）。押した後はボタン自体を消す。
   const keepBtn = document.createElement("button");
   keepBtn.className = "card-arrival-modal-keep";
-    keepBtn.textContent = t("ca.keep");
+  keepBtn.textContent = t("ca.keep"); // 続き908・案E: アイコンだけ（言葉は title と読み上げへ）
+  keepBtn.title = t("ca.keepAria");
+  keepBtn.setAttribute("aria-label", t("ca.keepAria"));
   keepBtn.addEventListener("click", (e) => {
     e.stopPropagation(); // モーダル本体クリックでの即クローズを防ぐ
     kept = true;
@@ -147,7 +162,7 @@ export function showCardArrivalModal(cardId, options = {}) {
     const pin = modal.querySelector(".card-arrival-modal-pin");
     if (pin) pin.remove(); // 「消えないように」はキープに包含されるので不要
   });
-  modal.appendChild(keepBtn);
+  iconRow.appendChild(keepBtn);
 
   // 到達した駒の持ち主が自分自身の時だけ表示する（main.jsのtriggerCardArrivalで判定済み）。
   // 右下に配置（ユーザー指定）。

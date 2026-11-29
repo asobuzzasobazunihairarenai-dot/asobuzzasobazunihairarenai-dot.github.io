@@ -14,31 +14,43 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// 🔴 セットを足したらここにも足す（ja と en の対）。
-const 組 = [
-  ["リメイク", "src/card-text.ja.js", "CARD_TEXT_JA", "src/card-text.en.js", "CARD_TEXT_EN"],
-  ["0th拡張", "src/card-text-ex0.ja.js", "CARD_TEXT_EX0_JA", "src/card-text-ex0.en.js", "CARD_TEXT_EX0_EN"],
-  ["1st", "src/card-text-1st.ja.js", "CARD_TEXT_1ST_JA", "src/card-text-1st.en.js", "CARD_TEXT_1ST_EN"],
-  ["旧0th", "src/card-text-0th.ja.js", "CARD_TEXT_OLD0TH_JA", "src/card-text-0th.en.js", "CARD_TEXT_OLD0TH_EN"],
-  ["志炎者", "src/card-text-cf.ja.js", "CARD_TEXT_CF_JA", "src/card-text-cf.en.js", "CARD_TEXT_CF_EN"],
-  // 🔴【続き904】**新カードが抜けていた。** 続き882 で足したセットを、続き898 でこの
-  //   名簿に入れ忘れていた ⇒ 3枚とも英語が空のまま素通りしていた。
-  //   ⚠ **セットを足したらここにも足す**（card-text.js は英語が空なら日本語で出すので、
-  //     書き忘れても何も壊れない＝誰も気づかない）。
-  ["新カード", "src/card-text-new.ja.js", "CARD_TEXT_NEW_JA", "src/card-text-new.en.js", "CARD_TEXT_NEW_EN"],
-];
+// 🔴🔴【続き908】**名簿を手書きするのをやめた。** 続き904 で、続き882 に足したセットを
+//   この名簿へ入れ忘れ、3枚とも英語が空のまま素通りした（名簿は必ず古くなる）。
+//   ⇒ **src に在る card-text*.ja.js を全部拾う**。新しいセットは置いた日から見られる。
+const 取る = (m) => {
+  // 文の表は「id → 文」の object。export の名前はファイルごとに違うので、形で選ぶ。
+  for (const v of Object.values(m)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      const 先 = Object.values(v)[0];
+      if (先 && typeof 先 === "object" && !Array.isArray(先)) return v;
+    }
+  }
+  return null;
+};
+// ⚠ 重ねる順番は card-text.js と同じ（土台の card-text.en.js が先・セットの表が後）。
+//   名前順だと "." が "-" より後なので**土台が最後に来て上書きしてしまう**。
+const 並べる = (列) => 列.sort((a, b) => (/^card-text\.(ja|en)\.js$/.test(a) ? -1 : /^card-text\.(ja|en)\.js$/.test(b) ? 1 : a.localeCompare(b)));
+const 拾う = (印) => 並べる(fs.readdirSync(path.join(ROOT, "src")).filter((f) => 印.test(f)));
+const ja一覧 = 拾う(/^card-text[\w.-]*\.ja\.js$/);
+const en一覧 = 拾う(/^card-text[\w.-]*\.en\.js$/);
 
 const 問題 = [];
 let 見た = 0, 空でよい = 0;
 const 行 = [];
+if (ja一覧.length < 5) 問題.push("日本語の文の表が " + ja一覧.length + " 個しか見つからない（拾い方が壊れている）");
 
-for (const [名, jaP, jaK, enP, enK] of 組) {
-  for (const p of [jaP, enP]) {
-    if (!fs.existsSync(path.join(ROOT, p))) { 問題.push(名 + ": " + p + " が無い"); }
-  }
-  const ja = (await import("file://" + path.join(ROOT, jaP).replace(/\\/g, "/")))[jaK];
-  const en = (await import("file://" + path.join(ROOT, enP).replace(/\\/g, "/")))[enK];
-  if (!ja || !en) { 問題.push(名 + ": 中身を読めない（export の名前が違う？）"); continue; }
+// 英語は**全部重ねてから**引く（ブーストのように、別のセットの札が土台の表に載っていることがある）。
+const EN全 = {};
+for (const f of en一覧) {
+  const t = 取る(await import("file://" + path.join(ROOT, "src", f).replace(/\\/g, "/")));
+  if (t) Object.assign(EN全, t);
+}
+
+for (const jaF of ja一覧) {
+  const 名 = jaF.replace(/^card-text-?/, "").replace(/\.ja\.js$/, "") || "リメイク";
+  const ja = 取る(await import("file://" + path.join(ROOT, "src", jaF).replace(/\\/g, "/")));
+  const en = EN全;
+  if (!ja) { 問題.push(名 + ": 中身を読めない（文の表の形ではない？）"); continue; }
   let 足りない = 0, 対象 = 0;
   for (const [id, t] of Object.entries(ja)) {
     const 中身がある = ["arrival", "hand", "basic"].some((k) => (t[k] || "").trim().length > 0);

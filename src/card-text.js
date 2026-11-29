@@ -21,11 +21,15 @@ import { CARD_TEXT_CF_JA } from "./card-text-cf.ja.js"; // 0thリメイクの限
 import { CARD_TEXT_CF_EN } from "./card-text-cf.en.js";
 import { CARD_TEXT_NEW_JA } from "./card-text-new.ja.js"; // 🔴【続き882】新しい無色カード3枚
 import { CARD_TEXT_NEW_EN } from "./card-text-new.en.js";
+// 🔴【続き908】ブーストの白紙カード7枚の日本語。**英語はここに足さない**——あちらは
+//   `card-text.en.js` に名前と補足つきで元から在るので、そちらへ1行足した。
+//   ⚠ こちらを別ファイルにしたのは、`card-text.ja.js` が生成物（走らせると丸ごと上書き）だから。
+import { CARD_TEXT_BOOST_JA } from "./card-text-boost.ja.js";
 
 // 🔴 0th拡張・1st EDITION・旧0th の文は**別ファイル**で持ち、ここで混ぜる。
 //   card-text.ja.js は tools/gen-card-text.mjs が「カード効果　テキスト.txt」から
 //   **丸ごと上書きして作る**ので、あちらに書き足すと次の生成で黙って消えるため。
-const JA = { ...CARD_TEXT_JA, ...CARD_TEXT_EX0_JA, ...CARD_TEXT_1ST_JA, ...CARD_TEXT_OLD0TH_JA, ...CARD_TEXT_CF_JA, ...CARD_TEXT_NEW_JA };
+const JA = { ...CARD_TEXT_JA, ...CARD_TEXT_EX0_JA, ...CARD_TEXT_1ST_JA, ...CARD_TEXT_OLD0TH_JA, ...CARD_TEXT_CF_JA, ...CARD_TEXT_NEW_JA, ...CARD_TEXT_BOOST_JA };
 const EN = { ...CARD_TEXT_EN, ...CARD_TEXT_EX0_EN, ...CARD_TEXT_1ST_EN, ...CARD_TEXT_OLD0TH_EN, ...CARD_TEXT_CF_EN, ...CARD_TEXT_NEW_EN };
 const LANGS = {
   ja: JA,

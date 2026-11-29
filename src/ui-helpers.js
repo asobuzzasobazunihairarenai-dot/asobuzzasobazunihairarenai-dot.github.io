@@ -77,7 +77,9 @@ export function createCardDetailButton(cardId, opts = {}) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "card-detail-zoom-btn";
+  // 🔴【続き908・案E】アイコンだけ（場所は今のまま＝カードの下。絵には重ねない）。
   btn.textContent = t("ca.detail");
+  btn.title = t("ca.detailAria");
   btn.setAttribute("aria-label", t("ca.detailAria"));
   btn.addEventListener("click", (e) => {
     e.stopPropagation();

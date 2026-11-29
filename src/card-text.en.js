@@ -285,31 +285,31 @@ export const CARD_TEXT_EN = {
   },
   // --- Boost mode blank First cards (defined in cards-data.js; English name/note only) ---
   "first-blank-red": {
-    name: "Red Boost Card", titleRuby: "", basic: "", subtitle: "", arrival: "", hand: "", flavor: "",
+    name: "Red Boost Card", titleRuby: "", basic: "This card cannot be targeted by other cards' effects.", subtitle: "", arrival: "", hand: "", flavor: "",
     note: "A blank First card used in Boost mode. It has no effects and cannot be targeted by other cards' effects.",
   },
   "first-blank-orange": {
-    name: "Orange Boost Card", titleRuby: "", basic: "", subtitle: "", arrival: "", hand: "", flavor: "",
+    name: "Orange Boost Card", titleRuby: "", basic: "This card cannot be targeted by other cards' effects.", subtitle: "", arrival: "", hand: "", flavor: "",
     note: "A blank First card used in Boost mode. It has no effects and cannot be targeted by other cards' effects.",
   },
   "first-blank-yellow": {
-    name: "Yellow Boost Card", titleRuby: "", basic: "", subtitle: "", arrival: "", hand: "", flavor: "",
+    name: "Yellow Boost Card", titleRuby: "", basic: "This card cannot be targeted by other cards' effects.", subtitle: "", arrival: "", hand: "", flavor: "",
     note: "A blank First card used in Boost mode. It has no effects and cannot be targeted by other cards' effects.",
   },
   "first-blank-green": {
-    name: "Green Boost Card", titleRuby: "", basic: "", subtitle: "", arrival: "", hand: "", flavor: "",
+    name: "Green Boost Card", titleRuby: "", basic: "This card cannot be targeted by other cards' effects.", subtitle: "", arrival: "", hand: "", flavor: "",
     note: "A blank First card used in Boost mode. It has no effects and cannot be targeted by other cards' effects.",
   },
   "first-blank-blue": {
-    name: "Blue Boost Card", titleRuby: "", basic: "", subtitle: "", arrival: "", hand: "", flavor: "",
+    name: "Blue Boost Card", titleRuby: "", basic: "This card cannot be targeted by other cards' effects.", subtitle: "", arrival: "", hand: "", flavor: "",
     note: "A blank First card used in Boost mode. It has no effects and cannot be targeted by other cards' effects.",
   },
   "first-blank-pink": {
-    name: "Pink Boost Card", titleRuby: "", basic: "", subtitle: "", arrival: "", hand: "", flavor: "",
+    name: "Pink Boost Card", titleRuby: "", basic: "This card cannot be targeted by other cards' effects.", subtitle: "", arrival: "", hand: "", flavor: "",
     note: "A blank First card used in Boost mode. It has no effects and cannot be targeted by other cards' effects.",
   },
   "first-blank-purple": {
-    name: "Purple Boost Card", titleRuby: "", basic: "", subtitle: "", arrival: "", hand: "", flavor: "",
+    name: "Purple Boost Card", titleRuby: "", basic: "This card cannot be targeted by other cards' effects.", subtitle: "", arrival: "", hand: "", flavor: "",
     note: "A blank First card used in Boost mode. It has no effects and cannot be targeted by other cards' effects.",
   },
 };

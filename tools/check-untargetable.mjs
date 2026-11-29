@@ -120,10 +120,22 @@ let 対になっている = false;
     // 🔴 対照: 文に書いていない札は守られない（＝種類では守っていない）。
     if (!文で.has("red-dash") && mod.isProtectedCardKind("red-dash") === false) OK("対照: 文に書いていない札は守られない");
     else NG("文に書いていない札まで守っている（種類で判断していないか）");
-    // 🔴 ブーストの白紙は**文を1文字も持たない**ので、総合ルールの受け（first-/eternal-）で守る。
-    const 白紙 = "first-blank-red";
-    if (!文で.has(白紙) && mod.isProtectedCardKind(白紙) === true) OK("白紙のブーストカードは総合ルールの受けで守られている（文は空）");
-    else NG("白紙のブーストカードの守りが外れている（ロックした白紙を捨てさせられる）");
+    // 🔴【続き908】ブーストの白紙7枚にも1行書いた（ユーザー判断）ので、**受けはもう無い**。
+    //   ⇒ **ファースト／エターナルの札は、1枚残らず文にその一行を持っていること**を見る。
+    //     黙って受けるのをやめた代わりに、ここが**名前を挙げて止める**。
+    const ct = await import("file://" + path.join(ROOT, "src/card-text.js").replace(/\\/g, "/"));
+    const JA = ct.getAllCardTextJa();
+    const FE = Object.keys(JA).filter((id) => id.startsWith("first-") || id.startsWith("eternal-"));
+    const 持たない = FE.filter((id) => !文で.has(id));
+    console.log("  ⓘ ファースト／エターナルの札: " + FE.length + " 枚（白紙のブースト7枚を含む）");
+    if (FE.length >= 30) OK("ファースト／エターナルを " + FE.length + " 枚見ている（数え方は生きている）");
+    else NG("ファースト／エターナルが " + FE.length + " 枚しか見つからない——数え方が壊れている");
+    if (持たない.length === 0) OK("ファースト／エターナルは1枚残らず文にその一行を持っている");
+    else NG("文にその一行が無いファースト／エターナル: " + 持たない.join(",") + "（守りが外れる）");
+    // 🔴 受けを本当に外したか（id の先頭で守る道が残っていないか）。
+    const 葉本文 = 読む(葉道);
+    if (/startsWith\("(first|eternal)-"\)/.test(葉本文)) NG("葉にまだ id の先頭で守る受けが残っている（文だけで決める約束と食い違う）");
+    else OK("葉に id の先頭で守る受けは無い（守りは文だけで決まる）");
   }
 
   // 🔴 日本語に印がある札は、**英語の文にも同じ一行が出る**こと（続き907）。
@@ -136,7 +148,16 @@ let 対になっている = false;
     const ct = await import("file://" + path.join(ROOT, "src/card-text.js").replace(/\\/g, "/"));
     const JA = ct.getAllCardTextJa();
     const EN = {};
-    for (const f of ["card-text.en.js", "card-text-ex0.en.js", "card-text-1st.en.js", "card-text-0th.en.js", "card-text-cf.en.js", "card-text-new.en.js"]) {
+    // 🔴 名簿を手書きしない。**src に在る英語の文の表を全部拾う**（続き904 で、新しいセットを
+    //   名簿に足し忘れて検査が素通りした。拾い方を名簿から「在る物を数える」へ変える）。
+    // 🔴 **重ねる順番を card-text.js と同じにする**（土台の card-text.en.js が先、セットの表が後）。
+    //   名前順だと `card-text.en.js` が**最後**に来て（"." は "-" より後）、土台が後から
+    //   上書きしてしまう——実際それで「英語に無い」と嘘の指摘が出た。
+    const en一覧 = fs.readdirSync(path.join(ROOT, "src"))
+      .filter((f) => /^card-text[\w.-]*\.en\.js$/.test(f))
+      .sort((a, b) => (a === "card-text.en.js" ? -1 : b === "card-text.en.js" ? 1 : a.localeCompare(b)));
+    if (en一覧.length < 5) NG("英語の文の表が " + en一覧.length + " 個しか見つからない（拾い方が壊れている）");
+    for (const f of en一覧) {
       const m = await import("file://" + path.join(ROOT, "src", f).replace(/\\/g, "/"));
       for (const v of Object.values(m)) {
         if (!v || typeof v !== "object" || Array.isArray(v)) continue;

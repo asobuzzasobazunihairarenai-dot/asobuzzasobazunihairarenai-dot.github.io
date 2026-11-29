@@ -91,19 +91,26 @@ export async function showHandEffectUseModal(cardId, optionLabel, { label: label
   nameEl.textContent = optionLabel ? `${def?.name ?? cardId}（${optionLabel}）` : (def?.name ?? cardId);
   modal.appendChild(nameEl);
 
+  // 🔴【続き908・案E】アイコンのボタンは1列に並べる（card-arrival.js と同じ作り）。
+  const iconRow = document.createElement("div");
+  iconRow.className = "card-arrival-modal-icons";
+  modal.appendChild(iconRow);
+
   const persistent = isCardArrivalModalPersistent();
   if (!persistent) {
     // card-arrival.jsのpinBtnと同じ「消えないようにする」ボタン（デフォルトの
     // 「消えない」設定の間は最初から消えないため、このボタン自体が不要）。
     const pinBtn = document.createElement("button");
     pinBtn.className = "card-arrival-modal-pin";
-    pinBtn.textContent = t("heu.pin");
+    pinBtn.textContent = t("heu.pin"); // 続き908・案E: アイコンだけ（言葉は title と読み上げへ）
+    pinBtn.title = t("heu.pinAria");
+    pinBtn.setAttribute("aria-label", t("heu.pinAria"));
     pinBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       clearTimeout(currentUseModalTimer);
       pinBtn.remove();
     });
-    modal.appendChild(pinBtn);
+    iconRow.appendChild(pinBtn);
   }
 
   modal.appendChild(createModalCloseX(dismiss));
@@ -111,7 +118,7 @@ export async function showHandEffectUseModal(cardId, optionLabel, { label: label
   // 🔴【続き903】虫眼鏡＝カードの詳細（到達の拡大カードと同じもの）。
   // ⚠ 【状況】カードもこの箱を使う（続き622）ので、そちらにも同じように出る。
   const detailBtn = createCardDetailButton(cardId, { 前: () => clearTimeout(currentUseModalTimer) });
-  if (detailBtn) modal.appendChild(detailBtn);
+  if (detailBtn) iconRow.appendChild(detailBtn);
 
   modal.addEventListener("click", dismiss);
 

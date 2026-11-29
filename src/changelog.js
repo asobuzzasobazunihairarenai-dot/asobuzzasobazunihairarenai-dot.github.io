@@ -55,15 +55,23 @@ export const CHANGELOG = [
     date: "2026-11-29",
     summary: [
       "カードの補足が途中で切れず、最後まで読めるようになりました",
+      "拡大カードのボタンがすっきりしました",
+      "ブーストカードに効果の説明が出るようになりました",
     ],
     summaryEn: [
       "Card notes are no longer cut off part-way",
+      "The buttons on the enlarged card are tidier",
+      "Boost cards now show their one rule",
     ],
     items: [
       "カードの詳細を開いた時、**補足が3行で切られて**「もっと詳しく」が出ていたのをやめました。補足は**最後まで**そのまま出て、「もっと詳しく」はその**後ろ**で効果文を開くボタンになりました。",
+      "到達効果・手札効果・【状況】で画面の右に出る大きなカードの、**「カードの詳細」と「キープ」のボタンがアイコンだけ**になりました（🔍 と 📌）。場所は今までと同じカードの下で、**カードの絵には何も重なりません**。何のボタンかは、**マウスを乗せる・長押しする**と名前が出ます。指で押す端末では、押しやすい大きさに広げてあります。⚠ 「このカードを手札に加える」は**字のまま**です（押すと手札が増えるので、押し間違いを避けるため）。",
+      "ブーストモードで使う**ブーストカード**（色のベタ塗りの札）に、**「これは他のカードの効果の対象にならない。」**と出るようになりました。前からそういう札でしたが、カードには書かれていなかったので、見て分かるようにしました。",
     ],
     itemsEn: [
       "The card detail view no longer cuts the note off after three lines. The whole note is shown, and the more button now sits after it and opens the effect text instead.",
+      "On the large card shown at the right during arrival, hand and Situation effects, the card-details and keep buttons are now icons only. They sit where they always did, below the card, and nothing covers the artwork. Hover or long-press to see what each one does, and on touch devices they are larger so they are easy to press. The add-to-hand button stays as words, since pressing it changes your hand.",
+      "The plain coloured Boost cards now state that they cannot be targeted by other cards' effects. That was always true of them, but it was not written anywhere on the card.",
     ],
     fixes: [
       "新しく足した3枚のカードの補足に、**開発用の記号がそのまま出ていた**のを直しました。",
@@ -80,6 +88,11 @@ export const CHANGELOG = [
       "🔴 **【続き907】ユーザーの問い「英語も日本語も同じになってますか？」を数えた＝31枚とも同じ**（英語に無い0・英語にだけ在る0）。判定は日本語で行うので**ルールは食い違いようがない**が、**文が片方にしか無いと「英語だと、どこにも書いていないのに守られる札」になって読んでも分からない**。⇒ 検査30本目に ja/en の照合を足した（母数も毎回出す）。🔴 A/B: 幼体の英語から1行抜くと `英語に無い new-white-young-dragon` と名指しで落ち、戻すと指紋も一致。",
       "🔴 **判定は日本語の文で行う**（`getCardTextJa` を新設）。今の言語の文を見ると、**英語に切り替えただけで守りが変わる**＝言語でルールが変わってしまう。実測で ja/en とも同じ判定になることを見た。⚠ 候補の一覧を組むたびに呼ばれるので、札ごとに1回だけ調べて覚える。⚠ 検査30本目も書き換え（色者の表を見ていないこと・文の印で判断していること・日本語の文を使っていること・輪にならないこと・母数31枚・白紙の受け・言語で変わらないこと）。🔴 **A/B: 配る側で幼体の文からその1行を抜くと、守りが本当に外れる**（＝たまたま同じ結果になっているだけではない）。",
       "🔴 **【続き905】惑う白龍の幼体の基本効果に「これは他のカードの効果の対象にならない。」を書いた**（ユーザー判断 2026-11-29）。⚠ **守りはこの文で効いているのではない**——続き886 の裁定は「**色者は**他のカードの効果の対象にならない」＝守りは【色者】という**種類**に付いており、実装（`untargetable-cards.js`）は色者の表から引いている。**この1行を消しても守りは外れないし、書いたから増えるのでもない**（実測で、判定がカードの文を1文字も見ていないことまで見た）。⚠ 言い回しは**親の我忘れの白き龍から一字一句写した**（英語も）。⚠ 行が1つ増えるので**クレジットに被らないか測った**（下端 86.4%・限度94%。長い札3枚も回帰で 77.6〜92.4%）。🔴 **撮って並べた**（幼体と親で同じ見え方）。⚠ `untargetable-cards.js` に残っていた「幼体の文には無い」という**古い注も書き換えた**（続き803 の教訓）。実測 OK 23 / NG 0。",
+      "🔴 **【続き908】ブーストの白紙カード7枚にも、その1行を書いた**（ユーザー判断）。⇒ `isProtectedCardKind` から **id の先頭（first- / eternal-）で守る受けを外した**＝守りは**完全にカードの文だけ**で決まる。⚠ 黙って受けるのをやめた代わりに、**検査が「ファースト／エターナル36枚は1枚残らずその一行を持っている」を見る**（取りこぼしに気づける方を選んだ）。⚠ 日本語は `card-text-boost.ja.js`（新。`card-text.ja.js` は生成物で丸ごと上書きされるため）、英語は `card-text.en.js` に元から名前と補足つきの行が在ったのでそちらへ1行足した。",
+      "🔴 **危うく英語のカード名を消すところだった。** 最初は英語も別ファイルにしたが、`card-text.js` の重ね方は**後が勝つ**ので、`name` を持たないブーストの表が土台の表を丸ごと上書きし、**英語名「Red Boost Card」が消える**形になっていた。⇒ 別ファイルをやめて土台へ1行足した。⚠ 同じ罠を検査でも踏んだ——英語の表をファイル名順に重ねると `card-text.en.js` が**最後**に来る（ドットはハイフンより後）ので、**土台が後から上書きして嘘の指摘**が出た。アプリと同じ順（土台が先）にそろえた。",
+      "🔴 **検査の名簿を手書きするのをやめた**（`check-card-text-en.mjs`）。続き904 で、続き882 に足したセットを名簿に入れ忘れて素通りした——**名簿は必ず古くなる**。⇒ **src に在る `card-text*.ja.js` を全部拾う**形へ。いま136枚を見ていて、新しいセットは置いた日から見られる。🔴 A/B: 英語を1件空にすると名指しで落ち、戻すと指紋も一致。",
+      "🔴 **【続き908・案E】拡大カードのボタンをアイコンだけにした**（ユーザー判断「今の状態のボタンをアイコンに変える感じ」「カードの絵にアイコンがかぶるのは微妙」＝**角に重ねる3案は取り下げ**）。⚠ 言葉は消さず **title と読み上げ**へ移した。⚠ 「消えないようにする」は ⏸（キープの 📌 と同じ絵だと、2つ並んだ時に見分けが付かない）。⚠ **アイコンは1列に並べた**——モーダルは縦並びなので、そのまま足すと小さな丸薬が段違いに積まれる。",
+      "🔴 **実測の数え方を1つ間違えた（記録）。** 「指で押せる大きさ」を `getBoundingClientRect` の値に**さらにステージの倍率を掛けて** 10.6px と出し、小さすぎると誤判定した。**あの矩形はもう実画面の px**（body に transform が掛かっているため）。直して測り直したら、決め打ちの rem では**実画面 22px**しかなかったので、**倍率で割って打ち消す**形にした（#453・#569 の家族）⇒ **29px**。",
     ],
     devItemsEn: [
       "[Continuation 904] The card note is no longer clamped to three lines; the more button now follows the whole note and only opens the effect text.",
@@ -90,6 +103,11 @@ export const CHANGELOG = [
       "[Continuation 907] All 31 cards carry the line in both Japanese and English, with none missing on either side, and the checker now compares the two so they cannot drift apart.",
       "The judgement reads the Japanese text specifically, so switching the interface to English cannot change the rules, and an A/B run that strips the line at serve time confirms the protection really does follow the text.",
       "[Continuation 905] The hatchling dragon now carries the same opening line as its parent, stating that it cannot be targeted by other cards' effects. The protection does not come from that sentence: it belongs to the Shikija kind and the code reads the Shikija table, so deleting the line would not remove the protection, and writing it adds none. The wording was copied character for character from the parent in both languages, the extra line was measured against the credit line, and a stale comment in the code was corrected.",
+      "[Continuation 908] The seven blank Boost cards now carry the line too, so the id-prefix fallback could be removed and the protection is decided purely by the card text. A check now insists every First and Eternal card carries the line, so a future omission fails loudly instead of being silently caught.",
+      "A near miss: putting the English in its own file would have wiped the English card names, because the later table replaces the whole entry. The same ordering trap produced a false failure in the checker, which now merges the tables in the app's own order.",
+      "The English-coverage checker no longer keeps a hand-written list of sets; it scans the source folder instead, so a newly added set is covered from the day it lands.",
+      "The icons on the enlarged card are now a single row of icon-only buttons, with the words moved to tooltips and screen readers, and a different glyph for the keep-open button so the two cannot be confused.",
+      "A measurement mistake worth recording: the tap target was multiplied by the stage scale twice, making it look far too small. Once corrected, the fixed sizing really was too small on phones, and dividing by the stage scale brought it to a comfortable size.",
     ],
   },
   {
