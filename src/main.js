@@ -92,6 +92,7 @@ import {
   endTurnAlreadyActed,
   registerPhaseAutomationHelpers,
   isHandPhaseActive,
+  updateSkipButtonVisibility, // 【#898・続き910】到達の深さが変わったらその場で見直す
   setHandEffectBusy,
   isHandEffectBusy,
   getHandEffectBusyStuckMs,
@@ -5307,9 +5308,15 @@ async function runPlaceHandCardAtCellTask(player, taskArg) {
   //     isCpuSelectingNow を見ている）ので、自動の席は止まらない。
   // 🔴【続き882】白塔は**表向きと決まっている**ので向きは聞かない（聞くと押せない選択肢になる）。
   if (taskArg?.faceUp) {
-    await moveAndSyncForEffect(token.id, { zone: "cell", row, col });
+    // 🔴【#897・続き910】**表向きで置くと決まっているなら、飛んでいる間から表の面にする。**
+    //   報告「手札から**裏向きで飛翔**して、その後マスでオープンされる。オープンという効果では
+    //   ないので、手札から飛翔する時点で表向きでなければおかしい」。
+    //   手札→マスの移動は state の既定が裏向きなので、そのまま飛ばすと裏で飛んで後からめくれる。
+    //   ⇒ `landFaceUp` を渡す（#468 で用意されている印。めくる演出も出ない）。
+    //   引数は (tokenId, location, 音, 到達を抑える, 露出到達を待つ, 露出到達を飛ばす, 見た目)。
+    await moveAndSyncForEffect(token.id, { zone: "cell", row, col }, undefined, undefined, undefined, undefined, { landFaceUp: true });
     const 置 = getState().tokens.find((tk) => tk.id === token.id);
-    if (置 && !置.faceUp) await flipToFaceUpForEffect(token.id);
+    if (置 && !置.faceUp) await flipToFaceUpForEffect(token.id); // 保険（landFaceUp が効かなかった時）
     return true;
   }
   const 向き = await pickOptionForEffect("ex0-white-pure-burger", [
@@ -5317,10 +5324,12 @@ async function runPlaceHandCardAtCellTask(player, taskArg) {
     { id: "face-down", label: t("ce.ex0PlaceFaceDown"), usable: true },
   ]);
   if (isDelegationExpired()) return false;
-  await moveAndSyncForEffect(token.id, { zone: "cell", row, col });
-  if (向き?.id === "face-up") {
+  // 【#897・続き910】向きは**飛ばす前に**決まっているので、表向きなら表の面で飛ばす（上と同じ）。
+  const 表で置く = 向き?.id === "face-up";
+  await moveAndSyncForEffect(token.id, { zone: "cell", row, col }, undefined, undefined, undefined, undefined, 表で置く ? { landFaceUp: true } : undefined);
+  if (表で置く) {
     const 置いた = getState().tokens.find((tk) => tk.id === token.id);
-    if (置いた && !置いた.faceUp) await flipToFaceUpForEffect(token.id);
+    if (置いた && !置いた.faceUp) await flipToFaceUpForEffect(token.id); // 保険
   }
   return true;
 }
@@ -10959,6 +10968,13 @@ export function debugActivePickerType() {
 export function debugIsArrivalBusy() {
   return isArrivalEffectProcessing();
 }
+// 【#898・続き910】到達の深さを本物の関数で上げ下げする（render() を挟まずに、
+//   右下のボタンがその場で消えるかを測るため）。アプリ側のどこからも呼んでいない。
+export function debugArrivalGuard(on) {
+  if (on) beginPostMoveArrivalGuard();
+  else endPostMoveArrivalGuard();
+  return isArrivalEffectProcessing();
+}
 // 【#891・続き909】「盤面を見る」を実測から組み立てる（本物の選択モーダルを出さずに測る）。
 //   ⚠ アプリ側のどこからも呼んでいない（上の棚と同じ扱い）。
 export function debugAttachPeekBoardButton(modal, backdrop) {
@@ -12321,6 +12337,30 @@ function arrivalChainDepth(seat) {
 function isArrivalEffectProcessing() {
   return arrivalEffectProcessingDepth > 0;
 }
+// 🔴【#898・続き910】**到達の深さが変わったら、その場で右下のボタンを見直す。**
+//   報告「ジャンプ台を自分の足元に置いた時、到達効果が発動するまでタイムラグが結構あり、
+//   その間、ハンドフェイズのスキップボタンなどが押せる状態だった」。
+//   続き909 で「到達処理中は出さない」を足したが、**見直すきっかけが無かった**
+//   ——スキップの表示は `render()` ごとの `reconcilePhaseAutomation()` でしか計算されず、
+//   到達の演出（1.4秒のバースト＋一息）の間は render() が走らないので、
+//   **立った旗が画面に反映されないまま**押せていた。
+//   ⚠ 深さを変える所は4つ（移動〜到達の空白のガード・到達そのもの、それぞれ上げ下げ）。
+//     **4つとも**ここを通す（1つ漏らすと、その道だけ古いまま＝#477 の家族）。
+//   ⚠ 転んでも対局は止めない（見た目の話）。
+//   ⚠ **変わった時だけ呼ぶ。** `updateSkipButtonVisibility()` は手札の札を1枚ずつ
+//     「いま使えるか」まで見るので軽くはない。深さは1ターンに何度も上下するが、
+//     ボタンに効くのは**0か0でないか**だけなので、そこが入れ替わった時に1回だけでよい。
+let 到達中だった = false;
+function 到達の深さが変わった() {
+  const いま = arrivalEffectProcessingDepth > 0;
+  if (いま === 到達中だった) return;
+  到達中だった = いま;
+  try {
+    updateSkipButtonVisibility();
+  } catch (e) {
+    /* 表示の更新だけなので、転んでも進行は続ける */
+  }
+}
 
 // 不具合報告#135「パーティ効果処理中に到達（ゲート侵攻）ボーナス処理が発動してしまった」。
 // 原因: onGateInvasionEventsの受信時デフォルト待ちは isArrivalEffectProcessing() しか見て
@@ -12483,10 +12523,10 @@ function beginPostMoveArrivalGuard() {
   // ループ記録をリセットする。効果内のネスト移動（depth>0）では連鎖内ループ検知のため消さない。
   if (arrivalEffectProcessingDepth === 0) moveChainVisitedCells.clear();
   postMoveArrivalGuardDepth++; // 【#293】連鎖の回数にはこの分を数えない
-  arrivalEffectProcessingDepth++;
+  arrivalEffectProcessingDepth++; 到達の深さが変わった();
 }
 function endPostMoveArrivalGuard() {
-  arrivalEffectProcessingDepth = Math.max(0, arrivalEffectProcessingDepth - 1);
+  arrivalEffectProcessingDepth = Math.max(0, arrivalEffectProcessingDepth - 1); 到達の深さが変わった();
   postMoveArrivalGuardDepth = Math.max(0, postMoveArrivalGuardDepth - 1); // 【#293】
   // ガードを外した時点で本物の到達処理も走っていなければ、その間にためたゲート侵攻を流す
   // （triggerCardArrivalのfinallyと同じ後始末。到達が続く場合はdepth>0のままなので流さない）。
@@ -12686,7 +12726,7 @@ function triggerCardArrival(cardId, location, onFullyResolved, opts = {}) {
     if (opts.fromDiff) activeAutoArrivalFromDiffKeys.set(dedupKey, (activeAutoArrivalFromDiffKeys.get(dedupKey) || 0) + 1);
     // #178/#179: このチェーンで処理した到達として記録（flush時の二重発火判定に使う）。
     chainProcessedArrivalKeys.add(dedupKey);
-    arrivalEffectProcessingDepth++;
+    arrivalEffectProcessingDepth++; 到達の深さが変わった();
     arrivalChainSeats.push(player || null); // 【#548】どの席の到達かを覚える
     // 続き75診断ログ: ユーザー報告「ムーブフェイズがきれいに終わったのにターンが
     // 終了されなかった」の調査用。このフラグがtrueのまま戻らなくなっていないか
@@ -12734,7 +12774,7 @@ function triggerCardArrival(cardId, location, onFullyResolved, opts = {}) {
         // 安全弁: ザ・ギャンブル/試練の儀式の鼓動が、途中で例外が起きても鳴りっぱなしに
         // ならないよう、到達効果の完了時に必ず止める（stopHeartbeatは冪等）。
         stopHeartbeat();
-        arrivalEffectProcessingDepth = Math.max(0, arrivalEffectProcessingDepth - 1);
+        arrivalEffectProcessingDepth = Math.max(0, arrivalEffectProcessingDepth - 1); 到達の深さが変わった();
         arrivalChainSeats.pop(); // 【#548】対で外す
         const remainCount = (activeAutoArrivalKeys.get(dedupKey) || 1) - 1;
         if (remainCount <= 0) activeAutoArrivalKeys.delete(dedupKey);

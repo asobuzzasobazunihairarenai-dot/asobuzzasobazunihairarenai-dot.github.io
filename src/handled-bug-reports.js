@@ -676,6 +676,9 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
   894, // 駒の上へ飛び上がるカードに効果文が描かれていなかった
   895, // ノワールでロックできなかった時も、ただで1枚引いて1マス動けた
   896, // カード補足で用語をタップすると、補足モーダルが閉じてしまった
+  // 2026-11-29（続き910）
+  897, // 表向きで置く札が、裏向きで飛んで着いてからめくれていた
+  898, // 到達効果が始まるまでの間、右下のボタンが押せてしまった
 ]);
 
 // ── 【続き603・2026-10-20】報告してくれた人へ伝える「直した内容」 ───────────────────
@@ -1389,6 +1392,14 @@ export const BUG_REPORT_FIX_NOTES = {
   896: {
     ja: "直しました。用語の説明を出す時に「画面を覆う札が開いた」と知らせていたので、**その知らせを受けてカードの補足が自分で閉じて**いました（別の報告への手当ての巻き添えです）。用語の説明は補足の中のリンクから開くものなので、**重ねて開き、閉じると補足が残る**形にしました。",
     en: "Fixed. Opening a glossary entry announced itself as a full-screen panel, and the card note closed itself in response — a side effect of an earlier fix. Since the glossary is opened from a link inside the note, it now stacks on top, and closing it leaves the note in place.",
+  },
+  897: {
+    ja: "直しました。おっしゃるとおりです。手札からマスへの移動は**既定が裏向き**なので、そのまま飛ばすと裏で飛んで着いてからめくれていました。「表向きで置く」と決まっている所には、**飛んでいる間から表の面にする**印を渡すようにしました（めくる演出も出ません）。同じ形だったピュアバーガー（本人が向きを選ぶ方）も一緒に直してあります。",
+    en: "Fixed, and you are right. A card moving from hand to a cell is face-down by default, so it flew face-down and flipped on landing. Where the card is known to be placed face-up we now show the face while it flies, and the flip animation no longer appears. The pure burger path, where you choose the facing yourself, is fixed the same way.",
+  },
+  898: {
+    ja: "直しました。そして**押さない方がいい**というご意見に賛成です。前の回に「到達効果の処理中はスキップを出さない」を入れたのですが、**見直すきっかけが無く**、到達の演出（約1.8秒）の間は画面が描き直されないので、**旗は立っているのにボタンは出たまま**でした。到達の深さが変わった時に必ず見直すようにしたので、置いた瞬間に消えます。⚠ 対象はスキップと**マイデッキ**の2つです（どちらもフェイズを進めてしまうボタン）。他に進めてしまうものがあれば教えてください。",
+    en: "Fixed, and we agree they should not be pressable. The previous fix hid the skip button while an arrival effect was resolving, but nothing re-evaluated the button during the roughly 1.8 second arrival animation, since the screen is not redrawn then. The buttons are now refreshed whenever the arrival depth changes, so they disappear the moment you place the card. This covers the skip and my-deck buttons; tell us if any other button can advance the game.",
   },
 };
 

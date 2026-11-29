@@ -85,6 +85,8 @@ export const CHANGELOG = [
       "カードが駒の上へ飛び上がる時、そのカードに効果文が出ていなかったのを直しました。",
       "到達効果を処理している最中に、右下のスキップが出て押せてしまうのを直しました。",
       "ノワールでロックできなかった時にも、1枚引いて1マス動けてしまっていたのを直しました。",
+      "表向きで置くカードが、手札から**裏向きで飛んで**いって着いてからめくれるのを直しました。表のまま飛びます。",
+      "カードを自分の足元に置いた時、到達効果が始まるまでの間に右下のボタンが押せてしまうのを直しました。",
     ],
     fixesEn: [
       "Three newly added cards showed developer markup in their notes. Fixed.",
@@ -94,6 +96,8 @@ export const CHANGELOG = [
       "A card lifting over your piece now shows its effect text.",
       "The skip button no longer appears while an arrival effect is being resolved.",
       "Noir no longer gives you a draw and a step when the lock did not happen.",
+      "A card placed face-up no longer flies face-down and flip over on arrival; it flies face-up.",
+      "The buttons at the bottom right are no longer pressable during the pause before an arrival effect starts.",
     ],
     devItems: [
       "🔴 **【続き904】①補足を畳むのをやめた**（ユーザー指摘「もっと詳しくの手前が補足文が中途半端な状態になってる。あくまでもっと詳しくは**補足を全て記載し終わった後**に持ってきませんか？」）。畳む形は以前の指摘（「現状テキストが多すぎる」）で入れたものだが、続き888 で**効果文の方を畳んだ**のでその用は足りている。🔴 **A/B**: 3行で畳む形へ戻すと、いちばん長い補足（マスチェンジ・377字）で**131px が隠れた**＝報告どおりを再現。⚠ `.is-clamped` の規則は残した（また畳みたくなった時のため・使っていない旨を書いた）。",
@@ -117,6 +121,9 @@ export const CHANGELOG = [
       "🔴 **【#891】覗いている間は覆いに指を通す**（`pointer-events: none`）。長押しの拡大が始まらなかったのは、全画面の覆いが手前に在って盤面に pointerdown が1つも届いていなかったため。⚠ **触れるようにはならない**——掴む・タップ移動の判定は `isBlockingBackdropVisible()`（矩形と computed style で見る）が今までどおり止める。⚠ 色宣言モーダル側にも `so7-peeking-board` の印を足した（続き582 の「覗いている間はホバーを通す」がこちらでは効いていなかった）。⚠ #487 の「覆いのどこかを押しても戻る」は盤面の上では効かなくなる（報告の方を採った）。",
       "🔴 **【#895】ノワールの「そうしたなら」が効いていなかった。** 印字は「カードを１枚ロックする。**そうしたなら**、１枚ドローし、１マス移動する。」なのに条件が無く、**ロックするのをやめても1枚引いて1マス動けた**（毎ターン使えるので効きが大きい）。⚠ 報告の「ドローが無かった」の方は再現できていない——ロックで手札が1枚減ってすぐ1枚増えるので**枚数が変わらない**のと、ロックフェイズのふつうのロックにはドローが付かないことの2つが見分けにくい。文面でそう伝えた。⚠ 回帰テストは**対**（ロックできる時は引く／やめたら引かない）。最初に書いた「ロックできる手札が無い」版は `isHandEffectOptionUsable` がカードごと止めるので**何も測れない空っぽの検査**だった（A/B が素通りして気づいた）。",
       "ⓘ **【#893】質問への回答（コードは変えていない）。** 「その色の手札を持っている人にだけ聞く」作りなので、誰も持っていないと**誰にも聞かずその場で不発**になり、間が無いこと自体が答えになる。完全に隠すには**全員に聞く**（持っていない人には確認だけ）必要があり、毎回タップが1回増える。どちらがよいか聞いた。",
+      "🔴 **【#897】表向きで置くと決まっている所に `landFaceUp` を渡していなかった。** 手札→マスの移動は state の既定が**裏向き**なので、そのまま飛ばすと**裏で飛んで着いてからめくれる**（報告「オープンという効果ではないので、手札から飛翔する時点で表向きでなければおかしい」）。印（#468）は前から在ったので渡すだけ。⚠ **白塔とピュアバーガーの2か所**（ピュアバーガーは本人が向きを選ぶが、選ぶのは飛ばす**前**なので同じ形で渡せる）。⚠ めくる演出も出なくなる（`landFaceUp` の道は `skipFlipOpenTokenIds` を通るため）。",
+      "🔴🔴 **【#898】続き909 の #892 は「旗を立てる」までで、「見直すきっかけ」が無かった。** 右下のボタンの表示は `render()` ごとの `reconcilePhaseAutomation()` でしか計算されないが、到達の演出（1.4秒のバースト＋一息）の間は render() が走らない ⇒ **立った旗が画面に反映されないまま押せていた**。⇒ **到達の深さが変わった4か所すべて**（移動〜到達の空白のガードと到達そのもの、それぞれ上げ下げ）から `updateSkipButtonVisibility()` を呼ぶ。⚠ 1つでも漏らすとその道だけ古いまま（#477 の家族）。⚠ スキップと**マイデッキ**の両方が同じ判定を見ているので、2つとも直る。⚠ **呼ぶのは「到達中かどうか」が入れ替わった時だけ**——あの関数は手札の札を1枚ずつ「いま使えるか」まで見るので軽くない（毎回呼ぶ形にしたらスモークが目に見えて遅くなった）。",
+      "ⓘ **【#893 への追記】自動送りを OFF にしても隠せない。** あれは**自分のフェイズの進み方**の設定（しかも端末ごとで同期しない）で、#893 は**相手の手札**を聞きに行くかどうかの話＝別の仕組み。なお「候補が無ければ聞かない」は**善処の原則**で、engine の中だけで **72 か所**。ここだけ直すと作りが不ぞろいになるので、**全体の方針として決める**必要がある。",
     ],
     devItemsEn: [
       "[Continuation 904] The card note is no longer clamped to three lines; the more button now follows the whole note and only opens the effect text.",
@@ -140,6 +147,9 @@ export const CHANGELOG = [
       "[#891] While peeking at the board the overlay no longer receives pointer events, so long-press enlargement works; picking things up is still blocked by the existing guard.",
       "[#895] Noir's draw and step are now conditional on the lock actually happening, as the card text says. The reported missing draw could not be reproduced and is explained in the reply.",
       "[#893] Answered as a question: only players holding the colour are asked, so an instant fizzle reveals that nobody holds one. Hiding it fully means prompting everyone.",
+      "[#897] Places that put a card face-up did not pass landFaceUp, so the card flew face-down and flipped on landing. Fixed in both the white tower and the pure burger paths.",
+      "[#898] The #892 guard raised a flag but nothing re-evaluated the buttons during the arrival burst, because that only happens on render. All four places that change the arrival depth now refresh the buttons.",
+      "[#893] Note: turning auto-advance off does not hide it; that setting is about your own phases and is per device. The underlying rule, do not ask players who cannot act, appears 72 times in the engine.",
     ],
   },
   {
