@@ -4034,7 +4034,28 @@ function playShikijaBoardBeats(shikija) {
 // ジャンプ台や黒の契約の烙印が不発になった場合は、このカード自身が手札には加わらない
 // ため文言を分ける——盤面にそのまま残る）。announceEffectReasonForEffectと同じ理由で
 // モーダル自身の全表示時間と揃えて待つ。
+// 🔴🔴【#893・続き911】**不発は、少し間を置いてから出す。間の長さは毎回変える。**
+//
+// ユーザー裁定「少し間を置いてからにしよう！その間をランダムに変えることはできますか？
+//   **これは全体の話なので同様なものには既存もこれからも同じ運用でいこう**」。
+//
+// 【なぜ要るか】このゲームは「**できない人には聞かない**」（善処の原則）作りで、
+//   `card-effect-engine.js` の中だけで **72 か所**ある。たとえばスキンティラの到達は
+//   「相手全員は黄のカードを1枚捨ててもよい」だが、**誰も黄を持っていなければ誰にも聞かない**
+//   ⇒ **一瞬で不発が出る**＝「全員が黄を持っていない」が間の無さだけで分かってしまう
+//   （報告 #893）。アナログ版なら、持っていない人も「出しません」と言うので見分けが付かない。
+//
+// ⇒ **不発の出口はここ1つ**なので、ここで間を置けば**72か所ぜんぶに、これから足す分にも効く。**
+// ⚠ 長さは毎回ランダム（固定だと「いつもきっかり◯秒＝誰も聞かれていない」と読めてしまう）。
+// ⚠ **聞いたうえでの不発にも同じ間を置く**——そこを分けると、また間の長さで見分けられる。
+//   それが「同じ運用で」の意味。
+const FIZZLE_PAUSE_MIN_MS = 550;
+const FIZZLE_PAUSE_MAX_MS = 1700;
+function 不発までの間() {
+  return FIZZLE_PAUSE_MIN_MS + Math.floor(Math.random() * (FIZZLE_PAUSE_MAX_MS - FIZZLE_PAUSE_MIN_MS + 1));
+}
 async function announceEffectFizzleForEffect(cardId, addsToHand) {
+  await new Promise((ok) => setTimeout(ok, 不発までの間()));
   await showAndAwaitEffectReason(cardId, addsToHand ? t("game.fizzle.toHand") : t("game.fizzle.nothing"));
   return;
 }
@@ -10968,6 +10989,18 @@ export function debugActivePickerType() {
 export function debugIsArrivalBusy() {
   return isArrivalEffectProcessing();
 }
+// 【#893・続き911】不発の「間」を本物の関数で出す（長さと、毎回変わることを測るため）。
+export function debugFizzlePauseMs() {
+  return 不発までの間();
+}
+// 【#893・続き911】本物の不発を出す（**すぐには出ない**ことを測るため）。
+export function debugAnnounceFizzle(cardId, addsToHand) {
+  return announceEffectFizzleForEffect(cardId, addsToHand);
+}
+// 【#898・続き911】いま手札を使い始められない状態か（本物の門番と同じ判定）。
+export function debugHandUseBlocked() {
+  return isEffectBusyForHandUse();
+}
 // 【#898・続き910】到達の深さを本物の関数で上げ下げする（render() を挟まずに、
 //   右下のボタンがその場で消えるかを測るため）。アプリ側のどこからも呼んでいない。
 export function debugArrivalGuard(on) {
@@ -11829,9 +11862,21 @@ function isCpuHandEffectExhausted(tokenId) {
 //   ⚠ 門番は1か所に置く——同じ理由の門番を5つ書くと必ず1つ直し漏れる（続き698 の教訓）。
 //   ⚠ 取り残し（busy が下りない）に備えて #93 のウォッチドッグが別に居るので、
 //     ここで永久に押せなくなることはない。黙って無視せず、必ず一言出す。
+// 🔴🔴【#898・続き911】**手札を使い始めてよいか**は、`isAnyEffectProcessingBusy()` だけでは足りない。
+//   ユーザー指摘「手札のカードはタップして反応するようになってしまってないか確認してください！
+//   そこがあやしいかも!」——**そのとおりだった。**
+//   `isAnyEffectProcessingBusy()` は**到達効果の処理中を見ていない**（ゲート侵攻・手札効果・
+//   選択待ち・確認・接触の5つだけ）。到達の演出（約1.8秒）の間は選択待ちもまだ立っていないので、
+//   **自分のハンドフェイズのまま別の手札をタップして、もう1つ手札効果を始められた**。
+//   ⚠ `isAnyEffectProcessingBusy()` そのものには足さない——あちらは割り込みの窓
+//     （`fireAnytimeCheckpoint`）の門にも使われていて、busy だと**窓を閉じて帰る**。
+//     到達中に閉じてしまうと、割り込める場面を1つ失う。**手札を使う所だけ**を厳しくする。
+function isEffectBusyForHandUse() {
+  return isAnyEffectProcessingBusy() || isArrivalEffectProcessing();
+}
 async function confirmHandEffectUseNow(token, player) {
   if (!token) return false;
-  if (isAnyEffectProcessingBusy()) {
+  if (isEffectBusyForHandUse()) {
     logAction("diag-hand-use-confirm-blocked", { cardId: token.cardId ?? null, player: player ?? null, when: "before" });
     showQuickNote(t("game.handEffect.busyNow"));
     return false;
@@ -11840,7 +11885,7 @@ async function confirmHandEffectUseNow(token, player) {
     return false;
   }
   // 🔴 ここが #642 の直し。開いている間に世界が動いているかもしれない。
-  if (isAnyEffectProcessingBusy() || !canUseHandEffect(token.cardId, token.id, player)) {
+  if (isEffectBusyForHandUse() || !canUseHandEffect(token.cardId, token.id, player)) {
     logAction("diag-hand-use-confirm-blocked", { cardId: token.cardId ?? null, player: player ?? null, when: "after" });
     showQuickNote(t("game.handEffect.busyNow"));
     return false;

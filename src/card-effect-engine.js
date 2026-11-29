@@ -4391,7 +4391,8 @@ async function runAction(action, ctx, helpers) {
           ? cells[0]
           : await helpers.pickLocation(cells, t("ce.ex0PickCellForBottom"), { purpose: "place" });
       if (!cell) return false;
-      await helpers.moveAndSync(chosen.id, cell, undefined, undefined, false, true);
+      // 【#897・続き911】表向きで置くと決まっているので、飛んでいる間から表の面にする。
+      await helpers.moveAndSync(chosen.id, cell, undefined, undefined, false, true, { landFaceUp: true });
       const moved = getState().tokens.find((tk) => tk.id === chosen.id);
       if (moved && !moved.faceUp) await helpers.flipCard?.(chosen.id);
       await sinkCardToBottomOfCell(chosen.id, cell, helpers);
@@ -4442,7 +4443,8 @@ async function runAction(action, ctx, helpers) {
               : await helpers.pickHandCard(ctx.player, t("ce.ex0PickHandForBottom"), new Set(残り.map((tk) => tk.id)));
           if (!chosen) return i > 0;
           // 第6引数 true ＝到達を起こさない（１番下へ沈めるので、そもそも乗らない）。
-          await helpers.moveAndSync(chosen.id, cell, undefined, undefined, false, true);
+          // 【#897・続き911】表向きで置くので、飛んでいる間から表の面にする。
+          await helpers.moveAndSync(chosen.id, cell, undefined, undefined, false, true, { landFaceUp: true });
           置いた = getState().tokens.find((tk) => tk.id === chosen.id) ?? null;
         } else {
           if (getState().piles.deck.length === 0) return i > 0;
@@ -4655,7 +4657,8 @@ async function runAction(action, ctx, helpers) {
         const myGate = GATE_POSITIONS[SEAT_TO_SIDE[ctx.player]];
         if (!myGate) return false;
         const dest = { zone: "cell", row: myGate.row, col: myGate.col };
-        await helpers.moveAndSync(ctx.cardTokenId, dest, undefined, undefined, false, true);
+        // 【#897・続き911】「表向きで置く」ので、飛んでいる間から表の面にする。
+        await helpers.moveAndSync(ctx.cardTokenId, dest, undefined, undefined, false, true, { landFaceUp: true });
         const moved = getState().tokens.find((tk) => tk.id === ctx.cardTokenId);
         if (moved && !moved.faceUp) await helpers.flipCard?.(ctx.cardTokenId);
         helpers.markPlacedLocation?.(dest);

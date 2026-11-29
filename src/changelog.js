@@ -87,6 +87,9 @@ export const CHANGELOG = [
       "ノワールでロックできなかった時にも、1枚引いて1マス動けてしまっていたのを直しました。",
       "表向きで置くカードが、手札から**裏向きで飛んで**いって着いてからめくれるのを直しました。表のまま飛びます。",
       "カードを自分の足元に置いた時、到達効果が始まるまでの間に右下のボタンが押せてしまうのを直しました。",
+      "効果が不発に終わった時、**少し間を置いてから**知らせるようになりました（間の長さは毎回変わります）。すぐに出ると、相手が何を持っていないかが分かってしまうためです。",
+      "到達効果を処理している最中に、**手札のカードをタップしてもう1つ効果を使えてしまう**のを直しました。",
+      "表向きで置くカードが裏向きで飛んでいた件、**ほかに4か所**同じものがあったので直しました。",
     ],
     fixesEn: [
       "Three newly added cards showed developer markup in their notes. Fixed.",
@@ -98,6 +101,9 @@ export const CHANGELOG = [
       "Noir no longer gives you a draw and a step when the lock did not happen.",
       "A card placed face-up no longer flies face-down and flip over on arrival; it flies face-up.",
       "The buttons at the bottom right are no longer pressable during the pause before an arrival effect starts.",
+      "When an effect fizzles, the notice now appears after a short, randomly varying pause, so an instant result no longer reveals what the other players do not hold.",
+      "You can no longer tap a hand card and start a second effect while an arrival effect is being resolved.",
+      "Four more places where a face-up card flew face-down have been fixed.",
     ],
     devItems: [
       "🔴 **【続き904】①補足を畳むのをやめた**（ユーザー指摘「もっと詳しくの手前が補足文が中途半端な状態になってる。あくまでもっと詳しくは**補足を全て記載し終わった後**に持ってきませんか？」）。畳む形は以前の指摘（「現状テキストが多すぎる」）で入れたものだが、続き888 で**効果文の方を畳んだ**のでその用は足りている。🔴 **A/B**: 3行で畳む形へ戻すと、いちばん長い補足（マスチェンジ・377字）で**131px が隠れた**＝報告どおりを再現。⚠ `.is-clamped` の規則は残した（また畳みたくなった時のため・使っていない旨を書いた）。",
@@ -124,6 +130,9 @@ export const CHANGELOG = [
       "🔴 **【#897】表向きで置くと決まっている所に `landFaceUp` を渡していなかった。** 手札→マスの移動は state の既定が**裏向き**なので、そのまま飛ばすと**裏で飛んで着いてからめくれる**（報告「オープンという効果ではないので、手札から飛翔する時点で表向きでなければおかしい」）。印（#468）は前から在ったので渡すだけ。⚠ **白塔とピュアバーガーの2か所**（ピュアバーガーは本人が向きを選ぶが、選ぶのは飛ばす**前**なので同じ形で渡せる）。⚠ めくる演出も出なくなる（`landFaceUp` の道は `skipFlipOpenTokenIds` を通るため）。",
       "🔴🔴 **【#898】続き909 の #892 は「旗を立てる」までで、「見直すきっかけ」が無かった。** 右下のボタンの表示は `render()` ごとの `reconcilePhaseAutomation()` でしか計算されないが、到達の演出（1.4秒のバースト＋一息）の間は render() が走らない ⇒ **立った旗が画面に反映されないまま押せていた**。⇒ **到達の深さが変わった4か所すべて**（移動〜到達の空白のガードと到達そのもの、それぞれ上げ下げ）から `updateSkipButtonVisibility()` を呼ぶ。⚠ 1つでも漏らすとその道だけ古いまま（#477 の家族）。⚠ スキップと**マイデッキ**の両方が同じ判定を見ているので、2つとも直る。⚠ **呼ぶのは「到達中かどうか」が入れ替わった時だけ**——あの関数は手札の札を1枚ずつ「いま使えるか」まで見るので軽くない（毎回呼ぶ形にしたらスモークが目に見えて遅くなった）。",
       "ⓘ **【#893 への追記】自動送りを OFF にしても隠せない。** あれは**自分のフェイズの進み方**の設定（しかも端末ごとで同期しない）で、#893 は**相手の手札**を聞きに行くかどうかの話＝別の仕組み。なお「候補が無ければ聞かない」は**善処の原則**で、engine の中だけで **72 か所**。ここだけ直すと作りが不ぞろいになるので、**全体の方針として決める**必要がある。",
+      "🔴🔴 **【#893・ユーザー裁定】不発は「少し間を置いてから・毎回ちがう長さで」出す。** 出口は `announceEffectFizzleForEffect` の**1か所**なので、ここで待てば**善処の原則の72か所ぜんぶ**と、これから足すカードに効く（ユーザー指示「これは全体の話なので同様なものには既存もこれからも同じ運用で」）。⚠ **聞いたうえでの不発にも同じ間**を置く——分けると、また間の長さで見分けられる。⚠ 長さは 0.55〜1.7秒のランダム（固定だと「きっかり◯秒＝誰も聞かれていない」と読める）。ⓘ 自動送りは**自分のフェイズの進み方**の設定（しかも端末ごと）なので、OFF にしても隠れない。",
+      "🔴🔴 **【#898 の続き・ユーザー指摘】手札のタップが塞がっていなかった。** 「手札のカードはタップして反応するようになってしまってないか確認してください！そこがあやしいかも!」＝**そのとおり**。`isAnyEffectProcessingBusy()` は**到達効果の処理中を見ていない**（ゲート侵攻・手札効果・選択待ち・確認・接触の5つだけ）ので、到達の演出中は**自分のハンドフェイズのまま別の手札をタップして、もう1つ手札効果を始められた**。⇒ `isEffectBusyForHandUse()`（＝既存＋到達）を作り、**手札を使う入口の門番**（`confirmHandEffectUseNow`。5つの入口が全部ここを通る＝#642 で1か所に寄せてある）だけを厳しくした。⚠ `isAnyEffectProcessingBusy()` 自体には足さない——あちらは割り込みの窓の門にも使われていて、busy だと**窓を閉じて帰る**（到達中に閉じると割り込める場面を1つ失う）。",
+      "🔴 **【#897 総点検】同じ書き方が他に4か所あった**（ピュアバーガー／隠し財産の1枚版と複数枚版／ゲートチャージ）。**5か所とも**動かす時に `landFaceUp` を渡す形へ。🔴 **検査を1本足した**（35本目・`tools/check-land-face-up.mjs`）——「カードを動かした直後に、その同じ札を表へ返している」のに `landFaceUp` を渡していない所を名指しする。⚠ 判定は素朴（置いた札を別の変数で持ち直すと見落とす＝実際に1か所は手で見つけた）。**見落とすことはあっても、嘘の指摘は出さない**向きに倒してある。🔴 A/B で1か所を戻すと名指しで落ちる。",
     ],
     devItemsEn: [
       "[Continuation 904] The card note is no longer clamped to three lines; the more button now follows the whole note and only opens the effect text.",
@@ -150,6 +159,9 @@ export const CHANGELOG = [
       "[#897] Places that put a card face-up did not pass landFaceUp, so the card flew face-down and flipped on landing. Fixed in both the white tower and the pure burger paths.",
       "[#898] The #892 guard raised a flag but nothing re-evaluated the buttons during the arrival burst, because that only happens on render. All four places that change the arrival depth now refresh the buttons.",
       "[#893] Note: turning auto-advance off does not hide it; that setting is about your own phases and is per device. The underlying rule, do not ask players who cannot act, appears 72 times in the engine.",
+      "[#893] The fizzle notice now waits a random 0.55 to 1.7 seconds. There is a single announce site, so this covers all 72 do-not-ask sites and any future card. The same pause applies after a real decline, otherwise the timing would still give it away.",
+      "[#898 follow-up] Hand cards were still tappable during an arrival effect, because the busy check did not include arrival processing. A dedicated check is now used by the single gate that all five hand-use entry points pass through; the shared busy function is left alone because it also guards the interrupt window.",
+      "[#897 sweep] Four more places had the same pattern and are fixed, and a new check flags move-then-flip without landFaceUp before release.",
     ],
   },
   {
