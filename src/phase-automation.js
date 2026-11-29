@@ -13,6 +13,7 @@
 // 「register helper」注入パターンで main.js から渡してもらう（循環import回避）。
 
 import { noteNormalMove } from "./normal-move-mark.js"; // 【続き788】通常の移動をしたかの印（葉）
+import { isArrivalBusyNow } from "./arrival-busy-mark.js"; // 【#892・続き909】到達処理中はスキップを出さない
 import { getState, isOnlineMode, drawFromPile, flipToken, nextTurn, setPriorityState, setTurnPhase } from "./state.js";
 import { getSelfSeat, getCurrentGameId, fetchAndHydrate, getSyncedTimerConfig, broadcastPhaseChange, onPhaseChangeEvents, isSpectatingGame, drawFromMyDeck } from "./online.js";
 import { markSelfHandled } from "./self-handled-tokens.js";
@@ -1077,6 +1078,12 @@ export function updateSkipButtonVisibility() {
   // 返事待ちモーダルの背景は .so7-modal-backdrop＝#225 で付けた目印）。
   const busyResolving = (() => {
     if (handEffectBusy) return true;
+    // 🔴【#892・続き909】**到達効果の処理中も出さない。** 報告「スキンティラの到達効果を
+    //   処理してる最中に右下のスキップが出ていて押せてしまった」。#227 の3つ（手札効果・
+    //   案内バー・返事待ちの覆い）は、**相手が CPU で委任が走っている間**はどれも立たない
+    //   ——スキンティラの到達は「相手全員に、黄のカードを捨ててもよいか聞く」ので、
+    //   数秒のあいだ画面には何も出ないまま押せてしまっていた。
+    if (isArrivalBusyNow()) return true;
     try {
       // #234（2026-09-04・#227の対応で私が入れた回帰）: 案内バナー(#card-effect-picker-hint)は
       // **一度作られたらDOMに残り続け、.show の付け外しだけで見せ隠しする**要素。

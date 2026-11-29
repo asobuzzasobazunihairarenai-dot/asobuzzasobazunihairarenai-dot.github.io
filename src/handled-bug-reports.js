@@ -666,6 +666,16 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
   865, // 自動で飛ぶフェイズでは、右下のスキップボタンを出さない
   864, // i をモーダルで出す／使うカードに箱の絵／対戦ルールの項目をそろえる
   // 「使うカード」と「山札」を同じ行に並べた
+  // 2026-11-29（続き909）
+  888, // パックを買ってもオプションエリアのセヴルが減らなかった
+  889, // コレクションのカードをタップすると、拡大が残ったまま詳細が開いていた
+  890, // 補足の途中で「もっとくわしく」が出ていた（続き904 で直していたが登録し忘れ）
+  891, // 盤面を見ている間、カードを長押しして拡大・補足を見られるようにした
+  892, // 到達効果の処理中に右下のスキップが出て押せてしまった
+  893, // 不発がすぐ出ると「誰も持っていない」が分かる件（質問への回答）
+  894, // 駒の上へ飛び上がるカードに効果文が描かれていなかった
+  895, // ノワールでロックできなかった時も、ただで1枚引いて1マス動けた
+  896, // カード補足で用語をタップすると、補足モーダルが閉じてしまった
 ]);
 
 // ── 【続き603・2026-10-20】報告してくれた人へ伝える「直した内容」 ───────────────────
@@ -1347,6 +1357,38 @@ export const BUG_REPORT_FIX_NOTES = {
   720: {
     ja: "直しました。おっしゃるとおり「任意のプレイヤー」は自分も含みます。カードの文も処理も自分を含んでいたのですが、**選ぶ画面を組む所で自分の席だけが落ちて**いました。自分の盤面アバターは既定で表示されない設定（左下の大きいアバターと重複するため）で、選ぶ画面が「盤面にアバターがある人」だけを並べていたのが原因です。これからは自分も必ず並び、「（自分）」と添えて分かるようにしました。あわせて、候補が自分ひとりだけの効果（リトルマウス等）がこの穴で黙って不発になっていたのも直っています。",
     en: "Fixed. You are right that \"any player\" includes yourself. The card text and the rules code already did, but the picker dropped your own seat: your board avatar is hidden by default (it duplicates the large avatar at bottom left), and the picker only listed players who had one. You are now always listed, marked \"(you)\". This also fixes effects whose only valid target was yourself (such as Little Mouse) silently doing nothing.",
+  },
+  893: {
+    ja: "鋭いです。おっしゃるとおり**漏れています**。いまの作りは「その色の手札を持っている人にだけ聞く」（持っていない人に押せないだけの画面を出さないため）ので、誰も持っていないと**誰にも聞かずにその場で不発**になり、間が無いこと自体が答えになってしまいます。アナログ版なら、持っていない人も「出しません」と言うので見分けが付きません。完全に隠すには**全員に聞く**（持っていない人には「出せるカードがありません」の確認だけ出す）必要があり、そのぶん毎回タップが1回増えます。どちらがよいか決めていただければ、その形にします。それまでは今のまま（聞く相手を絞る）にしてあります。",
+    en: "Good catch — yes, it does leak. Today we only ask players who actually hold a card of that colour, so that nobody is shown a prompt they cannot answer. When nobody holds one, nobody is asked and the fizzle appears instantly, and that instant answer is itself the information. In the tabletop game a player without the colour simply says no, so the two cases look the same. Hiding it completely means asking everyone, with an acknowledge-only prompt for players who cannot act, at the cost of one extra tap each time. Tell us which you prefer and we will build it; for now the behaviour is unchanged.",
+  },
+  895: {
+    ja: "ありがとうございます。調べたところ、**ロックできた時のドローはきちんと走って**いました（自動テストでも確認）。ロックで手札が1枚減り、すぐ1枚引くので**手札の枚数が変わらない**ため、引いていないように見えたのかもしれません。また、**ロックフェイズでふつうにロックした場合はドローは付きません**（ドローが付くのはノワールの手札効果で置いた時だけ）。そのうえで、調べる途中で**別の不具合**が見つかったので直しました——ロックするカードを選ぶのを途中でやめた時も、**ただで1枚引いて1マス動けて**いました。カードには「そうしたなら」と書いてあるので、ロックできなかった時は引かず動かないのが正しい形です。もし次も引けていないようでしたら、その対局の報告を送っていただけると行動ログから追えます。",
+    en: "Thank you. We checked, and the draw does run when the lock succeeds (an automated test covers it). Because the lock removes one card from your hand and the draw immediately adds one, your hand size does not change, which can look as though nothing was drawn. Note also that a normal lock during the lock phase does not draw — the draw only comes from Noir's hand effect. While investigating we did find a separate bug and fixed it: if you backed out of choosing a card to lock, you still got the free draw and the free step. The card says if you do, so nothing should happen when the lock does not. If it happens again, please send another report from that match and we can trace it in the action log.",
+  },
+  888: {
+    ja: "直しました。パックを買っても画面右上のセヴルが古いままでした。お金が動く所ごとに「表示を書き直す」と書いて回る作りだったので、パックの購入と、対局で少しずつたまる分が**どちらも書き忘れ**になっていました。持ち物の通信は残高も一緒に返すので、**その知らせに乗って自動で書き直す**形にしました。これから増える「お金が動く所」も追いつきます。",
+    en: "Fixed. The amount at the top right did not change after buying a pack. Each place that moved money had to remember to refresh the display, and both buying packs and the coins earned during matches had been forgotten. The display now follows the collection update, which already carries your balance, so future places that move money are covered too.",
+  },
+  889: {
+    ja: "直しました。指でタップすると、ブラウザはそのあと「マウスが乗った」という出来事を勝手に作ります。ところが指は離れているので「マウスが外れた」は永久に来ません——それで拡大が貼り付いたまま、上に詳細が開いていました。指で触った直後はその偽のホバーを無視するようにし、さらに**画面を覆う札が開いたら拡大を必ず片付ける**ようにしました。",
+    en: "Fixed. After a tap, the browser synthesises a mouse-enter event, but since your finger has left, the matching mouse-leave never arrives, so the enlarged card stayed stuck while the details opened on top. We now ignore that synthetic hover right after a touch, and any full-screen panel that opens clears the enlarged card.",
+  },
+  891: {
+    ja: "入れました。「盤面を見る」で覗いている間、盤面のカードを**長押しすると拡大**でき、そのまま上へ払うと補足も開きます。それまでは覆いが前面にあって指が盤面に届いていませんでした。あわせて、覗いている間に盤面をタップしても**覗くのをやめなく**なりました（戻るのは同じボタンです）。掴む・動かすは今までどおりできません（見るだけ）。",
+    en: "Added. While you are viewing the board from a picker, you can now long-press a card on the board to enlarge it, and swipe up from there to open its note. Previously the overlay sat in front and your finger never reached the board. Tapping the board no longer ends the viewing either — use the same button to go back. You still cannot pick anything up; it remains view-only.",
+  },
+  892: {
+    ja: "直しました。到達効果を処理している最中でも右下のスキップが出ていました。「効果の解決中は出さない」という手当ては前から在るのですが、見ていたのが**手札効果の処理中・案内が出ている・返事待ちの札が出ている**の3つだけで、**到達効果そのものの処理中**が抜けていました。スキンティラのように「相手全員に聞く」効果は、相手が自動で答える間どれも出ないので、数秒のあいだ押せてしまっていました。",
+    en: "Fixed. The skip button stayed visible while an arrival effect was being resolved. The existing guard only looked at three things — a hand effect in progress, a prompt on screen, or a modal awaiting an answer — and missed the arrival effect itself. With effects like Scintilla, which ask every opponent, none of the three appear while the opponents answer, so the button was pressable for several seconds.",
+  },
+  894: {
+    ja: "直しました。駒の上へ飛び上がるカードは、**盤面の見た目をそのまま写して**いました。盤面は既定で「イラストのみ」なので効果文がありません。行き先は手札＝文字が出る所なので、**手札と同じ描き方**にそろえました。総点検もしています——同じ形（絵だけを貼る）で飛ばしている所は、これで無くなりました。",
+    en: "Fixed. The card that lifts over your piece copied the board's appearance, and the board shows illustrations only by default, so there was no effect text. It now draws the card the same way your hand does, since that is where it is going. We also swept the rest of the flight animations; no other place pastes a bare image any more.",
+  },
+  896: {
+    ja: "直しました。用語の説明を出す時に「画面を覆う札が開いた」と知らせていたので、**その知らせを受けてカードの補足が自分で閉じて**いました（別の報告への手当ての巻き添えです）。用語の説明は補足の中のリンクから開くものなので、**重ねて開き、閉じると補足が残る**形にしました。",
+    en: "Fixed. Opening a glossary entry announced itself as a full-screen panel, and the card note closed itself in response — a side effect of an earlier fix. Since the glossary is opened from a link inside the note, it now stacks on top, and closing it leaves the note in place.",
   },
 };
 

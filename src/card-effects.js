@@ -808,9 +808,14 @@ export const CARD_EFFECTS = {
   // ロックエリアに置かれていても使える（idが"first-"始まりでis-usable-while-lockedの対象）。
   "first-noir": {
     handEffect: {
+      // 🔴【#895・続き909】印字は「カードを１枚ロックする。**そうしたなら**、１枚ドローし、
+      //   １マス移動する。」＝ドローと移動は**ロックできた時だけ**。それまで条件が無かったので、
+      //   スロットが既に埋まっている・その色の手札が無い・選ぶのをやめた——どの場合でも
+      //   **ただで1枚引いて1マス動けた**（毎ターン使えるので効きが大きい）。
       actions: [
         { verb: VERBS.LOCK_HAND_CARD_INTO_NOIR_SLOT },
-        { verb: VERBS.DRAW, count: 1, target: TARGETS.SELF },
+        //   ⚠ 印は**ドローの側だけ**でよい（engine は break するので、移動もまとめて止まる）。
+        { verb: VERBS.DRAW, count: 1, target: TARGETS.SELF, stopIfPreviousFailed: true },
         { verb: VERBS.MOVE, count: 1 },
       ],
     },

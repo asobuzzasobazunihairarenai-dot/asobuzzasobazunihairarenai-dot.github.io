@@ -27,6 +27,7 @@ import { hasShikijaDial, shikijaRuleOf } from "./shikija-dial.js";
 import { openShikijaShow } from "./shikija-show.js"; // 【#869・続き896】色者の見せ場（画面いっぱいの4拍）
 import { noirLockColorForSeat } from "./noir-lock-color.js"; // 【続き899】ノワールが置かれた色スロットの色
 import { registerSelfHandPhaseProvider } from "./hand-phase-mark.js"; // 【#885・続き901】フェイズをエンジンへ渡す
+import { registerArrivalBusyProvider } from "./arrival-busy-mark.js"; // 【#892・続き909】到達処理中を伝える
 import { isAutoPaySingleExtraColorEnabled } from "./auto-pay-single-cost.js"; // #489
 import { logAction, initActionLogPanel, getActionLogText, getActionLogEntries } from "./action-log.js";
 import { initDeckViewer, openDeckViewer } from "./deck-viewer.js";
@@ -2151,7 +2152,10 @@ async function moveAndSyncForEffect__inner(tokenId, location, soundName, suppres
     }
   }
   if (landingSourceRect) await playCardCellLanding(landingSourceRect, location, tokenId, !!animOpts?.landFaceUp);
-  if (liftSourceRect) await playCardLiftToHand(liftSourceRect, location.player, tokenId, liftSourceImg);
+  if (liftSourceRect)
+    await playCardLiftToHand(liftSourceRect, location.player, tokenId, liftSourceImg, {
+      cardId: movingToken.faceUp ? movingToken.cardId : null, // 【#894】表向きなら文字まで描く
+    });
 }
 
 // PLACE_CARDのsource:"self"用（ジャンプ台の手札効果等）。手札からマスへの移動は
@@ -4300,6 +4304,7 @@ function declareColorsForEffect(requirement, cardId, player) {
       backdrop.remove();
       modal.remove();
       peekHint.remove();
+      document.body.classList.remove("so7-peeking-board"); // 【続き909】印を取り残さない
       resolve(result);
     }
     // ユーザー要望（続き95）「タイムアウトで離脱者の選択をランダム/最有力候補で自動代行
@@ -4315,6 +4320,15 @@ function declareColorsForEffect(requirement, cardId, player) {
     function setPeeking(value) {
       isPeeking = value;
       backdrop.style.background = value ? "transparent" : "rgba(0, 0, 0, 0.6)";
+      // 🔴【#891・続き909】覗いている間は覆いに指を通す（attachPeekBoardButton と同じ）。
+      //   ⚠ これで「覆いのどこかを押しても戻る」（#487 の便利さ）は**盤面の上では効かなくなる**
+      //     ——代わりに盤面のカードを長押しして拡大・補足が見られる。戻るのは同じボタン
+      //     （文が「戻す」に変わっている）。ユーザー報告「少しでも他をタップすると
+      //     盤面を見るが終わっちゃう」の方を採った。
+      backdrop.style.pointerEvents = value ? "none" : "";
+      // 【続き909】覗いている間の印は attachPeekBoardButton と同じ名前にする
+      //   （updateHover がこの印を見てホバー／拡大を通す＝続き582）。
+      document.body.classList.toggle("so7-peeking-board", value);
       modal.classList.toggle("is-peeking", value);
       peekHint.classList.toggle("show", value);
       // 🔴 【#487】覗いている間は、同じボタンが「戻す」になる。
@@ -8481,6 +8495,9 @@ function isSelfHandPhase() {
 //     使えなくなる**（実測でテストが8本落ちた）。対局が走っていない＝塞ぐ理由が無い。
 registerSelfHandPhaseProvider(() => (getPhaseDebugInfo().currentPhase == null ? null : isSelfHandPhase()));
 
+// 🔴【#892・続き909】到達効果の処理中かを phase-automation へ渡す（スキップボタンを出さない）。
+registerArrivalBusyProvider(() => isArrivalEffectProcessing());
+
 // CPU戦で「賢いCPU（cpu-brain.js）」がこの席の手を選ぶべきか。ローカルCPU戦のCPU席
 // （疑似CPU対象）で、難易度が新人より上（isCpuBrainSmart）の時だけtrue。
 // あわせて、AFK代行中は自分の席をオンラインでも賢いCPUで駆動する（ユーザー要望2026-08-08。
@@ -9672,10 +9689,14 @@ function attachPeekBoardButton(modal, backdrop) {
   // 上書きできない。ここで直接付け外しする（要素自体は残すので、盤面のタップは今までどおり
   // 止まったまま＝#225 の目印 .so7-modal-backdrop が効き続ける）。
   const dimmed = backdrop ? backdrop.style.background : null;
+  const 元のpe = backdrop ? backdrop.style.pointerEvents : null;
   const restore = () => {
     modal.classList.remove("is-peeking");
     document.body.classList.remove("so7-peeking-board");
-    if (backdrop) backdrop.style.background = dimmed;
+    if (backdrop) {
+      backdrop.style.background = dimmed;
+      backdrop.style.pointerEvents = 元のpe || "";
+    }
     returnBtn?.remove();
     returnBtn = null;
   };
@@ -9689,7 +9710,18 @@ function attachPeekBoardButton(modal, backdrop) {
     // 【続き582】覗いている間だけ、ホバー（カードの拡大）を通すための印。
     // 覆い自体は残す（＝タップ・ドラッグは止めたまま）。updateHover 参照。
     document.body.classList.add("so7-peeking-board");
-    if (backdrop) backdrop.style.background = "transparent";
+    // 🔴【#891・続き909】覗いている間は、覆いに**指とマウスを通す**。
+    //   要望「カード効果の選択モーダルで、盤面を見るときなど**場のカードを長タップで
+    //   カード拡大や詳細を観れる**といい」。覆いが全画面で手前に在る限り、盤面には
+    //   pointerdown が1つも届かない＝長押しの拡大が始まらなかった。
+    //   ⚠ **触れるようにはならない。** 掴む・タップで動かすの判定は
+    //     `isBlockingBackdropVisible()`（矩形と computed style で見る）が
+    //     今までどおり止める——`pointer-events: none` でも矩形は在るため。
+    //     通るのは「見る」だけ（ホバー・長押しの拡大・上へ払って補足）。
+    if (backdrop) {
+      backdrop.style.background = "transparent";
+      backdrop.style.pointerEvents = "none";
+    }
     returnBtn = document.createElement("button");
     returnBtn.type = "button";
     returnBtn.className = "modal-peek-return";
@@ -10646,7 +10678,15 @@ function playCardCellLanding(sourceRect, cellLocation, tokenId, landFaceUp = fal
 // 裏向きで描画される＝表向きで場にあったカードが裏向きで飛んで見えるバグがあった。飛翔は
 // 「盤面で見えていた面」を見せるべきなので、呼び出し側が移動前の見た目（表向きなら表面／
 // 裏向きなら裏面）を渡す。省略時は従来通り移動先の手札要素→裏面フォールバック。
-function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null) {
+// 🔴【#894・続き909】`cardId`（表向きの時だけ呼ぶ側が渡す）＝ **手札とまったく同じ描き方**で飛ばす。
+//   報告「場のスリカエが飛翔する瞬間ですが、**駒の上に飛び上がったスリカエの効果文が
+//   印字されてない**です！総点検を！」。この持ち上げゴーストは**盤面のカードの背景を
+//   そのまま写して**いたが、盤面は既定で「イラストのみ」（board-card-display）なので
+//   効果文が無い。行き先は**手札＝文字が出る所**なので、着く先の見た目で飛ばすのが正しい。
+//   ⚠ 裏向きでは渡さない（裏面は文字を持たない）。渡さなければ今までと1ミリも変わらない。
+//   ⚠ 逆向き（手札→マス）の playCardCellLanding は**行き先が盤面**なので今までどおり
+//     （あちらは #660 で既に paintFaceUpCardArt を通してある）。
+function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { cardId = null } = {}) {
   if (isFlightAnimationDisabled() || !sourceRect) return Promise.resolve();
   const cardEl = document.querySelector(`.hand-card[data-token-id="${tokenId}"]`);
   const handArea = document.querySelector(`.hand-area[data-player="${player}"]`);
@@ -10660,7 +10700,8 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null) {
   spawnCardLandingPuff(sourceRect); // 持ち上がりのホコリ（マス側）
   const ghost = document.createElement("div");
   ghost.className = "setup-fly-card card-landing-ghost";
-  if (img) ghost.style.backgroundImage = img;
+  if (cardId) showCardFace(ghost, cardId, getCardImagePath(cardId)); // 【#894】手札と同じ描き方
+  else if (img) ghost.style.backgroundImage = img;
   // 続き223: 飛び元＝盤面カード(sourceRect)は既にrotateXで縦が潰れた投影サイズなので、そこへさらに
   // rotateXを重ねると上空で二重に潰れて小さく見える。基準を /cosT で縦に伸ばし、scale(1)+rotateXで
   // 元の盤面カードと同サイズに見せる（手札へ着く時は平ら＝scaleで手札サイズへ）。
@@ -10913,6 +10954,15 @@ export function debugShikijaBeats(shikija) {
 }
 export function debugActivePickerType() {
   return activeEffectPicker ? activeEffectPicker.type : null;
+}
+// 【#892・続き909】到達効果の処理中か（実測が本物の判定へ戻す時に使う）。
+export function debugIsArrivalBusy() {
+  return isArrivalEffectProcessing();
+}
+// 【#891・続き909】「盤面を見る」を実測から組み立てる（本物の選択モーダルを出さずに測る）。
+//   ⚠ アプリ側のどこからも呼んでいない（上の棚と同じ扱い）。
+export function debugAttachPeekBoardButton(modal, backdrop) {
+  return attachPeekBoardButton(modal, backdrop);
 }
 
 // 【続き754】同じ棚: マスと手札の選択も実測から呼べるようにする（どちらも main.js の
@@ -20260,7 +20310,9 @@ async function onDragEnd(e) {
         // 見えていた面のまま飛ぶ）。裏向きだったカードは裏面のまま。
         if (cardSourceLocation?.zone === "cell") {
           const liftImg = wasPublic ? `url("${getCardImagePath(cardId)}")` : `url("${getCardBackImagePath(cardId)}")`;
-          playCardLiftToHand(cardAnimSourceRect, dropTarget.player, tokenId, liftImg);
+          playCardLiftToHand(cardAnimSourceRect, dropTarget.player, tokenId, liftImg, {
+            cardId: wasPublic ? cardId : null, // 【#894】表向きなら文字まで描く
+          });
         }
         return;
       }

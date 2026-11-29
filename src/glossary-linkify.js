@@ -95,7 +95,11 @@ export function showGlossaryPopup(term) {
   closeGlossaryPopup(); // 既存のポップアップは閉じてから（用語の中の用語を辿る＝差し替え）
 
   // ヘルプ項目モーダル等より前面。背景クリックで閉じる。
-  popupBackdrop = createBackdrop(closeGlossaryPopup, { dim: true, zIndex: 10700 });
+  // 🔴【#896・続き909】`stacking: true` ＝ **親の覆いを片付けさせない**。
+  //   この説明はカードの補足モーダルの**中のリンク**から開くので、知らせると
+  //   続き887 の手当てが親を閉じてしまう（報告「用語をタップするとカード補足モーダルが
+  //   その時閉じちゃいます」）。閉じたら親が残るのが正しい。
+  popupBackdrop = createBackdrop(closeGlossaryPopup, { dim: true, zIndex: 10700, stacking: true });
   popupEl = document.createElement("div");
   popupEl.className = "glossary-popup";
 

@@ -24,8 +24,26 @@
 
 import { showCardFace } from "./card-face-display.js";
 import { getCardImagePath } from "./cards-data.js";
+import { onBlockingBackdropOpen } from "./ui-helpers.js"; // 【#889・続き909】覆いが開いたら片付ける
 
 const LONG_PRESS_MS = 380;
+
+// 🔴【#889・続き909】**触る端末の「にせホバー」を無視する。**
+//   指でタップすると、ブラウザは pointerup のあとに `mouseenter` / `mousemove` / `click` を
+//   **合成して**投げる。ところが指は離れているので `mouseleave` は**永久に来ない**
+//   ⇒ 拡大が出たまま貼り付き、その上に詳細モーダルが開く（報告の写真そのもの）。
+//   ⇒ **直前に触れたのが指／ペンなら、ホバーでは出さない**（長押しの道だけ残す）。
+//   ⚠ 端末ではなく**直前の入力**で見る——マウスも指も使える端末があるため。
+let 直前のポインタ = "mouse";
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      直前のポインタ = e.pointerType || "mouse";
+    },
+    true
+  );
+}
 
 let previewEl = null;
 let 長押しタイマー = null;
@@ -78,7 +96,10 @@ export function attachCardHoverPreview(el, cardId) {
   const 札 = () => (typeof cardId === "function" ? cardId() : cardId);
 
   // ── マウス ──
-  el.addEventListener("mouseenter", (e) => showCardHoverPreview(札(), e.clientX, e.clientY));
+  el.addEventListener("mouseenter", (e) => {
+    if (直前のポインタ !== "mouse") return; // 【#889】タップが合成した「にせホバー」では出さない
+    showCardHoverPreview(札(), e.clientX, e.clientY);
+  });
   el.addEventListener("mousemove", (e) => {
     if (previewEl?.classList.contains("is-visible")) 動かす(e.clientX, e.clientY);
   });
@@ -118,3 +139,7 @@ export function attachCardHoverPreview(el, cardId) {
     true
   );
 }
+
+// 🔴【#889・続き909】**画面を覆うモーダルが開いたら、拡大を必ず片付ける。**
+//   1か所ずつ消して回る形にすると、画面が増えるたびに取りこぼす（続き812 と同じ考え方）。
+onBlockingBackdropOpen(hideCardHoverPreview);

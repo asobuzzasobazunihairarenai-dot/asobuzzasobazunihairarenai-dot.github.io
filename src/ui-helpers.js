@@ -30,7 +30,26 @@ const 覆いが開いた時 = [];
 export function onBlockingBackdropOpen(fn) {
   if (typeof fn === "function") 覆いが開いた時.push(fn);
 }
-export function createBackdrop(onClose, { dim = false, zIndex = 2000, blocksGame = true } = {}) {
+// 🔴【#889・続き909】**createBackdrop を通らないモーダルも、開いたことを知らせる。**
+//   カードの詳細（card-note-modal.js）は自前の背景を作っているので、ここを通らず
+//   「拡大が上に残ったまま詳細が開く」になっていた（報告の写真そのもの）。
+//   ⇒ 自前で背景を作る所は、出す直前にこれを呼ぶこと。
+export function notifyBlockingBackdropOpen() {
+  // ⚠ 1つが転んでも残りを呼ぶ（モーダルが開かなくなる方がずっと悪い）。
+  for (const fn of 覆いが開いた時) {
+    try {
+      fn();
+    } catch {
+      /* noop */
+    }
+  }
+}
+// 🔴【#896・続き909】`stacking: true` ＝ **別の覆いの上に重ねて開く**覆い。
+//   用語の説明（glossary-linkify）はカードの補足モーダルの**中のリンク**から開くので、
+//   ここで「覆いが開いた」を知らせると、続き887 の手当てが**親の補足モーダルを閉じる**
+//   （報告「用語をタップすると、カード補足モーダルがその時閉じちゃいます」）。
+//   ⇒ 重ねる覆いは知らせない。**閉じると親が残る**のが正しい形。
+export function createBackdrop(onClose, { dim = false, zIndex = 2000, blocksGame = true, stacking = false } = {}) {
   const backdrop = document.createElement("div");
   backdrop.style.cssText = `position: fixed; inset: 0; z-index: ${zIndex};${dim ? " background: rgba(0, 0, 0, 0.6);" : ""}`;
   // #225: 暗くする背景（＝画面を覆って返事を待つモーダル）には目印を付ける。盤面のドラッグ判定
@@ -41,7 +60,7 @@ export function createBackdrop(onClose, { dim = false, zIndex = 2000, blocksGame
   if (dim) backdrop.classList.add("so7-modal-backdrop");
   // 🔴【#784・続き812】覆いが画面をふさぐなら、拡大表示などを片付けてもらう。
   //   ⚠ 1つが転んでも残りを呼ぶ（モーダルが開かなくなる方がずっと悪い）。
-  if (dim) for (const fn of 覆いが開いた時) { try { fn(); } catch { /* noop */ } }
+  if (dim && !stacking) notifyBlockingBackdropOpen();
   // 【続き455】上の目印（盤面のタップを透かさない）とは**別に**、「画面の中央がふさがっている
   // 間はゲームを進めない」（#266）という仕組みがある。ところがそちらは同じ目印を見ていたため、
   // **対局とは無関係のお知らせ**（初回の音量設定・デイリーボーナス等、アプリが勝手に出すもの）が

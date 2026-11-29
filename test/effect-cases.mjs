@@ -3369,6 +3369,35 @@ export const CASES = [
     ],
   },
   {
+    // 🔴【#895・続き909】印字「カードを１枚ロックする。**そうしたなら**、１枚ドローし、１マス移動する。」
+    //   ＝ ロックできなかったら引かないし動かない。それまで条件が無く、**ただで1枚引いて1マス動けた**。
+    //   ⚠ 対照は上のケース（ロックできる時はちゃんと引いて動く）。片方だけだと、
+    //     「いつも何も起きない」実装でもこのケースだけ通ってしまう。
+    name: "黒のキューブ ノワール/first-noir(手札): ロックするのをやめたら、ドローも移動もしない",
+    kind: "hand",
+    cardId: "first-noir",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        // ノワールは赤スロット（index0）に置かれている
+        { id: "self", kind: "card", cardId: "first-noir", faceUp: true, location: { zone: "lock", side: "bottom", index: 0 } },
+        // 🔴 ロックできる赤の手札は**在る**（在らないとカード自体が使えない＝
+        //    isHandEffectOptionUsable が止めるので、何も測れない空っぽの検査になる）。
+        { id: "h1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "dst", kind: "card", cardId: "green-growing-trees", faceUp: true, location: { zone: "cell", row: 3, col: 4 } },
+      ],
+      piles: { deck: ["blue-choosable-trap"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "first-noir", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { handCard: [null], location: [{ row: 3, col: 4 }] }, // 🔴 選ぶのをやめる
+    expect: [
+      { kind: "tokenZone", id: "h1", zone: "hand" }, // ロックされていない
+      { kind: "deckLen", n: 1 }, // 🔴 引いていない
+      { kind: "pieceAt", player: "A", row: 3, col: 3 }, // 🔴 動いていない
+    ],
+  },
+  {
     name: "ゴメンナサイッ！/purple-sorry(到達): 1マス移動する",
     kind: "arrival",
     cardId: "purple-sorry",

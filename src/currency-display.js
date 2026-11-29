@@ -8,6 +8,7 @@
 // した。「所持金について」はお金がどんな時にもらえるかの説明パネルを開く。
 
 import { getCachedUser, getMyCurrencyBalance, openShop } from "./online.js";
+import { onCardPacksChange, isCollectionReady } from "./card-packs.js"; // 【#888・続き909】
 import { getOptionArea } from "./option-area.js";
 import { createBackdrop, createModalCloseX, CURRENCY_ICON } from "./ui-helpers.js";
 import { toStageLocalRect, STAGE_WIDTH } from "./main.js";
@@ -38,6 +39,21 @@ export function initCurrencyDisplay() {
   el.appendChild(amountEl);
 
   getOptionArea().appendChild(el);
+
+  // 🔴【#888・続き909】**持ち物が変わったら、この数字もその場で直す。**
+  //   報告「オプションエリアのセヴルの値がパックを購入しても減りません」。
+  //   それまでは呼ぶ側が1か所ずつ `refreshCurrencyDisplay()` を足す決まりで、
+  //   パックの購入（card-pack-ui）とデイリーの刻み（続き854 の `noteProgress`）が
+  //   **どちらも足されていなかった**＝お金が増えても減っても上の数字だけ古いまま。
+  //   ⇒ 持ち物の通信は**残高も一緒に返す**ので、その知らせに乗る。
+  //     これで、これから足す「お金が動く所」も自動で追いつく。
+  //   ⚠ まだ読めていない間（`balance` が既定の0）は触らない——0 と書くと、
+  //     読み込みの一瞬だけ残高が消えたように見える。
+  onCardPacksChange((持ち物) => {
+    if (!amountEl || !isCollectionReady()) return;
+    const n = Number(持ち物?.balance);
+    if (Number.isFinite(n)) amountEl.textContent = String(n);
+  });
 }
 
 // クリックのたびに開閉をトグルする小さな2択メニュー（「常駐ツールパネル向け」の

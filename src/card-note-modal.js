@@ -16,6 +16,7 @@
 import { getCardDefinition, getCardImagePath } from "./cards-data.js";
 import { getCardNote } from "./card-text.js";
 import { showCardFace } from "./card-face-display.js";
+import { notifyBlockingBackdropOpen } from "./ui-helpers.js"; // 【#889・続き909】開いたことを知らせる
 import { t } from "./ui-text.js";
 
 // cardId の詳細を出す。
@@ -27,6 +28,11 @@ export function openCardNoteModal(cardId, opts = {}) {
   const def = getCardDefinition(cardId);
   if (!def) return false;
   if (document.getElementById("card-note-modal")) return false;
+  // 🔴【#889・続き909】**自前の背景なので、開いたことを自分で知らせる。**
+  //   報告「コレクションのカードをタップするとこうなっちゃいます」の写真は、
+  //   **長押しの拡大が詳細の上に残ったまま**（画面の外まではみ出していた）。
+  //   createBackdrop を通る覆いは続き812 から自動で片付くが、ここは通っていなかった。
+  notifyBlockingBackdropOpen();
 
   const backdrop = document.createElement("div");
   backdrop.id = "card-note-modal-backdrop";
