@@ -276,6 +276,56 @@ try {
   if (!一行) problems.push("src/deck-viewer.js にカードの枠の箱（aspect-ratio + cover）が見つからない（目印が変わった？）");
   else if (!四角い.test(一行)) problems.push("src/deck-viewer.js のカードの枠の箱に align-self: flex-start が無い（#845・#854 の形に戻る）");
 }
+// 🔴【続き919】**ロックエリアの重なりのずらしと、席ごとの回転は同じ transform に同居する。**
+//   どちらかを別の所へ書くと、もう一方が**黙って消える**:
+//     ・JS から `el.style.transform` を当てる → 回転が消えて席ごとの向きが壊れる
+//     ・CSS からずらしを外す → 重なった札が全部同じ場所に戻って「1枚にしか見えない」
+//   どちらもモックで実際に起こし、**絵を見ても気づけず**（4倍に拡大して初めて分かった）、
+//   実測の方が先に嘘をついた。だから機械で見張る。
+let 重なり照合 = 0;
+{
+  const 期待 = [
+    { 名: ".lock-bottom .board-card", 回転: null, 軸: "縦" },
+    { 名: ".lock-top .board-card", 回転: "rotate(0deg)", 軸: "縦" },
+    { 名: ".lock-left .board-card", 回転: "rotate(90deg)", 軸: "横" },
+    { 名: ".lock-right .board-card", 回転: "rotate(90deg)", 軸: "横" },
+  ];
+  if (!/--lock-stack-step:\s*\d/.test(src)) {
+    problems.push(SHOW + " に --lock-stack-step の既定値が無い（ロックの重なりのずらし量）");
+  }
+  for (const e of 期待) {
+    const 正規 = e.名.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = src.match(new RegExp(正規 + "\\s*\\{[^}]*\\}"));
+    if (!m) { problems.push(SHOW + " に " + e.名 + " の規則が無い（目印が変わった？）"); continue; }
+    const 本文 = m[0];
+    if (!本文.includes("--lock-stack-step")) {
+      problems.push(SHOW + " の " + e.名 + " に --lock-stack-step が無い（重なった札がずれず1枚にしか見えない）");
+      continue;
+    }
+    // 🔴 向き: .lock-top と .lock-right は**エリア自身が rotate(180deg)** なので、
+    //   画面で外側へ出すには local では逆。⇒ 上下＝縦に ＋ ／ 左右＝横に −。
+    //   画面の向きで書いて、奥と右が**盤の内側**へ伸びたのが実害。
+    const 縦 = /translate\(\s*0\s*,\s*calc\(var\(--stack-i[^)]*\)\s*\*\s*var\(--lock-stack-step\)\s*\)\s*\)/.test(本文);
+    const 横 = /translate\(\s*calc\(var\(--stack-i[^)]*\)\s*\*\s*var\(--lock-stack-step\)\s*\*\s*-1\s*\)\s*,\s*0\s*\)/.test(本文);
+    if (e.軸 === "縦" && !縦) problems.push(SHOW + " の " + e.名 + " のずらしが縦＋になっていない（盤の内側へ伸びる）");
+    if (e.軸 === "横" && !横) problems.push(SHOW + " の " + e.名 + " のずらしが横−になっていない（盤の内側へ伸びる）");
+    if (e.回転 && !本文.includes(e.回転)) {
+      problems.push(SHOW + " の " + e.名 + " から " + e.回転 + " が消えている（席ごとのカードの向きが壊れる）");
+    }
+    重なり照合++;
+  }
+  // JS 側: ずらしは CSS 変数で渡し、transform には書かない。
+  const mj = fs.readFileSync(path.join(HERE, "..", "src", "main.js"), "utf8");
+  if (!mj.includes('setProperty("--stack-i"')) {
+    problems.push("src/main.js が --stack-i を渡していない（重なった札がずれない）");
+  }
+  const 塊 = mj.match(/const isLockStack[\s\S]{0,2000}?badgeHost\.appendChild\(badge\);/);
+  if (!塊) problems.push("src/main.js に重なりのずらしの塊（isLockStack 〜 badgeHost）が見つからない（目印が変わった？）");
+  else if (/\.style\.transform\s*=/.test(塊[0])) {
+    problems.push("src/main.js の重なりのずらしが style.transform を書いている（CSS の席ごとの回転が消える）");
+  }
+}
+
 if (problems.length) {
   console.error("❌ CSS に問題 " + problems.length + " 件");
   for (const p of problems) console.error("  ・" + p);
@@ -284,5 +334,6 @@ if (problems.length) {
 console.log(
   "✅ 問題なし（" + SHOW + " / ブレース " + open + "対" + close + "・max-height の vh 0件・"
     + "既定値の3か所照合 " + DEFAULT_TRIPLES.length + "件・宝石の陰影 " + 宝石照合 + "面"
+    + "・ロックの重なり " + 重なり照合 + "辺"
     + " ／ " + V2SHOW + " / ブレース " + v2開 + "対" + v2閉 + "）"
 );

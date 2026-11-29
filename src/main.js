@@ -15800,6 +15800,27 @@ function renderBoardTokens(table) {
       const el = table.querySelector(`[data-token-id="${tokens[i].id}"]`);
       if (el) el.classList.add("is-buried-card");
     }
+    // 🔴【続き919】ロックエリアの重なりは、**席の方向へ1枚ずつずらして**下の札の
+    //   イラストを帯のように覗かせる（ユーザー要望「複数枚の内容を確認できるといいです」）。
+    //   ずらす量と向きは CSS（.lock-* .board-card と --lock-stack-step）が決める。
+    //   ここは「その札が下から何枚目か」を渡すだけ。
+    //   🔴 **el.style.transform には書かない。** 書くと CSS の席ごとの回転
+    //     （.lock-left/.lock-right の rotate(90deg)）が丸ごと消える（モックで実際に壊れた）。
+    //   ⚠ 盤面のマス（cell）の重なりはずらさない——あちらに「席の方向」が無い。
+    //   ⚠ 色者の札のように **インラインの transform を持つ札はこのずらしが効かない**
+    //     （インラインは規則に勝つ）。色者は無色でロックできないので今は通らない道。
+    //     ロックできる札に inline transform を付ける時は、ここも見ること。
+    const isLockStack = tokens[0].location.zone === "lock";
+    if (isLockStack) {
+      tokens.forEach((t, i) => {
+        const el = table.querySelector(`[data-token-id="${t.id}"]`);
+        if (!el) return;
+        el.style.setProperty("--stack-i", String(i));
+        // 下の札ほど奥。⚠ ロックエリアは4つとも transform を持つ＝それぞれが
+        //   独立した重なりの文脈なので、この z-index は他の要素に漏れない。
+        el.style.zIndex = String(10 + i);
+      });
+    }
     const topToken = tokens[tokens.length - 1];
     const topEl = table.querySelector(`[data-token-id="${topToken.id}"]`);
     if (!topEl) continue;
@@ -15807,7 +15828,13 @@ function renderBoardTokens(table) {
     badge.className = "stack-badge";
     badge.textContent = `+${tokens.length}`;
     badge.dataset.stackTokens = tokens.map((t) => t.id).join(",");
-    topEl.appendChild(badge);
+    // ⚠ ずらした時は、印を**スロットに残るいちばん下の札**へ付ける。一番上の札に付けたままだと
+    //   印だけがスロットから離れていってしまう。中身（dataset.stackTokens）は変えないので、
+    //   印にカーソルを合わせた時の一覧も今までどおり。
+    const badgeHost = isLockStack
+      ? table.querySelector(`[data-token-id="${tokens[0].id}"]`) || topEl
+      : topEl;
+    badgeHost.appendChild(badge);
   }
 }
 

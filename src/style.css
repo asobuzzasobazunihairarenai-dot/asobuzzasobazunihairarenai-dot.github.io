@@ -1947,14 +1947,29 @@ body.reduce-glow [style*="rainbow-shard.webp"]::after {
    180度回転を追加したため（不具合修正）、カードの向きを打ち消し分だけ再調整している
    （Cは親の180度と相殺して0度、Dは-90度のままだと親の180度回転と合成されて上下逆さまに
    なってしまうため90度に変更）。 */
+/* 🔴【続き919】同じロックスロットに2枚以上あるとき、席の方向へ1枚ずつずらして
+   「下の札のイラストが帯のように覗く」見た目にする（ユーザー要望「複数枚の内容を
+   確認できるといいです」）。ずらす量は main.js が `--stack-i`（0,1,2…）で渡す。
+   🔴 **ずらしは回転と同じ transform の中に書く。** 別々にして JS から
+   `el.style.transform` を当てると、**この回転が丸ごと消えて席ごとの向きが壊れる**
+   （モックで実際にそうなり、ユーザー指摘で発覚した）。
+   🔴 **ずらす向きは「画面の向き」ではなく「このエリアの中の向き」。**
+   `.lock-top` と `.lock-right` は**エリア自身が rotate(180deg)** されている（上の
+   7色スロットの並びを正すため）ので、画面で外側へ出すには local では逆向きになる。
+   ⇒ 上下の席＝縦に ＋ / 左右の席＝横に − の2通りで足りる。
+   （画面の向きで書いて、奥と右が**盤の内側**へ伸びた＝ユーザー指摘で実際に起きた。）
+   ⚠ カードは正方形なので、左右の席でも同じ割合で覗く。 */
+.lock-bottom .board-card {
+  transform: translate(0, calc(var(--stack-i, 0) * var(--lock-stack-step)));
+}
 .lock-top .board-card {
-  transform: rotate(0deg);
+  transform: translate(0, calc(var(--stack-i, 0) * var(--lock-stack-step))) rotate(0deg);
 }
 .lock-left .board-card {
-  transform: rotate(90deg);
+  transform: translate(calc(var(--stack-i, 0) * var(--lock-stack-step) * -1), 0) rotate(90deg);
 }
 .lock-right .board-card {
-  transform: rotate(90deg);
+  transform: translate(calc(var(--stack-i, 0) * var(--lock-stack-step) * -1), 0) rotate(90deg);
 }
 
 /* カードが新しくロックされた瞬間だけの使い捨て演出（画像素材/ロック/、assets/lock-icon.webp
@@ -4615,6 +4630,12 @@ body.is-phone-device .priority-transfer-label .phase-guide-tooltip {
   --lock-right-pos-x: 1.8rem;
   --lock-right-pos-y: 0rem;
   --lock-slot-border-width: 0.01rem; /* ロックスロットの枠線の太さ（管理者モードで調整可） */
+  /* 🔴【続き919】同じロックスロットに重なった札を、席の方向へ1枚ずつずらす量
+     （カードの一辺に対する割合）。見え方を変えたくなったら**この1つの数字だけ**を直す。
+     42% は実測で「下の札のイラストが帯として読めて、いちばん上の札は全部見える」量
+     （実測の段差: 手前26px/右22px/左18px/奥12px ＝ どの席も狙いどおりの割合。
+     px が席で違うのは盤の遠近法で、奥ほど縮んで見えるため）。 */
+  --lock-stack-step: 42%;
   --lock-slot-glow-scale: 0.25; /* ロックスロットの色付きグローの強さ（管理者モードで調整可） */
 }
 

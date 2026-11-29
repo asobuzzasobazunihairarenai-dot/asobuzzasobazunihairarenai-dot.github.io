@@ -59,6 +59,7 @@ export const CHANGELOG = [
       "ブーストカードに効果の説明が出るようになりました",
       "盤面を見ている間、カードを長押しして拡大できるようになりました",
       "駒をタップして相手を選ぶ時、選べる駒が分かりやすくなりました",
+      "1つのロックエリアに複数枚あるとき、下のカードが覗くようになりました",
     ],
     summaryEn: [
       "Card notes are no longer cut off part-way",
@@ -66,6 +67,7 @@ export const CHANGELOG = [
       "Boost cards now show their one rule",
       "You can now long-press a card while viewing the board",
       "It is clearer which pieces you can tap when choosing an opponent",
+      "When one lock area holds several cards, the ones underneath now peek out",
     ],
     items: [
       "カードの詳細を開いた時、**補足が3行で切られて**「もっと詳しく」が出ていたのをやめました。補足は**最後まで**そのまま出て、「もっと詳しく」はその**後ろ**で効果文を開くボタンになりました。",
@@ -73,6 +75,7 @@ export const CHANGELOG = [
       "ブーストモードで使う**ブーストカード**（色のベタ塗りの札）に、**「これは他のカードの効果の対象にならない。」**と出るようになりました。前からそういう札でしたが、カードには書かれていなかったので、見て分かるようにしました。",
       "カード効果で何かを選んでいる時の「**盤面を見る**」中に、盤面のカードを**長押しすると拡大**できるようになりました。そのまま指を上へ払うと**カードの補足**も開きます。これまでは覆いが手前にあって、盤面に指が届いていませんでした。あわせて、覗いている間に**盤面をタップしても覗くのをやめなく**なりました（戻るのは今までどおり同じボタンです）。⚠ 掴む・動かすは今までどおりできません（見るだけ）。",
       "カード効果で**駒をタップして相手を選ぶ**場面で、**候補でない駒が薄く**なるようになりました（候補の駒は今までどおり光ります）。「光っていない駒も押せるのか」で迷わなくなります。⚠ 見た目だけの変更で、押せる／押せないは今までと同じです。",
+      "1つのロックエリアに**カードが2枚以上**あるとき、**その席の方向へ少しずつずらして重ねる**ようになりました。下のカードのイラストが帯のように覗くので、**何が重なっているのかがひと目で分かります**。覗いている所を**長押し（PCはカーソルを合わせる）すると、そのカードだけを拡大**して見られます——**自分のターンでなくても**見られます。⚠ ずらす向きは**席ごと**で、4人とも自分の手前へ伸びます。カードの向きも今までどおり**その席から読める向き**のままです。⚠ 盤面のマスの重なりは今までどおりです（あちらには「席の方向」が無いため）。",
     ],
     itemsEn: [
       "The card detail view no longer cuts the note off after three lines. The whole note is shown, and the more button now sits after it and opens the effect text instead.",
@@ -80,6 +83,7 @@ export const CHANGELOG = [
       "The plain coloured Boost cards now state that they cannot be targeted by other cards' effects. That was always true of them, but it was not written anywhere on the card.",
       "While you are viewing the board during a card-effect choice, you can now long-press a card on the board to enlarge it, and swipe up from there to open its note. The overlay used to sit in front, so your finger never reached the board. Tapping the board no longer ends the viewing either; the same button still takes you back. You still cannot pick anything up, so it stays view-only.",
       "When an effect asks you to choose an opponent by tapping their piece, pieces that are not valid targets are now dimmed while valid ones keep their glow, so it is clear which ones you can tap. Only the appearance changes; what can be tapped is unchanged.",
+      "When a lock area holds two or more cards, they are now fanned slightly towards that player's seat, so the illustration of each card underneath peeks out as a band and you can see at a glance what is stacked there. Long-press the peeking part (or hover on a PC) to enlarge just that card, even when it is not your turn. The fan direction follows each seat, and the cards keep their usual per-seat orientation. Stacks on the board squares are unchanged.",
     ],
     fixes: [
       "新しく足した3枚のカードの補足に、**開発用の記号がそのまま出ていた**のを直しました。",
@@ -142,6 +146,12 @@ export const CHANGELOG = [
       "🔴🔴 **【#899】作り直される要素に `transition` を付けると、いつまでも効かない。** 候補でない駒を薄くする規則に `transition: opacity .18s` を付けたら、**実測で computed opacity が 1 のまま動かなかった**——駒（`.piece`）は render のたびに作り直される（#375）ので、**毎回1から始め直して**、薄くなる前に次の駒へ入れ替わる。外したら 0.3 になった。⚠ 薄くするのは `.piece` ではなく**子の面**（`opacity` が1でない要素は preserve-3d が平らに潰れる＝教訓1 の filter と同じ家族）。⚠ WebGL は祖先の opacity を見るので絵も一緒に薄くなる（`flushBoard3d()` で描き直す）。⚠ 当たり判定は触らない。",
       "🔴 **【#900】ノワールの補足は「出ていたが古かった」。** 「エイドス専用のファーストカード」で始まり（マイデッキ戦の黒・ノワールのお試しでも使うので正しくない）、そのあと**カードの面に書いてあることの写し**だった（続き888 から文は面に出る）。⇒ **カードに書いていないこと**だけに: ①スロットが空けばまた使える ②ロックできなければ引かないし動かない ③**ロックフェイズのふつうのロックにはドローが付かない**（#895 の取り違えの元）。",
       "⚠ **実測の対照を1つ間違えた（記録）。** 「補足を持たない札」の例にブーストの白紙を選んだが、**あちらにも補足は在る**（続き907 で1行書いた）。対照は「直す前の文がどこにも残っていない」に直した。**対照に選ぶ札は、本当にその条件かを確かめてから。**",
+      "🔴🔴 **【続き913〜919】絵の印象で判断して、実測の方が先に嘘をついた。** 重なりのずらしをモックで `el.style.transform` に直接書いたところ、①**CSS の席ごとの回転**（`.lock-left/.lock-right .board-card { rotate(90deg) }`）を打ち消して向きが壊れ（ユーザー指摘）、②ずらす向きを**画面の向き**で書いたため **`.lock-top` と `.lock-right` はエリア自身が rotate(180deg)** されていて**盤の内側**へ伸び（ユーザー指摘）、③**盤面は CPU が動くたびに render() でカードを作り直す**（#375 と同じ）のでインラインの値が毎回消え、**段差 0%・`--stack-i` 空・z-index auto** のまま「ずれている」と報告した（ユーザー指摘で3回目）。⇒ **ずらしは CSS 変数 `--stack-i` で渡し、回転と同じ transform の中で足す**形へ。本実装は renderBoardTokens が**カードを作るその場で**付けるので描き直されても付き直す。",
+      "🔴 **射影された箱で「何%ずれたか」を判定しない。** 盤は遠近法で傾いているので、`getBoundingClientRect` の幅は「手前の辺の幅」になり、段差との比が席ごとにぶれる（右が34%と出て検査が落ちた）。**判定は CSS が解決した値**（実測: 4辺とも 49px の要素を **20.7px＝42.2%** ずつ・斜めのずれ 0・3枚目はちょうど2倍）で行い、画面での見え方（手前26px/右22px/左18px/奥12px）は**情報として**出すだけにした。",
+      "⚠ **「+N」の印はスロットに残るいちばん下の札へ付け替える**（一番上の札に付けたままだと印だけがスロットから離れる）。中身（dataset.stackTokens）は変えていないので、印にカーソルを合わせた時の一覧は今までどおり。",
+      "ⓘ **タップで中身を見る道は、ずらすだけで開いた。** `.board-card` は元からホバー／長押しの対象で `getVisibleCardId` も表向きの盤面カードを返すので、**新しい仕組みは1つも足していない**（実測: 覗いている帯を押すと下の札に当たる／いちばん上の所は一番上の札に当たる＝対照）。",
+      "🔴 **検査を1節足した**（check-css ④・4辺）。ずらしと回転が**同じ transform に同居している**ことと、JS が `style.transform` を書いていないことを見る。どちらかを別の所へ書くともう一方が黙って消えるので、A/B で4通り崩して**4通りとも名指しで落ちる**ことを確かめた（指紋で元に戻したことも照合）。",
+      "⚠ **実測 OK 36 / NG 0**（4辺とも: 42%・外側へ伸びる・席ごとの向き 0/90/180/270度・--stack-i 0,1,2・z 10,11,12・印はいちばん下／対照: 盤面のマスの重なりはずらさない）。⚠ **WebGL が絵を動かすところは測れていない**（ヘッドレスはソフトウェア描画で板が作られず `debugProjectElement` が null）。⚠ **本実装の絵は撮れていない**（この端末は空きメモリ739MBで撮影が時間切れになる）。見え方はモックの絵（4倍拡大）で確かめた。",
     ],
     devItemsEn: [
       "[Continuation 904] The card note is no longer clamped to three lines; the more button now follows the whole note and only opens the effect text.",
@@ -174,6 +184,12 @@ export const CHANGELOG = [
       "[#899] A transition on an element that is rebuilt every render never takes effect: pieces are recreated each frame, so the fade restarted every time and the computed opacity stayed at 1. Removing the transition fixed it. The opacity goes on the faces, not the cube, since a non-unit opacity flattens preserve-3d.",
       "[#900] Noir's card note did exist but was stale: it called the card Eidos-only and then repeated the text now printed on the card. It now covers only what the card does not say.",
       "[A measurement note] The blank boost card was a bad control for having no note, since it does have one; the control was changed to checking that the old wording is gone.",
+      "[919] Lock-area stacks are now fanned towards the owner's seat. The offset is passed as a CSS variable and added inside the same transform as the per-seat rotation; writing it to style.transform wiped that rotation, and inline values were erased on every re-render.",
+      "Do not judge the offset ratio from the projected bounding box: the board is drawn in perspective, so the ratio drifts per seat. Judge the CSS-resolved value instead (20.7px of 49px on all four sides).",
+      "Tapping a peeking card needed no new code: board cards were already hover and long-press targets.",
+      "A new check keeps the offset and the rotation in the same transform; it was broken four ways and named each one.",
+      "The badge is moved to the bottom card so it stays at the slot; its contents are unchanged.",
+      "36 checks pass. What WebGL paints could not be measured headless, and no screenshot of the real build was taken on this machine.",
     ],
   },
   {
