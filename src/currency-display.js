@@ -202,6 +202,10 @@ export function showCurrencyAwardEffect(amount) {
 //     「もらった」ことが伝わらないのが一番悪い。
 //   ⚠ 動きを減らす設定の人には飛ばさない（光るのは出す）。
 const SEVRE_FLY_MS = 620;
+// 🔴【#905・続き931】中央で一拍ためる演出の長さ（ユーザー案「画面の中央に拡大されて、
+//   一度フワーってくる感じで」）。**合わせて約1.3秒**——長すぎると受け取るたびに待たされる。
+const SEVRE_GATHER_MS = 420; // 押した所 → 画面の中央へ集まる
+const SEVRE_HOLD_MS = 260; // 中央でためる（光の輪が広がる）
 export function flyCurrencyToBalance(fromEl, amount, opts = {}) {
   const 枚 = Math.max(1, Math.min(5, opts.coins ?? 3));
   const 的 = document.getElementById("currency-display");
@@ -225,6 +229,20 @@ export function flyCurrencyToBalance(fromEl, amount, opts = {}) {
   const a = { left: a1.left, top: a1.top, width: a1.right - a1.left, height: a1.bottom - a1.top };
   const 着く = { x: (b1.left + b1.right) / 2, y: (b1.top + b1.bottom) / 2 };
 
+  // 🔴【#905・続き931】ユーザー案「途中、**画面の中央に拡大されて、一度フワーって**くる
+  //   感じでオプションエリアに向かっていく演出はどう？ 要するに少し演出が寂しい」。
+  //   ⇒ 1本の道（押した所 → 残高）を **3拍**にする:
+  //     ①押した所 → **画面の中央**へ集まりながら**大きくなる**
+  //     ②中央で**一拍ためる**（光の輪が1つ広がる＝「フワー」）
+  //     ③中央 → 残高へ、**小さくなりながら**飛ぶ
+  // ⚠ 中央は**ステージの中央**。`position: fixed` でも body にステージ倍率の transform が
+  //   掛かっているので、画面の px をそのまま入れると違う場所になる（続き740・746 で2回踏んだ）
+  //   ——`toStageLocalRect` で揃える。
+  const 画面の中央 = toStageLocalRect({
+    left: window.innerWidth / 2, right: window.innerWidth / 2,
+    top: window.innerHeight / 2, bottom: window.innerHeight / 2,
+  });
+  const 中央 = { x: 画面の中央.left, y: 画面の中央.top };
   for (let i = 0; i < 枚; i++) {
     const coin = document.createElement("img");
     coin.className = "currency-fly-coin";
@@ -234,22 +252,43 @@ export function flyCurrencyToBalance(fromEl, amount, opts = {}) {
     // 出発は押した所の中。少しばらけさせて「何枚か飛んだ」感を出す。
     const ずれX = (Math.random() - 0.5) * a.width * 0.6;
     const ずれY = (Math.random() - 0.5) * a.height * 0.6;
-    coin.style.left = a.left + a.width / 2 + ずれX + "px";
-    coin.style.top = a.top + a.height / 2 + ずれY + "px";
+    const 出発X = a.left + a.width / 2 + ずれX;
+    const 出発Y = a.top + a.height / 2 + ずれY;
+    coin.style.left = 出発X + "px";
+    coin.style.top = 出発Y + "px";
     document.body.appendChild(coin);
     const 遅れ = i * 70;
-    const 進める = () => {
-      coin.style.transition = `transform ${SEVRE_FLY_MS}ms cubic-bezier(.4,0,.2,1), opacity 160ms ease ${SEVRE_FLY_MS - 160}ms`;
+    // ①中央へ。**少しだけばらけたまま**集める（完全に重ねると1枚に見える）。
+    const 集まるX = 中央.x + (Math.random() - 0.5) * 42;
+    const 集まるY = 中央.y + (Math.random() - 0.5) * 26;
+    const 集まる = () => {
+      coin.style.transition = `transform ${SEVRE_GATHER_MS}ms cubic-bezier(.2,.8,.3,1)`;
       coin.style.transform =
-        "translate(-50%,-50%) translate(" +
-        (着く.x - (a.left + a.width / 2 + ずれX)) + "px," +
-        (着く.y - (a.top + a.height / 2 + ずれY)) + "px) scale(0.55)";
+        "translate(-50%,-50%) translate(" + (集まるX - 出発X) + "px," + (集まるY - 出発Y) + "px) scale(1.75)";
+    };
+    // ③残高へ。
+    const 進める = () => {
+      coin.style.transition = `transform ${SEVRE_FLY_MS}ms cubic-bezier(.4,0,.2,1), opacity 180ms ease ${SEVRE_FLY_MS - 180}ms`;
+      coin.style.transform =
+        "translate(-50%,-50%) translate(" + (着く.x - 出発X) + "px," + (着く.y - 出発Y) + "px) scale(0.5)";
       coin.style.opacity = "0";
     };
     // 🔴 rAF だけに頼らない（画面が見えていない間は進まず、コインが残る＝#360 の家族）。
-    setTimeout(() => requestAnimationFrame(進める), 遅れ + 16);
-    setTimeout(() => coin.remove(), 遅れ + SEVRE_FLY_MS + 400);
+    setTimeout(() => requestAnimationFrame(集まる), 遅れ + 16);
+    setTimeout(() => requestAnimationFrame(進める), 遅れ + SEVRE_GATHER_MS + SEVRE_HOLD_MS);
+    setTimeout(() => coin.remove(), 遅れ + SEVRE_GATHER_MS + SEVRE_HOLD_MS + SEVRE_FLY_MS + 400);
   }
+  // ②ための合図＝中央に光の輪を1つ。コインが集まり切る頃に出す。
+  //   ⚠ 1つだけ（枚数ぶん出すと、ただの点滅になる）。⚠ 指は食べない。
+  setTimeout(() => {
+    const 輪 = document.createElement("div");
+    輪.className = "currency-gather-ring";
+    輪.style.left = 中央.x + "px";
+    輪.style.top = 中央.y + "px";
+    輪.setAttribute("aria-hidden", "true");
+    document.body.appendChild(輪);
+    setTimeout(() => 輪.remove(), 900);
+  }, SEVRE_GATHER_MS - 60);
   // 最後の1枚が着く頃に光らせる（先に光ると「飛んで来た」ように見えない）。
-  setTimeout(出, (枚 - 1) * 70 + SEVRE_FLY_MS - 120);
+  setTimeout(出, (枚 - 1) * 70 + SEVRE_GATHER_MS + SEVRE_HOLD_MS + SEVRE_FLY_MS - 120);
 }

@@ -31267,3 +31267,26 @@ body.is-tablet-device .cpu-rank-toptag { font-size: 1.05rem; padding: 0.1rem 0.6
     inset 0 2px 0 rgba(255, 255, 255, 0.18),
     0 0.25rem 0.7rem rgba(0, 0, 0, 0.7);
 }
+
+/* 【#905・続き931】セヴルが画面の中央で一拍ためる時の光の輪（ユーザー案「一度フワーって
+   くる感じで」）。⚠ 指は食べない。⚠ 1回の受け取りにつき1つだけ（枚数ぶん出すと点滅になる）。
+   ⚠ 色は金（セヴルの色）。明暗2テーマのどちらでも、地が暗い所にも明るい所にも出るので、
+   **塗りではなく光**（放射グラデーション）にして馴染ませる。 */
+.currency-gather-ring {
+  position: fixed;
+  z-index: 10790;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.4);
+  background: radial-gradient(circle, rgba(232, 200, 119, 0.55) 0%, rgba(232, 200, 119, 0.22) 48%, rgba(232, 200, 119, 0) 70%);
+  box-shadow: 0 0 1.2rem rgba(232, 200, 119, 0.5);
+  animation: currency-gather-ring 820ms cubic-bezier(.2, .7, .3, 1) forwards;
+}
+@keyframes currency-gather-ring {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  28% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
+}

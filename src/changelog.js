@@ -53,6 +53,33 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-11-30",
+    summary: [
+      "セヴルを受け取る時の演出を豪かにしました",
+    ],
+    summaryEn: [
+      "Receiving Sevl now has a fuller animation",
+    ],
+    items: [
+      "**セヴルを受け取る時の演出**が3拍になりました。コインが押した所から**画面の中央へ集まって大きくなり**、そこで**一拍ためてフワッと光ってから**、右上の残高へ飛んでいきます。⚠ 動きを控える設定にしている方は、今までどおり飛びません。",
+    ],
+    itemsEn: [
+      "Receiving Sevl now plays in three beats: the coins gather to the centre of the screen and grow, pause there with a soft glow, then fly to your balance. If you have reduced motion turned on, nothing flies, as before.",
+    ],
+    devItems: [
+      "🔴 **【#905・続き931】セヴルの受け取りを3拍にした**（ユーザー案「途中、画面の中央に拡大されて、一度フワーってくる感じで」）。①押した所→**中央へ集まりながら1.75倍** ②中央で**ためる**（260ms・**光の輪**が1つ広がる） ③**0.5倍に縮みながら**残高へ。合計 **1.44秒**。⚠ 中央は**ステージの中央**（`toStageLocalRect` で揃える。画面の px をそのまま入れると違う場所＝続き740・746 で2回踏んだ）。⚠ 輪は**1回につき1つだけ**（枚数ぶん出すと点滅になる）。⚠ 枚数は増やしていない（この関数は他からも呼ばれる）。",
+      "🔴🔴 **実測を2回作り直した。** ①「0.05秒ごとに座標を撮る」形は、`page.evaluate` の中でループを回すと **JS がビジーで rAF が遅れ**、transition が実時間どおり進まない（続き800 の家族）。倍率も `rect.width / computedStyle.width` では**ステージ倍率 × scale** になる。②節目ごとに evaluate を呼ぶ形は、**往復のぶん時刻がずれて**別の拍を見ていた。⇒ **ページの中で節目を待って最後にまとめて返す**形に。",
+      "🔴 **最初の実測は「0しか出ない検査」だった。** 前提（`#currency-display` の幅）が0で**1枚も飛んでいなかった**のに、「残骸を置いていかない」「対照: 動きを控える設定では飛ばさない」が**どちらも合格**していた。⇒ **早返りの条件に当たっていないか**を測る行を足した。ⓘ 幅0は**アプリが正しい**（ホームを開いていないので残高は非表示）。私の台の作り方の問題。",
+      "⚠ **絵には写らなかった**——撮影そのものに数秒かかるので、撮った時にはもう着いていた（続き896 と同じ）。**撮れない動きは撮ろうと粘らずに数字で測る。**",
+    ],
+    devItemsEn: [
+      "[931] Receiving Sevl is now three beats: gather and grow at the centre, hold with a ring, then shrink into the balance; 1.44s total.",
+      "[931] The probe was rewritten twice: an in-page loop starved rAF, and per-beat evaluate calls drifted past the beat being measured.",
+      "[931] The first probe was a zero-only check: the target had width 0 so nothing flew, yet two assertions still passed; a precondition line was added.",
+      "[931] The motion could not be captured in a screenshot because capture takes longer than the animation.",
+    ],
+  },
+  {
+    date: "2026-11-30",
     fixes: [
       "到達効果が始まる前に、フェイズが自動で次へ進んでしまうことがあったのを直しました。",
       "カードの効果でロックした時にも、ロックの演出が出るようになりました。",
