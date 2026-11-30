@@ -54,6 +54,33 @@ export const CHANGELOG = [
   {
     date: "2026-11-30",
     fixes: [
+      "到達効果が始まる前に、フェイズが自動で次へ進んでしまうことがあったのを直しました。",
+      "カードの効果でロックした時にも、ロックの演出が出るようになりました。",
+      "スラム上がりの役人で何枚も捨てる時、カードが1枚ずつ出ていたのをまとめて1回にしました。",
+    ],
+    fixesEn: [
+      "A phase could advance automatically before an arrival effect had started; it now waits.",
+      "Locking through a card effect now plays the lock animation, like locking by hand does.",
+      "Discarding several cards with the Slum Official now shows them together instead of one at a time.",
+    ],
+    devItems: [
+      "🔴🔴 **【#908・続き930】到達効果の前に自動でフェイズが進んでいた。** **#898（続き910）で直したのは『スキップのボタンを出さない』方だけ**で、**自動送り**（`reconcilePhaseAutomation`）には門が無かった——押さなくても勝手に進んでいた。⇒ `isGateInvasionQueueActive()` と同じ並びに `isArrivalBusyNow()` の門を足した。🔴 ⚠ **門を立てただけでは足りない**（到達が終わった後に誰も呼び直さないと永久に進まない＝続き910 でまさに踏んだ形）ので、**深さが下がった時**に `reconcilePhaseAutomation()` も呼ぶ。⚠ スモークで8ターン回して PASS＝進行が止まらないことを見ている。",
+      "🔴 **【#907】カード効果でロックしても演出が出ていなかった。** `triggerLockEffect`（オーラの収束→焼き付く閃光→刻印＝続き218）を呼んでいたのは**手で置く道**とセットアップ・チュートリアルだけで、**カード効果でロックする道は1件も通っていなかった**（ノワール・セレナーデ・貴族の特権・なないろの欠片…）。⇒ 出す所は **moveAndSync の末尾**にした——engine で lock へ動かす所はどれもこの1つの関数を通るので、動詞ごとに書くより取りこぼさない（#477 の家族）。⚠ 無色は別の演出なので出さない（#708）。",
+      "⚠ **【#904】スラム上がりの役人で、捨てた札のミニモーダルが1枚ずつ出ていた。** **選び方は #344 で既に直してあった**（順番を付けて最後に1回確定）ので、残っていたのは**見せる方**だけ。⇒ **#315 で作った仕組み**（batchNotice ＋ revealDiscardedCards）に乗せた。**新しい仕組みは作っていない。** ⚠ カードの id は捨てる前に拾う（捨てるとトークンが消える）。",
+      "🔴 **この回は3件とも「仕掛けは在るのに、その道が通っていない」形だった**（#908＝門／#907＝演出／#904＝まとめて見せる口）。**教訓: 「出ない・効かない」という報告は、まずその仕掛けを呼んでいる所を数える。作る前に数えれば、たいてい既に在る。**",
+      "⚠ 新着は 881〜908 の28件だが、**881〜903 は続き900〜909 で対処済み**だった（`isBugReportHandledInCode()` に聞いて数えた＝続き837 の教訓。DBの旗だけを見ると実際より多く見える）。",
+    ],
+    devItemsEn: [
+      "[930] #908: the arrival guard existed only for the skip button, not for the automatic phase advance; both the guard and a re-check on the way down were added.",
+      "[930] #907: the lock animation was only wired to the manual lock paths, so effect-driven locks played nothing; it now fires from the single moveAndSync site.",
+      "[930] #904: the ordered picker was already fixed; only the reveal was still per-card, so it now uses the existing batch notice.",
+      "[930] All three were existing mechanisms that one path simply never called.",
+      "[930] Of 28 new reports, 23 were already handled; the count was taken from the code list, not the database flag.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    fixes: [
       "エディションを選ぶ画面で、クラファン限定のカードの効果文が空っぽに見えていたのを直しました。",
     ],
     fixesEn: [

@@ -2157,6 +2157,25 @@ async function moveAndSyncForEffect__inner(tokenId, location, soundName, suppres
     await playCardLiftToHand(liftSourceRect, location.player, tokenId, liftSourceImg, {
       cardId: movingToken.faceUp ? movingToken.cardId : null, // 【#894】表向きなら文字まで描く
     });
+  // 🔴🔴【#907・続き930】**カード効果でロックした時にも、ロックの演出を出す。**
+  //   報告「ノワールの効果でロックする時、ロックカードへの鎖の演出がないです！」。
+  //   `triggerLockEffect`（オーラの収束→焼き付く閃光→刻印）を呼んでいたのは
+  //   **手で置く道**（ドロップ・ロックフェイズのタップ）と、セットアップ・チュートリアルだけ。
+  //   カード効果でロックする道（ノワール・セレナーデ・貴族の特権・なないろの欠片…）は
+  //   **1件も通っていなかった**。
+  // 🔴 出す所をここにしたのは、**engine から lock へ動かす道がこの関数に全部集まっている**から
+  //   （engine 側で `zone: "lock"` を書いている所を数えたら、どれもこの moveAndSync を通る）。
+  //   動詞ごとに書くと必ず取りこぼす（#477 の家族）。
+  // ⚠ 行き先が lock の時だけ。⚠ 無色（白・黒）は `maybeAnnounceLock` と同じく別の演出なので、
+  //   ここでは出さない（あちらが受け持つ＝#708）。⚠ 転んでも進行は止めない。
+  if (location?.zone === "lock" && movingToken?.kind === "card") {
+    try {
+      const 色 = getCardDefinition(movingToken.cardId)?.color;
+      if (色 && 色 !== "white" && 色 !== "black") await triggerLockEffect(movingToken.cardId, location);
+    } catch (e) {
+      /* 演出だけなので、転んでも効果の処理は続ける */
+    }
+  }
 }
 
 // PLACE_CARDのsource:"self"用（ジャンプ台の手札効果等）。手札からマスへの移動は
@@ -4918,12 +4937,21 @@ async function runSlumOfficialDiscardTask(player) {
     const ordered = await requestHandCardsOrderedForEffect(player, t("game.slum.discardTo3Order", { n: over }), ids, {
       limit: over,
     });
+    // 🔴【#904・続き930】ユーザー報告「スラム上がりの役人で**複数枚捨てる時、一枚ずつ
+    //   ミニモーダル**が出た」。**選び方は #344 で既に直してあった**（順番を付けて最後に
+    //   1回確定）が、**捨てた札を見せる方**が1枚ずつのままだった。
+    //   ⇒ #315 で作った仕組み（`batchNotice` で1枚ぶんのお知らせを止め、最後に
+    //   `revealDiscardedCards` でまとめて見せる）に乗せる。**新しい仕組みは作っていない。**
+    // ⚠ カードの id は**捨てる前に**拾う（捨てるとトークンが消える）。
+    const 捨てた札 = [];
     let discardedAny = false;
     for (const token of (ordered || []).slice(0, over)) {
       if (isDelegationExpired()) break; // 【#352】期限切れの後は捨てない
-      await discardFromHandReveal(token.id);
+      if (token.cardId) 捨てた札.push(token.cardId);
+      await discardFromHandReveal(token.id, { batchNotice: true });
       discardedAny = true;
     }
+    if (捨てた札.length > 0) await revealDiscardedCardsForEffect(player, 捨てた札);
     return discardedAny;
   }
   const chosen = await requestHandCardChoiceForEffect(player, t("game.slum.discardTo3", { n: over }));
@@ -12454,6 +12482,20 @@ function 到達の深さが変わった() {
     updateSkipButtonVisibility();
   } catch (e) {
     /* 表示の更新だけなので、転んでも進行は続ける */
+  }
+  // 🔴🔴【#908・続き930】**到達が終わった所でフェイズの自動処理も呼び直す。**
+  //   報告「ジャンプ台を足元に置いた後、**到達効果が発動する前に自動でムーブフェイズに
+  //   いっちゃった**」。#898 で直したのは**ボタンを出さない**方だけで、**自動送り**には
+  //   門が無かった ⇒ phase-automation 側に `isArrivalBusyNow()` の門を足したが、
+  //   **門を立てただけでは、到達が終わった後に誰も呼び直さない**ことがある
+  //   （続き910 でまさにこれを踏んだ＝「旗を立てた」と「画面がそれを見る」は別）。
+  // ⚠ 上がった時は呼ばない（門が立つだけなので、次の render で足りる）。**下がった時だけ。**
+  if (!いま) {
+    try {
+      reconcilePhaseAutomation();
+    } catch (e) {
+      /* 進行の再開だけなので、転んでも対局は続ける */
+    }
   }
 }
 
