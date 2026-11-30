@@ -85,6 +85,30 @@ let カードの詳細を開く = null;
 export function registerCardDetailOpener(fn) {
   if (typeof fn === "function") カードの詳細を開く = fn;
 }
+
+// 🔴【続き927】**お祝いの紙吹雪**（ユーザーの問い「勝った時はもっと派手な方がいいかなー？」）。
+//
+// ⚠ 紙吹雪＋大きな見出し＋音の演出は **2026-08-07 からもう在る**（main.js の
+//   `showCelebrationModal`。ユーザー要望「紙吹雪＋大きな文字＋効果音。**おめでとうは
+//   ダサいので英語で**」で作ったもの）。ザ・ギャンブルと試練の儀式で使っていて、
+//   **CPU戦の初勝利では呼んでいないだけ**だった。⇒ 新しく作らず、そこへ繋ぐ。
+// ⚠ このファイルは**葉**なので向こうから登録してもらう（registerCardDetailOpener と同じ作法）。
+// ⚠ 登録が無ければ何も出さずにすぐ返す（出ないだけで、対局は止めない）。
+let お祝いを出す = null;
+export function registerCelebrationOpener(fn) {
+  if (typeof fn === "function") お祝いを出す = fn;
+}
+export function canCelebrate() {
+  return typeof お祝いを出す === "function";
+}
+export async function showCelebration(headline, sub, tone = "success") {
+  if (!お祝いを出す) return;
+  try {
+    await お祝いを出す(headline, sub, tone);
+  } catch (err) {
+    console.error("showCelebration failed", err);
+  }
+}
 export function canOpenCardDetail() {
   return typeof カードの詳細を開く === "function";
 }

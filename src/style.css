@@ -31108,3 +31108,116 @@ body.is-phone-device .cpu-rank-todaytag,
 body.is-tablet-device .cpu-rank-todaytag { font-size: 1.05rem; padding: 0.1rem 0.6rem; }
 body.is-phone-device .home-match-choice-today,
 body.is-tablet-device .home-match-choice-today { font-size: 1.2rem; }
+
+/* 🔴【続き927】段位の画面を読み取れるように（ユーザーの問い「段位のモーダルももっと
+   ディテールあげる？」）。撮った絵を見たら、素っ気ないのは飾りが無いからではなく
+   **情報が読み取れないから**だった。⚠ 後ろに在るので、上の素の規則より勝つ（教訓9）。 */
+
+/* 幕を濃く。**作りは変えない**（枠も札も無い＝ユーザー判断）。濃さだけ上げて字を読めるように。
+   🔴 backdrop-filter は使わない（#634 で実機が落ちた家族）。 */
+#cpu-rank-screen {
+  background: radial-gradient(ellipse at 50% 38%, rgba(14, 19, 28, 0.9), rgba(0, 0, 0, 0.95) 76%);
+}
+
+/* 進み具合の帯（3 / 7）。それまでは説明文の中に文字で書いてあるだけだった。 */
+.cpu-rank-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(34rem, 92vw);
+}
+.cpu-rank-progress-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 0.3rem;
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.cpu-rank-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, #b08d3f, #e8c877);
+  transition: width 0.4s ease-out;
+}
+.cpu-rank-progress-num {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: bold;
+  color: #d4a24a;
+}
+
+/* 段の名前の行（名前＋「次はここ」「頂点」「今日」の札）。 */
+.cpu-rank-nameline {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+/* 🔴 その段で**1つ重くなった所**だけ色を変える（「1段で変わるのは1つだけ」を目に見せる）。
+   ⚠ 色だけに頼らない——太字も付ける（色の見え方は人によって違う）。 */
+.cpu-rank-part.is-new {
+  color: #e8c877;
+  font-weight: bold;
+}
+.cpu-rank-cond { opacity: 0.85; }
+.cpu-rank-sep { opacity: 0.5; }
+
+/* 🔴 いま挑む段。いちばん押してほしい行なのに、小さな ▶ だけで他と同じ見た目だった。 */
+.cpu-rank-row.is-next {
+  border-color: rgba(232, 200, 119, 0.95);
+  border-width: 2px;
+  background: rgba(176, 141, 63, 0.18);
+  box-shadow: 0 0 0 1px rgba(232, 200, 119, 0.25), 0 0.3rem 1rem rgba(0, 0, 0, 0.45);
+}
+.cpu-rank-row.is-next .cpu-rank-name { font-size: 1.1rem; }
+.cpu-rank-row.is-next .cpu-rank-mark { color: #e8c877; }
+.cpu-rank-nexttag,
+.cpu-rank-toptag {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.3rem;
+  font-size: 0.62rem;
+  font-weight: bold;
+}
+.cpu-rank-nexttag {
+  background: rgba(232, 200, 119, 0.9);
+  color: #221a08;
+}
+/* 七段＝頂点。7色のゲームなので**縁**を七色に（他と同じ見た目だと登り切った所に見えない）。
+   🔴 札の地を七色にしたら**字がにじんで読めなかった**（撮って分かった。小さい字＋
+   七色の背景＋影は、どの色の上でもコントラストが足りない）⇒ 地はやめて金の枠と字に。
+   七色は**行の縁**が受け持つ（そちらは字が乗らないので潰れない）。 */
+.cpu-rank-toptag {
+  border: 1px solid rgba(232, 200, 119, 0.85);
+  color: #e8c877;
+}
+.cpu-rank-row.is-top {
+  border-color: transparent;
+  /* ⚠ 1px では七色がほとんど見えなかった（撮って分かった）⇒ 2px。
+     🔴🔴 **中の層は不透明でなければならない。** 他の行と同じ `rgba(0,0,0,0.28)` にしたら
+     下の七色が透けて、**行が丸ごと虹色のベタ塗り**になった（これも撮って分かった）。
+     padding-box で縁だけ見せる手は、中が透けると成り立たない。幕とほぼ同じ濃さの
+     不透明色を敷く（周りが暗いので、他の行との差は見て分からない）。 */
+  border-width: 2px;
+  background:
+    linear-gradient(rgba(8, 11, 17, 0.97), rgba(8, 11, 17, 0.97)) padding-box,
+    linear-gradient(90deg, #d32549, #ed910e, #f8d221, #18ab67, #18b6c9, #f19ec2, #a0549a) border-box;
+}
+/* ⚠ 七段がいま挑む段でもある時は、七色の縁を保ったまま金の光だけ足す。 */
+.cpu-rank-row.is-top.is-next { box-shadow: 0 0 0 2px rgba(232, 200, 119, 0.45), 0 0.3rem 1rem rgba(0, 0, 0, 0.5); }
+
+body.is-phone-device .cpu-rank-progress,
+body.is-tablet-device .cpu-rank-progress { width: min(52rem, 94vw); }
+body.is-phone-device .cpu-rank-progress-track,
+body.is-tablet-device .cpu-rank-progress-track { height: 0.5rem; }
+body.is-phone-device .cpu-rank-progress-num,
+body.is-tablet-device .cpu-rank-progress-num { font-size: 1.2rem; }
+body.is-phone-device .cpu-rank-row.is-next .cpu-rank-name,
+body.is-tablet-device .cpu-rank-row.is-next .cpu-rank-name { font-size: 1.85rem; }
+body.is-phone-device .cpu-rank-nexttag,
+body.is-phone-device .cpu-rank-toptag,
+body.is-tablet-device .cpu-rank-nexttag,
+body.is-tablet-device .cpu-rank-toptag { font-size: 1.05rem; padding: 0.1rem 0.6rem; }

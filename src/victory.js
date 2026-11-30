@@ -9,7 +9,9 @@ import { logAction } from "./action-log.js";
 import { getCardDefinition } from "./cards-data.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
 import { getAvatarVariant, applyAvatarContent } from "./avatar-render.js";
-import { createModalCloseX, createBackdrop, showNoticeModal } from "./ui-helpers.js";
+import { createModalCloseX, createBackdrop, showNoticeModal, showCelebration } from "./ui-helpers.js";
+// 🔴【続き927】段の名前（ja は漢数字・en は算用数字）。文言の鍵を直に引かない。
+import { rankLabel } from "./cpu-rank-ui.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ6
 import { playVictoryBgm, stopVictoryBgm } from "./sound.js";
 import { showPostGamePanel, showCpuBattleEndPanel } from "./post-game-panel.js";
@@ -480,6 +482,32 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
         } catch (err) {
           /* 進行は止めない */
         }
+      }
+      // 🔴🔴【続き927・ユーザーの問い「勝った時はもっと派手な方がいいかなー？」】
+      //   **一生に1度のことだけ**紙吹雪を出す（初勝利／段位の初クリア）。
+      // ⚠ **毎回の勝ちでは出さない。** 毎回派手にすると、いちばん効かせたい初勝利の
+      //   特別さが薄まる（この分け方をユーザーへ提案して「両方おすすめの形で」を選んでもらった）。
+      // ⚠ 演出そのものは 2026-08-07 からある `showCelebrationModal`（紙吹雪＋大きな英語の
+      //   見出し＋音）。**呼んでいなかっただけ**なので、新しくは作っていない。
+      // ⚠ **お金の通信より前**に出す（遅い通信の後ろに大事な演出を置かない＝#729 の家族）。
+      // ⚠ 両方同時に起きたら**段位の方だけ**（2つ続けて出すと冗長）。
+      // ⚠ 見出しは ja/en とも英語（ユーザーの好み「おめでとうはダサいので英語で」）。
+      try {
+        if (段位の記録?.初クリア) {
+          await showCelebration(
+            t("cpucelebrate.rankCleared", { n: 段位の記録.n }),
+            t("cpucelebrate.rankClearedSub", { name: rankLabel(段位の記録.n) })
+          );
+        } else if (cpu戦の記録?.初勝利) {
+          // ⚠ 強さは**記録が返した level** を使う。この時点では setCurrentCpuRank(null) を
+          //   済ませているので、getActiveCpuDifficulty() は段位の強さを忘れている。
+          await showCelebration(
+            t("cpucelebrate.firstWin"),
+            t("cpucelebrate.firstWinSub", { name: t("cpu.diff." + cpu戦の記録.level) })
+          );
+        }
+      } catch (err) {
+        console.error("showCelebration failed", err);
       }
       if (isCpuBattleActive() && player === getSelfSeat()) {
         try {

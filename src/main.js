@@ -368,7 +368,7 @@ import { isTrialEntry } from "./trial-entry.js";
 import { applyStoredCardPreviewSize, applyStoredCardArrivalSize, getCardPreviewSide } from "./card-preview-size.js";
 import { setTextWithCoin } from "./ui-helpers.js"; // 【#844・続き871】通貨アイコンを文の中へ
 import { onBlockingBackdropOpen } from "./ui-helpers.js"; // 🔴【#784・続き812】モーダルが開いたら拡大を消す
-import { registerCardDetailOpener } from "./ui-helpers.js"; // 🔴【続き903】拡大カードの虫眼鏡から詳細を開く
+import { registerCardDetailOpener, registerCelebrationOpener } from "./ui-helpers.js"; // 🔴【続き903】拡大カードの虫眼鏡から詳細を開く／【続き927】お祝いの紙吹雪
 import { isFixedHandEnabled, applyStoredFixedHand } from "./fixed-hand.js";
 import {
   isCpuBattleActive,
@@ -17857,6 +17857,9 @@ function hideCardPreview() {
 //   ⚠ 詳細を出す関数はこのファイルに在り、拡大カードの側（card-arrival / hand-effect-ui）は
 //     **葉**なので main.js を import できない ⇒ こちらから渡す（onBlockingBackdropOpen と同じ作法）。
 registerCardDetailOpener((cardId, o2) => showCardNoteModal(cardId, o2));
+// 🔴【続き927】お祝いの紙吹雪を victory.js から呼べるようにする（あちらも葉ではないが、
+//   `showCelebrationModal` はこのファイルの private。新しい演出は作らず、既に在るものへ繋ぐ）。
+registerCelebrationOpener((headline, sub, tone) => showCelebrationModal(headline, sub, tone));
 
 onBlockingBackdropOpen(() => {
   hideCardPreview();

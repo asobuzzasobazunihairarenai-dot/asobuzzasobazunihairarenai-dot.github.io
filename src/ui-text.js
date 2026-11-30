@@ -220,10 +220,22 @@ const UI = {
     "cpurank.title": "段位に挑む",
     "cpurank.note": "いま {n} 段まで越えています。次は {next} 段。\n越えた段には何度でも挑めます。",
     "cpurank.allCleared": "七段まで越えました。どの段にも何度でも挑めます。",
+    // 🔴【続き927】日本語は漢数字（七段位なので）。**差し込む値の方を言語で変える**
+    //   （rankLabel が1か所でやる）——文言の鍵を ja/en で違う差し込みにすると、
+    //   「ja と en で差し込みがずれている」で検査に止められる（実際に止められた）。
     "cpurank.name": "{n}段",
+    "cpurank.progress": "{n} / {max} 段",
+    "cpurank.next": "次はここ",
+    "cpurank.top": "頂点",
     "cpurank.stat": "{w}勝{l}敗",
     "cpurank.cleared": "越えました",
     "cpurank.firstClear": "🏅 {name}を越えました！",
+    // 🔴【続き927】お祝い（紙吹雪）。見出しは**英語**——ユーザーの好み（2026-08-07
+    //   「おめでとうはダサいので英語で」）。ja/en どちらでも英語で出す。
+    "cpucelebrate.firstWin": "FIRST WIN",
+    "cpucelebrate.firstWinSub": "{name}に初めて勝ちました",
+    "cpucelebrate.rankCleared": "RANK {n} CLEARED",
+    "cpucelebrate.rankClearedSub": "{name}を越えました",
     // --- 今日の挑戦（続き926） ---
     "cputoday.todo": "今日の挑戦：{name}",
     "cputoday.done": "今日の挑戦：{name} ・ 達成！（{n}日続いています）",
@@ -2880,9 +2892,16 @@ const UI = {
     "cpurank.note": "You have cleared rank {n}. Next up: rank {next}.\nCleared ranks can be replayed any time.",
     "cpurank.allCleared": "All seven ranks cleared. Every rank can be replayed any time.",
     "cpurank.name": "Rank {n}",
+    "cpurank.progress": "{n} / {max}",
+    "cpurank.next": "next",
+    "cpurank.top": "summit",
     "cpurank.stat": "{w}W {l}L",
     "cpurank.cleared": "cleared",
     "cpurank.firstClear": "🏅 {name} cleared!",
+    "cpucelebrate.firstWin": "FIRST WIN",
+    "cpucelebrate.firstWinSub": "First win against the {name} CPU",
+    "cpucelebrate.rankCleared": "RANK {n} CLEARED",
+    "cpucelebrate.rankClearedSub": "{name} cleared",
     "cputoday.todo": "Today: {name}",
     "cputoday.done": "Today: {name} · done! ({n} days in a row)",
     "cputoday.tag": "today",

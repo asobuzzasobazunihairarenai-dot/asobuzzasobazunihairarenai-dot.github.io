@@ -112,7 +112,7 @@ import {
 import { getCpuLevelStat, getCpuStreak } from "./cpu-record.js";
 // 【続き925】七段位。画面は選ばれた段を返すだけで、**始める一連はここ**（#647「式を2か所に
 // 書かない」で1か所にまとめた startCpuBattleFromHome）を通す。
-import { openCpuRankScreen } from "./cpu-rank-ui.js";
+import { openCpuRankScreen, rankLabel } from "./cpu-rank-ui.js";
 import { getTodayCpuRank } from "./cpu-rank.js";
 import { getClearedCpuRank, getTodayChallengeState } from "./cpu-record.js";
 import { setCurrentCpuRank } from "./cpu-battle-state.js";
@@ -849,8 +849,8 @@ function openMatchChoiceModal(opts = {}) {
     const 段 = getTodayCpuRank(getClearedCpuRank());
     const 今日 = getTodayChallengeState();
     今日の行.textContent = 今日.達成した
-      ? t("cputoday.done", { name: t("cpurank.name", { n: 段 }), n: 今日.streak })
-      : t("cputoday.todo", { name: t("cpurank.name", { n: 段 }) });
+      ? t("cputoday.done", { name: rankLabel(段), n: 今日.streak })
+      : t("cputoday.todo", { name: rankLabel(段) });
     panel.appendChild(今日の行);
   }
   foot.appendChild(cancel);

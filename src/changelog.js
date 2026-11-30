@@ -54,6 +54,45 @@ export const CHANGELOG = [
   {
     date: "2026-11-30",
     summary: [
+      "初勝利と段位クリアに、紙吹雪のお祝い",
+      "段位の画面が読みやすくなりました",
+    ],
+    summaryEn: [
+      "Confetti for your first win and for clearing a rank",
+      "The rank screen is easier to read",
+    ],
+    items: [
+      "**CPU戦でその強さに初めて勝った時**と、**段位を越えた時**に、紙吹雪と大きな見出しのお祝いが出るようになりました。⚠ **ふだんの勝ちでは出ません**——毎回出すと、初めて勝った時の特別さが薄まってしまうためです。",
+      "**段位の画面を見やすくしました。** 段の名前が **一段〜七段**の漢数字になり、**どこまで来たかの帯**（3 / 7）が付きました。**いま挑む段**は大きな金色の枠で目立ちます。条件の並びは、**その段で1つ重くなった所だけ色が変わります**（白黒カードが増える段なら、そこだけ光ります）。七段は七色の枠で頂点らしく。",
+    ],
+    itemsEn: [
+      "Winning against a CPU strength for the first time, and clearing a rank, now get confetti and a big headline. Ordinary wins stay quiet on purpose, so that the first one keeps feeling special.",
+      "The rank screen is easier to read: ranks are named with Japanese numerals, a progress bar shows how far you have come, the rank you are on is highlighted in gold, and the one condition that got harder at that step is coloured. Rank 7 has a rainbow border.",
+    ],
+    devItems: [
+      "🔴🔴 **【続き927】勝った時の紙吹雪**（ユーザーの問い「勝った時はもっと派手な方がいいかなー？」）。⚠ **演出そのものは 2026-08-07 からもう在った**（main.js の showCelebrationModal。紙吹雪56枚＋大きな英語の見出し＋音。ユーザー要望「紙吹雪＋大きな文字＋効果音。おめでとうはダサいので英語で」で作ったもの）。ザ・ギャンブルと試練の儀式で使っていて、**CPU戦では呼んでいないだけ**だった ⇒ 新しくは作らず、そこへ繋いだ。",
+      "🔴 **毎回は出さない。** 出すのは**初勝利／段位の初クリアだけ**。毎回派手にすると、いちばん効かせたい所が薄まる——この分け方を提案して「両方おすすめの形で」を選んでもらった。⚠ 両方同時なら**段位の方だけ**（2つ続けて出すと冗長）。⚠ **お金の通信より前**に出す（遅い通信の後ろに大事な演出を置かない＝#729 の家族。検査が順番を見張る）。",
+      "⚠ 繋ぎ方は registerCardDetailOpener と同じ作法（ui-helpers.js に受け口・main.js が起動時に登録）。showCelebrationModal は main.js の private なので、victory.js からは直に呼べない。⚠ **登録が無ければ黙って返す**（出ないだけで対局は止めない）。強さは**記録が返した level** を使う——その時点では段位のオーバーライドを外した後なので、getActiveCpuDifficulty は段位の強さを忘れている。",
+      "🔴🔴 **【続き927】段位の画面**（ユーザーの問い「段位のモーダルももっとディテールあげる？」）。撮った絵を見たら、素っ気ないのは**飾りが無いからではなく、情報が読み取れないから**だった: 算用数字で位らしくない／✓▶🔒 が小さくて**いま挑む段**が分からない／進み具合が文字だけ／条件が平板で**1段で何が1つ重くなったか**が読めない（そこが階段の肝＝続き925）／七段が頂点に見えない。⇒ 漢数字・進み具合の帯・いま挑む段を大きな金・**増えた条件だけ色**（rankDelta）・七色の縁・幕を濃く。",
+      "🔴 **段の名前の出どころを1つにした**（rankLabel）。日本語は漢数字・英語は算用数字なので、最初は文言の鍵を ja と en で違う差し込みにしたら、**既存の検査に止められた**（差し込みが ja/en でずれている）。⇒ **差し込む値の方**を言語で切り替える形へ（数字の書き方は言語の一部＝日付と同じ考え方）。⚠ 鍵を直に引いていた所は **8 か所**あり、散らすとどれかが必ず古くなるので、検査が「直に引いていないか」を見張る。",
+      "🔴🔴 **撮って2つ見つけた（数字では1件も落ちなかった）。** ①頂点の札の地を七色にしたら**字がにじんで読めない**（小さい字＋七色＋影はどの色の上でもコントラストが足りない）⇒ 地はやめて金の枠と字に、七色は**行の縁**が受け持つ。②その縁を 1px にしたら**ほとんど見えず**、2px にして中の層を半透明にしたら今度は**行が丸ごと虹色のベタ塗り**になった ⇒ **padding-box で縁だけ見せる手は、中が透けると成り立たない**（不透明な色を敷く）。",
+      "⚠ **実測**（scratchpad/_p927.mjs **OK 24**・NG 0・例外0・404 0）。本物のアプリで段位の画面を開いて、漢数字・帯の幅（43%）・いま挑む段の印と大きさ・**増えた所の印が段ごとに1つだけ**（一段は基準なので0）・七色の縁・はみ出し0を測った。**対照**: 英語では Rank 1（漢数字でない）／出す所が転んでも対局は止めない。🔴 **A/B 4通りとも名指しで落ち**、指紋で元に戻ったことも照合した。",
+      "⚠ 道具のミス（記録）: A/B の目印を複数行で書いて当たらなかった——**victory.js は CRLF**（続き868・921 と同じ罠で3回目）。1行の目印に直した。⚠ 実測の撮影が**英語になっていた**——言語の設定を「渡されたら書く」だけにしていたので、前の回の en が残っていた。**渡されなければ消す**形に直した。",
+    ],
+    devItemsEn: [
+      "[927] Confetti on first win and rank clear: the overlay already existed since 2026-08-07 and simply was not being called from CPU battles.",
+      "[927] It fires only for a first win or a first rank clear, never on ordinary wins, and before the currency round trip.",
+      "[927] Wired through ui-helpers with the same registration pattern as the card detail opener; silent no-op when unregistered.",
+      "[927] The rank screen now shows Japanese numerals, a progress bar, a highlighted current rank, the one condition that got harder, and a rainbow border on rank 7.",
+      "[927] Rank names come from one rankLabel helper; the numeral style is chosen by language rather than by separate text keys.",
+      "[927] Two problems were found only by looking at a screenshot: the summit tag was unreadable on a rainbow fill, and a translucent inner layer made the whole row rainbow.",
+      "[927] 24 assertions with controls, plus an A/B that breaks and restores four ways.",
+      "[927] Tooling notes: a multi-line marker failed because victory.js is CRLF, and the probe screenshot came out in English because the language key was never cleared.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    summary: [
       "「今日の挑戦」ができました",
     ],
     summaryEn: [

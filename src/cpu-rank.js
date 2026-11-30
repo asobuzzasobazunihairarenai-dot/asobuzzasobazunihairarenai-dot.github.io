@@ -42,6 +42,32 @@ export function isCpuRankOpen(n, cleared) {
   return n >= 1 && n <= CPU_RANK_MAX && n <= (cleared || 0) + 1;
 }
 
+// 🔴【続き927】段の名前の漢数字（一段〜七段）。**日本語の時だけ**使う。
+// ⚠ 英語は "Rank 4"（漢数字を混ぜない）。呼ぶ側は `rankLabel`（cpu-rank-ui.js）1つに
+//   寄せてあるので、文言の鍵を直に引かないこと——8か所に散ると、どれかが必ず古くなる。
+const 漢数字 = ["", "一", "二", "三", "四", "五", "六", "七"];
+export function rankKanji(n) {
+  return 漢数字[Math.floor(n)] || String(n);
+}
+
+// 🔴【続き927】**前の段から何が1つ重くなったか**（"difficulty" / "count" / "blackWhite"）。
+//   一段は基準なので null。
+// ⚠ これは飾りではない。「**1段で変わるのは1つだけ**」がこの階段の肝（続き925）なのに、
+//   画面は条件を「中級 ・ 3人 ・ 白黒カード」と平板に並べるだけで、**何が1つ増えたかが
+//   読み取れなかった**（撮った絵で分かった）。増えた所だけ色を変えるために要る。
+// ⚠ 表が崩れて2つ以上変わっていたら**最初の1つ**を返す（画面は落とさない）。
+//   崩れていること自体は `tools/check-cpu-record.mjs` が名指しで止める。
+export function rankDelta(n) {
+  const i = CPU_RANKS.findIndex((r) => r.n === n);
+  if (i <= 0) return null;
+  const 今 = CPU_RANKS[i];
+  const 前 = CPU_RANKS[i - 1];
+  if (今.difficulty !== 前.difficulty) return "difficulty";
+  if (今.count !== 前.count) return "count";
+  if (今.blackWhite !== 前.blackWhite) return "blackWhite";
+  return null;
+}
+
 // 🔴【続き926】**今日の挑戦**（ユーザー相談の④）。1日1つ、段位から自動で決まる。
 //   ・まだ越えていない段があるなら、**その次の段**（＝いま目指している所）。
 //   ・全部越えた人は、**日付で回す**（毎日違う段が来る＝遊ぶ理由が途切れない）。

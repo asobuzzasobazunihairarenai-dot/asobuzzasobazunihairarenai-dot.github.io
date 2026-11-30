@@ -47,6 +47,9 @@ import { openHomeScreen } from "./home-screen.js";
 import { setCpuBattleActive } from "./cpu-battle-state.js";
 // 【続き923】CPU戦の戦績を終了パネルに出す（cpu-record.js は pref-registry だけを読む葉）。
 import { getCpuLevelStat } from "./cpu-record.js";
+// 🔴【続き927】段の名前は rankLabel 1つに寄せた（ja は漢数字・en は算用数字。
+//   文言の鍵を直に引くと、8か所のどれかが必ず古くなる）。
+import { rankLabel } from "./cpu-rank-ui.js";
 // 勝利BGMを「もう一度遊ぶ/戦う」押下の“その瞬間”に止めるために使う（#88）。sound.jsは
 // state.js/action-log.jsしかimportしない葉に近いモジュールなので循環importの心配はない。
 import { stopVictoryBgm } from "./sound.js";
@@ -493,7 +496,7 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
       const 祝 = document.createElement("div");
       祝.style.cssText =
         "text-align: center; font-weight: bold; font-size: 0.95rem; margin: -0.6rem 0 0.6rem; color: #d4a24a;";
-      祝.textContent = t("cpurank.firstClear", { name: t("cpurank.name", { n: 段位.n }) });
+      祝.textContent = t("cpurank.firstClear", { name: rankLabel(段位.n) });
       panelEl.appendChild(祝);
     }
     if (段位.今日?.新しく達成) {
@@ -506,8 +509,7 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
     const 段の行 = document.createElement("div");
     段の行.style.cssText =
       "text-align: center; font-size: 0.72rem; margin: -0.6rem 0 1rem; color: " + tone.sub + ";";
-    段の行.textContent =
-      t("cpurank.name", { n: 段位.n }) + " " + t("cpurank.stat", { w: 段位.w, l: 段位.l });
+    段の行.textContent = rankLabel(段位.n) + " " + t("cpurank.stat", { w: 段位.w, l: 段位.l });
     panelEl.appendChild(段の行);
   }
 

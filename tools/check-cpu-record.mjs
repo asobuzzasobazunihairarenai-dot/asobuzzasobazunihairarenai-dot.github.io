@@ -174,6 +174,65 @@ for (const k of ["cpurec.firstWin", "cpurec.line", "cpurec.none", "cpurec.streak
   console.log("  ⓘ 今日の挑戦: 口・順番・画面2か所とも繋がっている");
 }
 
+// 🔴【続き927】段の名前の出どころと、お祝いの紙吹雪。どちらも**静かに壊れる**:
+//   ・文言は ja が「{k}段」（漢数字）・en が「Rank {n}」で、**両方渡す rankLabel 1か所**に
+//     寄せてある。よそが `t("cpurank.name"` を直に引くと、画面に「{k}段」と出る
+//     （引く所は 8 か所あった＝散らすと必ずどれかが古くなる）。
+//   ・紙吹雪は**一生に1度のことだけ**（初勝利／段位の初クリア）。毎回に広がると、
+//     いちばん効かせたい所が薄まる（ユーザーと決めた形）。
+//   ・紙吹雪の**登録**（main.js）が外れると、何も出なくなるのに誰も気づかない
+//     （ui-helpers.js 側は「登録が無ければ黙って返す」作りなので、例外も出ない）。
+{
+  const 段位表 = 読む("src/cpu-rank.js");
+  const 段位画面 = 読む("src/cpu-rank-ui.js");
+  const 本体 = 読む("src/main.js");
+  const 補助 = 読む("src/ui-helpers.js");
+
+  if (!段位画面.includes("export function rankLabel"))
+    問題.push("cpu-rank-ui.js に rankLabel が無い（段の名前の出どころを1つに保つ）");
+  for (const [名, s] of [
+    ["home-screen.js", ホーム],
+    ["post-game-panel.js", パネル],
+    ["victory.js", 勝利],
+  ])
+    if (s.includes('t("cpurank.name"'))
+      問題.push(名 + " が cpurank.name を直に引いている（rankLabel を通す。渡し忘れると「{k}段」と画面に出る）");
+  if (!文言.includes('"cpurank.name": "{n}段"')) 問題.push("日本語の cpurank.name が「{n}段」になっていない");
+  if (!文言.includes('"cpurank.name": "Rank {n}"')) 問題.push("英語の cpurank.name が Rank {n} になっていない");
+  // 🔴 漢数字は**差し込む値の方**で切り替える（鍵を ja/en で違う差し込みにすると、
+  //   既存の「差し込みが ja/en でずれている」検査に止められる。実際に止められた）。
+  if (!段位画面.includes('getLang() === "ja" ? rankKanji('))
+    問題.push("rankLabel が言語で漢数字を切り替えていない（英語に「Rank 一」と出る／日本語が算用数字になる）");
+  if (!段位表.includes("export function rankKanji")) 問題.push("cpu-rank.js に rankKanji が無い");
+  for (const k of ["一", "二", "三", "四", "五", "六", "七"])
+    if (!段位表.includes('"' + k + '"')) 問題.push("漢数字の表に " + k + " が無い");
+
+  // 「1段で変わるのは1つだけ」を**目に見せる**仕掛け（上の①で表そのものは見張っている）。
+  if (!段位表.includes("export function rankDelta")) 問題.push("cpu-rank.js に rankDelta が無い");
+  if (!段位画面.includes("rankDelta(")) 問題.push("段位の画面が rankDelta を見ていない（増えた条件に色が付かない）");
+  if (!段位画面.includes("is-new")) 問題.push("増えた条件の印（is-new）が無い");
+  if (!段位画面.includes("is-next")) 問題.push("いま挑む段の印（is-next）が無い");
+  if (!段位画面.includes("cpu-rank-progress")) 問題.push("進み具合の帯（3/7）が無い");
+
+  if (!補助.includes("export function registerCelebrationOpener") || !補助.includes("export async function showCelebration"))
+    問題.push("ui-helpers.js にお祝いの受け口が無い");
+  if (!本体.includes("registerCelebrationOpener("))
+    問題.push("main.js がお祝いを登録していない（登録が無いと紙吹雪は一度も出ない）");
+  if (!勝利.includes("showCelebration(")) 問題.push("victory.js がお祝いを呼んでいない");
+  // **一生に1度のことだけ**（毎回の勝ちに広がっていないか）。
+  if (!勝利.includes("段位の記録?.初クリア") || !勝利.includes("cpu戦の記録?.初勝利"))
+    問題.push("紙吹雪が初勝利／段位の初クリアの時だけになっていない（毎回出すと特別さが消える）");
+  // 🔴 お金の通信より**前**か（遅い通信の後ろに大事な演出を置かない＝#729 の家族）。
+  const i祝 = 勝利.indexOf("await showCelebration(");
+  const i金 = 勝利.indexOf("awardCpuWinCurrency()");
+  if (i祝 < 0 || i金 < 0) {
+    console.error("❌ 検査そのものが怪しい: 紙吹雪／お金の目印が見つからない");
+    process.exit(2);
+  }
+  if (i祝 > i金) 問題.push("紙吹雪がお金の通信より後ろに在る（通信が詰まると出ない）");
+  console.log("  ⓘ 続き927: 段の名前は rankLabel 1か所・増えた条件に色・紙吹雪は一生に1度だけ");
+}
+
 if (問題.length > 0) {
   console.error("❌ " + 問題.length + " 件");
   for (const p of 問題) console.error("  - " + p);
