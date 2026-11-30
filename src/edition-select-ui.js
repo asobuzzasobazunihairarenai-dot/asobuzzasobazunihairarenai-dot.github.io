@@ -32,6 +32,7 @@ import { isMyStackEnabled, setMyStackEnabled, getMyStacks, getSelectedStackId } 
 import { buildStackBoxArt } from "./stack-box-art.js"; // マイ山札の箱の絵（続き835）
 import { buildDeckBox3d, hasDeckBoxArt } from "./deck-box-3d.js";
 import { buildPackBag } from "./pack-bag.js"; // 「まぜる」の箱のそばに置く 0th拡張のパック（続き840）
+import { buildCrowdfundingLogo } from "./crowdfunding-logo.js"; // クラファン限定の印（続き928）
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { t } from "./ui-text.js";
 import { createModalCloseX } from "./ui-helpers.js";
@@ -313,7 +314,7 @@ export function openEditionChooser({ 試験も = false, onChanged = null } = {})
     } else if (o.set === CARD_SETS.REMAKE_CF) {
       // 🔴【#819・続き847】ユーザー案「**リメイクの箱の周りにしえんしゃのカードがある**
       //   のはどう？」⇒ リメイクの箱を置いて、志炎者の札を扇に広げて添える。
-      //   ⚠ 箱は**リメイクの絵**（このセットは「リメイク＋志炎者」なので筋が通る）。
+      //   ⚠ 箱は**0thリメイクの絵**（このセットは「0thリメイク ＋ クラファン限定」なので筋が通る）。
       const box = buildDeckBox3d("remake", { size: 箱の大きさ(), flat: 平面, onTap: () => 選ぶ(o.set) });
       if (box) { stage.appendChild(box); 箱たち.push(box); }
       const 扇 = document.createElement("div");
@@ -329,6 +330,14 @@ export function openEditionChooser({ 試験も = false, onChanged = null } = {})
         扇.appendChild(c);
       });
       stage.appendChild(扇);
+      // 🔴【続き928】クラファン限定の印（焚き火＋CROWDFUNDING）。ユーザー案
+      //   「クラウドファンディングの英語のロゴを作って載せるのはどう？」。
+      //   ⚠ **他社（CAMPFIRE）のロゴは模していない**——焚き火は一般名詞で、しかも
+      //     このゲームのクラファン限定カードは志炎者＝「火の一生」なので筋が通る。
+      //   ⚠ 指は食べない（箱を回す操作＝教訓4）。CSS が位置と大きさを決める。
+      const 印 = buildCrowdfundingLogo();
+      印.classList.add("edition-cf-logo");
+      stage.appendChild(印);
     } else {
       const ph = document.createElement("div");
       ph.className = "deck-chooser-dice is-plain";

@@ -53,6 +53,27 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-11-30",
+    devItems: [
+      "🔴 **【続き928】エディションの呼び名を「リメイク」→「0thリメイク」にそろえた**（ユーザー判断 2026-11-30）。⚠ **駒のスキンの名前は 2026-09 から「0thリメイク」だった**ので、呼び方が2つに割れていた。直したのは文言 **ja/en 5件ずつ**（使うカードの札・部屋の案内・まぜるの説明・ランク戦の投票の案内・山札の名前）。⚠ **データの値（`remake`・`remake+cf`）は1文字も変えていない**——変えると保存済みの設定とサーバーの枝が食い違う。",
+      "🔴 **「リメイク＋志炎者（各2枚・テスト用）」→「0thリメイク ＋ クラファン限定」**（ユーザー要望「志炎以外のカードも入ってるので」）。**数えたら本当だった**: この山札には志炎者7種のほかに、2026-11-28 にいただいた**新しい無色カード3種**（惑う白龍の幼体・弱者に懐く箱猫・志炎を募る白塔）も入っている。⚠ その3枚も**クラファン限定**だとユーザーに確かめてから名前を決めた。",
+      "🔴🔴 **クラファン限定の印（焚き火＋CROWDFUNDING）を作って載せた**（ユーザー案「クラウドファンディングの英語のロゴを作って載せるのはどう？」）。⚠ **他社（CAMPFIRE）のロゴは模していない**——形や色を寄せたものをアプリに載せると、その会社が公式に関わっているように見えるため。**焚き火は一般名詞**で自由に使えるうえ、**このゲームのクラファン限定カードは志炎者＝「火の一生」**（火花→炎→火→燃え木→燭→残り火→灰）なので、焚き火はこのゲーム自身の文脈から出てくる意匠になる。この整理をユーザーに伝えて「焚き火の意匠で自作」を選んでもらった。",
+      "⚠ 印は**絵ではなく SVG**（どの大きさでもにじまず、メモリを1バイトも食わない＝#223）。🔴 **インラインの SVG** にした——`img src=...svg` では外部のフォントが効かず、CROWDFUNDING の字形が端末ごとに変わる（#453・#569 の家族）。字は index.html が全員に読ませている Noto Sans JP で組む（続き769 の ONLY の印と同じ判断）。⚠ グラデーションの id は**呼ぶたびに別の名前**（同じ id が2つ在ると後が勝つ＝続き853）。⚠ 字間の打ち消しも続き769 と同じ。",
+      "🔴 **撮って2回直した（数字では1件も落ちなかった）。** ①地を敷かないと**志炎者の扇の札の上に文字が乗って読めない**（とくに黄のスキンティラの上では金の字がほとんど消える）⇒ 暗い地と金の枠を敷いた。②大きすぎて**扇の札を隠していた**——あの扇は「クラファン限定の札が入っている」ことを見せるためのものなので、隠しては本末転倒 ⇒ 42% に縮めて下端へ。⚠ 扇そのものの位置は触っていない（続き847 でユーザーが見て決めた形）。",
+      "⚠ **実測**（scratchpad/_p928.mjs **OK 21**・NG 0・例外0・404 0）。本物のアプリで文言と、エディション選択の札を開いて測った: 名前が ja/en とも新しい呼び方／**データの値は remake+cf のまま**／印が出る・文字・書体・炎2つと薪2本・札の中に収まる・**グラデーションの id が一意**・**指を食べない**。**対照**: ほかの札には印が出ない／英語も 0th Remake。",
+      "⚠ 道具のミス（記録）: 実測で**関数名と引数を当てずっぽうで書いた**（`openEditionChooser({ 試験も: true })` が正しく、試験を渡さないとクラファンの札が並ばない）／**奥の札は透明な覆いが受ける**ので札そのものを押しても回らない／「面積がいちばん大きい札が前」で判断したら**マイ山札の箱の方が大きく**て外した。**どれも私の数え方の間違い。**",
+    ],
+    devItemsEn: [
+      "[928] The edition is now called 0th Remake everywhere, matching the piece skin name that already used it; five text keys in each language, with no change to the stored values.",
+      "[928] The test deck is renamed 0th Remake + Crowdfunding, because it also contains the three new colourless cards, not just the seven Shien cards.",
+      "[928] A campfire mark with the word CROWDFUNDING was drawn from scratch; CAMPFIRE's own logo was deliberately not imitated, and a campfire fits this game because its crowdfunding cards are the seven stages of a fire.",
+      "[928] The mark is an inline SVG so the font applies and it costs no memory, with a unique gradient id per instance.",
+      "[928] Two problems were found only by looking at a screenshot: the text was unreadable over the card fan, and the mark was large enough to hide the fan itself.",
+      "[928] 21 assertions with controls.",
+      "[928] Tooling notes: the probe guessed a function name, missed that back items are clicked through a transparent cover, and picked the wrong item by area.",
+    ],
+  },
+  {
+    date: "2026-11-30",
     summary: [
       "初勝利と段位クリアに、紙吹雪のお祝い",
       "段位の画面が読みやすくなりました",

@@ -31221,3 +31221,33 @@ body.is-phone-device .cpu-rank-nexttag,
 body.is-phone-device .cpu-rank-toptag,
 body.is-tablet-device .cpu-rank-nexttag,
 body.is-tablet-device .cpu-rank-toptag { font-size: 1.05rem; padding: 0.1rem 0.6rem; }
+
+/* 【続き928】クラファン限定の印（焚き火＋CROWDFUNDING）。
+   ⚠ 置き場所は **.edition-cf-fan と同じ基準**（.deck-chooser-stage は position を持たない
+   ので、いちばん近い positioned 祖先に乗る＝#804 で踏んだ形。扇が正しく置けているので
+   同じ書き方にそろえる）。
+   ⚠ 幅は % なので、箱の大きさが変わっても付いてくる（機種ごとの上書きは置かない）。
+   ⚠ 指は食べない（箱を回す操作＝教訓4）。
+   ⚠ drop-shadow を付けてよいのは、**これが preserve-3d の外**だから（教訓1）。
+   箱そのものには掛けない。 */
+/* 🔴 地を敷く。敷かないと**志炎者の札（扇）の上に文字が乗って読めない**
+   ——とくに黄のスキンティラの上では金の字がほとんど消える（撮って分かった）。
+   地があると「限定の印」らしくもなる。 */
+.edition-cf-logo {
+  position: absolute;
+  left: 50%;
+  /* ⚠ 大きいと**扇の志炎者の札を隠す**（撮って分かった。あの扇は「クラファン限定の札が
+     入っている」ことを見せるためのものなので、隠しては本末転倒）⇒ 小さく、下端寄りに。
+     ⚠ 扇そのものの位置は触らない（続き847 でユーザーが見て決めた形）。 */
+  bottom: 0;
+  width: 42%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  padding: 0.25rem 0.55rem 0.15rem;
+  box-sizing: content-box;
+  border-radius: 0.55rem;
+  background: rgba(8, 11, 17, 0.82);
+  border: 1px solid rgba(232, 200, 119, 0.55);
+  filter: drop-shadow(0 0.15rem 0.35rem rgba(0, 0, 0, 0.85));
+}
