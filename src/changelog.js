@@ -54,6 +54,39 @@ export const CHANGELOG = [
   {
     date: "2026-11-30",
     summary: [
+      "CPU戦の戦績がつくようになりました（初勝利はお祝いします）",
+    ],
+    summaryEn: [
+      "Your CPU battle record is now kept, and first wins are celebrated",
+    ],
+    items: [
+      "**CPU戦の勝ち負けを覚えておくようになりました。** CPUの強さは前から4段階（新人・中級・上級・最強）ありましたが、**勝った記録がどこにも残っていませんでした**——上級に初めて勝っても、誰も何も言ってくれなかったんです。⇒ ①**強さごとの戦績**（1勝7敗）を、ホームの「CPU戦」で強さを選ぶところのすぐ下に出します ②対局が終わった時の画面にも、その強さの戦績と連勝を出します ③🎉 **その強さに初めて勝った時だけ、お祝いが出ます**（2回目からは静かに戦績だけ）。⚠ 記録はアカウントにも保存されるので、**別の端末でも引き継がれます**（どちらで積んだ分も消えません）。⚠ 物語チュートリアルのエイドス戦は、あちらに専用の進行があるので数えていません。",
+    ],
+    itemsEn: [
+      "Your CPU battle results are now remembered. The CPU has had four strength levels for a long time, but nothing kept track of your wins, so beating a level for the first time went unremarked. Now the record for each level appears under the strength selector on the home screen and on the end-of-battle panel, and the first win against a level is celebrated. The record is saved to your account as well, so it follows you between devices, and the story tutorial battles are not counted because they have their own progress.",
+    ],
+    devItems: [
+      "🔴🔴 **【続き923・ユーザー要望「レベルをつけて、そのレベルのCPUに勝利していく快感を得られ、継続してCPU戦を楽しんでもらえる設計に」】数えたら、足りないのは「レベル」ではなく「記録」だった。** CPUの強さは 2026-08-07 から4段階あるのに、**勝敗の記録はコード全体で1件も無かった**（grep で0件）。勝った時に起きていたのは「セヴル20・デイリーの1進み・終了パネル（勝ちました＋ボタン3つだけ）」。⇒ **まず覚えること、そして初勝利だけは言祝ぐこと**から入れた（ご提案の段位より先にこれ）。",
+      "🔴 **保存の形は物語チュートリアルの進行とそろえた**（localStorage ＋ `registerSyncedPref` でアカウントへ）。**新しいデータベースの表は要らない**（`extra_prefs` の1欄＝ランク戦の事前投票と同じ作法）。⚠ ただし**上書きではなく「大きい方を採る」合わせ方**にした——記録は積み上がる物なので、ログインした瞬間にアカウント側で上書きすると**ログアウト中に積んだ分が消える**（物語の進行が「端末間でマージ」になっているのと同じ理由＝2026-08-17 の報告）。実測で**両方向**（アカウント側が少なくても減らない／多ければそちらを採る）を見ている。",
+      "🔴 **初勝利の判定は `recordCpuResult` が記録を書く前に1か所だけで行う。** 呼ぶ側（パネル）で数えると、**パネルを開き直すたびに「初勝利」が出る**。⚠ 記録はお金の通信より**先に**書く（通信が詰まっても記録は残る＝#729 の家族）。⚠ 物語戦は victory.js の**早返りより後ろ**に置く（前だと物語戦まで数える）。⚠ **AFK代行中は記録しない**——それは自分の勝ちではないし、その時の強さは代行用のものになっている。",
+      "⚠ **マイページには足さなかった。** あそこは管理者が手で詰めた格子なので、節を増やすとレイアウトを作り直すことになる（続き816・873 の教訓）。代わりに**強さを選ぶそのすぐ下**に置いた——次に何を目指すのかが、選ぶ瞬間に見えるのが継続にはいちばん効く。",
+      "🔴 **検査を1本足した**（36本目・`tools/check-cpu-record.mjs`）。この仕組みは**静かに壊れる**: ①強さの一覧は `cpu-battle-state.js` の `DIFFICULTIES` の**写し**（あちらは export していない）なので、強さを増やした時に片方だけ直すと**新しい強さの記録がどこにも積まれない** ②記録を書く所が外れると**勝っても何も残らない**（＝直す前に戻る） ③同期が「上書き」に戻ると**ログアウト中の記録が消える**。わざと崩すと名指しで落ちる。",
+      "⚠ **実測**（`scratchpad/_p923.mjs` OK 23・NG 0・例外0・404 0）: 初勝利は1回だけ／負けで連勝が切れ**最高連勝は残る**／合わせても減らない↔多ければ増える／パネルに初勝利と戦績が出る↔**2回目は初勝利の行が出ない**↔**記録を渡さなければ今までどおり**／ホームで強さを押し替えると差し替わる↔**一度も遊んでいない強さは「まだ勝っていません」**。🔴 **撮って確かめた**（`scratchpad/_shot923/`）——「まだ勝っていません（最高4連勝）」が読んで意味が通らなかったので、**遊んでいない強さには最高連勝を添えない**ようにした（数字では落ちない）。",
+      "🔴 **ついでに見つけた（まだ直していない）**: 報酬まわりのサーバーの口を数えたら、**4件がクライアントから渡された金額をそのまま信じていた**。とくに **CPU勝利の報酬は金額が引数で、上限も回数制限も無い**（いくらでも）／**ショップの購入は値段が引数**（0セヴルで買える）。⇒ **段位のご褒美を作る前にここを塞ぐ**（ユーザー了承済みの順番の2番目）。",
+    ],
+    devItemsEn: [
+      "[923] Counted first: the CPU has had four strengths since 2026-08-07, but no record of wins existed anywhere, so a first win went unremarked.",
+      "[923] Stored like the story progress: localStorage plus registerSyncedPref, merged by taking the larger of each number so a logged-out streak is never lost.",
+      "[923] The first-win flag is decided once, inside recordCpuResult, before the record is written; the panel only displays it.",
+      "[923] Nothing was added to My Page, whose grid is hand-tuned; the record sits under the strength selector instead.",
+      "[923] A new check guards the strength list copy, the recording call site, and the merge behaviour.",
+      "[923] 23 assertions with controls in both directions, plus screenshots, which is how the awkward wording was caught.",
+      "[923] Found but not yet fixed: four currency RPCs trust a client-supplied amount; the CPU win reward has no cap at all.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    summary: [
       "CPUが、すべてのカードを使うようになりました",
       "いちばん強いCPUが、相手の次の一手を読むようになりました",
     ],

@@ -45,6 +45,8 @@ import { openHomeScreen } from "./home-screen.js";
 // cpu-battle-state.js は依存ゼロの葉モジュール（循環importの心配なし）。CPU戦終了パネルの
 // 「ホームに戻る」でCPU戦フラグを下ろすのに使う。
 import { setCpuBattleActive } from "./cpu-battle-state.js";
+// 【続き923】CPU戦の戦績を終了パネルに出す（cpu-record.js は pref-registry だけを読む葉）。
+import { getCpuLevelStat } from "./cpu-record.js";
 // 勝利BGMを「もう一度遊ぶ/戦う」押下の“その瞬間”に止めるために使う（#88）。sound.jsは
 // state.js/action-log.jsしかimportしない葉に近いモジュールなので循環importの心配はない。
 import { stopVictoryBgm } from "./sound.js";
@@ -440,7 +442,7 @@ function postGamePanelTokens() {
       };
 }
 
-export function showCpuBattleEndPanel({ winnerSeat }) {
+export function showCpuBattleEndPanel({ winnerSeat, 記録 = null }) {
   if (panelEl) return; // 多重表示防止
   const iWon = winnerSeat === getSelfSeat();
   // #189: 変数名を t にすると翻訳関数 t を隠して "t is not a function" になる。
@@ -463,6 +465,26 @@ export function showCpuBattleEndPanel({ winnerSeat }) {
   sub.textContent = t("postgamepanel.L393");
   panelEl.appendChild(title);
   panelEl.appendChild(sub);
+
+  // 🔴【続き923】**初勝利だけは言祝ぐ。** 2回目からは静かに戦績の1行だけ。
+  //   ⚠ 「初勝利か」は recordCpuResult が**記録を書く前に1か所だけ**で決めている
+  //     （ここで数えると、パネルを開き直すたびに「初勝利」が出る）。
+  if (記録) {
+    if (記録.初勝利) {
+      const 祝 = document.createElement("div");
+      祝.style.cssText =
+        "text-align: center; font-weight: bold; font-size: 0.95rem; margin: -0.6rem 0 0.6rem; color: #d4a24a;";
+      祝.textContent = t("cpurec.firstWin", { level: t("cpu.diff." + 記録.level) });
+      panelEl.appendChild(祝);
+    }
+    const 戦績 = document.createElement("div");
+    戦績.style.cssText =
+      "text-align: center; font-size: 0.72rem; margin: -0.6rem 0 1rem; color: " + tone.sub + ";";
+    let 文 = t("cpurec.line", { level: t("cpu.diff." + 記録.level), w: 記録.w, l: 記録.l });
+    if (記録.streak >= 2) 文 += t("cpurec.streak", { n: 記録.streak });
+    戦績.textContent = 文;
+    panelEl.appendChild(戦績);
+  }
 
   const row = document.createElement("div");
   row.style.cssText = "display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center;";

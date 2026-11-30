@@ -108,6 +108,8 @@ import {
   isCpuSelfTimerEnabled,
   setCpuSelfTimerEnabled,
 } from "./cpu-battle-state.js";
+// 【続き923】CPU戦の戦績（強さの選び口のすぐ下に出す）。cpu-record.js は pref-registry だけを読む葉。
+import { getCpuLevelStat, getCpuStreak } from "./cpu-record.js";
 import { maybeShowAlphaNotice } from "./alpha-notice.js";
 import { buildPwaInstallBanner } from "./pwa-install.js";
 // ユーザー要望2026-09-02: 管理者が投稿した「全員へのお知らせ」を、ホームで一度だけ出す。
@@ -521,6 +523,7 @@ function openMatchChoiceModal(opts = {}) {
   const refreshSeg = () => {
     const cur = getCpuDifficulty();
     for (const b of segButtons) b.classList.toggle("is-selected", b.dataset.v === cur);
+    戦績を書く(); // 強さを選び直したら、その強さの戦績に差し替える
   };
   for (const [v, key] of [
     ["rookie", "cpu.diff.rookie"],
@@ -541,6 +544,26 @@ function openMatchChoiceModal(opts = {}) {
     segButtons.push(b);
   }
   diff.appendChild(seg);
+  // 🔴【続き923】**選んでいる強さの戦績をその場に出す。** 「上級 3勝9敗」が強さの選び口の
+  //   すぐ下に見えると、次に何を目指すのかが分かる（ユーザー要望「継続して遊んでもらうこと」）。
+  // ⚠ マイページには足さない——あそこは管理者が手で詰めた格子なので、節を増やすと
+  //   レイアウトを作り直すことになる（続き816・873 の教訓）。
+  const 戦績行 = document.createElement("div");
+  戦績行.className = "home-match-choice-cpu-record";
+  diff.appendChild(戦績行);
+  const 戦績を書く = () => {
+    const lv = getCpuDifficulty();
+    const s = getCpuLevelStat(lv);
+    const 名 = t("cpu.diff." + lv);
+    戦績行.textContent =
+      s.w === 0 && s.l === 0
+        ? t("cpurec.none", { level: 名 })
+        : t("cpurec.line", { level: 名, w: s.w, l: s.l });
+    // ⚠ 最高連勝は**全体の記録**なので、その強さで一度も遊んでいない時は添えない
+    //   （「まだ勝っていません（最高7連勝）」は読んで意味が通らない＝実測の文を見て直した）。
+    const b = getCpuStreak();
+    if (s.w + s.l > 0 && b.bestStreak >= 2) 戦績行.textContent += t("cpurec.best", { n: b.bestStreak });
+  };
   const diffHint = document.createElement("div");
   diffHint.className = "home-match-choice-difficulty-hint";
   diffHint.textContent = t("home.matchChoice.difficultyHint");

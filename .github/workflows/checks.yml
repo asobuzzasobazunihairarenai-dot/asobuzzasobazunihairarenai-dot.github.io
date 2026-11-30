@@ -94,6 +94,8 @@ jobs:
         run: node tools/check-missing-import.mjs
       - name: CPUが割り込みの札を一度も使わないままになっていないか
         run: node tools/check-cpu-interrupts.mjs
+      - name: CPU戦の記録（強さの一覧・物語戦とAFKの除外・同期の合わせ方）
+        run: node tools/check-cpu-record.mjs
       - name: ハンドフェイズの自動スキップが判定できない札を残していないか
         run: node tools/check-hand-skip.mjs
       - name: 効果データの印をエンジンが読んでいるか

@@ -30988,3 +30988,18 @@ body.is-tablet-device .card-detail-zoom-btn {
 body.so7-picking-pieces .piece:not(.is-effect-target-piece) :is(.piece-face, .piece-glow) {
   opacity: 0.3;
 }
+
+/* 【続き923】CPU戦の戦績（ホームの「CPUの強さ」のすぐ下）。
+   ⚠ **このファイルの末尾に置く**——先に書いてある個別の規則に後から効かせるため（続き857 の教訓）。
+   ⚠ 文字色は決め打ちしない（明暗2テーマ＝教訓15）。親の色を少し薄めるだけにする。 */
+.home-match-choice-cpu-record {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  opacity: 0.75;
+  text-align: center;
+}
+body.is-phone-device .home-match-choice-cpu-record,
+body.is-tablet-device .home-match-choice-cpu-record {
+  /* 指で持つ端末では台ごと縮むので、字だけ取り残されないよう大きくする（#453・#569 の家族）。 */
+  font-size: 1.05rem;
+}

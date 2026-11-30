@@ -18,7 +18,9 @@ import { awardMatchCurrency, awardCpuWinCurrency, getSelfSeat, getCurrentGameId,
 import { noteProgress } from "./card-packs.js";
 // フェーズ3: ランク対局の結果表示（新ランク・七色ゲージ・勝敗）。
 import { showRankedResultModal } from "./ranked-result-modal.js";
-import { isCpuBattleActive, getEidosStoryStage, getEidosStoryResultHandler } from "./cpu-battle-state.js";
+import { isCpuBattleActive, getEidosStoryStage, getEidosStoryResultHandler, getCpuDifficulty, isSelfCpuSubstituted } from "./cpu-battle-state.js";
+// 【続き923】CPU戦の勝敗を覚える（CPUの強さは4段階あるのに、記録がどこにも無かった）。
+import { recordCpuResult } from "./cpu-record.js";
 import { refreshCurrencyDisplay } from "./currency-display.js";
 import { showCurrencyAwardModal } from "./currency-award-modal.js";
 import { showRankRevealModal } from "./rank-reveal-modal.js";
@@ -426,6 +428,22 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
       //   チャレンジの文も『対局に1回勝つ』でCPU戦を除いていない）。
       //   ⚠ 失敗しても対局は止めない（noteProgress が握りつぶす）。
       if (player === getSelfSeat()) void noteProgress("win");
+      // 🔴【続き923・ユーザー要望「そのレベルのCPUに勝利していく快感を得られる設計に」】
+      //   CPU戦の勝敗を**勝ちも負けも**記録する。それまで記録は1件も無く、上級に初めて勝っても
+      //   誰も何も言わなかった（快感の行き先が無かった）。
+      // ⚠ 物語戦（エイドス）は**上で早返りしている**のでここには来ない（あちらは独自の進行を持つ）。
+      // ⚠ AFK代行中（自席をCPUが指している）は記録しない——それは自分の勝ちではないし、
+      //   その時の強さは代行用のもの（activeDifficulty が afkDifficulty を返す）になっている。
+      // ⚠ お金の通信（下の awardCpuWinCurrency）より**先に**記録する。通信が詰まっても
+      //   記録だけは残る（#729 の家族: 遅い通信の後ろに大事な処理を置かない）。
+      let cpu戦の記録 = null;
+      if (isCpuBattleActive() && !isSelfCpuSubstituted()) {
+        try {
+          cpu戦の記録 = recordCpuResult(getCpuDifficulty(), player === getSelfSeat());
+        } catch (err) {
+          console.error("recordCpuResult failed", err);
+        }
+      }
       if (isCpuBattleActive() && player === getSelfSeat()) {
         try {
           const amount = await 通信を待つ("awardCpuWinCurrency", awardCpuWinCurrency());
@@ -439,7 +457,7 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
       // 出す」。勝敗どちらでも（人間A勝ち・CPU C勝ちのどちらでも）CPU戦なら終了パネルを出す。
       if (isCpuBattleActive()) {
         try {
-          showCpuBattleEndPanel({ winnerSeat: player });
+          showCpuBattleEndPanel({ winnerSeat: player, 記録: cpu戦の記録 });
         } catch (err) {
           console.error("showCpuBattleEndPanel failed", err);
         }
