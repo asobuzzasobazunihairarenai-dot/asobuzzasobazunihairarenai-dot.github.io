@@ -110,6 +110,10 @@ import {
 } from "./cpu-battle-state.js";
 // 【続き923】CPU戦の戦績（強さの選び口のすぐ下に出す）。cpu-record.js は pref-registry だけを読む葉。
 import { getCpuLevelStat, getCpuStreak } from "./cpu-record.js";
+// 【続き925】七段位。画面は選ばれた段を返すだけで、**始める一連はここ**（#647「式を2か所に
+// 書かない」で1か所にまとめた startCpuBattleFromHome）を通す。
+import { openCpuRankScreen } from "./cpu-rank-ui.js";
+import { setCurrentCpuRank } from "./cpu-battle-state.js";
 import { maybeShowAlphaNotice } from "./alpha-notice.js";
 import { buildPwaInstallBanner } from "./pwa-install.js";
 // ユーザー要望2026-09-02: 管理者が投稿した「全員へのお知らせ」を、ホームで一度だけ出す。
@@ -348,12 +352,18 @@ function closeMatchChoiceModal() {
 }
 // 【#647】CPU戦を始める一連。ホームのタイルからも、2択のモーダルからも、**同じ道**を通す。
 // 🔴 式を2か所に書かない（#586 で実際にズレた）。
-async function startCpuBattleFromHome() {
+// 🔴【続き925】段（CPU_RANKS の1つ）を渡すと、その段の条件で始める。渡さなければ今までどおり
+//   ユーザーの設定で始める。**入口を増やさない**のが肝（#647 の直し漏れと同じ轍を踏まない）。
+async function startCpuBattleFromHome(段 = null) {
   noteCpuBattlePlayed(); // 「次にやること」の段階を進める（first-steps.js）
   try {
     // 動的import（静的依存辺を作らないため。ファイル冒頭の import 撤去のコメント参照）。
     const { startCpuBattle, runCpuBattleSetup } = await import("./cpu-battle.js");
-    const count = getCpuPlayerCount();
+    const count = 段 ? 段.count : getCpuPlayerCount();
+    // 🔴 段位の強さは**永続化しない差し替え**（setCpuDifficulty は localStorage へ書くので、
+    //   段位に挑むたびにユーザーの好みを書き換えてしまう＝物語戦と同じ理由）。
+    //   対局が終わったら victory.js が null に戻す（持ち越さない）。
+    setCurrentCpuRank(段 ? 段.n : null, 段 ? 段.difficulty : null);
     await startCpuBattle(count);
     // ユーザー報告2026-09-03「セットアップ直前に一瞬セットアップされた盤面が映る」。
     // 以前はここで先にホームを閉じていたため、上の動的importが解決するまでの間（初回は
@@ -361,8 +371,13 @@ async function startCpuBattleFromHome() {
     // 盤面を空にする resetGame は startCpuBattle の中にあるので、**閉じるのはその後**にする。
     closeHomeScreen();
     // 盤面が見えてからセットアップ演出（ファースト配布→盤面配置）を始める。
+    // ⚠ 段位では**マイデッキを使わない**（段の条件は強さ・人数・ルールだけ）。渡さないと
+    //   ユーザーの設定が効いてしまい、デッキを選ぶ画面まで出る（#382）。
+    // ⚠ 段の条件は**全部ここで決め切る**。渡さなかったつまみはユーザーの設定が効いてしまう
+    //   ので、段で使わないもの（ブースト・マイデッキ）も**明示で false**にする。
+    const 段の条件 = 段 ? { includeBlackWhite: !!段.blackWhite, boost: false, myDeck: false } : {};
     setTimeout(() => {
-      runCpuBattleSetup({ count }).catch((err) => console.error("runCpuBattleSetup failed", err));
+      runCpuBattleSetup({ count, ...段の条件 }).catch((err) => console.error("runCpuBattleSetup failed", err));
     }, 60);
   } catch (err) {
     console.error("CPU battle start failed", err);
@@ -808,6 +823,23 @@ function openMatchChoiceModal(opts = {}) {
       await startCpuBattleFromHome();
     });
     foot.appendChild(start);
+  }
+  if (cpuだけ) {
+    // 🔴【続き925】「段位に挑む」。CPU戦の設定パネルは既に4組で詰まっている（スマホでは
+    //   2列に折り返す＝続き848）ので、7段ぶんは**全画面の別ページ**に出す。
+    const 段位 = document.createElement("button");
+    段位.type = "button";
+    段位.className = "home-match-choice-rank-btn";
+    段位.textContent = t("cpurank.open");
+    段位.addEventListener("click", () => {
+      closeMatchChoiceModal();
+      openCpuRankScreen({
+        onPick: (r) => {
+          void startCpuBattleFromHome(r);
+        },
+      });
+    });
+    panel.appendChild(段位);
   }
   foot.appendChild(cancel);
   panel.appendChild(foot);

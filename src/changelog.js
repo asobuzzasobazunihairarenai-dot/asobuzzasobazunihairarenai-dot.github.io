@@ -54,6 +54,41 @@ export const CHANGELOG = [
   {
     date: "2026-11-30",
     summary: [
+      "CPU戦に「七段位」ができました",
+    ],
+    summaryEn: [
+      "CPU battles now have seven ranks to climb",
+    ],
+    items: [
+      "**CPU戦に段位ができました。** ホームの「CPU戦」の中の **🏅 段位に挑む** から入れます。一段（新人・2人）から七段（最強・4人・白黒カード）まで、**1段ごとに1つだけ条件が重くなります**（強さが上がる／人数が増える／白黒カードが入る）。越えると次の段が開き、**🏅 お祝い**が出ます。⚠ **越えた段には何度でも挑めます**（登り切れない段で詰まらないように）。⚠ **負けた回も残ります**（その段に何回挑んだかが出ます）。⚠ 段位で遊んでいる間だけ条件が切り替わり、**ふだんのCPU戦の設定は書き換えません**。",
+    ],
+    itemsEn: [
+      "CPU battles now have seven ranks, reached from the Ranks button inside the CPU battle panel. Rank 1 is a rookie two-player game and rank 7 is the strongest CPU with four players and black and white cards, with exactly one condition getting harder at each step. Clearing a rank opens the next one and is celebrated. Cleared ranks can be replayed any time, losses are counted too, and your normal CPU battle settings are left untouched.",
+    ],
+    devItems: [
+      "🔴🔴 **【続き925】七段位**（ユーザー相談の③。順番は ①記録 →②お金の口 →**③七段位** →④今日の挑戦）。**新しいCPUの強さは1つも作っていない**——強さ4 × 人数3 × 白黒カードの組み合わせで7段を作った。AI を増やさずに「登っていく手応え」だけを足せる。",
+      "🔴 **1段で変わるのは1つだけ**（強さか、人数か、白黒カードか）。最初の表は五段→六段で**3つ同時に**変わっていて、実測の「1段ごとに変わるのは1つだけ」が落ちて気づいた。**「何が1つ重くなったか」が分かることが、登っている手応えそのもの**なので、期待値ではなく**表の方**を直した。⚠ **ブーストは段から外した**——あれは勝負が早く終わる設定で、難しさとは別の軸。混ぜると階段の意味がぼやける。",
+      "🔴 **守った決まり2つ**（提案した時にユーザーへ伝えたもの）: **下の段へいつでも戻れる**（勝てない段で詰まると、そこで遊ぶのをやめる）／**負けても何かが残る**（挑んだ回数を段ごとに出す）。⚠ **飛び級もしない**（三段にいきなり勝っても、越えた段は1つずつしか上がらない）。",
+      "🔴 **段位の強さは永続化しない差し替え**（`setCurrentCpuRank`）。`setCpuDifficulty` は localStorage へ書くので、段位に挑むたびに**ユーザーの好みを書き換えてしまう**（物語戦が同じ理由でオーバーライドを持っている）。⚠ 対局が終わったら victory.js が null に戻す——**持ち越すと、次のふつうのCPU戦まで段位の強さで指し、記録も段位に付く。**",
+      "🔴 **記録を付ける側は「いま実際に指している強さ」を見る**（`getActiveCpuDifficulty`）。`getCpuDifficulty()` は**ユーザーの設定**なので、段位の対局では本当の強さと食い違う。",
+      "⚠ **画面は全画面の別ページ**にした（`#cpu-rank-screen`）。CPU戦の設定パネルは既に4組で詰まっていて、スマホでは2列に折り返す（続き848）ので、7段ぶんを足すとまた窮屈になる（#741 の二の舞）。土台（全画面・✕・帯よけ・スマホの字）は `#deck-chooser` と**共有**し、ここに在るのは段の並びだけ。⚠ **条件の説明は表から組み立てる**（手で書くと、表を直した時にズレる）。",
+      "🔴 **検査に段位の節を足した**（`check-cpu-record`）: 通し番号が1から順／だんだん重くなる（逆転しない）／**1段で変わるのは1つだけ**／いちばん上は最強／強さが cpu-battle-state の知らない値でない／victory が記録して**持ち越さない**／ホームに入口が在る／**マイデッキを明示で切っている**（渡さないとユーザーの設定が漏れる）。**A/B で2通り崩して2通りとも名指しで落ち**、指紋で元に戻ったことも照合した。",
+      "⚠ **実測**（`scratchpad/_p925.mjs` OK 26・NG 0・例外0・404 0）。🔴🔴 記録は「大きい方を採る」合わせ方なので **`applySyncedPrefs` では空に戻せない**——最初それで戻したつもりになり、前の段の数が残って3件落ちた。⇒ 記録を使う場面は**ページを読み込み直して**から測る形に直した。🔴 **撮って確かめた**（`scratchpad/_shot925/`）。",
+    ],
+    devItemsEn: [
+      "[925] Seven ranks built purely from existing settings: no new CPU strength was added.",
+      "[925] Exactly one condition changes per rank; the first table changed three at once and the probe caught it, so the table was fixed rather than the expectation.",
+      "[925] Lower ranks stay replayable, losses are recorded, and clearing never skips a rank.",
+      "[925] The rank difficulty is a non-persisting override, cleared by victory.js so it never carries into the next battle.",
+      "[925] Recording uses the effective difficulty, not the stored user setting.",
+      "[925] The screen is a separate full-screen page sharing the deck chooser's base styles; rank conditions are generated from the table.",
+      "[925] A new check section guards the ladder shape and the wiring, verified by A/B in both directions.",
+      "[925] 26 assertions; the record cannot be cleared through applySyncedPrefs because merging only grows, so the probe reloads the page instead.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    summary: [
       "CPU戦の勝利報酬に、1日の上限がつきました",
     ],
     summaryEn: [

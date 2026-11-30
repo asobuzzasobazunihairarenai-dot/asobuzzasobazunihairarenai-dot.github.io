@@ -18,9 +18,18 @@ import { awardMatchCurrency, awardCpuWinCurrency, getSelfSeat, getCurrentGameId,
 import { noteProgress } from "./card-packs.js";
 // フェーズ3: ランク対局の結果表示（新ランク・七色ゲージ・勝敗）。
 import { showRankedResultModal } from "./ranked-result-modal.js";
-import { isCpuBattleActive, getEidosStoryStage, getEidosStoryResultHandler, getCpuDifficulty, isSelfCpuSubstituted } from "./cpu-battle-state.js";
+import {
+  isCpuBattleActive,
+  getEidosStoryStage,
+  getEidosStoryResultHandler,
+  getActiveCpuDifficulty,
+  getCurrentCpuRank,
+  setCurrentCpuRank,
+  isSelfCpuSubstituted,
+} from "./cpu-battle-state.js";
 // 【続き923】CPU戦の勝敗を覚える（CPUの強さは4段階あるのに、記録がどこにも無かった）。
-import { recordCpuResult } from "./cpu-record.js";
+// 【続き925】七段位の進行もここで記録する。
+import { recordCpuResult, recordCpuRankResult } from "./cpu-record.js";
 import { refreshCurrencyDisplay } from "./currency-display.js";
 import { showCurrencyAwardModal } from "./currency-award-modal.js";
 import { showRankRevealModal } from "./rank-reveal-modal.js";
@@ -437,11 +446,28 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
       // ⚠ お金の通信（下の awardCpuWinCurrency）より**先に**記録する。通信が詰まっても
       //   記録だけは残る（#729 の家族: 遅い通信の後ろに大事な処理を置かない）。
       let cpu戦の記録 = null;
+      let 段位の記録 = null;
       if (isCpuBattleActive() && !isSelfCpuSubstituted()) {
+        const 勝った = player === getSelfSeat();
         try {
-          cpu戦の記録 = recordCpuResult(getCpuDifficulty(), player === getSelfSeat());
+          // 🔴【続き925】**いま実際に指している強さ**で記録する（段位の対局では、ユーザーの
+          //   設定（getCpuDifficulty）と本当の強さが違う）。
+          cpu戦の記録 = recordCpuResult(getActiveCpuDifficulty(), 勝った);
         } catch (err) {
           console.error("recordCpuResult failed", err);
+        }
+        try {
+          const 段 = getCurrentCpuRank();
+          if (段) 段位の記録 = recordCpuRankResult(段, 勝った);
+        } catch (err) {
+          console.error("recordCpuRankResult failed", err);
+        }
+        // ⚠ 段位の対局はここで終わり。**次の対局に持ち越さない**（持ち越すと、ふつうの
+        //   CPU戦まで段位の強さで指し、記録も段位に付いてしまう）。
+        try {
+          setCurrentCpuRank(null);
+        } catch (err) {
+          /* 進行は止めない */
         }
       }
       if (isCpuBattleActive() && player === getSelfSeat()) {
@@ -457,7 +483,7 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
       // 出す」。勝敗どちらでも（人間A勝ち・CPU C勝ちのどちらでも）CPU戦なら終了パネルを出す。
       if (isCpuBattleActive()) {
         try {
-          showCpuBattleEndPanel({ winnerSeat: player, 記録: cpu戦の記録 });
+          showCpuBattleEndPanel({ winnerSeat: player, 記録: cpu戦の記録, 段位: 段位の記録 });
         } catch (err) {
           console.error("showCpuBattleEndPanel failed", err);
         }

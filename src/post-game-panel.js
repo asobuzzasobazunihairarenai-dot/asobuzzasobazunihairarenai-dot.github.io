@@ -442,7 +442,7 @@ function postGamePanelTokens() {
       };
 }
 
-export function showCpuBattleEndPanel({ winnerSeat, 記録 = null }) {
+export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null }) {
   if (panelEl) return; // 多重表示防止
   const iWon = winnerSeat === getSelfSeat();
   // #189: 変数名を t にすると翻訳関数 t を隠して "t is not a function" になる。
@@ -484,6 +484,24 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null }) {
     if (記録.streak >= 2) 文 += t("cpurec.streak", { n: 記録.streak });
     戦績.textContent = 文;
     panelEl.appendChild(戦績);
+  }
+
+  // 🔴【続き925】段位の対局なら、その段の結果も出す。**初クリアだけ言祝ぐ**（判定は
+  //   recordCpuRankResult が記録を書く前に1か所だけで行っている）。
+  if (段位) {
+    if (段位.初クリア) {
+      const 祝 = document.createElement("div");
+      祝.style.cssText =
+        "text-align: center; font-weight: bold; font-size: 0.95rem; margin: -0.6rem 0 0.6rem; color: #d4a24a;";
+      祝.textContent = t("cpurank.firstClear", { name: t("cpurank.name", { n: 段位.n }) });
+      panelEl.appendChild(祝);
+    }
+    const 段の行 = document.createElement("div");
+    段の行.style.cssText =
+      "text-align: center; font-size: 0.72rem; margin: -0.6rem 0 1rem; color: " + tone.sub + ";";
+    段の行.textContent =
+      t("cpurank.name", { n: 段位.n }) + " " + t("cpurank.stat", { w: 段位.w, l: 段位.l });
+    panelEl.appendChild(段の行);
   }
 
   const row = document.createElement("div");

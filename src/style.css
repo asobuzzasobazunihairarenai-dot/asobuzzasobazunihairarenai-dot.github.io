@@ -29656,7 +29656,8 @@ body.is-tablet-device .my-page-title-chip .my-page-title-progress-num {
    中身の札は .deck-chooser-* をそのまま使う。違うのは「部屋の持ち物か／この端末の既定か」
    だけなので、見た目を2つ持つ理由が無い。 */
 #deck-chooser,
-#edition-chooser {
+#edition-chooser,
+#cpu-rank-screen {
   position: fixed;
   inset: 0;
   /* ⚠ ロビー(2200)より手前・オプションの帯(2700)より後ろ（続き75 の並び／続き734 の教訓）。 */
@@ -29707,7 +29708,8 @@ body.is-deck-chooser-open #online-lobby-modal { visibility: hidden; }
    1.65倍される）＋ ⚙ が帯より少し大きいぶんの余白で避ける。**PC は 3.4→4.0rem で
    ほぼ従来どおり。** */
 #deck-chooser > .modal-close-x,
-#edition-chooser > .modal-close-x {
+#edition-chooser > .modal-close-x,
+#cpu-rank-screen > .modal-close-x {
   position: absolute;
   top: 3.4rem;
   right: 1rem;
@@ -31003,3 +31005,76 @@ body.is-tablet-device .home-match-choice-cpu-record {
   /* 指で持つ端末では台ごと縮むので、字だけ取り残されないよう大きくする（#453・#569 の家族）。 */
   font-size: 1.05rem;
 }
+
+/* 【続き925】七段位の画面。土台（全画面・✕・帯よけ）は #deck-chooser と共有していて、
+   ここに在るのは**段の並びだけ**。
+   ⚠ 文字色は決め打ちしない（明暗2テーマ＝教訓15）。親の色を薄める／金で強めるだけにする。
+   ⚠ 指で押す端末では台ごと縮むので、字と押す高さを大きくする（#453・#569 の家族）。 */
+body.is-phone-device #cpu-rank-screen .deck-chooser-title,
+body.is-tablet-device #cpu-rank-screen .deck-chooser-title { font-size: 2.1rem; }
+#cpu-rank-screen .cpu-rank-note {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  text-align: center;
+  max-width: 30rem;
+}
+.cpu-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: min(34rem, 92vw);
+  margin-top: 0.4rem;
+}
+.cpu-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(176, 141, 63, 0.35);
+  background: rgba(0, 0, 0, 0.28);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cpu-rank-row:not(:disabled):hover { border-color: rgba(176, 141, 63, 0.75); }
+/* 越えた段＝金の縁。**何度でも挑める**（押せなくしない）。 */
+.cpu-rank-row.is-cleared { border-color: rgba(176, 141, 63, 0.85); }
+/* まだ開いていない段＝薄く、押せない。 */
+.cpu-rank-row.is-locked { opacity: 0.4; cursor: default; }
+.cpu-rank-mark { font-size: 0.95rem; width: 1.2rem; text-align: center; flex: none; }
+.cpu-rank-body { display: flex; flex-direction: column; gap: 0.1rem; flex: 1 1 auto; min-width: 0; }
+.cpu-rank-name { font-weight: bold; font-size: 0.9rem; }
+.cpu-rank-cond { font-size: 0.68rem; opacity: 0.7; }
+.cpu-rank-stat { font-size: 0.7rem; opacity: 0.7; flex: none; }
+body.is-phone-device #cpu-rank-screen .cpu-rank-note,
+body.is-tablet-device #cpu-rank-screen .cpu-rank-note { font-size: 1.35rem; max-width: 52rem; }
+body.is-phone-device .cpu-rank-list,
+body.is-tablet-device .cpu-rank-list { width: min(52rem, 94vw); gap: 0.7rem; }
+body.is-phone-device .cpu-rank-row,
+body.is-tablet-device .cpu-rank-row { padding: 0.9rem 1.2rem; gap: 1.1rem; }
+body.is-phone-device .cpu-rank-mark,
+body.is-tablet-device .cpu-rank-mark { font-size: 1.6rem; width: 2rem; }
+body.is-phone-device .cpu-rank-name,
+body.is-tablet-device .cpu-rank-name { font-size: 1.5rem; }
+body.is-phone-device .cpu-rank-cond,
+body.is-tablet-device .cpu-rank-cond { font-size: 1.15rem; }
+body.is-phone-device .cpu-rank-stat,
+body.is-tablet-device .cpu-rank-stat { font-size: 1.2rem; }
+/* ホームの「段位に挑む」。「はじめる」の邪魔をしないよう、控えめな線だけの札にする。 */
+.home-match-choice-rank-btn {
+  display: block;
+  margin: 0.2rem auto 0;
+  padding: 0.45rem 1.1rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(176, 141, 63, 0.55);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+body.is-phone-device .home-match-choice-rank-btn,
+body.is-tablet-device .home-match-choice-rank-btn { font-size: 1.3rem; padding: 0.7rem 1.6rem; }

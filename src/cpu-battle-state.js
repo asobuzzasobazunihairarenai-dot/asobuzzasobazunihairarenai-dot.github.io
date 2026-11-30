@@ -313,10 +313,32 @@ export function getEidosStoryResultHandler() {
 // 実効の難易度（AFK代行中はAFK用の強さ、物語戦中はそのオーバーライド、それ以外はCPU戦の強さ）。
 // cpu-brain.jsが使う思考レベルの判定(isCpuBrainSmart/isCpuPeekAllowed/isCpuOpponentAware)は
 // これを基準にするので、代行中はAFK用、物語戦中は物語用の強さで指す。
+// 【続き925】七段位の対局の間だけ、その段の強さで指す。
+// 🔴 **永続化しない**（setCpuDifficulty は localStorage へ書くので、段位に挑むたびに
+//   ユーザーの好みを書き換えてしまう）＝物語戦のオーバーライドとまったく同じ理由。
+//   ⚠ 物語戦と段位が同時に走ることは無いが、**別々の変数**にしておく（片方の後始末が
+//     もう片方を消す、という壊れ方を作らない）。
+let rankDifficultyOverride = null;
+let currentCpuRank = null;
+export function setCurrentCpuRank(n, difficulty) {
+  currentCpuRank = Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+  rankDifficultyOverride = currentCpuRank && DIFFICULTIES.includes(difficulty) ? difficulty : null;
+}
+export function getCurrentCpuRank() {
+  return currentCpuRank;
+}
+
 function activeDifficulty() {
   if (selfCpuSubstituted) return afkDifficulty;
   if (storyDifficultyOverride) return storyDifficultyOverride;
+  if (rankDifficultyOverride) return rankDifficultyOverride;
   return cpuDifficulty;
+}
+// 【続き925】いま実際に指している強さ（代行・物語・段位の差し替えを含む）。
+// 🔴 記録を付ける側（victory.js）はこちらを見る——getCpuDifficulty() は**ユーザーの設定**
+//   なので、段位の対局では本当の強さと食い違う。
+export function getActiveCpuDifficulty() {
+  return activeDifficulty();
 }
 // 賢い思考を使うか（新人以外）。
 export function isCpuBrainSmart() {

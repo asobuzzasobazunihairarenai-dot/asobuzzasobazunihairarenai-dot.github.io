@@ -26,11 +26,16 @@ export const CPU_LEVELS = ["rookie", "intermediate", "advanced", "master"];
 const KEY = "so7-cpu-record-v1";
 
 const 空の段 = () => ({ w: 0, l: 0, firstWinAt: null });
+// 【続き925】七段位の進行も**同じ1つの記録**に入れる（同期の鍵も合わせ方も1つで済む）。
+//   cleared … 越えた段（0〜7）。r … 段ごとの {w, l}（**負けても挑んだ回数が残る**）。
+const CPU_RANK_MAX = 7;
+const 空の段位 = () => ({ cleared: 0, r: {} });
 const 空の記録 = () => ({
   v: 1,
   d: Object.fromEntries(CPU_LEVELS.map((k) => [k, 空の段()])),
   streak: 0,
   bestStreak: 0,
+  rank: 空の段位(),
 });
 
 // 読んだものを必ず「形のそろった記録」に整える（古い形・壊れた値でも落ちない）。
@@ -47,6 +52,16 @@ function 整える(生) {
   }
   out.streak = 数(生.streak);
   out.bestStreak = 数(生.bestStreak);
+  const rk = 生.rank && typeof 生.rank === "object" ? 生.rank : null;
+  if (rk) {
+    out.rank.cleared = Math.min(CPU_RANK_MAX, 数(rk.cleared));
+    const r = rk.r && typeof rk.r === "object" ? rk.r : {};
+    for (let n = 1; n <= CPU_RANK_MAX; n++) {
+      const x = r[n] || r[String(n)];
+      if (!x || typeof x !== "object") continue;
+      out.rank.r[n] = { w: 数(x.w), l: 数(x.l) };
+    }
+  }
   return out;
 }
 
@@ -89,6 +104,13 @@ function 合わせる(来た) {
   }
   out.streak = Math.max(今.streak, 他.streak);
   out.bestStreak = Math.max(今.bestStreak, 他.bestStreak);
+  // 段位も**大きい方**（越えた段は減らない／挑んだ回数も減らない）。
+  out.rank.cleared = Math.max(今.rank.cleared, 他.rank.cleared);
+  for (let n = 1; n <= CPU_RANK_MAX; n++) {
+    const a = 今.rank.r[n] || { w: 0, l: 0 };
+    const b = 他.rank.r[n] || { w: 0, l: 0 };
+    if (a.w || a.l || b.w || b.l) out.rank.r[n] = { w: Math.max(a.w, b.w), l: Math.max(a.l, b.l) };
+  }
   書く(out);
 }
 
@@ -141,6 +163,33 @@ export function recordCpuResult(level, won) {
   }
   書く(次);
   return { level, won: !!won, 初勝利, w: 段.w, l: 段.l, streak: 次.streak, bestStreak: 次.bestStreak };
+}
+
+// --- 七段位 --------------------------------------------------------------------------
+export function getClearedCpuRank() {
+  return readCpuRecord().rank.cleared;
+}
+export function getCpuRankStat(n) {
+  const r = readCpuRecord().rank.r[n];
+  return r ? { ...r } : { w: 0, l: 0 };
+}
+// 1戦の結果を記録して、「この1戦で何が起きたか」を返す。
+// 🔴 **初クリアは1回しか起きない**ので、判定はここで（記録を書く前に）1か所だけで行う。
+export function recordCpuRankResult(n, won) {
+  const 段 = Math.floor(Number(n) || 0);
+  if (段 < 1 || 段 > CPU_RANK_MAX) return null;
+  const 次 = 整える(readCpuRecord());
+  const s = 次.rank.r[段] || { w: 0, l: 0 };
+  const 初クリア = !!won && 段 === 次.rank.cleared + 1;
+  if (won) {
+    s.w += 1;
+    if (初クリア) 次.rank.cleared = 段; // **1つずつしか上がらない**（飛び級はしない）
+  } else {
+    s.l += 1;
+  }
+  次.rank.r[段] = s;
+  書く(次);
+  return { n: 段, won: !!won, 初クリア, w: s.w, l: s.l, cleared: 次.rank.cleared };
 }
 
 function 今日() {
