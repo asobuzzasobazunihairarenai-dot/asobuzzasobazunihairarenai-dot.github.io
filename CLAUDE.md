@@ -12881,4 +12881,28 @@ CPU戦の設定パネルは既に4組で詰まっていて、スマホでは2列
   見てほしい**——長さ（2.9秒）と音が、勝利演出のすぐ後に続いて重くないか。
 - ⓘ 紙吹雪の音は**既存のSFXの流用**（`lock` の音）。専用のファンファーレは未追加なので、
   ここぞという所の音としては弱い。音源を1つ足す価値はある。
-- 🔴 **続き924 の SQL はまだ流していない**（お金の口は流すまで古いまま）。
+
+#### 🔴 ⑥ 続き924 の SQL を本番へ流した（ユーザーの「SQLはあなたで流していいよ!」を受けて）
+
+流したのは**続き924 の節だけ**（目印 `-- 【続き924】お金の口が` から末尾まで・**325行**）。
+GitHub の raw をページ自身に fetch させて Monaco に setValue（続き884 と同じ手）。
+**流す前に手元と指紋を突き合わせ**（`7e2bbc1b93661dbc`・LF 正規化後・325行）、
+**テーブルを消す文が0件**・`drop function` は**古い署名5つだけ**であることを確かめてから押した。
+
+| | 流す前の本番 | **流した後** |
+|---|---|---|
+| `so7_purchase_item` | `p_item_key text, **p_cost integer**` | **`p_item_key text`** |
+| `so7_note_progress` | `p_kind text, **p_amount integer**` | **`p_kind text`** |
+| `so7_award_cpu_win` | **`p_amount integer`** | **（引数なし）** |
+| `so7_claim_daily_login_bonus` | **`p_amount integer`** | **（引数なし）** |
+| `so7_award_match_currency` | `p_game_id, **p_amount**, p_winner_seat, **p_winner_bonus**` | **`p_game_id text, p_winner_seat text`** |
+| `so7_shop_prices` | **無い** | **66行**（先頭6件とも手元の seed と一致） |
+| `cpu_win_date` / `cpu_win_count` | **無い** | **両方ある** |
+
+⇒ **5つとも金額が引数から消え、署名は1つずつ**（`|` で区切られていない＝古い署名が残っていない）。
+🔴 確認は **`pg_proc` の目録**で行った——`so7_purchase_item` を実際に呼ぶと**買ってしまう**ので、
+「古い呼び方が弾かれるか」を本番で試すことはしない。署名そのものを読むのが安全で決定的。
+⚠ 確認の札（「This query includes destructive operations」）は `drop function` のために出る（続き844 と同じ）。
+⚠ 道具のミス: 値段の表の列名を**当てずっぽうで `price` と書いて落ちた**（正しくは `cost`）。
+**列名はデータから引く。**
+⚠ SQL Editor のタブは**未保存の確認が出て閉じられなかった**ので残してある（中身は読み取りクエリ）。
