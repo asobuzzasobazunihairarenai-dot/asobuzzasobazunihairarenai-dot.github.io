@@ -13,8 +13,8 @@
 //   始める一連（startCpuBattle → ホームを閉じる → runCpuBattleSetup）は #647 で
 //   「式を2か所に書かない」と決めて1か所にまとめた所なので、そこを通す。
 // ⚠ 条件の説明（強さ・人数・ルール）は**表から組み立てる**。手で書くと、表を直した時にズレる。
-import { CPU_RANKS, CPU_RANK_MAX, isCpuRankOpen } from "./cpu-rank.js";
-import { getClearedCpuRank, getCpuRankStat } from "./cpu-record.js";
+import { CPU_RANKS, CPU_RANK_MAX, isCpuRankOpen, getTodayCpuRank } from "./cpu-rank.js";
+import { getClearedCpuRank, getCpuRankStat, getTodayChallengeState } from "./cpu-record.js";
 import { t } from "./ui-text.js";
 import { createModalCloseX } from "./ui-helpers.js";
 
@@ -45,6 +45,9 @@ function 条件の文(r) {
 export function openCpuRankScreen({ onPick } = {}) {
   if (画面) return;
   const cleared = getClearedCpuRank();
+  // 【続き926】今日の挑戦（段位から自動で決まる1日1つ）。
+  const 今日の段 = getTodayCpuRank(cleared);
+  const 今日 = getTodayChallengeState();
 
   画面 = document.createElement("div");
   画面.id = "cpu-rank-screen";
@@ -61,6 +64,14 @@ export function openCpuRankScreen({ onPick } = {}) {
     cleared >= CPU_RANK_MAX ? t("cpurank.allCleared") : t("cpurank.note", { n: cleared, next: cleared + 1 });
   画面.appendChild(説明);
 
+  // 🔴 今日の挑戦。**続いた日数**がこの仕掛けの本体なので、達成した日はそれを出す。
+  const 今日の行 = document.createElement("div");
+  今日の行.className = "cpu-rank-today";
+  今日の行.textContent = 今日.達成した
+    ? t("cputoday.done", { name: t("cpurank.name", { n: 今日の段 }), n: 今日.streak })
+    : t("cputoday.todo", { name: t("cpurank.name", { n: 今日の段 }) });
+  画面.appendChild(今日の行);
+
   const 並び = document.createElement("div");
   並び.className = "cpu-rank-list";
   for (const r of CPU_RANKS) {
@@ -74,6 +85,7 @@ export function openCpuRankScreen({ onPick } = {}) {
     行.dataset.rank = String(r.n);
     行.disabled = !開いている;
 
+    if (r.n === 今日の段) 行.classList.add("is-today");
     const 印 = document.createElement("span");
     印.className = "cpu-rank-mark";
     // ⚠ 字だけで分かるようにする（印の絵だけに頼らない）。読み上げにも名前が乗る。
@@ -98,9 +110,19 @@ export function openCpuRankScreen({ onPick } = {}) {
     戦績.textContent = s.w === 0 && s.l === 0 ? "" : t("cpurank.stat", { w: s.w, l: s.l });
     行.appendChild(戦績);
 
+    if (r.n === 今日の段) {
+      const 札 = document.createElement("span");
+      札.className = "cpu-rank-todaytag";
+      札.textContent = t("cputoday.tag");
+      行.appendChild(札);
+    }
     行.setAttribute(
       "aria-label",
-      t("cpurank.name", { n: r.n }) + " " + 条件の文(r) + (越えた ? " " + t("cpurank.cleared") : "")
+      t("cpurank.name", { n: r.n }) +
+        " " +
+        条件の文(r) +
+        (越えた ? " " + t("cpurank.cleared") : "") +
+        (r.n === 今日の段 ? " " + t("cputoday.tag") : "")
     );
     if (開いている)
       行.addEventListener("click", () => {

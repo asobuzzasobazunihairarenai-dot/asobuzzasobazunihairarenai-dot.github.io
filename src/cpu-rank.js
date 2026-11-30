@@ -41,3 +41,24 @@ export function getCpuRank(n) {
 export function isCpuRankOpen(n, cleared) {
   return n >= 1 && n <= CPU_RANK_MAX && n <= (cleared || 0) + 1;
 }
+
+// 🔴【続き926】**今日の挑戦**（ユーザー相談の④）。1日1つ、段位から自動で決まる。
+//   ・まだ越えていない段があるなら、**その次の段**（＝いま目指している所）。
+//   ・全部越えた人は、**日付で回す**（毎日違う段が来る＝遊ぶ理由が途切れない）。
+// ⚠ **純粋な関数**にしてある（日付を引数で受ける）。そうしないと実測で「明日」を測れない。
+// ⚠ 新しいご褒美は付けない——お金の口は自己申告で呼べる（続き924 の申し送り）ので、
+//   ここで増やすと的になる。**続いた日数**そのものを見せるのが、この仕掛けの本体。
+export function getTodayCpuRank(cleared, 日付) {
+  const c = Math.max(0, Math.min(CPU_RANK_MAX, Math.floor(cleared || 0)));
+  if (c < CPU_RANK_MAX) return c + 1;
+  // ⚠ 日付を渡さなければ今日（引数で受けられるのは、実測で明日を測れるようにするため）。
+  const d = String(日付 || 今日の日付());
+  let 種 = 0;
+  for (let i = 0; i < d.length; i++) 種 = (種 * 31 + d.charCodeAt(i)) % 100000;
+  return (種 % CPU_RANK_MAX) + 1;
+}
+function 今日の日付() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}

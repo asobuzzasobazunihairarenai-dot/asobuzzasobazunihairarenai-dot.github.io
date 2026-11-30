@@ -30,12 +30,15 @@ const 空の段 = () => ({ w: 0, l: 0, firstWinAt: null });
 //   cleared … 越えた段（0〜7）。r … 段ごとの {w, l}（**負けても挑んだ回数が残る**）。
 const CPU_RANK_MAX = 7;
 const 空の段位 = () => ({ cleared: 0, r: {} });
+// 【続き926】今日の挑戦。last …最後に達成した日（YYYY-MM-DD）／streak …続いた日数／best …最高。
+const 空の今日 = () => ({ last: null, streak: 0, best: 0 });
 const 空の記録 = () => ({
   v: 1,
   d: Object.fromEntries(CPU_LEVELS.map((k) => [k, 空の段()])),
   streak: 0,
   bestStreak: 0,
   rank: 空の段位(),
+  today: 空の今日(),
 });
 
 // 読んだものを必ず「形のそろった記録」に整える（古い形・壊れた値でも落ちない）。
@@ -61,6 +64,12 @@ function 整える(生) {
       if (!x || typeof x !== "object") continue;
       out.rank.r[n] = { w: 数(x.w), l: 数(x.l) };
     }
+  }
+  const td = 生.today && typeof 生.today === "object" ? 生.today : null;
+  if (td) {
+    out.today.last = typeof td.last === "string" ? td.last : null;
+    out.today.streak = 数(td.streak);
+    out.today.best = 数(td.best);
   }
   return out;
 }
@@ -111,6 +120,12 @@ function 合わせる(来た) {
     const b = 他.rank.r[n] || { w: 0, l: 0 };
     if (a.w || a.l || b.w || b.l) out.rank.r[n] = { w: Math.max(a.w, b.w), l: Math.max(a.l, b.l) };
   }
+  // 今日の挑戦も**大きい方**（続いた日数は減らない／最後に達成した日は新しい方）。
+  out.today.streak = Math.max(今.today.streak, 他.today.streak);
+  out.today.best = Math.max(今.today.best, 他.today.best, out.today.streak);
+  const la = 今.today.last;
+  const lb = 他.today.last;
+  out.today.last = la && lb ? (la > lb ? la : lb) : la || lb || null;
   書く(out);
 }
 
@@ -190,6 +205,33 @@ export function recordCpuRankResult(n, won) {
   次.rank.r[段] = s;
   書く(次);
   return { n: 段, won: !!won, 初クリア, w: s.w, l: s.l, cleared: 次.rank.cleared };
+}
+
+// --- 今日の挑戦 ----------------------------------------------------------------------
+export function getTodayChallengeState(日付) {
+  const d = 日付 || 今日();
+  const t = readCpuRecord().today;
+  return { 達成した: t.last === d, streak: t.streak, best: t.best, last: t.last };
+}
+// 今日のぶんを達成として記録する。**同じ日に2回数えない。**
+// 🔴 続いた日数は「**昨日**に達成していれば +1、そうでなければ 1」。日付は引数で受ける
+//   （実測で「昨日」「一昨日」を測れるようにするため＝純粋に保つ）。
+export function markTodayChallengeDone(日付) {
+  const d = 日付 || 今日();
+  const 次 = 整える(readCpuRecord());
+  if (次.today.last === d) return { 新しく達成: false, streak: 次.today.streak, best: 次.today.best };
+  次.today.streak = 次.today.last === 昨日(d) ? 次.today.streak + 1 : 1;
+  次.today.last = d;
+  if (次.today.streak > 次.today.best) 次.today.best = 次.today.streak;
+  書く(次);
+  return { 新しく達成: true, streak: 次.today.streak, best: 次.today.best };
+}
+function 昨日(d) {
+  const x = new Date(d + "T00:00:00");
+  if (Number.isNaN(x.getTime())) return null;
+  x.setDate(x.getDate() - 1);
+  const p = (n) => String(n).padStart(2, "0");
+  return x.getFullYear() + "-" + p(x.getMonth() + 1) + "-" + p(x.getDate());
 }
 
 function 今日() {

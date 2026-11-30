@@ -145,6 +145,35 @@ for (const k of ["cpurec.firstWin", "cpurec.line", "cpurec.none", "cpurec.streak
   console.log("  ⓘ 段位: " + 行.length + " 段（1段で変わるのは1つだけ・いちばん上は " + 行[行.length - 1].difficulty + "）");
 }
 
+// 🔴【続き926】今日の挑戦。ここも静かに壊れる:
+//   ・勝ったあとに段位を記録してから今日の段を数えると、**越えた段が動いた後**の段で
+//     突き合わせることになり、達成しても数えられない（判定は記録の前）。
+//   ・同じ日に2回数えると、続いた日数が1日で何日ぶんも増える。
+{
+  const 段 = 読む("src/cpu-rank.js");
+  const 画面 = 読む("src/cpu-rank-ui.js");
+  const ホーム = 読む("src/home-screen.js");
+  if (!段.includes("export function getTodayCpuRank"))
+    問題.push("cpu-rank.js に今日の段を決める口が無い");
+  if (!記録.includes("export function markTodayChallengeDone"))
+    問題.push("cpu-record.js に今日の挑戦を記録する口が無い");
+  if (!記録.includes("次.today.last === d"))
+    問題.push("同じ日に2回数えない守りが無い（続いた日数が1日で何日ぶんも増える）");
+  if (!記録.includes("昨日(d)"))
+    問題.push("続いた日数が「昨日に達成していれば+1」になっていない");
+  // 🔴 判定の順番（今日の段を数えてから記録する）。
+  const i今日 = 勝利.indexOf("getTodayCpuRank(");
+  const i記録 = 勝利.indexOf("recordCpuRankResult(段, 勝った)");
+  if (i今日 < 0) 問題.push("victory.js が今日の段を見ていない");
+  else if (i記録 >= 0 && i今日 > i記録)
+    問題.push("victory.js が段位を記録した**後**に今日の段を数えている（越えた段が動いた後になる）");
+  if (!記録.includes("markTodayChallengeDone") || !勝利.includes("markTodayChallengeDone("))
+    問題.push("victory.js が今日の挑戦を記録していない");
+  if (!画面.includes("getTodayCpuRank")) 問題.push("段位の画面が今日の段を出していない");
+  if (!ホーム.includes("home-match-choice-today")) 問題.push("ホームに今日の挑戦の行が無い");
+  console.log("  ⓘ 今日の挑戦: 口・順番・画面2か所とも繋がっている");
+}
+
 if (問題.length > 0) {
   console.error("❌ " + 問題.length + " 件");
   for (const p of 問題) console.error("  - " + p);

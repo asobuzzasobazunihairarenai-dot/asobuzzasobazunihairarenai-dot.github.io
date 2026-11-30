@@ -54,6 +54,37 @@ export const CHANGELOG = [
   {
     date: "2026-11-30",
     summary: [
+      "「今日の挑戦」ができました",
+    ],
+    summaryEn: [
+      "A daily challenge has been added",
+    ],
+    items: [
+      "**今日の挑戦ができました。** 段位から**1日1つ**自動で選ばれます（まだ越えていない段があるなら、その次の段。全部越えた人は日によって変わります）。ホームの「CPU戦」と段位の画面に出て、達成すると**続いた日数**が出ます。⚠ 新しいご褒美は付けていません——**続いた日数そのもの**がこの仕掛けの本体です。⚠ 1日飛ぶと1日目に戻りますが、**いちばん続いた日数は残ります**。",
+    ],
+    itemsEn: [
+      "A daily challenge has been added. One rank is picked for you each day: the next rank you have not cleared, or a rotating one once all seven are done. It appears on the CPU battle panel and on the ranks screen, and clearing it shows how many days you have kept it up. There is no extra reward: the streak itself is the point. Missing a day resets the streak, but your best is kept.",
+    ],
+    devItems: [
+      "🔴 **【続き926】今日の挑戦**（ユーザー相談の④。これで ①記録 →②お金の口 →③七段位 →④今日の挑戦 が全部そろった）。**段位から自動で決まる**ので、新しい「やること」を作っていない——開いた時に**今日やることが決まっている**のが、継続にはいちばん効く。",
+      "🔴 **新しいご褒美は付けない。** お金の口は自己申告で呼べる（続き924 の申し送り）ので、ここで増やすと的になる。**続いた日数**を見せるだけにした。",
+      "🔴 **今日の段は純粋な関数**（日付を引数で受ける）。そうしないと実測で「明日」「飛んだ日」を測れない。全部越えた人は**日付から決まる**ので、同じ日なら何度聞いても同じ段（ぶれない）。",
+      "🔴 **判定の順番が肝心。** 勝ったあとに段位を記録してから今日の段を数えると、**越えた段が動いた後**の段で突き合わせることになり、達成しても数えられない。⇒ **記録の前**に今日の段を取る（検査が順番を見張る）。",
+      "⚠ 続いた日数は「**昨日**に達成していれば +1、そうでなければ 1」。同じ日に2回数えない守りも入れてある（入れないと1日で何日ぶんも増える）。アカウントとの合わせ方は他と同じ「大きい方を採る」。",
+      "⚠ **実測**（`scratchpad/_p926.mjs` OK 16・NG 0・例外0・404 0）: 越えていない人は次の段／全部越えた人は日で変わるが同じ日はぶれない／初日↔同じ日は数えない↔翌日は続く↔**飛んだら1日目に戻る（最高は残る）**／画面に印が1つだけ付く↔達成した日は続いた日数が出る。",
+    ],
+    devItemsEn: [
+      "[926] The daily challenge is derived from the rank ladder, so no new task list was created.",
+      "[926] No new reward: the streak itself is the hook, and the currency RPCs can still be called directly.",
+      "[926] Today's rank is a pure function of the cleared count and the date, so the probe can test other days.",
+      "[926] The daily check must be evaluated before the rank result is recorded, or the cleared count has already moved.",
+      "[926] The streak increments only from yesterday, the same day is never counted twice, and syncing takes the larger value.",
+      "[926] 16 assertions with controls in both directions.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    summary: [
       "CPU戦に「七段位」ができました",
     ],
     summaryEn: [

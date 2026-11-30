@@ -29,7 +29,9 @@ import {
 } from "./cpu-battle-state.js";
 // 【続き923】CPU戦の勝敗を覚える（CPUの強さは4段階あるのに、記録がどこにも無かった）。
 // 【続き925】七段位の進行もここで記録する。
-import { recordCpuResult, recordCpuRankResult } from "./cpu-record.js";
+import { recordCpuResult, recordCpuRankResult, markTodayChallengeDone, getClearedCpuRank } from "./cpu-record.js";
+// 【続き926】今日の挑戦（段位から自動で決まる1日1つ）。
+import { getTodayCpuRank } from "./cpu-rank.js";
 import { refreshCurrencyDisplay } from "./currency-display.js";
 import { showCurrencyAwardModal } from "./currency-award-modal.js";
 import { showRankRevealModal } from "./rank-reveal-modal.js";
@@ -458,7 +460,16 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
         }
         try {
           const 段 = getCurrentCpuRank();
-          if (段) 段位の記録 = recordCpuRankResult(段, 勝った);
+          if (段) {
+            // 🔴【続き926】**今日の挑戦の判定は、段位を記録する前に**行う。
+            //   記録した後だと「越えた段」が動いて、今日の段が別の段に変わってしまう。
+            const 今日の段 = getTodayCpuRank(getClearedCpuRank(), null);
+            段位の記録 = recordCpuRankResult(段, 勝った);
+            if (勝った && 段 === 今日の段) {
+              const r = markTodayChallengeDone(null);
+              if (段位の記録) 段位の記録.今日 = r;
+            }
+          }
         } catch (err) {
           console.error("recordCpuRankResult failed", err);
         }

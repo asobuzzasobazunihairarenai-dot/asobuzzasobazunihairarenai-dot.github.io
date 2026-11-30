@@ -113,6 +113,8 @@ import { getCpuLevelStat, getCpuStreak } from "./cpu-record.js";
 // 【続き925】七段位。画面は選ばれた段を返すだけで、**始める一連はここ**（#647「式を2か所に
 // 書かない」で1か所にまとめた startCpuBattleFromHome）を通す。
 import { openCpuRankScreen } from "./cpu-rank-ui.js";
+import { getTodayCpuRank } from "./cpu-rank.js";
+import { getClearedCpuRank, getTodayChallengeState } from "./cpu-record.js";
 import { setCurrentCpuRank } from "./cpu-battle-state.js";
 import { maybeShowAlphaNotice } from "./alpha-notice.js";
 import { buildPwaInstallBanner } from "./pwa-install.js";
@@ -840,6 +842,16 @@ function openMatchChoiceModal(opts = {}) {
       });
     });
     panel.appendChild(段位);
+    // 🔴【続き926】**今日の挑戦**を1行だけ。開いた時に「今日は何をするか」が決まっているのが、
+    //   継続にはいちばん効く（ユーザー要望「目的は継続して遊んでもらうこと」）。
+    const 今日の行 = document.createElement("div");
+    今日の行.className = "home-match-choice-today";
+    const 段 = getTodayCpuRank(getClearedCpuRank());
+    const 今日 = getTodayChallengeState();
+    今日の行.textContent = 今日.達成した
+      ? t("cputoday.done", { name: t("cpurank.name", { n: 段 }), n: 今日.streak })
+      : t("cputoday.todo", { name: t("cpurank.name", { n: 段 }) });
+    panel.appendChild(今日の行);
   }
   foot.appendChild(cancel);
   panel.appendChild(foot);

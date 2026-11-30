@@ -496,6 +496,13 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
       祝.textContent = t("cpurank.firstClear", { name: t("cpurank.name", { n: 段位.n }) });
       panelEl.appendChild(祝);
     }
+    if (段位.今日?.新しく達成) {
+      const 今日 = document.createElement("div");
+      今日.style.cssText =
+        "text-align: center; font-weight: bold; font-size: 0.85rem; margin: -0.4rem 0 0.5rem; color: #d4a24a;";
+      今日.textContent = t("cputoday.cleared", { n: 段位.今日.streak });
+      panelEl.appendChild(今日);
+    }
     const 段の行 = document.createElement("div");
     段の行.style.cssText =
       "text-align: center; font-size: 0.72rem; margin: -0.6rem 0 1rem; color: " + tone.sub + ";";

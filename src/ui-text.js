@@ -224,6 +224,11 @@ const UI = {
     "cpurank.stat": "{w}勝{l}敗",
     "cpurank.cleared": "越えました",
     "cpurank.firstClear": "🏅 {name}を越えました！",
+    // --- 今日の挑戦（続き926） ---
+    "cputoday.todo": "今日の挑戦：{name}",
+    "cputoday.done": "今日の挑戦：{name} ・ 達成！（{n}日続いています）",
+    "cputoday.tag": "今日",
+    "cputoday.cleared": "今日の挑戦を達成！（{n}日続いています）",
     // --- オプション（options-menu.js） ---
     "opt.title": "オプション",
     "opt.basicSettings": "基本設定",
@@ -2878,6 +2883,10 @@ const UI = {
     "cpurank.stat": "{w}W {l}L",
     "cpurank.cleared": "cleared",
     "cpurank.firstClear": "🏅 {name} cleared!",
+    "cputoday.todo": "Today: {name}",
+    "cputoday.done": "Today: {name} · done! ({n} days in a row)",
+    "cputoday.tag": "today",
+    "cputoday.cleared": "Today's challenge done! ({n} days in a row)",
     "cpu.count.2": "2 players",
     "cpu.count.3": "3 players",
     "cpu.count.4": "4 players",

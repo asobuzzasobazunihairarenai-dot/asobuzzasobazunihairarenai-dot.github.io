@@ -31078,3 +31078,33 @@ body.is-tablet-device .cpu-rank-stat { font-size: 1.2rem; }
 }
 body.is-phone-device .home-match-choice-rank-btn,
 body.is-tablet-device .home-match-choice-rank-btn { font-size: 1.3rem; padding: 0.7rem 1.6rem; }
+
+/* 【続き926】今日の挑戦。⚠ 文字色は決め打ちしない（明暗2テーマ＝教訓15）。
+   「今日」の札だけ金で少し強める。 */
+#cpu-rank-screen .cpu-rank-today {
+  font-size: 0.8rem;
+  text-align: center;
+  color: #d4a24a;
+}
+.cpu-rank-row.is-today { border-color: rgba(212, 162, 74, 0.9); }
+.cpu-rank-todaytag {
+  flex: none;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.3rem;
+  font-size: 0.62rem;
+  background: rgba(212, 162, 74, 0.22);
+  color: #d4a24a;
+}
+.home-match-choice-today {
+  margin-top: 0.3rem;
+  font-size: 0.74rem;
+  text-align: center;
+  color: #d4a24a;
+}
+body.is-phone-device #cpu-rank-screen .cpu-rank-today,
+body.is-tablet-device #cpu-rank-screen .cpu-rank-today { font-size: 1.35rem; }
+body.is-phone-device .cpu-rank-todaytag,
+body.is-tablet-device .cpu-rank-todaytag { font-size: 1.05rem; padding: 0.1rem 0.6rem; }
+body.is-phone-device .home-match-choice-today,
+body.is-tablet-device .home-match-choice-today { font-size: 1.2rem; }
