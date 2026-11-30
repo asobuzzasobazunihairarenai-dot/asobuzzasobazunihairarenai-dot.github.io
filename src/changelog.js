@@ -53,6 +53,29 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-11-30",
+    fixes: [
+      "エディションを選ぶ画面で、クラファン限定のカードの効果文が空っぽに見えていたのを直しました。",
+    ],
+    fixesEn: [
+      "On the edition screen, the crowdfunding cards showed an empty effect box; they now show their text.",
+    ],
+    devItems: [
+      "🔴🔴 **【続き929】ユーザー報告「志炎カードの効果文テキストがブランクになってます！」の正体は、生のURLを敷いている所が1か所だけ残っていたこと。** **まず測った**——データも本物のカード面（156文字）も正しく、空なのは**エディション選択の扇の札**だけだった。あそこは `assets/cards-blank/`（**文字なしの下地**）を背景に直に敷いていたので、枠と絵は出るのに**効果欄が真っ白**になる。",
+      "🔴 **#660 とまったく同じ穴の5つ目**（#660 飛翔ゴースト → #810 掴んだ札 → #884 flyGhost → #894 持ち上げ飛翔 → 今回の扇）。#660 で `showCardFace` に寄せたのに、**続き847 で扇を足した時にまた生のURLを書いた**。⇒ `showCardFace` に通した。**これで生のURLを敷いている所は0件。** ⓘ 小さい札なので字は読めないが、文字が並んでいることは分かる＝ブランクには見えない。",
+      "🔴 **炎を7色にした**（ユーザー案「あえて7色の炎みたいな感じにしませんか？」）。style.css の7色を**下から上へ**（赤→橙→黄→緑→青→桃→紫）。⚠ 並びは色者の円盤と同じ順ではなく**火が立ち上る順**（熱い色を下に）。⚠ **芯は白〜黄のまま**——全部を7色にすると炎に見えなくなる。",
+      "⚠ **印を箱の上へ移して大きくした**（ユーザー要望「もっとクラファン限定入りの山札であることを強調する？」）。続き928 は下端に置いていたので**扇の札を隠さないために小さくするしかなかった**（42%）。箱の上の空きなら**扇を1枚も隠さずに 60% にできる**。⚠ 扇そのものの位置は触っていない（続き847 でユーザーが見て決めた形）。",
+      "⚠ 生成物の冒頭に「【志炎】は**まだ未実装**」という**古い注**が残っていたので直した（**続き781 で実装済み**・続き900・901 で条件も詰めた）。元（tools/gen-cf-text.mjs）を直して生成し直し、**差分が注の3行だけ**であることを git で確かめた。",
+    ],
+    devItemsEn: [
+      "[929] The blank effect box on the edition screen came from the one place still painting the raw blank-card art as a background.",
+      "[929] Same defect as #660, fifth time; it now goes through showCardFace, leaving zero raw-URL paint sites.",
+      "[929] The campfire flame now runs through all seven colours from the bottom up, with the core left white and yellow so it still reads as fire.",
+      "[929] The mark moved above the box so it can be larger without hiding the card fan.",
+      "[929] A stale comment claiming Shien was unimplemented was corrected at its source and regenerated.",
+    ],
+  },
+  {
+    date: "2026-11-30",
     devItems: [
       "🔴 **【続き928】エディションの呼び名を「リメイク」→「0thリメイク」にそろえた**（ユーザー判断 2026-11-30）。⚠ **駒のスキンの名前は 2026-09 から「0thリメイク」だった**ので、呼び方が2つに割れていた。直したのは文言 **ja/en 5件ずつ**（使うカードの札・部屋の案内・まぜるの説明・ランク戦の投票の案内・山札の名前）。⚠ **データの値（`remake`・`remake+cf`）は1文字も変えていない**——変えると保存済みの設定とサーバーの枝が食い違う。",
       "🔴 **「リメイク＋志炎者（各2枚・テスト用）」→「0thリメイク ＋ クラファン限定」**（ユーザー要望「志炎以外のカードも入ってるので」）。**数えたら本当だった**: この山札には志炎者7種のほかに、2026-11-28 にいただいた**新しい無色カード3種**（惑う白龍の幼体・弱者に懐く箱猫・志炎を募る白塔）も入っている。⚠ その3枚も**クラファン限定**だとユーザーに確かめてから名前を決めた。",

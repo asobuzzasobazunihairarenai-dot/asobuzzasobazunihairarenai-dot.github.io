@@ -6,8 +6,9 @@
 // ⚠ 旧0thにも「◯の志炎を待つ者」という**題名が同じ札**がある（公式サイトに掲載済み）。
 //    こちらは「◯を待つ志炎者　-△△-」。**別物なので取り違えないこと**（続き776）。
 // ⚠ 扱いは**拡張カード**（新しいエディションではない）。**パックではなく限定報酬**で配る。
-// 🔴 【志炎】は**まだ未実装**。「相手が、このカードと同色のカードの手札効果を使用した直後に限り、
-//    宣言できる」＝払うコストではなく**割り込みの窓**。アプリにその仕組みがまだ無い。
+// ⓘ 【志炎】＝「相手が、このカードと同色のカードの手札効果を使用した直後に限り、宣言できる」
+//    ＝払うコストではなく**割り込みの窓**。**続き781 で実装済み**（既にある窓の仕組みに
+//    `color` を1語足しただけで足りた）。続き900・901 で条件も詰めてある。
 export const CARD_TEXT_CF_EN = {
   "cf-yellow-scintilla": { name: "Scintilla, Who Awaits the Yellow", flavor: "The beginning is always small, and dazzling.", basic: "", subtitle: "", arrival: "Each opponent may discard 1 yellow card from their hand and draw 2. If at least 1 of them did so, flip the cards on any 4 spaces face-up.", hand: "Gain one of the following effects:\n・Flip the card on any 1 space face-up.\n・【Shien】Flip the cards on any 4 spaces face-up." },
   "cf-pink-flamma": { name: "Flamma, Who Awaits the Pink", flavor: "With every weave, the flame grows a little larger.", basic: "", subtitle: "", arrival: "Each opponent may discard 1 pink card from their hand and draw 2. If at least 1 of them did so, draw 3 cards.", hand: "Gain one of the following effects:\n・Draw 1 card.\n・【Shien】Draw 3 cards." },

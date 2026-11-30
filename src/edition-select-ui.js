@@ -33,6 +33,7 @@ import { buildStackBoxArt } from "./stack-box-art.js"; // マイ山札の箱の�
 import { buildDeckBox3d, hasDeckBoxArt } from "./deck-box-3d.js";
 import { buildPackBag } from "./pack-bag.js"; // 「まぜる」の箱のそばに置く 0th拡張のパック（続き840）
 import { buildCrowdfundingLogo } from "./crowdfunding-logo.js"; // クラファン限定の印（続き928）
+import { showCardFace } from "./card-face-display.js"; // 扇の札（生のURLを敷かない＝#660 の家族・続き929）
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { t } from "./ui-text.js";
 import { createModalCloseX } from "./ui-helpers.js";
@@ -326,7 +327,14 @@ export function openEditionChooser({ 試験も = false, onChanged = null } = {})
         const c = document.createElement("div");
         c.className = "edition-cf-card";
         c.style.setProperty("--i", String(i));
-        c.style.backgroundImage = 'url("assets/cards-blank/' + id + '.webp")';
+        // 🔴🔴【続き929】ユーザー報告「**志炎カードの効果文テキストがブランクになってます！**」。
+        //   それまでは `assets/cards-blank/` を背景に直に敷いていた——あれは**文字なしの下地**
+        //   なので、枠と絵はあるのに**効果欄だけ真っ白**になる。
+        //   **#660 とまったく同じ穴の5つ目**（#660 飛翔ゴースト → #810 掴んだ札 →
+        //   #884 flyGhost → #894 持ち上げ飛翔 → ここ）。あの時 `paintFaceUpCardArt` /
+        //   `showCardFace` に寄せたのに、続き847 で扇を足した時に**また生のURLを書いた**。
+        //   ⇒ 本物のカード面（showCardFace）に通す。**生のURLを敷く所をこれで0にする。**
+        showCardFace(c, id);
         扇.appendChild(c);
       });
       stage.appendChild(扇);

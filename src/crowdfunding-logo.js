@@ -38,10 +38,19 @@ export function buildCrowdfundingLogo(opts = {}) {
 
   svg.innerHTML = [
     "<defs>",
+    // 🔴【続き929】ユーザー案「**あえて7色の炎みたいな感じにしませんか？**」。
+    //   このゲームの7色（style.css の --color-*）を**下から上へ**並べる。
+    //   ⚠ 並びは**色者の円盤と同じ順**ではなく、**火が立ち上る順**（赤→橙→黄＝熱い色を下に、
+    //     冷たい色を上に）。火に見えなくなるのを避けつつ、7色を全部見せる。
+    //   ⚠ 芯（内側）は白〜黄のまま残す——全部を7色にすると炎に見えなくなる。
     '<linearGradient id="' + 炎id + '" x1="0" y1="1" x2="0" y2="0">',
     '<stop offset="0" stop-color="#d32549"/>',
-    '<stop offset="0.5" stop-color="#ed910e"/>',
-    '<stop offset="1" stop-color="#f8d221"/>',
+    '<stop offset="0.17" stop-color="#ed910e"/>',
+    '<stop offset="0.34" stop-color="#f8d221"/>',
+    '<stop offset="0.5" stop-color="#18ab67"/>',
+    '<stop offset="0.67" stop-color="#18b6c9"/>',
+    '<stop offset="0.84" stop-color="#f19ec2"/>',
+    '<stop offset="1" stop-color="#a0549a"/>',
     "</linearGradient>",
     '<linearGradient id="' + 薪id + '" x1="0" y1="0" x2="1" y2="0">',
     '<stop offset="0" stop-color="#8a6a33"/>',
