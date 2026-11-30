@@ -148,5 +148,7 @@ jobs:
       #   （その山に出ない札の分岐は一度も通らない）。**全部の札を1枚ずつ**値踏みさせる。
       - name: CPU の値踏み（名前が無い例外で対局が止まらないか）
         run: node tools/check-cpu-value.mjs || (echo '1回目が転んだのでやり直す' && node tools/check-cpu-value.mjs)
+      - name: ショップの値段が、サーバーの表とそろっているか
+        run: node tools/gen-shop-prices.mjs || (echo '1回目が転んだのでやり直す' && node tools/gen-shop-prices.mjs)
       - name: スモーク（2人CPU戦を8ターン回す）
         run: node test/smoke.mjs 2 || (echo '1回目が転んだのでやり直す' && node test/smoke.mjs 2)

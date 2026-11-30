@@ -1654,8 +1654,22 @@ export const collectionTransport = {
   // 【#683・続き738】デイリーは1日3つ。どのスロットを受け取るかを渡す。
   claimDailyChallenge: (slot) => カード持ち物RPC('so7_claim_daily_challenge', { p_slot: Math.max(0, Math.min(2, Math.floor(Number(slot) || 0))) }),
   claimWeekly: () => カード持ち物RPC('so7_claim_weekly'),
-  noteProgress: (kind, amount) =>
-    カード持ち物RPC('so7_note_progress', { p_kind: String(kind), p_amount: Math.max(1, Math.floor(Number(amount) || 1)) }),
+  // 🔴【続き924】**p_amount を送らない。** どの呼び出し元も 1 しか渡していなかったのに、
+  //   渡せる形だと weekly_wins（週の勝ち数）を1回の申告でいくらでも増やせた＝週の報酬を
+  //   ただで取れた。⇒ サーバー側で 1 に固定した。
+  // ⚠ SQL をまだ流していないサーバーには1引数の関数が無い（PGRST202）ので、**古い呼び方へ退避**
+  //   する（続き836 の so7_offer_my_stack と同じ手）。流したら退避は外してよい。
+  // ⚠ ここが黙って失敗すると**デイリーの進みが止まる**（呼び出し元は握りつぶす）ので、
+  //   退避を付けないと「SQLを流すまで進まない」という気づきにくい形になる。
+  noteProgress: async (kind) => {
+    try {
+      return await カード持ち物RPC('so7_note_progress', { p_kind: String(kind) });
+    } catch (e) {
+      if (e && e.code === 'PGRST202')
+        return カード持ち物RPC('so7_note_progress', { p_kind: String(kind), p_amount: 1 });
+      throw e;
+    }
+  },
   adminGrantAll: () => カード持ち物RPC('so7_admin_grant_all_cards'),
   adminReset: () => カード持ち物RPC('so7_admin_reset_cards'),
 };
@@ -1686,9 +1700,23 @@ export function isItemUnlocked(itemKey) {
 // 購入。成功時はキャッシュを読み直してから戻り、失敗時（残高不足・購入済み・未ログイン）は
 // 例外を投げる（呼び出し元shop.jsがtry/catchでエラー内容に応じたメッセージを出す想定）。
 export async function purchaseItem(itemKey, cost) {
-  const { error } = await client.rpc("so7_purchase_item", { p_item_key: itemKey, p_cost: cost });
-  if (error) throw error;
-  await refreshMyUnlocks();
+  // 🔴🔴【続き924】**値段はサーバーが持つ**（so7_shop_prices の表）。それまでは値段が
+  //   引数だったので、公開されている鍵だけで p_cost: 0 を渡せば**何でもただで買えた**。
+  //   ⇒ 渡すのは**鍵だけ**にする。
+  // ⚠ SQL をまだ流していないサーバーには1引数の関数が無い（PGRST202）ので、**古い呼び方へ
+  //   退避**する（続き836 の so7_offer_my_stack と同じ手）。流したら退避は外してよい。
+  const { error } = await client.rpc("so7_purchase_item", { p_item_key: itemKey });
+  if (!error) {
+    await refreshMyUnlocks();
+    return;
+  }
+  if (error.code === "PGRST202") {
+    const 退避 = await client.rpc("so7_purchase_item", { p_item_key: itemKey, p_cost: cost });
+    if (退避.error) throw 退避.error;
+    await refreshMyUnlocks();
+    return;
+  }
+  throw error;
 }
 
 // ショップ（shop.js）の呼び出し口。piece-skins.js/card-back-skins.js/playmat.js/

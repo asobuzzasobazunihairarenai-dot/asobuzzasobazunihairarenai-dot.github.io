@@ -58,6 +58,62 @@ const 表 = 集める(s);
 const 対象 = [...表.entries()].filter(([, r]) => r.pub);
 
 const 穴 = [];
+const お金の穴 = [];
+
+// 🔴🔴【続き924】**お金を書き換える関数が、金額を引数で受け取っていないか。**
+//   続き923 で数えたら4件がそうなっていて、とくに so7_award_cpu_win は上限も回数制限も
+//   無かった（公開されている鍵だけで、いくらでもセヴルを増やせた）。so7_purchase_item は
+//   値段が引数で、0セヴルで何でも買えた。
+//   ⇒ **残高（so7_user_currency.balance）を書き換える関数は、金額を引数に取らない。**
+//     金額は関数の中の定数か、サーバーの表（so7_shop_prices）から引く。
+//   ⚠ 例外は管理者用の1件だけ（中でメールを検めている）。名簿に**理由つきで**書く。
+{
+  const 金額を取ってよい = new Map([
+    [
+      "so7_admin_grant_currency",
+      "管理者だけが使う手動の付与。関数の中でメールを検めている（so7_is_admin）。",
+    ],
+    [
+      "so7_ranked_apply_delta",
+      "ランクの増減。**クライアントからは呼べない**（続き862 で anon/authenticated から revoke 済み）。お金を書くのは p_delta ではなく季節の報酬（so7_ranked_season_reward が順位から決める）。",
+    ],
+  ]);
+  const 残高を書く関数 = [];
+  for (const m of s.matchAll(/create or replace function (so7_[a-z0-9_]+)\(([\s\S]*?)\)\s*\n\s*returns/g)) {
+    const 名 = m[1];
+    const 署名 = m[2];
+    const 頭 = m.index;
+    const 尻 = s.indexOf("\n$$;", 頭);
+    const 本体 = 尻 > 頭 ? s.slice(頭, 尻) : s.slice(頭, 頭 + 4000);
+    if (!/so7_user_currency[\s\S]*balance\s*(\+|-)/.test(本体)) continue;
+    const 金額の引数 = [...署名.matchAll(/p_(amount|cost|bonus|delta|winner_bonus)\s+(int|integer|numeric|bigint|smallint)/g)].map(
+      (x) => "p_" + x[1]
+    );
+    残高を書く関数.push({ 名, 金額の引数 });
+  }
+  if (残高を書く関数.length < 3) {
+    console.error("❌ 検査そのものが怪しい: 残高を書き換える関数が " + 残高を書く関数.length + " 件しか取れなかった");
+    process.exit(2);
+  }
+  // 🔴 同じ名前で古い定義と新しい定義が両方在る（全文は後が勝つ）ので、**最後の定義**だけを見る。
+  const 最後 = new Map();
+  for (const x of 残高を書く関数) 最後.set(x.名, x);
+  let 見た = 0;
+  for (const [名, x] of 最後) {
+    見た++;
+    if (x.金額の引数.length === 0) continue;
+    if (金額を取ってよい.has(名)) continue;
+    お金の穴.push(
+      "お金を書き換える関数が金額を引数で受け取っている: " + 名 + "(" + x.金額の引数.join(", ") + ")" +
+        "（中の定数か so7_shop_prices から引く。意図して開けるなら、この検査の 金額を取ってよい に**理由つきで**足す）"
+    );
+  }
+  for (const [名, 理由] of 金額を取ってよい) {
+    if (!最後.has(名)) お金の穴.push("金額を取ってよい の名簿に在るが、もう残高を書いていない: " + 名 + "（名簿から外す）");
+    if (!理由 || 理由.length < 20) お金の穴.push("金額を取ってよい の理由が書かれていない: " + 名);
+  }
+  console.log("  ⓘ 残高を書き換える関数: " + 見た + " 件（金額を引数に取らないこと。例外 " + 金額を取ってよい.size + " 件）");
+}
 let 開けてある = 0;
 let 閉じた = 0;
 for (const [k, r] of 対象) {
@@ -80,6 +136,13 @@ if (対象.length < 40) {
 if (閉じた < 1) {
   console.error("🔴 anon / authenticated から revoke してある関数が1件も無い（続き862 の直しが消えている）");
   process.exit(1);
+}
+
+if (お金の穴.length > 0) {
+  console.error("");
+  console.error("🔴 お金の口に " + お金の穴.length + " 件");
+  for (const t of お金の穴) console.error("    - " + t);
+  process.exitCode = 1;
 }
 
 if (穴.length > 0) {

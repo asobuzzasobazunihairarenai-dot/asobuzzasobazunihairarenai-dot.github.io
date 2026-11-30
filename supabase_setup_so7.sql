@@ -4748,3 +4748,329 @@ revoke execute on function so7_resolve_deck_choice(text, text[]) from public;
 grant  execute on function so7_resolve_deck_choice(text, text[]) to authenticated;
 revoke execute on function so7_room_host(text) from public;
 grant  execute on function so7_room_host(text) to authenticated;
+
+-- ===================================================================================
+-- 【続き924】お金の口が「クライアントから渡された金額」をそのまま信じていたのを塞ぐ。
+--
+-- 🔴🔴 続き923 で CPU戦の記録を入れる途中に数えて見つけた。4件とも authenticated に
+--   開いていて、金額・値段が**引数**だった:
+--     ・so7_award_cpu_win(p_amount)        … 上限も回数制限も無い（いくらでも・何回でも）
+--     ・so7_purchase_item(p_item_key, p_cost) … 値段が引数（0セヴルで何でも買える）
+--     ・so7_claim_daily_login_bonus(p_amount) … 1日1回の歯止めはあるが金額は引数
+--     ・so7_award_match_currency(..., p_amount, p_winner_bonus) … 1対局1回だが金額は引数
+--   ⇒ **金額はサーバーの定数にして、引数から外す。**
+--
+-- 🔴 引数が変わるので、**古い署名を落としてから作る**（`create or replace` は引数が違えば
+--   別の関数として増え、PostgREST の名前付き引数が**どちらを呼ぶか決められずに落ちる**
+--   ＝続き836 で踏んだ形）。実行の許し（revoke/grant）も**署名で書く**ので一緒に直す。
+--
+-- ⚠ 金額を変えたい時は、この節の定数（v_amount / v_bonus / v_daily_cap）だけを直す。
+-- ===================================================================================
+
+-- ① CPU戦の勝利報酬。金額は定数、さらに**1日の上限**を付ける。
+--   ⚠ CPU戦には対局IDが無い（サーバーは1戦たりとも知らない）ので「1対局1回」が作れない。
+--     ⇒ **1日の回数**で歯止めにする。ふつうに遊んで届く数ではない（1戦に数分かかる）。
+alter table so7_user_currency add column if not exists cpu_win_date date;
+alter table so7_user_currency add column if not exists cpu_win_count int not null default 0;
+
+drop function if exists so7_award_cpu_win(int);
+create or replace function so7_award_cpu_win()
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_amount int := 20;      -- 1勝あたり（クライアントからは指定できない）
+  v_daily_cap int := 20;   -- 1日に報酬が出る勝利数の上限
+  v_date date;
+  v_count int;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  select cpu_win_date, cpu_win_count into v_date, v_count
+    from so7_user_currency where user_id = v_uid for update;
+  if v_date is null or v_date <> current_date then
+    v_count := 0; -- 日が変わったら数え直す
+  end if;
+  if v_count >= v_daily_cap then
+    return 0; -- 上限に達している（遊ぶのは止めない。報酬が出ないだけ）
+  end if;
+  insert into so7_user_currency (user_id, balance, cpu_win_date, cpu_win_count, updated_at)
+  values (v_uid, v_amount, current_date, 1, now())
+  on conflict (user_id) do update
+    set balance = so7_user_currency.balance + v_amount,
+        cpu_win_date = current_date,
+        cpu_win_count = v_count + 1,
+        updated_at = now();
+  return v_amount;
+end;
+$$;
+revoke execute on function so7_award_cpu_win() from public, anon;
+grant execute on function so7_award_cpu_win() to authenticated;
+
+-- ② ログインボーナス。1日1回の歯止めはそのまま、金額だけ定数にする。
+drop function if exists so7_claim_daily_login_bonus(int);
+create or replace function so7_claim_daily_login_bonus()
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_amount int := 20;
+  v_last date;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  select last_daily_bonus_date into v_last from so7_user_currency where user_id = v_uid for update;
+  if v_last is not null and v_last = current_date then
+    return 0;
+  end if;
+  insert into so7_user_currency (user_id, balance, last_daily_bonus_date, updated_at)
+  values (v_uid, v_amount, current_date, now())
+  on conflict (user_id) do update
+    set balance = so7_user_currency.balance + v_amount,
+        last_daily_bonus_date = current_date,
+        updated_at = now();
+  return v_amount;
+end;
+$$;
+revoke execute on function so7_claim_daily_login_bonus() from public, anon;
+grant execute on function so7_claim_daily_login_bonus() to authenticated;
+
+-- ③ 対局の報酬。1対局1回の歯止めはそのまま、金額だけ定数にする。
+--   ⚠ クライアントは元から p_game_id と p_winner_seat しか渡していないので、**呼び方は変わらない**。
+drop function if exists so7_award_match_currency(text, int, text, int);
+create or replace function so7_award_match_currency(p_game_id text, p_winner_seat text default null)
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_amount int := 50;   -- 対局終了ごと（クライアントからは指定できない）
+  v_bonus int := 30;    -- 勝者の上乗せ
+  v_already boolean;
+  r record;
+  v_grant int;
+  v_my_grant int := 0;
+  v_my_seat text;
+begin
+  select currency_awarded into v_already from so7_games where id = p_game_id for update;
+  if v_already is null then
+    raise exception 'game_not_found';
+  end if;
+  select seat into v_my_seat from so7_game_seats where game_id = p_game_id and user_id = auth.uid();
+  if v_already then
+    -- 既に他クライアントが付与済み。残高は変えず、演出のために「本来いくら受け取ったか」を返す。
+    if v_my_seat is null then
+      return 0;
+    end if;
+    return v_amount + case when v_my_seat = p_winner_seat then v_bonus else 0 end;
+  end if;
+  for r in select user_id, seat from so7_game_seats where game_id = p_game_id loop
+    v_grant := v_amount + case when r.seat = p_winner_seat then v_bonus else 0 end;
+    insert into so7_user_currency (user_id, balance, updated_at)
+    values (r.user_id, v_grant, now())
+    on conflict (user_id) do update
+      set balance = so7_user_currency.balance + v_grant, updated_at = now();
+    if r.user_id = auth.uid() then
+      v_my_grant := v_grant;
+    end if;
+  end loop;
+  -- 対局が終わったので status を finished にする（currency_awarded と同じ「1ゲーム1回」の
+  -- タイミング）。終わった対局が「続きから」の一覧に残り続けないため（#77）。
+  update so7_games set currency_awarded = true, status = 'finished' where id = p_game_id;
+  return v_my_grant;
+end;
+$$;
+revoke execute on function so7_award_match_currency(text, text) from public, anon;
+grant execute on function so7_award_match_currency(text, text) to authenticated;
+
+-- ④ ショップの購入。**値段をサーバーに置く**（引数の値段を信じていた＝0で買えた）。
+--   ⚠ 値段の表そのものはアプリ側（piece-skins.js 等が唯一の正）なので、ここは**その写し**。
+--     食い違うと「買えるのに値段が違う」になるので、`tools/gen-shop-prices.mjs` が
+--     毎回突き合わせる（--write で書き直す）。**手で直さない。**
+--   ⚠ クライアントはこの表を読まない（読む必要が無い）ので、ポリシーを1つも作らない
+--     ＝RLS有効＋ポリシー無し＝SECURITY DEFINER の関数からしか見えない。
+create table if not exists so7_shop_prices (
+  item_key text primary key,
+  cost int not null check (cost >= 0)
+);
+alter table so7_shop_prices enable row level security;
+
+-- BEGIN so7_shop_prices seed (tools/gen-shop-prices.mjs が書く。手で直さない)
+insert into so7_shop_prices (item_key, cost) values
+  ('avatar:avatar-blue-ice-sea-king', 200),
+  ('avatar:avatar-green-forest-king', 200),
+  ('avatar:avatar-orange-fox-king', 200),
+  ('avatar:avatar-pink-queen', 200),
+  ('avatar:avatar-purple-elder-queen', 200),
+  ('avatar:avatar-red-king', 200),
+  ('avatar:avatar-yellow-light-king', 200),
+  ('background:1', 0),
+  ('background:1-hq', 150),
+  ('background:2', 100),
+  ('background:3', 100),
+  ('background:gray', 0),
+  ('card-back:0', 0),
+  ('card-back:1', 80),
+  ('card-back:10', 80),
+  ('card-back:11', 80),
+  ('card-back:2', 80),
+  ('card-back:3', 80),
+  ('card-back:4', 80),
+  ('card-back:5', 80),
+  ('card-back:6', 80),
+  ('card-back:7', 80),
+  ('card-back:8', 80),
+  ('card-back:9', 80),
+  ('mydeck-extra-slots', 100),
+  ('pet:cubit', 300),
+  ('pet:kii', 300),
+  ('pet:morira', 300),
+  ('pet:moya', 300),
+  ('pet:noxael', 300),
+  ('pet:poyon', 300),
+  ('pet:rubel', 300),
+  ('piece-skin:0', 0),
+  ('piece-skin:1', 80),
+  ('piece-skin:10', 80),
+  ('piece-skin:12', 120),
+  ('piece-skin:13', 120),
+  ('piece-skin:14', 120),
+  ('piece-skin:2', 80),
+  ('piece-skin:3', 80),
+  ('piece-skin:4', 80),
+  ('piece-skin:5', 80),
+  ('piece-skin:6', 80),
+  ('piece-skin:7', 80),
+  ('piece-skin:8', 120),
+  ('piece-skin:9', 120),
+  ('playmat:black', 60),
+  ('playmat:black-aged', 100),
+  ('playmat:blue', 80),
+  ('playmat:blue-aged', 100),
+  ('playmat:blue-old', 100),
+  ('playmat:green', 80),
+  ('playmat:green-aged', 100),
+  ('playmat:orange', 80),
+  ('playmat:orange-aged', 100),
+  ('playmat:pink', 80),
+  ('playmat:pink-aged', 100),
+  ('playmat:purple', 80),
+  ('playmat:purple-aged', 100),
+  ('playmat:red', 80),
+  ('playmat:red-aged', 100),
+  ('playmat:white', 0),
+  ('playmat:white-aged', 100),
+  ('playmat:white-old', 100),
+  ('playmat:yellow', 80),
+  ('playmat:yellow-aged', 100)
+on conflict (item_key) do update set cost = excluded.cost;
+-- END so7_shop_prices seed
+
+drop function if exists so7_purchase_item(text, int);
+create or replace function so7_purchase_item(p_item_key text)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_balance int;
+  v_cost int;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  select cost into v_cost from so7_shop_prices where item_key = p_item_key;
+  if v_cost is null then
+    raise exception 'unknown_item'; -- 値段を知らない物は売らない
+  end if;
+  if exists (select 1 from so7_user_unlocks where user_id = v_uid and item_key = p_item_key) then
+    raise exception 'already_owned';
+  end if;
+  select balance into v_balance from so7_user_currency where user_id = v_uid for update;
+  if v_balance is null then
+    v_balance := 0;
+  end if;
+  if v_balance < v_cost then
+    raise exception 'insufficient_balance';
+  end if;
+  insert into so7_user_currency (user_id, balance, updated_at)
+  values (v_uid, -v_cost, now())
+  on conflict (user_id) do update
+    set balance = so7_user_currency.balance - v_cost, updated_at = now();
+  insert into so7_user_unlocks (user_id, item_key) values (v_uid, p_item_key);
+end;
+$$;
+revoke execute on function so7_purchase_item(text) from public, anon;
+grant execute on function so7_purchase_item(text) to authenticated;
+
+-- ⑤【続き924】進捗の申告から **p_amount を外した**。
+--   デイリーの進みは goal で頭打ちになるので払い過ぎは起きなかったが、
+--   **weekly_wins は頭打ちが無く**（`weekly_wins + p_amount`）、1回の申告で週の勝ち数を
+--   いくらでも増やせた＝週の報酬（パック）をただで取れた。
+--   ⚠ どの呼び出し元も 1 しか渡していなかったので、**引数ごと外す**のが素直。
+--   ⚠ 残る穴: 申告そのものは**何度でも呼べる**（CPU戦には対局IDが無いので「1対局1回」が作れない）。
+--     ただし週の報酬の段は 3/7/12 で頭打ちなので、増やしても意味が出るのはそこまで。
+drop function if exists so7_note_progress(text, int);
+create or replace function so7_note_progress(p_kind text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  r record;
+  v_before int;
+  v_after int;
+  v_pay int := 0;
+  p_amount int := 1;   -- 【続き924】クライアントからは指定できない（1回の申告＝1）
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if coalesce(p_amount, 0) <= 0 then
+    return so7_get_my_collection();
+  end if;
+  perform so7_roll_periods();
+  for r in select * from so7_daily_challenge_of(current_date) loop
+    if p_kind = r.kind then
+      -- 🔴【続き854】**本当に進んだぶんだけ**払う。目標で頭打ちになった後は 0 になるので、
+      --   同じ申告が何度来ても払い過ぎない（`v_after - v_before` が 0 になる）。
+      select coalesce(daily_progress[r.slot + 1], 0) into v_before
+        from so7_user_currency where user_id = v_uid for update;
+      v_after := least(coalesce(v_before, 0) + p_amount, r.goal);
+      update so7_user_currency
+        set daily_progress = daily_progress[1:r.slot]
+              || v_after
+              || daily_progress[r.slot + 2:3],
+            updated_at = now()
+        where user_id = v_uid;
+      v_pay := v_pay + greatest(0, v_after - coalesce(v_before, 0)) * coalesce(r.step, 0);
+    end if;
+  end loop;
+  if v_pay > 0 then
+    update so7_user_currency
+      set balance = balance + v_pay, updated_at = now()
+      where user_id = v_uid;
+  end if;
+  if p_kind = 'win' then
+    update so7_user_currency
+      set weekly_wins = weekly_wins + p_amount, updated_at = now()
+      where user_id = v_uid;
+  end if;
+  return so7_get_my_collection();
+end;
+$$;
+revoke execute on function so7_note_progress(text) from public, anon;
+grant execute on function so7_note_progress(text) to authenticated;

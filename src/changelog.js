@@ -54,6 +54,41 @@ export const CHANGELOG = [
   {
     date: "2026-11-30",
     summary: [
+      "CPU戦の勝利報酬に、1日の上限がつきました",
+    ],
+    summaryEn: [
+      "The CPU win reward now has a daily limit",
+    ],
+    items: [
+      "**CPU戦で勝った時にもらえるセヴル（1勝20）に、1日の上限がつきました（20勝ぶん＝400セヴル）。** 安全のための歯止めなので、ふつうに遊んでいて届く数ではありません（1戦に数分かかります）。上限に達しても**対局はそのまま遊べます**——セヴルが出なくなるだけです。⚠ 上限は日付が変わるとまた0から数え直します。",
+    ],
+    itemsEn: [
+      "The Sevl you earn for winning a CPU battle (20 per win) now has a daily limit of 20 wins, i.e. 400 Sevl. It is a safety limit and is well beyond normal play, since a battle takes several minutes. Reaching it does not stop you playing: only the reward pauses, and the count resets when the date changes.",
+    ],
+    devItems: [
+      "🔴🔴 **【続き924】お金の口が「クライアントから渡された金額」をそのまま信じていたのを塞いだ**（続き923 で CPU戦の記録を入れる途中に数えて見つけた。続き862 の申し送り「渡された数字を信じている形は別の軸で、まだ数えていない」の回収）。**5件**: `so7_award_cpu_win`（上限も回数制限も無かった）／`so7_purchase_item`（**値段が引数**＝0セヴルで何でも買えた）／`so7_claim_daily_login_bonus`／`so7_award_match_currency`／`so7_note_progress`（**weekly_wins に頭打ちが無く**、1回の申告で週の勝ち数をいくらでも増やせた＝週の報酬をただで取れた）。⇒ **金額はすべてサーバーの定数か表から引く**ようにして、引数から外した。",
+      "🔴 **値段はサーバーの表（so7_shop_prices）に置いた。** ただし**値段の正はアプリ側**（piece-skins.js 等が唯一の正）なので、SQL の方は写しになる。写しは必ず古くなるので、`tools/gen-shop-prices.mjs` が毎回突き合わせる（既定は**何も書かず差分を出すだけ**・`--write` で書き直す＝`gen-card-text.mjs` と同じ作法）。66件。⚠ 表はクライアントから読まない（読む必要が無い）ので**ポリシーを1つも作らない**＝RLS有効＋ポリシー無し＝SECURITY DEFINER の関数からしか見えない。",
+      "🔴 **引数が変わる4件は、古い署名を落としてから作る**（`create or replace` は引数が違えば**別の関数として増え**、PostgREST の名前付き引数が**どちらを呼ぶか決められずに落ちる**＝続き836 で踏んだ形）。実行の許し（revoke/grant）も署名で書くので一緒に直した。⚠ **呼び方が変わるのは2件だけ**（`so7_purchase_item` と `so7_note_progress`）。残り3件はクライアントが元から金額を渡していなかったので**呼び方は変わらない**。",
+      "🔴 **SQL を流すまでの窓を塞いだ。** 呼び方が変わる2件は、**古い呼び方へ退避**する（PGRST202 を見て再送＝続き836 の `so7_offer_my_stack` と同じ手）。とくに `noteProgress` は**黙って失敗するとデイリーの進みが止まる**（呼び出し元が握りつぶす）ので、退避が無いと気づきにくい形になる。流したら退避は外してよい。",
+      "🔴 **CPU戦の勝利報酬は「1対局1回」が作れない**——CPU戦には対局IDが無く、サーバーは1戦も知らない。⇒ **1日の回数**（20勝）で歯止めにした。`so7_user_currency` に `cpu_win_date` / `cpu_win_count` を足してある。",
+      "🔴 **検査に節を足した**（`check-sql-grants`）: **残高（so7_user_currency.balance）を書き換える関数は、金額を引数に取らない**。いま9件を見て、例外は2件だけ（管理者の手動付与／ランクの差分＝クライアントから呼べず、お金を書くのは季節の報酬）。**例外には理由を20字以上書かないと落ちる。** A/B で2通り崩して2通りとも名指しで落ち、**指紋で元に戻ったことも照合**した。",
+      "⚠ **残る穴（申し送り）**: 進捗の申告（`so7_note_progress`）も CPU勝利の報酬も、**自己申告**なので呼ぶこと自体は何度でもできる。CPU戦に対局IDが無い以上「1対局1回」は作れない。週の報酬の段は 3/7/12 で頭打ちなので増やしても意味が出るのはそこまでだが、**段位のご褒美をお金ではなく『飾り』にする**という方針（続き923 の相談）はこの理由からも正しい。",
+      "🔴 **手で流す必要がある。** 流すまでは古い口のまま（＝穴も開いたまま）なので、**早めに流すこと**。",
+    ],
+    devItemsEn: [
+      "[924] Five currency RPCs trusted a client-supplied amount; all amounts are now server constants or looked up from a table.",
+      "[924] Shop prices moved to so7_shop_prices, generated from the client catalogue by tools/gen-shop-prices.mjs, which only reports differences unless --write is passed.",
+      "[924] The four signature changes drop the old signature first, because create or replace would otherwise leave two functions and PostgREST cannot pick one.",
+      "[924] The two calls whose shape changed fall back to the old form on PGRST202, so nothing breaks before the SQL is applied.",
+      "[924] CPU battles have no game id, so the win reward is capped per day instead of per game.",
+      "[924] A new check section forbids an amount argument on any function that writes the balance; exceptions need a written reason.",
+      "[924] Residual: self-reported progress can still be called repeatedly, which is why ladder rewards should be cosmetics rather than currency.",
+      "[924] The SQL must be run by hand; until then the old functions remain.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    summary: [
       "CPU戦の戦績がつくようになりました（初勝利はお祝いします）",
     ],
     summaryEn: [
