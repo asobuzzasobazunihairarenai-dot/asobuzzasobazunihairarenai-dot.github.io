@@ -21,6 +21,10 @@ import { isCpuPeekAllowed, isCpuOpponentAware } from "./cpu-battle-state.js";
 // #310: 「ディメンションをこのターン既に使ったか」を見るため（重ねても意味が無いので二度撃たない）。
 // card-effect-engine.js は cpu-brain.js を import しないので循環しない。
 import { isMovementBoostActiveThisTurn, getMoveCandidates } from "./card-effect-engine.js";
+// 【続き922】【財力】の条件（財力≦2・財力＝1 等）を**データから読む**ため。条件を書き写すと
+// カードを直した時にズレる。card-effects.js は葉に近いデータ（ui-text と wealth だけを読む）で、
+// card-effect-engine.js 経由で既に読み込まれているので新しい輪は作らない。
+import { CARD_EFFECTS } from "./card-effects.js";
 import { logAction } from "./action-log.js"; // 値踏みで転んだ時に、黙らせずに記録する（#745）
 
 // カードごとの「そのマスに着地して到達効果を受けるのが得か損か」の大まかな評価値。
@@ -212,6 +216,75 @@ function gateThreatened(ctx) {
   return gateThreatDistance(ctx) <= 2;
 }
 
+
+// 🔴🔴【続き922・提案④・ユーザー要望「提案④もやろう！」】**1手読み。**
+//   それまでの採点は**いまの盤面**しか見ていなかった。足りなかったのは
+//   「**自分がそこへ動いた結果、相手の次の1手がどう変わるか**」。
+//
+// ⚠ **差で測る**（動かなかった場合 − 動いた場合）。そうしないと、どの候補にも等しく掛かる
+//   脅威まで数えることになり、既存のものさし（自ゲート防衛 +9/+5・相手の隣 -6）と**二重に効く**。
+//   差なら「**自分の移動で本当に変わった所**」だけが出る——自分の駒が塞ぐマス／どいて空くマス。
+// ⚠ **既存のものさしが見ている2つは数えない**:
+//     ・自分のゲートへの着地 → 上の onMyGateHere の +9/+5
+//     ・自分の駒の隣に付かれること → 上の -6
+//   数えるのは「相手が踏めるマスの**中身**」＝位置でしか変わらない所。
+// ⚠ 読むのは**1手だけ**。盤面はカード効果で大きく動くので、深く読んでも当たらない
+//   （このファイルの冒頭の設計方針「効果を厳密にシミュレーションはしない」）。
+// ⚠ 接触の候補では呼ばない——接触では**攻撃側はその場に留まる**（state.js の RESPOND_CONTACT）
+//   ので、自分の位置が変わらない＝差が常に 0 になる。
+// ⚠ 使っているのは**表向きのカードだけ**＝のぞき見はしていない。それでも最強だけに掛けるのは、
+//   難易度の設計（上級は「相手を考慮する」程度に留める＝cpu-battle-state.js の注）に合わせたもの。
+function 相手の次の一手の重さ(state, seat, 自駒の位置, ctx) {
+  let 最大 = 0;
+  for (const p of ctx.activePlayers) {
+    if (p === seat) continue;
+    const op = pieceCellOf(state, p);
+    if (!op) continue;
+    const 相手の要る色 = neededColors(state, p);
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const row = op.row + dr;
+      const col = op.col + dc;
+      if (row < 0 || row > 6 || col < 0 || col > 6) continue;
+      // 移動は**カードのあるマス**にしか行けない（総合ルール506.2／609.1）。
+      if (!cellHasCard(state, row, col)) continue;
+      // この手を指した後、自分の駒がそこに居るなら相手は着地できない（＝塞げる）。
+      if (自駒の位置 && row === 自駒の位置.row && col === 自駒の位置.col) continue;
+      // 他の駒が居るマスにも着地できない。⚠ **自分の駒は数えない**——自分の位置は上の行で
+      //   見ている（盤面に残っている元の位置は、どいた後なので空きとして扱うのが正しい）。
+      if (他の駒が居る(state, row, col, seat)) continue;
+      // 自分のゲートへの着地は数えない（既存の +9/+5 と二重になる）。
+      if (ctx.myGate && row === ctx.myGate.row && col === ctx.myGate.col) continue;
+      const top = topFaceUpCardAt(state, row, col);
+      let v = 0.3; // 動ける先が在ること自体（ごく小さく）
+      // 🔴🔴 **あと1色で勝つ相手が、その最後の色の表向きカードを拾う**＝いちばん重い返し手。
+      //   それまで CPU は、この手の「勝ち筋を断つ」をカードを拾う時（chooseEffectCell の優先2）
+      //   にしか見ていなかった——**移動では一度も見ていなかった**。
+      // ⚠ 判定は**その相手ごと**に行う。`opponentsLastNeededColors` は「あと1色の相手が
+      //   欲しい色」を**全員ぶんまとめた集合**なので、それで判定すると**その色を待っていない相手**
+      //   まで最大級の脅威に数えてしまう（実測で引き分けになって気づいた）。
+      if (top?.color && 相手の要る色.size === 1 && 相手の要る色.has(top.color)) v = 5;
+      else if (top?.color && 相手の要る色.has(top.color)) v = 1.2;
+      // その相手が**別の相手のゲート**に乗る（＝ゲート侵攻で大きく進む）のも、こちらにとって損。
+      const そのマスのゲート = gateSeatAt(row, col);
+      if (そのマスのゲート && そのマスのゲート !== p && ctx.activePlayers.includes(そのマスのゲート))
+        v = Math.max(v, 2);
+      if (v > 最大) 最大 = v;
+    }
+  }
+  return 最大;
+}
+// そのマスに「自分以外の」駒が居るか。
+function 他の駒が居る(state, row, col, seat) {
+  return state.tokens.some(
+    (t) =>
+      t.kind === "piece" &&
+      t.player !== seat &&
+      t.location.zone === "cell" &&
+      t.location.row === row &&
+      t.location.col === col
+  );
+}
+
 function scoreMove(c, seat, ctx) {
   let score = 0;
   const gateSeat = gateSeatAt(c.row, c.col);
@@ -311,6 +384,15 @@ function scoreMove(c, seat, ctx) {
       //   ⚠ カウンターロックを持っている時は今までどおりペナルティ無し（守りがあるので）。
       if (adjToOpp && !onMyGateHere && !landingOnOppGate) score -= 6;
     }
+    // 【続き922・提案④】1手読み: この手で相手の次の1手をどれだけ潰せるか（差で測る）。
+    // ⚠ 最強（master）だけ。⚠ ctx.state が無い呼び方（古い道）では何もしない。
+    if (ctx.peek && ctx.state) {
+      const 動かないと = 相手の次の一手の重さ(ctx.state, seat, ctx.myCell, ctx);
+      const 動いたら = 相手の次の一手の重さ(ctx.state, seat, here, ctx);
+      // 潰せたぶんだけ加点／相手に選択肢を渡すぶんだけ減点。重みは1マスの前進(+3)より軽く、
+      // 「最後の色を拾わせない」(5) がいちばん大きく出るようにしてある。
+      score += 動かないと - 動いたら;
+    }
     // #218（ユーザー指摘2026-09-03「CPUが端を移動していっている。端は次の選択肢が少なくなり
     // がちだけど強い手か？」）: 端に寄るのは「相手ゲートへの最短ルート」を選んだ結果であって
     // 端を好んでいるわけではないが、指摘の通り端・角は次に動ける先が少なく損。同点の時だけ
@@ -382,6 +464,10 @@ export function chooseMoveCandidate(candidates, driveSeat) {
     hasCounterLock: state.tokens.some(
       (t) => 手札か(t, driveSeat) && t.cardId === "red-counter-lock"
     ),
+    // 【続き922・提案④】1手読みに要るもの。
+    //   state … 相手の次の1手を**本物の盤面**から数えるため（候補の enriched 情報だけでは足りない）。
+    // ⚠ 「あと1色」は**相手ごと**に 相手の次の一手の重さ() の中で見る（まとめた集合では測れない）。
+    state,
   };
   let best = -Infinity;
   const scored = candidates.map((c) => {
@@ -532,6 +618,12 @@ const OPTION_RANK = {
   //       いまは素直に「損だからしない」。遊んで調整する余地はここ。
   "new-white-tower": { "place-yes": 1, "place-no": 0, "break-yes": 0, "break-no": 1 },
   "1st-black-depression": { yes: 0, no: 1 },
+  // 🔴【続き922】今回撃てるようにした札の2択（登録が無いと**コイン投げ**になる＝#115/#855）。
+  //   バスストップ: 「手札1枚捨てて表向きで置く」より「裏向きで置く」——**手札を失わない**。
+  "ex0-orange-bus-stop": { "ex0-busstop-facedown": 2, "ex0-busstop-discard-faceup": 1 },
+  //   スラム街（到達・踏んだ本人が選ぶ）: 手札を無作為に2枚まで捨てる方が、ロックを1枚失うより軽い
+  //   （ロックは勝利条件そのもの＝選べる罠の並びと同じ考え方）。
+  "1st-purple-slum": { "1st-slum-random-discard": 2, "1st-slum-discard-locked": 1 },
   // 🔴【#610・2026-11-13】報告「CPUがジャンプ台を取れたはずなのにオープンを選んだ」。
   //   行動ログで **色寄せの笛（赤）** と確定（報告の『増殖』はカード名の記憶違い）。
   //   この2択は登録が無く、main.js の #120 のコメントどおり**コイン投げ**になっていた。
@@ -708,12 +800,12 @@ function opponentsLastNeededColors(state, seat) {
 // 大歓迎だが、「そのマスのカードを全部捨てる（＝壊す）」では要る色を壊すのは自滅で、相手ゲートの
 // カードを壊すと自分の侵攻の足場まで消える。purpose を受け取って選び方を切り替える。
 // purpose: "destroy"（ワイナウエア）／それ以外は従来どおり「拾う・オープンする」前提。
-export function chooseEffectCell(candidates, driveSeat, purpose) {
+export function chooseEffectCell(candidates, driveSeat, purpose, cardId) {
   if (!candidates || candidates.length === 0) return null;
   const state = getState();
   const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
   if (purpose === "destroy") return chooseCellToDestroy(candidates, driveSeat, state, rand);
-  if (purpose === "place") return chooseCellToPlace(candidates, driveSeat, state, rand);
+  if (purpose === "place") return chooseCellToPlace(candidates, driveSeat, state, rand, cardId);
   if (purpose === "move") return chooseMoveDestinationCell(candidates, driveSeat) ?? rand(candidates);
   // 優先1: 相手ゲートに乗れる候補（ゲート侵攻セットアップ）。
   const gates = activeOpponentGateCells(state, driveSeat);
@@ -844,7 +936,15 @@ export function dropAvoidedTokenIds(tokenIds, avoidTokenIds) {
 // 優先1「候補に相手ゲートがあればそこ」で**参加者全員のゲートに1枚ずつ**置いていた。
 // 置くことの意味は「そこが着地できるマスになる」（移動はカードのあるマスにしか行けない）
 // ＝自分の侵攻ルートを敷く手なので、狙っていない相手のゲートに敷くのは足場を配るだけ。
-function chooseCellToPlace(candidates, seat, state, rand) {
+function chooseCellToPlace(candidates, seat, state, rand, cardId) {
+  // 🔴🔴【続き922】**罠として置くのか、足場として置くのかで狙いが正反対になる。**
+  //   それまではどちらも「足場」として扱っていたので、**伏せ札のトラップを自分の隣に置く**
+  //   （下の「距離1なら +2」）形になっていた＝自分が踏む所に罠を置く。続き921 の申し送りで
+  //   「置き先の判断が先に要る」と書いた、まさにそこ。
+  //   ⚠ 判定は **arrivalValueOf（「そのマスに着地して到達効果を受けるのが得か損か」の表）に聞く**
+  //     ——同じ事実を2か所に書かない。負の札＝踏むと損＝**罠**（選べる罠 -7・オレンジバス -7 等）。
+  //   ⚠ cardId が渡ってこない時（purpose だけの古い呼び方）は**今までどおり足場**として扱う。
+  if (arrivalValueOf(cardId) < 0) return 罠の置き先(candidates, seat, state, rand);
   const myCell = pieceCellOf(state, seat);
   const myGate = ownGateCell(seat);
   const oppGates = activeOpponentGateCells(state, seat);
@@ -890,6 +990,48 @@ function chooseCellToPlace(candidates, seat, state, rand) {
     }
     for (const p of oppPieceCells) if (manhattan(p, c) === 1) v -= 2; // 相手の次の一歩を作らない
     if (cellHasCard(state, c.row, c.col)) v -= 1; // 既にカードがある＝新しい足場にならない
+    return v;
+  };
+  let best = -Infinity;
+  const scored = candidates.map((c) => {
+    const v = score(c);
+    if (v > best) best = v;
+    return { c, v };
+  });
+  return rand(scored.filter((x) => x.v >= best).map((x) => x.c));
+}
+
+// 🔴【続き922】**踏むと損な札（罠）の置き先。** 足場の置き先（上）とは狙いが正反対なので、
+//   同じ採点に条件を足すのではなく**別の関数**にした（条件を混ぜると、どちらの意図で
+//   その行が在るのかが読めなくなる）。
+// 考え方:
+//   ・**自分が踏まない所**に置く（自分の次の一歩に置くのが一番まずい）。
+//   ・**相手が次に踏む所**に置く（相手の駒の隣）。
+//   ・**既にカードが在るマスは良い置き先**——そこは誰でも着地できるマス（移動はカードの
+//     あるマスにしか行けない）＝踏まれやすい。足場としては逆に「新しい足場にならない」ので
+//     減点だった所で、ここだけ向きが反対になる。
+//   ・**自分のゲートには置かない**。強制移動（接触・ゲート侵攻③）で自分が戻る所なので、
+//     自分で踏む危険がいちばん高い。
+function 罠の置き先(candidates, seat, state, rand) {
+  const myCell = pieceCellOf(state, seat);
+  const myGate = ownGateCell(seat);
+  const 相手の駒 = 相手の駒たち(state, seat);
+  const score = (c) => {
+    if (c.row == null || c.col == null) return 0;
+    let v = 0;
+    if (myGate && c.row === myGate.row && c.col === myGate.col) v -= 5;
+    if (myCell) {
+      const d = manhattan(myCell, c);
+      if (d === 1) v -= 4; // 自分の次の一歩＝自分で踏む
+      else if (d === 2) v -= 1;
+      else v += 1;
+    }
+    for (const p of 相手の駒) {
+      const d = manhattan(p, c);
+      if (d === 1) v += 3; // 相手の次の一歩
+      else if (d === 2) v += 1;
+    }
+    if (cellHasCard(state, c.row, c.col)) v += 2; // 既に「着地できるマス」＝踏まれやすい
     return v;
   };
   let best = -Infinity;
@@ -1112,6 +1254,161 @@ function beneficialTwoMoveExists(state, seat) {
     }
   }
   return false;
+}
+
+
+// --- 【続き922】残り85枚を撃てるようにするための物差し -----------------------------------
+// 🔴 どれも「盤面か手札から**数えられる**こと」だけを見る。読めないものは条件にしない
+//   （間違った値を入れると CPU が下手になる＝この関数の冒頭の方針）。
+function 捨て場の枚数(state) {
+  return state.piles?.discard?.length ?? 0;
+}
+function 相手の最大手札(state, seat) {
+  const 相手 = (state.activePlayers || []).filter((x) => x !== seat);
+  return Math.max(0, ...相手.map((p) => 手札の札(state, p).length));
+}
+// 「１番多くロックしているプレイヤー」を対象にする札（カラフルホール・盗賊の技・にじいろの呪い
+// 等）は、**自分が単独で最多だと自分に当たる**。その自滅を外すための判定。
+function 自分が単独最多ロックか(state, seat) {
+  const 数 = lockCountBySeat(state);
+  const 自分 = 数[seat] ?? 0;
+  const 相手 = (state.activePlayers || []).filter((x) => x !== seat).map((p) => 数[p] ?? 0);
+  return 自分 > Math.max(0, ...相手);
+}
+function 相手の最大ロック色数(state, seat) {
+  const 相手 = (state.activePlayers || []).filter((x) => x !== seat);
+  return Math.max(0, ...相手.map((p) => distinctLockedColorCount(state, p)));
+}
+// そのマスに min 枚以上のカードが積まれているマスがあるか（「任意の1マスのカードをすべて」系が
+// おいしくなる形）。faceDown を true にすると裏向きだけ数える（ピュアバーガー）。
+function 積まれたマスがある(state, min, faceDown) {
+  const 数 = {};
+  for (const t of state.tokens) {
+    if (t.kind !== "card" || t.location.zone !== "cell") continue;
+    if (faceDown && t.faceUp) continue;
+    const k = t.location.row + "," + t.location.col;
+    数[k] = (数[k] ?? 0) + 1;
+  }
+  return Object.values(数).some((n) => n >= min);
+}
+function 盤面の裏向きがある(state) {
+  return state.tokens.some((t) => t.kind === "card" && t.location.zone === "cell" && !t.faceUp);
+}
+function 盤面の表向きの枚数(state) {
+  return state.tokens.filter((t) => t.kind === "card" && t.location.zone === "cell" && t.faceUp).length;
+}
+// 「任意の1マスのカードをすべて捨てる」（神鳴・ワイナウエア）で壊す価値があるか。
+// ①2枚以上積まれたマス ②相手がまだ要る色の**表向き**カード（拾われると相手を利する）。
+function 破壊したいマスがある(state, seat) {
+  if (積まれたマスがある(state, 2, false)) return true;
+  const 相手の要る色 = new Set();
+  for (const p of (state.activePlayers || []).filter((x) => x !== seat))
+    for (const c of neededColors(state, p)) 相手の要る色.add(c);
+  return state.tokens.some(
+    (t) => t.kind === "card" && t.location.zone === "cell" && t.faceUp && 相手の要る色.has(getCardDefinition(t.cardId)?.color)
+  );
+}
+// CPU の駒の隣（マンハッタン距離1）に相手の駒が居るか（紅蓮の拳＝接触できる形）。
+function 周囲に相手の駒がいる(state, seat) {
+  return opponentPieceCellsWithin(state, seat, 1).length > 0;
+}
+// 通常の移動でどこかへ行けるか（禁断の果実＝動けない時の脱出手段としてだけ使う）。
+function 通常の移動先がある(state, seat) {
+  const loc = pieceCellOf(state, seat);
+  if (!loc) return false;
+  try {
+    return (getMoveCandidates({ zone: "cell", row: loc.row, col: loc.col }, 1, false) || []).length > 0;
+  } catch (e) {
+    return true; // 分からない時は「動ける」側（＝脱出手段を撃たない）に倒す
+  }
+}
+// ジョイナール「何もないあなたの隣のマスに強制移動することを、任意の回数繰り返す」。
+// 🔴 **カードの無いマスへ行ける唯一の移動**なので、空のゲートにそのまま乗れることがある
+//   （＝ターン終了時にゲート侵攻）。カードも駒も無いマスだけを辿って届くかを幅優先で見る。
+function 空きマスだけで届く(state, seat) {
+  const start = pieceCellOf(state, seat);
+  const gates = activeOpponentGateCells(state, seat);
+  if (!start || gates.length === 0) return { ゲート: false, 前進: 0 };
+  const 空き = (r, c) =>
+    r >= 0 && r <= 6 && c >= 0 && c <= 6 && !cellHasCard(state, r, c) && !cellHasPiece(state, r, c);
+  const 見た = new Set([start.row + "," + start.col]);
+  let 波 = [start];
+  let ゲート = false;
+  let 最短 = minDistTo(start, gates);
+  while (波.length > 0) {
+    const 次 = [];
+    for (const cell of 波) {
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const r = cell.row + dr;
+        const c = cell.col + dc;
+        const k = r + "," + c;
+        if (見た.has(k) || !空き(r, c)) continue;
+        見た.add(k);
+        次.push({ row: r, col: c });
+        if (gates.some((g) => g.row === r && g.col === c)) ゲート = true;
+        const d = minDistTo({ row: r, col: c }, gates);
+        if (d < 最短) 最短 = d;
+      }
+    }
+    波 = 次;
+  }
+  return { ゲート, 前進: Math.max(0, minDistTo(start, gates) - 最短) };
+}
+// 【財力】の札を使うために、いま手札を**減らしたい**か（コノハナサクヤ1st＝相手に渡す札の唯一の使い道）。
+// 手札の中に「財力がこれ以下／ちょうどこれ」で使える札があり、いまの手札がそれより多い時だけ。
+function 財力を下げたいか(state, seat, handCount) {
+  for (const t of 手札の札(state, seat)) {
+    for (const w of 財力条件たち(t.cardId)) {
+      if (Number.isFinite(w.max) && handCount > w.max) return true;
+      if (Number.isFinite(w.eq) && handCount > w.eq) return true;
+    }
+  }
+  return false;
+}
+// 【財力】を**+1 だけ**上げたいか（ドムス・ネロ1st＝全員の財力を1多く数える札）。
+function 財力をあと1上げたいか(state, seat, handCount) {
+  for (const t of 手札の札(state, seat)) {
+    for (const w of 財力条件たち(t.cardId)) {
+      if (Number.isFinite(w.min) && w.min === handCount + 1) return true;
+      if (Number.isFinite(w.eq) && w.eq === handCount + 1) return true;
+    }
+  }
+  return false;
+}
+// その札の手札効果（と選択肢）が持つ【財力】の条件。**データから読む**（条件を書き写すとズレる）。
+function 財力条件たち(cardId) {
+  const e = CARD_EFFECTS[cardId];
+  if (!e) return [];
+  return [e.handEffect?.wealth, ...(e.handEffectOptions || []).map((o) => o?.wealth)].filter(
+    (w) => w && !w.variable
+  );
+}
+// 色寄せの笛: ①同色の表向きカードを手札に得る ②任意の1マスをオープン。
+// ①が使えて、しかも**その色がまだ要る色**なら 2（ロックが1色進む）。それ以外は 1。
+function 笛の値(state, seat, cardId) {
+  const 色 = getCardDefinition(cardId)?.color;
+  if (!色) return 1;
+  if (取れるのが笛だけ(state, cardId)) return 1; // 取れる札が笛しか無い＝オープンだけになる
+  return neededColors(state, seat).has(色) ? 2 : 1;
+}
+// これ自身を盤面に置く札（手札からは減るが、札は盤面に残って誰かが踏む）。
+// 🔴 **罠（踏むと損な札）なら武器として 2、足場・道具なら 1**（他に良い手が無い時だけ撃つ）。
+//   罠かどうかは arrivalValueOf に聞く——置き先を決める 罠の置き先() と**同じ物差し**にする
+//   （2か所で違う判断をすると「罠を自分の隣に置く」のような食い違いが出る）。
+function 置く札の値(cardId) {
+  return arrivalValueOf(cardId) < 0 ? 2 : 1;
+}
+// 自分のゲートに置く札（ゲートチャージ）。#311 と同じ判断——侵攻が見込める時なら、自ゲートに
+// 置いた札はゲート侵攻③でそのまま手札へ戻る。ふだんは**相手の着地の足場**になるので置かない。
+function 自ゲートに置いてよいか(state, seat) {
+  return (
+    (isOnActiveOpponentGate(state, seat) || canReachOpponentGateInOneStep(state, seat)) &&
+    !opponentThreateningOwnGate(state, seat, 3)
+  );
+}
+// 【状況】カードを場の中央に置く札。**既に中央に在るなら不発**（#537・ARRIVAL_VALUE の注）。
+function 状況を出せるか(cardId) {
+  return !isCardAtBoardCenter(cardId);
 }
 
 // 1枚の手札効果カードの価値（大きいほど優先。0以下は使わない）。
@@ -1345,7 +1642,216 @@ function handEffectValueFor(card, seat, state, handCount) {
       if (最大 >= 4) return 2;                 // 終盤。1枚払ってでも止める価値がある
       return 0;                                // 序盤は温存（紫はロックの種にもなる）
     }
-    // --- 意図的に自動使用しない: 配置トラップ系(専用コンボ要) ほか ---
+    // ================================================================================
+    // 【続き922・ユーザー要望「CPUがすべて打てるようにしよう！」】残っていた85枚を全部登録した。
+    // 🔴 方針はこの関数の冒頭と同じ——**条件が機械で判定できる形にしてから**値を付ける。
+    //   ただし「読めないから default:0」で済ませるのはやめた。それが #839・#860
+    //   （「CPUが◯◯を使ってこない」）の正体で、**黙って一生使われない**形になる。
+    //   ⇒ どの札も case を持たせ、**使うと損になる場面だけ**を条件で外した。
+    //   ⓘ tools/check-cpu-interrupts.mjs が「手札効果を持つ札が全部ここに在るか」を毎回数える。
+    // ⚠ 値の目安: 4＝勝利条件を直接動かす／3＝強い妨害か大きな得／2＝はっきり得／
+    //   1＝小さな得（他に良い手が無い時だけ撃つ）／0＝この場面では損。
+    // --------------------------------------------------------------------------------
+    // ① これ自身を盤面に置く札（置き先は 罠の置き先() ／ chooseCellToPlace が決める）
+    case "red-jump-pad":           // ジャンプ台: ゲート以外に表向き（2マス跳びの道具）
+    case "blue-choosable-trap":    // 選べる罠: 裏向き（踏むと必ず損＝arrivalValueOf -7）
+    case "black-contract-brand":   // 誘惑の黒の烙印: 裏向き
+    case "1st-white-airship":      // 飛空艇アルヴァ: 表向き
+    case "1st-white-revolution":   // 革命: プレイヤーの隣以外に表向き
+    case "ex0-green-lost-forest":  // 迷いの森: 隣以外・駒のいないマスに表向き
+    case "ex0-orange-bus":         // オレンジバス: 隣以外に表向き（バスストップが無ければ踏み損）
+    case "ex0-blue-strict-watch":  // 厳重警戒: 駒のいないマスに表向き（踏むと戻される）
+    case "ex0-white-someones-shadow": // 誰かの影: 周囲以外に裏向き
+    case "ex0-white-dragon":       // 我忘れの白き龍: 任意のマスに表向き（【色者】が動き出す）
+    case "new-white-young-dragon": // 惑う白龍の幼体
+    case "new-white-cubit":        // 弱者に懐く箱猫
+    case "new-white-tower":        // 志炎を募る白塔
+      return 置く札の値(card.cardId);
+    case "ex0-pink-wish-for-peace": // 平和への願い: 1枚ドロー＋裏向きで置く＝手札は減らない
+      return 2;
+    case "1st-purple-slum":        // スラム街: 裏向き（踏むと手札無作為捨て or ロック捨て＝強い罠）
+    case "1st-orange-conglomerate": // 財閥: 裏向き＋【財力＝S】Sマスまでオープン
+    case "0th-blue-set-trap":      // 仕掛けられた罠: 周囲以外に裏向き＋そのマスの周囲1枚を捨てる
+      return 2;
+    case "0th-blue-greedy-bridge": // 欲しがりの吊り橋: 裏向き＋周囲の1枚をこれの直下に隠す
+      return 1;
+    case "0th-pink-favorite-flower": // 誰かの好きな花: 最多ロックの相手の周囲に表向き＋1枚ドロー
+      return 自分が単独最多ロックか(state, seat) ? 0 : 2;
+    case "0th-orange-lost-item":   // 誰かの落とし物: 相手のゲートに裏向き＋1枚ドロー
+      // 🔴 相手のゲートにカードを置く＝**自分がそこへ乗れるようになる**（移動はカードのある
+      //   マスにしか行けない＝#903）。ドローが付くので手札も減らない。
+      return 2;
+    case "ex0-yellow-gate-charge": // ゲートチャージ: これを**自分の**ゲートに表向きで置く
+      return 自ゲートに置いてよいか(state, seat) ? 1 : 0;
+    case "ex0-orange-bus-stop":    // バスストップ: 「手札1枚捨てて表向き」か「裏向き」（OPTION_RANKで後者）
+      return 1;
+    case "white-awakening":        // なないろの覚醒: 場の表向き全部の上に山札から1枚ずつ裏向きで置く
+      // 表向きの札が多い時だけ（相手が拾える札を隠す）。白＝ロックにならない死に札なので損は小さい。
+      return 盤面の表向きの枚数(state) >= 3 ? 1 : 0;
+    case "0th-white-rainbow-rain": // なないろのあめ: 縦か横1列（7マス）に山札から1枚ずつ
+    case "ex0-green-creation":     // 大地創造: 何もない4マスに置いてオープン
+    case "ex0-purple-hidden-fortune": // 隠し財産: カードのあるマスの1番下に1枚置く
+    case "1st-green-largesse":     // 大盤振舞: 【財力＝S】Sマスに山札から1枚ずつ
+    case "1st-black-great-order":  // 偉大なる大号令: 【財力≧5】中央8マスに山札から置く
+      return 1;
+    case "0th-green-peoples-road": // 民の道の建設: 裏向き2枚を別のマスへ移す
+      return 積まれたマスがある(state, 1, true) && 盤面の裏向きがある(state) ? 1 : 0;
+    // --------------------------------------------------------------------------------
+    // ② 捨て場・盤面からカードを得る（はっきり手札が増える＝素直に得）
+    case "ex0-red-beginning":      // 始まりの赤: 捨て場の上から2番目を手札に（フェイズ終了）
+      return 捨て場の枚数(state) >= 2 ? 2 : 0;
+    case "1st-blue-poor-heart":    // 貧しき者の心: 【財力≦2】捨て場の1番上を手札に（これは捨てる）
+      return 捨て場の枚数(state) >= 1 ? 1 : 0;
+    case "eternal-1st-blue":       // 【財力＝4】捨て場の上から2枚を手札に（フェイズ終了）
+      return 捨て場の枚数(state) >= 2 ? 3 : 0;
+    case "first-1st-red":          // 【財力＝1】捨て場の1番上を手札に（1ターン1回・札は残る）
+      return 捨て場の枚数(state) >= 1 ? 2 : 0;
+    case "first-1st-orange":       // 【財力＝1】2マス以内の1枚を手札に（1ターン1回・札は残る）
+      return boardHasPickableCardWithin(state, seat, 2) ? 2 : 0;
+    case "eternal-1st-orange":     // 【財力＝1】任意の1マスのカードをすべて手札に（ターン終了）
+      if (積まれたマスがある(state, 2, false)) return 3; // 積まれたマスを総取り
+      return boardHasPickableCardWithin(state, seat, Infinity) ? 2 : 0;
+    case "ex0-black-bad-burger":   // バッドバーガー: 任意の1マスを全捨て＋1枚ドロー
+      // 黒＝ロックにならない死に札なので、撃つだけで手札の質が上がる（ドローで枚数も戻る）。
+      return 2;
+    case "ex0-white-pure-burger":  // ピュアバーガー: 1マスの**裏向きの枚数**ぶんドロー
+      if (積まれたマスがある(state, 2, true)) return 3;
+      return 盤面の裏向きがある(state) ? 1 : 0;
+    case "0th-pink-disclosure":    // 情報開示: 2枚ドローして公開（このターンは使えない）
+      return 2;
+    case "0th-purple-apocalypse":  // 予言者の技: 2色宣言→1枚公開ドロー、当たれば繰り返す
+      return 2;
+    case "ex0-blue-appraiser":     // 鑑定士の技: 裏向きをオープンして手札に、当たれば繰り返す
+      return 盤面の裏向きがある(state) ? 2 : 0;
+    case "ex0-blue-jake":          // 歴史家ジェイク: 裏向きをオープン、当たれば繰り返す（7枚で総取り）
+      return 盤面の裏向きがある(state) ? 1 : 0;
+    case "first-1st-green":        // 【財力＝1】2枚公開ドロー（ターン終了時に捨てる・1ターン1回）
+      return 1;
+    case "1st-pink-overeating":    // 食べ過ぎ: 【財力≧3】2枚ドロー（**このターンを終了する**）
+      // ⚠ ターン終了＝ムーブを捨てる。侵攻が目前の時にそれを捨てるのは丸損。
+      if (isOnActiveOpponentGate(state, seat) || canReachOpponentGateInOneStep(state, seat)) return 0;
+      return opponentThreateningOwnGate(state, seat, 2) ? 0 : 2;
+    case "ex0-green-peterhood":    // ピーターフッド: 1〜7を選び、全員がその枚数になるよう引く/捨てる
+      // 🔴 自分が引けて相手が捨てる形になる時だけ（自分の手札が相手よりはっきり少ない）。
+      return handCount + 1 < 相手の最大手札(state, seat) ? 3 : 0;
+    case "eternal-1st-purple":     // 【財力＝6】相手1人と手札をすべて交換（ターン終了）
+      return 相手の最大手札(state, seat) > handCount ? 2 : 0;
+    case "eternal-1st-green":      // 【財力＝3】任意の1マスに手札から1枚裏向きで置く
+      return 1;
+    case "eternal-1st-pink":       // 【財力＝5】相手1人に手札から任意の枚数渡す
+      // 🔴 **相手に札をあげる**ので、ふだんは明確に損。使い道は1つだけ——
+      //   手札を減らして【財力≦】の札を使えるようにする時（財力＝手札の枚数）。
+      return 財力を下げたいか(state, seat, handCount) ? 1 : 0;
+    case "eternal-1st-yellow":     // 【財力＝2】次の自分のターンまで全員が財力を1多く数える（1ターン1回）
+      // ⚠ **全員**に効くので、こちらだけ得になるのは「あと1だけ足りない札を持っている」時。
+      //   札は残る（エターナルカード）ので、撃っても失うものは無い。
+      return 財力をあと1上げたいか(state, seat, handCount) ? 1 : 0;
+    // --------------------------------------------------------------------------------
+    // ③ 相手のロック・手札を削る（勝利条件そのものを遅らせる＝重い）
+    case "0th-white-colorful-hole": { // カラフルホール: 最多ロックの相手のロック1枚を手札に
+      if (自分が単独最多ロックか(state, seat)) return 0; // 自分に当たる
+      const 最大 = 相手の最大ロック色数(state, seat);
+      if (最大 < 2) return 0;
+      return 最大 >= 5 ? 4 : 3; // 相手が勝ちに近いほど重い
+    }
+    case "0th-black-rainbow-curse": // にじいろの呪い: 最多ロックの相手が★を背負う（その色が2枚必要になる）
+      return !自分が単独最多ロックか(state, seat) && 相手の最大ロック色数(state, seat) >= 2 ? 3 : 0;
+    case "1st-blue-robbery":        // 強盗: 【財力≦2】最多ロックの相手のロック1枚を手札に（ターン終了）
+      return !自分が単独最多ロックか(state, seat) && 相手の最大ロック色数(state, seat) >= 2 ? 3 : 0;
+    case "0th-black-faded-frog":    // いろ落ちガエル: 最多ロックの全員がロック1枚を捨てる／自分は手札全捨て
+      // ⚠ **自分の手札を全部捨てる**ので、失うものが小さい時だけ。
+      if (自分が単独最多ロックか(state, seat)) return 0;
+      return handCount <= 2 && 相手の最大ロック色数(state, seat) >= 3 ? 3 : 0;
+    case "1st-white-whim":          // 富裕層の気まぐれ(1st): 【財力≧6】相手全員がロック1枚捨て＋2枚ドロー
+      // ⚠ 相手に2枚ずつ配るので、ロックを削る値打ちが勝つ終盤だけ強く見る。
+      return 相手の最大ロック色数(state, seat) >= 4 ? 3 : 1;
+    case "ex0-pink-yaeza": {        // ヤエザ: 相手1人が「手札全捨て＋1ドロー」か「ロック1枚捨て」
+      const 相手 = (state.activePlayers || []).filter((x) => x !== seat);
+      const 刺さる = 相手.some((p) => 手札の札(state, p).length >= 2 || distinctLockedColorCount(state, p) >= 1);
+      return 刺さる ? 3 : 0;
+    }
+    case "ex0-black-vood-contract": // ヴド族の契約: 全員が手札2枚以下に捨てる。そうしたなら1枚ロックしてよい
+      // 🔴 **自分の手札が少なく相手が多い時**が狙い目（相手だけ大きく削れて、自分は1色ロックできる）。
+      if (相手の最大手札(state, seat) - handCount >= 2) return 3;
+      return handCount <= 3 ? 1 : 0;
+    case "0th-yellow-steal":        // 盗賊の技: 最多ロックの相手の手札から無作為に1枚
+      return !自分が単独最多ロックか(state, seat) && 相手の最大手札(state, seat) >= 1 ? 2 : 0;
+    case "0th-green-rich-whim":     // 富裕層の気まぐれ(旧0th): 手札3枚以上の全員が1枚を伏せて置く
+      return 相手の最大手札(state, seat) >= 3 ? 2 : 0;
+    case "first-1st-blue":          // 【財力＝1】手札3枚以上の相手全員から無作為に1枚捨てさせる（1/turn）
+      return anyOpponentHandAtLeast(state, seat, 3) ? 2 : 0;
+    case "0th-yellow-thunder":      // 神鳴: 任意の1マスのカードをすべて捨てる
+      return 破壊したいマスがある(state, seat) ? 1 : 0;
+    case "1st-red-unrest":          // 治安悪化【状況】: 財力5以上の全員がロック1枚 or 手札4枚を捨てる
+      // 🔴 **自分の手札が少ない時だけ**撃つ（自分には当たらず、相手にだけ刺さる）。
+      if (!状況を出せるか(card.cardId)) return 0; // 既に中央に在る＝不発
+      if (handCount > 4) return 0;
+      return 相手の最大手札(state, seat) >= 5 ? 3 : 1;
+    case "1st-black-depression":    // 不況【状況】: 財力2以上の全員が手札1枚を捨てる
+      if (!状況を出せるか(card.cardId)) return 0;
+      return handCount <= 1 && 相手の最大手札(state, seat) >= 2 ? 3 : 0;
+    case "1st-orange-festival":     // フェスティバル【状況】: 全員がターン開始時に1枚拾ってよい
+    case "1st-green-bubble":        // 建設バブル【状況】: 全員がターン開始時に2マスへ置く
+    case "1st-pink-growth":         // 経済成長【状況】: 全員がターン開始時に1枚引いてよい
+      // ⚠ 全員に効くので中立。中央が空いている時だけ、小さな得として撃つ。
+      return 状況を出せるか(card.cardId) ? 1 : 0;
+    case "ex0-purple-vivian":       // ヴィヴィアン: 相手1人がムーブフェイズを行い、その札を自分がもらう
+      // ⚠ **相手を動かす**ので、自ゲートが近い相手がいる時は撃たない（侵攻を手伝うことになる）。
+      return opponentThreateningOwnGate(state, seat, 2) ? 0 : 1;
+    // --------------------------------------------------------------------------------
+    // ④ 機動力・ロック（勝利条件へ直接前進する手）
+    case "0th-red-dash":            // ダッシュ: このターン、通常の移動のあとに1マス多く歩ける
+      if (isMovementBoostActiveThisTurn(seat)) return 0; // 重ねても増えない（#310 と同じ）
+      return 通常の移動先がある(state, seat) ? 2 : 0;
+    case "1st-red-poor-march":      // 貧民の行進: 【財力≦2】このターンの通常の移動は2マス
+    case "eternal-1st-red":         // 【財力＝0】このターンの通常の移動は2マス
+    case "first-1st-purple":        // 【財力＝1】このターンの通常の移動は2マス先へ一気に（1/turn）
+      if (isMovementBoostActiveThisTurn(seat)) return 0;
+      return beneficialTwoMoveExists(state, seat) ? 2 : 0;
+    case "ex0-red-crimson-fist":    // 紅蓮の拳: 【追色S】周囲の相手に接触する（奪うのはSの2倍）
+      return 周囲に相手の駒がいる(state, seat) ? 3 : 0;
+    case "ex0-orange-mccool":       // マックール: 【追色1】相手の周囲へ強制移動（このターンを終了する）
+      // ⚠ ターン終了のコストがあるぶん控えめ。相手が盤上に居る時だけ。
+      return anyOpponentPieceOnBoard(state, seat) ? 1 : 0;
+    case "ex0-red-joyner": {        // ジョイナール: 何もない隣のマスへの強制移動を任意の回数（ターン終了）
+      // 🔴 **カードの無いマスへ行ける唯一の移動**。空いた相手ゲートまで辿れれば、そのまま
+      //   ゲート侵攻（手札半分＋エターナル1枚）＝盤面のどの前進より大きい。
+      const r = 空きマスだけで届く(state, seat);
+      if (r.ゲート) return 4;
+      return r.前進 >= 2 ? 2 : 0;
+    }
+    case "0th-orange-force":        // フォース: 【追色1】相手1人をカードの置かれた任意のマスへ動かす
+      // 🔴 自ゲートに迫っている相手を**引き剥がす**のが本命（コノハナサクヤと同じ考え方）。
+      if (opponentThreateningOwnGate(state, seat, 1)) return 3;
+      return opponentThreateningOwnGate(state, seat, 2) ? 2 : 0;
+    case "1st-yellow-privilege":    // 貴族の特権: 【財力≧3】ロック1枚（最後以外）or 1人を1マス動かす
+    case "first-1st-pink":          // 【財力＝1】ロック1枚（最後以外）・1ターン1回・札は残る
+      // ロックは勝利条件そのもの。セレナーデ(first-pink)と同じ重み。
+      return 3;
+    case "first-1st-yellow":        // 【財力＝1】2マス以内を4枚までオープン（1/turn）
+      return !isCpuPeekAllowed() && faceDownCardWithin(state, seat, 2) ? 1 : 0;
+    case "ex0-pink-mystic-fruit":   // 禁断の果実: 右隣の相手に1マス動かされる（このフェイズを終了する）
+      // 🔴 **動かす先を決めるのは相手**＝ふだんは危険。どこにも動けない時の脱出手段としてだけ。
+      return 通常の移動先がある(state, seat) ? 0 : 1;
+    case "ex0-flute-red":
+    case "ex0-flute-orange":
+    case "ex0-flute-yellow":
+    case "ex0-flute-green":
+    case "ex0-flute-blue":
+    case "ex0-flute-pink":
+    case "ex0-flute-purple":        // 色寄せの笛: 同色の表向きを手札に、または1マスをオープン
+      return 笛の値(state, seat, card.cardId);
+    // --------------------------------------------------------------------------------
+    // ⑤ ここだけは 0 が正しい（別の道で動く札）
+    case "ex0-yellow-reach-cancel":
+      // リーチキャンセル: 「無色以外のカードの**到達効果の処理の直前**に使える」。
+      // 🔴 あれは手札効果の選択肢ではなく**到達効果の窓**（requiresArrivalEffectWindow）で、
+      //   isHandEffectOptionUsable は常に false を返す。CPU は main.js の
+      //   offerArrivalCancelInterrupt が別に判断している（#476 で基準を入れた）ので、
+      //   ここで値を付けても走らない。**0 が正しい。**
+      return 0;
+    // --- 上に無い札（＝新しく足された札）は 0。黙って一生使われない形になるので、
+    //     tools/check-cpu-interrupts.mjs が「全部 case を持っているか」を毎回数える。---
     default:
       return 0;
   }

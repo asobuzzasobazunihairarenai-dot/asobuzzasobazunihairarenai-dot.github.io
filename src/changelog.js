@@ -54,6 +54,51 @@ export const CHANGELOG = [
   {
     date: "2026-11-30",
     summary: [
+      "CPUが、すべてのカードを使うようになりました",
+      "いちばん強いCPUが、相手の次の一手を読むようになりました",
+    ],
+    summaryEn: [
+      "The CPU now plays every card",
+      "The strongest CPU now reads one move ahead",
+    ],
+    items: [
+      "**CPUが、手札のカードをすべて使うようになりました。** これまでCPUが自分から使えたのは**125枚のうち40枚**だけで、残りの85枚は**一度も使いませんでした**（「CPUが◯◯を使ってこない」というご報告の正体はこれです）。手札に持っていても、ずっと持っているだけでした。⇒ **85枚すべてに「いつ使えば得か」の判断を入れました。** たとえば捨て場の札を拾う札は捨て場に札がある時だけ、相手のロックを削る札は**自分が一番ロックしていない時だけ**（そうでないと自分に当たります）、相手に札を渡す札は**手札を減らしたい時だけ**、といった具合です。使うと損になる場面では今までどおり使いません。",
+      "**いちばん強いCPU（最強）が、相手の次の一手を読むようになりました。** これまでは「いまの盤面」だけを見て動いていたので、**自分がそこへ動いた結果、相手に何ができるようになるか**を見ていませんでした。⇒ 自分が動いた後の相手の一手を数えて、**相手の手を潰せる動きを選ぶ**ようになりました。いちばん大きいのは「**あと1色で勝つ相手が、その最後の色のカードを拾えるマス**」——そこに自分が立てば相手は乗れなくなります。⚠ 読むのは**一手だけ**で、使うのは**表向きのカードだけ**です（伏せカードを覗く設定とは別です）。中級・上級の動きは変わりません。",
+    ],
+    itemsEn: [
+      "The CPU now plays every card in its hand. Until now it could only choose 40 of the 125 cards with a hand effect; the other 85 were never played, which is what the reports of the CPU never using a given card were about. Every one of those 85 now has a rule for when playing it is worthwhile, and it still holds back when playing a card would be a loss.",
+      "The strongest CPU now reads the opponents' next move. It used to look only at the current board, so it never considered what its own move would let an opponent do next. It now counts each opponent's best reply and prefers moves that take it away. The biggest case is standing on the square where a player who needs only one more colour could pick up that colour. It reads one move only, and uses face-up cards only.",
+    ],
+    fixes: [
+      "CPUが、自分で踏むことになる場所に伏せカードの罠を置いていたのを直しました。",
+    ],
+    fixesEn: [
+      "The CPU no longer places face-down trap cards where it will step on them itself.",
+    ],
+    devItems: [
+      "🔴🔴 **【続き922・ユーザー要望「CPUがすべて打てるようにしよう！」】撃てていなかった85枚を全部登録した**（40/125 → **125/125**）。方針は handEffectValueFor の冒頭と同じ——条件が機械で判定できる形にしてから値を付ける。ただし**「読めないから default:0」で済ませるのをやめた**。それが #839・#860（「CPUが◯◯を使ってこない」）の正体で、**画面には何も出ないまま一生使われない**形になる。⇒ どの札も case を持たせ、**使うと損になる場面だけ**を条件で外した。値の目安は 4＝勝利条件を直接動かす／3＝強い妨害か大きな得／2＝はっきり得／1＝小さな得（他に良い手が無い時だけ）／0＝この場面では損。",
+      "🔴 **その前に「罠の置き先」を作った**（続き921 の申し送り「置き先の判断が先に要る」）。それまで置き先の判断は**どの札も「足場」として**扱っていたので、**伏せ札のトラップを自分の隣に置く**（自分の次の一歩に +2）形になっていた。⇒ 罠かどうかは **arrivalValueOf（そのマスに着地して到達効果を受けるのが得か損かの表）に聞く**（同じ事実を2か所に書かない）。負なら 罠の置き先() ——**自分から離し・相手の駒の隣へ・既にカードが在るマス**（そこは誰でも着地できる＝踏まれやすい。足場の採点では逆に減点だった所で、ここだけ向きが反対になる）。どの札を置くのかは **picker.cardId ?? currentEffectCardIdForReason** で渡した（セル選択の picker は cardId を持たないので、効果の処理中に main.js が覚えている札で代える）。",
+      "🔴 **【財力】の条件は CARD_EFFECTS からデータで読む**（コノハナサクヤ1st＝相手に札を渡す札の、唯一の使い道が「手札を減らして【財力≦】の札を使えるようにする」ことなので）。条件を書き写すとカードを直した時にズレる。card-effects.js は card-effect-engine.js 経由で既に読み込まれているので新しい輪は作らない。",
+      "🔴🔴 **【続き922・提案④】1手読みを入れた**（最強だけ）。それまでの採点は**いまの盤面**しか見ていなかった。⇒ **差で測る**（動かなかった場合 − 動いた場合）。そうしないと、どの候補にも等しく掛かる脅威まで数えて、既存のものさし（自ゲート防衛 +9/+5・相手の隣 -6）と**二重に効く**。差なら「自分の移動で本当に変わった所」＝自分の駒が塞ぐマス／どいて空くマスだけが出る。⚠ 既存が見ている2つ（自ゲートへの着地・自分の隣に付かれること）は**数えない**。いちばん重いのは「**あと1色で勝つ相手が最後の色の表向きカードを拾う**」(5)——CPU はこの「勝ち筋を断つ」を**カードを拾う時にしか見ておらず、移動では一度も見ていなかった**。",
+      "🔴🔴 **その1手読みで、実測が自分の間違いを捕まえた。** 最初は `opponentsLastNeededColors`（＝**あと1色の相手が欲しい色を全員ぶんまとめた集合**）で判定していたので、**その色を待っていない相手**まで最大級の脅威(5)に数えていた。結果は 28/32 の引き分けで、**対照が2本とも落ちて**初めて分かった。⇒ 判定を**相手ごと**（その相手の残り色がちょうど1色で、しかもそれがその札の色か）に直した。**教訓: まとめた集合で「誰か」を判定しない。**",
+      "🔴 **実測の盤面が左右対称でないと、1手読みは測れない。** 最初の盤面は素の採点（相手ゲートへの前進）が片方を +6 していたので、**1手読みが在ろうと無かろうと同じマスが選ばれた**＝0しか出ない検査だった。⇒ 4人戦・自駒 (3,3)・候補 (3,2)/(3,4) にすると、相手ゲートへの最短距離が**両方 2**（左ゲートと右ゲート）・どちらも相手の駒の隣（-6 が等しい）・どちらにも同じ緑の札。残る違いが**1手読みだけ**になる。実測: 最強 60/60 で塞ぐ／**上級は 31対29 のコイン投げ**（読んでいない）／**待っている色が赤なら 0/60**（色の一致を見ている証拠）。",
+      "🔴 **検査を1本強くした**（`check-cpu-interrupts`）。**手札効果を持つ札は1枚残らず handEffectValueFor に case を持つこと**（いま125件）。case が無い札は default:0 に落ちて黙って一生使われない。⇒ 新しい札を足した日にここで落ちる。あわせてリーチキャンセルを「意図的な除外」の表から外した——**case は持つ（0 を返す）**形にしたので、なぜ 0 なのかはコードのその場に書いてある（到達効果の窓は main.js が別に判断する）。⚠ 今回撃てるようにした2択（バスストップ・スラム街）は **OPTION_RANK** にも足した（登録が無いと**コイン投げ**＝#115/#855）。",
+      "⚠ **実測**: 罠と値 OK 18（本物の2人CPU戦で、本物の判断に聞いた。**両方向**＝条件がそろう時は撃ち、そろわない時は撃たない）／1手読み OK 6（上の対照2本つき）。🔴 **A/B**: 配る側で cpu-brain.js を差し替え（リポジトリのファイルは1バイトも触らない）、罠の分岐を外すと**自分の隣（40/40）に置き**、case を外すと**一度も撃たない**＝どちらも直す前の形を再現した。指紋で元に戻ったことも照合した。",
+    ],
+    devItemsEn: [
+      "[922] All 85 previously unplayable hand effects now have an explicit case in handEffectValueFor (40/125 to 125/125).",
+      "[922] Trap placement: cards whose arrivalValueOf is negative are now placed away from the CPU and next to opponents.",
+      "[922] Wealth conditions are read from CARD_EFFECTS rather than copied.",
+      "[922] One-ply lookahead for the strongest CPU, measured as a difference so it cannot double-count the existing rules.",
+      "[922] The lookahead first used the pooled last-needed colours, which credited opponents who were not waiting for that colour; it is now checked per opponent.",
+      "[922] The probe board must be left-right symmetric, otherwise plain progress scoring decides the move and the lookahead cannot be measured.",
+      "[922] The check now requires every hand-effect card to have a case, and the two newly enabled option cards were added to OPTION_RANK.",
+      "[922] Measured 18 + 6 assertions with controls in both directions, and A/B reproduced both pre-fix behaviours.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    summary: [
       "効果が不発の時、待たされなくなりました",
       "CPUが強くなりました（ゲートを守る・侵攻の足場を作る）",
     ],

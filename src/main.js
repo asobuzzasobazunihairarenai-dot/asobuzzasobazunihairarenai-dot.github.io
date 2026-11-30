@@ -8730,7 +8730,10 @@ export function performPriorityTimeoutAutoAction() {
       // 賢いCPU（中級以上）は、候補に相手ゲートがあればそこを選ぶ（ゲート侵攻セットアップ）。
       // 新人・その他はランダム（従来通り）。
       const choice = isCpuBrainDriving(decisionSeat)
-        ? chooseEffectCell(pool, decisionSeat, picker.purpose)
+        ? // 🔴【続き922】**どの札を置くのか**を渡す（罠か足場かで置き先が正反対になる）。
+          //   セル選択の picker は cardId を持たないので、効果の処理中に main.js が覚えている
+          //   「いま処理している札」（#4 の理由表示用）で代える。効果の外では null ＝今までどおり。
+          chooseEffectCell(pool, decisionSeat, picker.purpose, picker.cardId ?? currentEffectCardIdForReason)
         : pickRandomFrom(pool);
       // #213: この選択は「本人が選んだ」のではなく持ち時間切れの自動代行。確認モーダル
       // （このマスでいいですか？）は出さない（下の requestCellChoiceForEffect 参照）。

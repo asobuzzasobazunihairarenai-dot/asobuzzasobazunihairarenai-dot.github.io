@@ -40,12 +40,10 @@ if (!値の関数 || 値の関数.length < 2000) {
 }
 
 // 🔴 意図的に CPU が使わない札。**理由を必ず書く**（書けないなら、それは漏れ）。
-const 除外 = new Map([
-  [
-    "ex0-yellow-reach-cancel",
-    "リーチキャンセルは到達効果の窓（requiresArrivalEffectWindow）で、isHandEffectOptionUsable が常に false を返す作り（実行は main.js の専用の窓）。CPU の割り込みは別の道が要る＝続き782 の申し送り。",
-  ],
-]);
+// ⓘ【続き922】リーチキャンセルはここから外した。**case は持つ（0 を返す）**形に変えたので、
+//   「なぜ 0 なのか」はコードのその場に書いてある（到達効果の窓は main.js が別に判断する）。
+//   この表は「case そのものが無くてよい札」のための物なので、いまは空が正しい。
+const 除外 = new Map([]);
 
 const 窓の札 = [];
 for (const [id, d] of Object.entries(CARD_EFFECTS)) {
@@ -81,6 +79,30 @@ for (const [id, 理由] of 除外) {
   if (!窓の札.includes(id)) 問題.push(`除外に書いてあるが、もう「窓」を持っていない: ${id}（除外から外す）`);
   else if (値の関数.includes('"' + id + '"')) 問題.push(`除外に書いてあるのに CPU が見ている: ${id}（除外から外す）`);
   if (!理由 || 理由.length < 20) 問題.push(`除外の理由が書かれていない: ${id}`);
+}
+
+// 🔴🔴【続き922・ユーザー要望「CPUがすべて打てるようにしよう！」】
+//   **手札効果を持つ札は、1枚残らず handEffectValueFor に case を持つこと。**
+//   case が無い札は `default: 0` に落ち、**黙って一生使われない**（#839「CPUが強欲なパレットを
+//   使ってこない」・#860「プレゼントを使ってこない」の正体がこれ）。しかも画面には何も出ないので、
+//   遊んでいて気づくまで分からない。⇒ 新しい札を足した日に、ここで落ちて気づけるようにする。
+//   ⚠ 値そのもの（強いか弱いか）はここでは見ない——それは遊んで決める話。
+//     見るのは「**判断の場所が用意されているか**」だけ。
+{
+  const 手札持ち = Object.entries(CARD_EFFECTS)
+    .filter(([, d]) => d && (d.handEffect || d.handEffectOptions))
+    .map(([id]) => id);
+  if (手札持ち.length < 100) {
+    console.error(`❌ 検査そのものが怪しい: 手札効果を持つ札が ${手札持ち.length} 件しか取れなかった`);
+    process.exit(2);
+  }
+  const 無い = 手札持ち.filter((id) => !値の関数.includes('"' + id + '"'));
+  for (const id of 無い)
+    問題.push(
+      `CPU が一度も使わない札: ${id} → src/cpu-brain.js の handEffectValueFor に case を足す` +
+        "（使わせないのが正しい札でも、**0 を返す case と理由**を書く。default に落とすと黙って消える）"
+    );
+  console.log(`  ⓘ 手札効果を持つ札: ${手札持ち.length} 件（全部 handEffectValueFor に case があること）`);
 }
 
 // 選択肢が2つ以上ある札は、CPU の優先順（OPTION_RANK）が無いと**ランダム**に落ちる。
