@@ -42,6 +42,11 @@ export function closeCpuRankScreen() {
   }
   画面?.remove();
   画面 = null;
+  try {
+    document.body.classList.remove("is-cpu-rank-open");
+  } catch (e) {
+    /* 片付けだけ */
+  }
 }
 
 // 🔴【続き927】段の名前。**ここだけが文言の鍵を引く。**
@@ -69,7 +74,11 @@ function 条件の文(r) {
     .join(" ・ ");
 }
 
-export function openCpuRankScreen({ onPick } = {}) {
+// opts.on自由 … 渡すと画面の下に「自由に設定して遊ぶ」が出る（押すと閉じてから呼ぶ）。
+// 🔴【#906・続き932】一般ユーザーはこの画面が **CPU戦の入口**になった。入口にする以上、
+//   **設定して遊ぶ道を必ず残す**——2人戦でのんびり、白黒カードだけ試す、といった遊び方の
+//   入口がここしか無くなるため。⚠ 渡されなければ出さない（押せない約束を残さない＝#729）。
+export function openCpuRankScreen({ onPick, on自由 = null } = {}) {
   if (画面) return;
   const cleared = getClearedCpuRank();
   // 【続き926】今日の挑戦（段位から自動で決まる1日1つ）。
@@ -217,8 +226,30 @@ export function openCpuRankScreen({ onPick } = {}) {
   }
   画面.appendChild(並び);
 
+  // 🔴【#906・続き932】自由に設定して遊ぶ道。**段の並びより控えめに**（主役は段位）。
+  if (typeof on自由 === "function") {
+    const 自由 = document.createElement("button");
+    自由.type = "button";
+    自由.className = "cpu-rank-free";
+    自由.textContent = t("cpurank.free");
+    自由.addEventListener("click", () => {
+      closeCpuRankScreen();
+      on自由();
+    });
+    画面.appendChild(自由);
+  }
+
   画面.appendChild(createModalCloseX(() => closeCpuRankScreen()));
   document.body.appendChild(画面);
+  // 🔴【#906・続き932】開いている間は**ホームを隠す**。幕は半透明なので、隠さないと
+  //   後ろのホームの文字（CPU戦・フレンドリーマッチ…）が段の行に重なって読めなくなる
+  //   （撮って分かった）。`#deck-chooser` がロビーに対して同じ手当てを持っている（続き832）。
+  // ⚠ `visibility: hidden` なので、閉じた時にちらつかない（再描画が要らない）。
+  try {
+    document.body.classList.add("is-cpu-rank-open");
+  } catch (e) {
+    /* 見た目だけ */
+  }
 
   鍵を見る = (e) => {
     if (e.key === "Escape") closeCpuRankScreen();

@@ -31290,3 +31290,28 @@ body.is-tablet-device .cpu-rank-toptag { font-size: 1.05rem; padding: 0.1rem 0.6
   28% { opacity: 1; }
   100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
 }
+
+/* 【#906・続き932】段位の画面の下の「自由に設定して遊ぶ」。
+   🔴 **主役は段位**なので控えめに（段の行より小さく・枠だけ）。それでも**指で押せる大きさ**
+   は要る（#453・#569 の家族。このページは --stage-scale で縮むので打ち消す）。 */
+.cpu-rank-free {
+  margin-top: 0.3rem;
+  padding: 0.35rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: inherit;
+  opacity: 0.78;
+  font-family: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+.cpu-rank-free:hover { opacity: 1; border-color: rgba(255, 255, 255, 0.45); }
+body.is-phone-device .cpu-rank-free,
+body.is-tablet-device .cpu-rank-free { font-size: 1.2rem; padding: 0.6rem 1.6rem; }
+
+/* 【#906・続き932】段位の画面を開いている間はホームを隠す。幕が半透明なので、隠さないと
+   後ろのホームの文字（CPU戦・フレンドリーマッチ…）が段の行に重なって読めない（撮って分かった）。
+   ⚠ `#deck-chooser` がロビーに対して同じ手当てを持っている（続き832）。
+   ⚠ `visibility` なので閉じた時にちらつかない（レイアウトも再計算されない）。 */
+body.is-cpu-rank-open #home-screen { visibility: hidden; }

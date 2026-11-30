@@ -54,6 +54,33 @@ export const CHANGELOG = [
   {
     date: "2026-11-30",
     summary: [
+      "CPU戦を押すと、まず段位の画面が出るようになりました",
+    ],
+    summaryEn: [
+      "CPU battles now open on the rank screen",
+    ],
+    items: [
+      "**CPU戦を押すと、まず「段位に挑む」画面が出る**ようになりました。強さ・人数・ルールは**段位が全部決める**ので、つまみを選ばなくてもすぐ始められます。**今日の挑戦**もここに出ます。⚠ **自由に設定して遊びたい時**は、画面の下の「⚙ 自由に設定して遊ぶ」から今までどおりの設定画面に行けます。",
+    ],
+    itemsEn: [
+      "Pressing CPU battle now opens the rank screen first. A rank decides the strength, player count and rules for you, so you can start without touching any settings, and today's challenge is shown there too. The old settings screen is still one tap away, from Custom game at the bottom.",
+    ],
+    devItems: [
+      "🔴 **【#906・続き932】一般ユーザーは段位の画面が CPU戦の入口になった**（ユーザー判断「それでいこう！」）。理由は3つ: **続き923 の相談の目的が「継続して遊んでもらうこと」**で、つまみ4組は毎回「何を選ぶか」を考えさせる／**段位は強さ・人数・白黒カードを全部決める**のでつまみが要らない／7段並ぶが**開いているのは次の1段だけ**なので重くない。⚠ **管理者は今までどおり設定パネル**（エディションの選択など、あちらにしか無いものがある）。",
+      "🔴 **「自由に設定して遊ぶ」を必ず残した**（段位の画面の下）。入口にする以上、2人戦でのんびり・白黒カードだけ試す、といった遊び方の道がここしか無くなるため。⚠ **主役は段位**なので段の行より控えめに（小さく・枠だけ）。それでも指で押せる大きさは要る（#453 の家族）。",
+      "🔴 **撮って1つ見つけた**: 幕が半透明なので**後ろのホームの文字が段の行に重なって読めていた**。⇒ 開いている間はホームを隠す（`#deck-chooser` がロビーに対して同じ手当てを持っている＝続き832）。⚠ `visibility` なので閉じた時にちらつかない。",
+      "🔴🔴 **実測の対照が落ちた——ES モジュールの名前空間は読み取り専用。** `online.isAdminUser = () => true` は TypeError になり、try/catch で**黙って失敗**していた。⇒ **配る時に書き換える**（`page.route` で本文を差し替え。リポジトリのファイルは1バイトも触らない）。🔴 **前提の行（管理者になっているか）を足した**——これが無いと、差し替えが効いていない時に「設定パネルが出る」が**偽の理由で合格**する。",
+    ],
+    devItemsEn: [
+      "[932] For non-admins, the CPU battle tile now opens the rank screen, which decides strength, player count and rules.",
+      "[932] A Custom game button was kept at the bottom so the old settings screen stays one tap away.",
+      "[932] A screenshot showed the home text bleeding through the backdrop, so home is hidden while the rank screen is open.",
+      "[932] The admin control initially failed because module namespaces are read-only; the probe now rewrites the module when serving it, and asserts the precondition.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    summary: [
       "セヴルを受け取る時の演出を豪かにしました",
     ],
     summaryEn: [

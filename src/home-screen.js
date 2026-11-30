@@ -188,7 +188,33 @@ const TILES = [
   //   水彩のアイコンができたら image: を足すだけで切り替わる。
   // ⚠ **いきなり始めない。** 強さ・人数・ルールの設定はこのモーダルの中にしか無いので、
   //   直接 startCpuBattleFromHome() を呼ぶと設定を触る場所が消える（#647 の直し漏れ）。
-  { icon: "🤖", svgKey: "cpu", key: "cpu", labelKey: "home.tile.cpu", status: "ready", onOpen: () => openMatchChoiceModal({ mode: "cpu" }) },
+  // 🔴🔴【#906・続き932】ユーザー判断「一般ユーザーは**段位の画面から**にする？」→「それでいこう」。
+  //   **一般ユーザーは段位の画面を入口にする。** 設定パネルはつまみが4組あって、押すたびに
+  //   「何を選ぶか」を考えさせる——続き923 の相談の目的は「**継続して遊んでもらうこと**」
+  //   なので、「**今日はここ**」が決まっている画面の方が筋が通る（段位は条件を全部決めるので
+  //   つまみを触る必要も無い。7段並ぶが**開いているのは次の1段だけ**なので重くない）。
+  // 🔴 ⚠ **「自由に設定して遊ぶ」の道は必ず残す**（段位の画面の下）。2人戦でのんびり、
+  //   白黒カードだけ試す、といった遊び方の入口が消えてしまうため。
+  // ⚠ 管理者は今までどおり設定パネル（エディションの選択など、あちらにしか無いものがある）。
+  {
+    icon: "🤖",
+    svgKey: "cpu",
+    key: "cpu",
+    labelKey: "home.tile.cpu",
+    status: "ready",
+    onOpen: () => {
+      if (isAdminUser()) {
+        openMatchChoiceModal({ mode: "cpu" });
+        return;
+      }
+      openCpuRankScreen({
+        onPick: (r) => {
+          void startCpuBattleFromHome(r);
+        },
+        on自由: () => openMatchChoiceModal({ mode: "cpu" }),
+      });
+    },
+  },
   {
     icon: "🤝",
     image: "assets/home-icons/friend-match.webp",
