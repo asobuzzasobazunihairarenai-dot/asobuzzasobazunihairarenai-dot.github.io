@@ -52,6 +52,43 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-11-30",
+    summary: [
+      "効果が不発の時、待たされなくなりました",
+      "CPUが強くなりました（ゲートを守る・侵攻の足場を作る）",
+    ],
+    summaryEn: [
+      "No more waiting when an effect fizzles",
+      "The CPU plays better: it defends its gate and builds its own invasion route",
+    ],
+    items: [
+      "**効果が不発になった時の「少しの間」を、必要な場面だけに絞りました。** これまでは、どんな不発でも0.5〜1.7秒ほど待ってからお知らせが出ていました。あの間は「**相手が何を持っているか**が、間の無さだけで分かってしまう」のを防ぐためのものです（たとえば「相手全員は◯色を1枚捨ててもよい」で、誰も持っていなければ一瞬で不発になる＝全員がその色を持っていないと分かる）。⇒ **そういう場面だけ**待つようにしました。手札の枚数で決まる不発（相手全員が0枚）・自分が払えない時・盤面を見れば分かる不発（3マス以内に相手がいない 等）は、**隠すものが無いので待ちません**。",
+      "**CPUが強くなりました。** ①**自分のゲートを守る**ようになりました。これまでは「誰を狙うか」をロックの枚数と手札の枚数だけで決めていたので、**自分のゲートに乗っている相手**より「ロックが多いだけの相手」を選ぶことがありました。いまは**ゲートを脅かしている相手を最優先**で狙います。②**侵攻の足場を自分で作る**ようになりました。カードが置かれていないマスには移動できないので、「あと1マスでゲートに乗れる」ように見えても、そのゲートにカードが無ければ乗れません。これまでのCPUはそれを距離だけで見ていて、乗れないのに乗れると思い込んでいました。いまは合同建設などで**そのゲートに自分でカードを置いて**、次の手番で乗りにきます。③**使ってこなかったカード**（合同建設・スリカエ・ノワール）を使うようになりました。",
+    ],
+    itemsEn: [
+      "The short pause before a fizzle notice is now limited to the cases that need it. It exists so that an instant fizzle cannot reveal what the other players hold, so it now applies only when the game skipped asking someone because of the cards in their hand. Fizzles caused by hand sizes, by a cost you could not pay, or by the board (no opponent within three squares) appear immediately, because there is nothing to hide.",
+      "The CPU plays better. It now defends its own gate: it targets whoever is standing on or approaching it, instead of simply picking the player with the most locks. It also builds its own invasion route: you can only move onto a square that has a card, so being one step from a gate means nothing if that gate is empty, and the CPU now places a card there itself. It also plays three cards it never used before.",
+    ],
+    devItems: [
+      "🔴🔴 **【#893・続き921・ユーザー裁定】不発の「間」を、相手の手札が漏れる時だけに絞った。** 裁定「**相手の手札の非公開情報が漏れることがないなら、ランダムの間を設ける必要はないと思っています**」。続き911 では指示「これは全体の話なので…」を受けて**全部の不発に間を置いた**が、engine 全体を数えたら **相手の手札の『中身』を見て聞くのをやめる所は1か所だけ**（`OPPONENTS_MAY_DISCARD_COLOR_AND_DRAW`＝志炎者7枚の到達＝#893 そのもの）。残りは**枚数**（画面に出ている）・**自分の手札**（アナログ版でも『払えません』と言う＝同じだけ漏れる）・**盤面**（全員に見えている）で決まる。⇒ engine が印（`ctx.隠し手札で聞かなかった`）を立て、**その時だけ** main.js が待つ。印は runCtx に付くので**その効果の中だけ**で完結する。",
+      "🔴 **その印を忘れたら落ちる検査を足した**（`check-color-match` ②）。相手の手札を**中身で**絞ったあと、**聞く前に `continue` している**なら印が要る（`delegateToPlayer` が先なら聞いているので要らない＝強欲なパレットがそちら）。あわせて「不発の間が印で切り替わっているか」「呼び出し4か所とも印を渡しているか」も見る。**A/B で3通り崩して3通りとも名指しで落ちる**ことを確かめ、指紋で元に戻ったことも照合した。⚠ 窓は**コメントを飛ばして**数える——そうしないと、説明を書き足しただけで `continue` が窓の外へ押し出され、**検査が黙って0件になる**（実際にそうなった）。",
+      "🔴🔴 **【#902・続き921】CPU の『誰を狙うか』が盤面を1ミリも見ていなかった。** `chooseTargetPlayer` は `ロック数×100 + 手札枚数` だけで決めていたので、**自分のゲートに乗っている相手**より「ロックが多いだけの相手」を選んだ（報告どおり）。⇒ **自ゲートへの距離**を上の位（×10000）に置いた: 距離0（もう乗っている＝**このターンの終わりに侵攻が起きる**。gate-invasion.js は『ターン終了が押された瞬間』に手番の人に限らず判定する）＞距離1＞距離2。⚠ **名指しで測る**（脅かしていない相手を狙っても守りにならない）。⚠ 物差しは移動の採点と**同じ関数**（`自ゲートへの距離`）に寄せた。",
+      "🔴🔴 **【#903・続き921】『あと1マス』を距離だけで見ていた。** 通常の移動は「**カードが在って、駒が居ない**マス」にしか行けないのに、`canReachOpponentGateInOneStep` は距離だけを見ていた ⇒ CPU は**乗れないゲートを「もう乗れる」と思い込み**、①合同建設で**自ゲート**に置いて肝心の足場を作らず（報告 #903）②パーティの「1マス移動」を高く買い ③自ゲートのカードが侵攻で戻ってくると見込んでいた。**4か所とも同じ勘違い**なので、ここ1つ直すと全部直る。あわせて `chooseEmptyCellToPlace` に「**隣の空いている相手ゲートに置いて足場を作る**」枝を足した（もう乗っている時は #311 どおり自ゲートに置く）。",
+      "🔴 **【続き921】CPU が能動的に撃てる手札効果は 37/125 枚しか無かった**（残り88枚は `default: 0` ＝**一生使わない**＝#839・#860 の「使ってこない」の正体）。条件が機械で判定できる3枚を足して **40/125**: **合同建設**（隣の空いている相手ゲートに足場を作れる時だけ＝#903 の直しとの合わせ技・値3）／**ノワール**（ロック＋ドロー＋移動で**札も残る**＝値4。使えるかは `isHandEffectUsable` が #119 で担保）／**スリカエ**（手放す札が全部「不要札」の時だけ＝色落ちキャットと同じ考え方・値1）。ⓘ 残りの数は `scratchpad/_cpu数える.mjs` が毎回出す。",
+      "⚠ **実測**: 不発の間 OK 10（**両方向**＝印ありは0.95秒・印なしは0.33秒・差622ms。片方だけ測ると、全部待つ実装でも1度も待たない実装でも通る）／CPU OK 19（本物の4人CPU戦で、本物の判断に聞いた。**対照つき**＝脅かしていない時はロックの多い相手・もう乗れる時は自ゲート・足場を作れない時は撃たない・要る色の札を持っていたら撃たない）。🔴 **A/B**: 直す前に戻すと #902 は **C**（ロックの多い相手）を選び、#903 は**自ゲート**に置く＝**報告の形をそのまま再現**。指紋で元に戻ったことも照合した。",
+      "⚠ 道具のミス（記録・6件）: ①🔴 **A/B の「戻す」目印が一意でなく、ファイルが崩れたまま残った**（`continue;` が2か所に在った）。続き873・878 で自分に書いた戒めをまた踏んだ ⇒ **戻し方は『保存した全文を書き戻す』**に直した。②🔴🔴 **お知らせを書く置換で、文の中のドル記号＋引用符が『一致より後ろの全文』に化けて、changelog.js を壊した。** 続き784 で**まったく同じ罠**（あちらはドル＋逆クォート）を踏んで「**置換は関数で渡す**」と決めたのに、守らなかった ⇒ 関数で渡す形に直した。③🔴 **改行の種類を grep で数えて嘘の答えを得た**（全ファイルが CRLF と出た。実際は engine と main.js が LF・cpu-brain.js だけ CRLF）⇒ **対の数は node で数える**。④🔴 `node -e` にバックスラッシュを食われて正規表現が壊れた（**置換は Write で書く**——作業ルールに在るのに毎回）。⑤⚠ `stripJs` で `case` やカードの鍵を数えたら**文字列ごと落ちて0件**になった。⑥⚠ `runCpuBattleSetup` に人数を渡し忘れて**2人戦の盤面**で測っていた／ロックの持ち主は `location.side`＝**盤の辺**（座席の文字ではない）。",
+    ],
+    devItemsEn: [
+      "[#893] The fizzle pause is now limited to the single engine site that skips asking a player because of the cards in their hand; everything else is decided by public information.",
+      "A new check names the site if that marker is ever forgotten, and verifies the pause is conditional and that all four call sites pass the marker.",
+      "[#902] chooseTargetPlayer ignored the board; the distance from an opponent's piece to my own gate now outranks lock counts.",
+      "[#903] Being one step from a gate means nothing if that gate has no card, because you can only move onto a square that has one; the CPU now builds the stepping stone itself.",
+      "[921] The CPU could only actively play 37 of 125 hand effects; three more were added where the condition is decidable.",
+      "Measured both directions for the pause, and A/B reproduced both CPU reports exactly before the fix.",
+      "Tooling notes: an A/B restore marker was not unique and left a file broken, so restores now write back the saved full text; CRLF pairs must be counted with node, not grep.",
+    ],
+  },
+  {
     date: "2026-11-29",
     summary: [
       "カードの補足が途中で切れず、最後まで読めるようになりました",

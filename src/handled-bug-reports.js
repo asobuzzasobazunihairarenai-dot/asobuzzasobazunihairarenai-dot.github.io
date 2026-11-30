@@ -684,6 +684,9 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
   900, // ノワールの補足（出てはいたが中身が古かった）
   // 2026-11-29（続き920）
   901, // 色者の見せ場がお知らせに被っていた（同時に出していた）
+  // 2026-11-30（続き921）
+  902, // CPUが、自ゲートに乗っている相手ではなくロックの多い相手を狙っていた
+  903, // CPUが「あと1マス」を距離だけで見て、ゲートの足場を自分で作らなかった
 ]);
 
 // ── 【続き603・2026-10-20】報告してくれた人へ伝える「直した内容」 ───────────────────
@@ -1413,6 +1416,14 @@ export const BUG_REPORT_FIX_NOTES = {
   900: {
     ja: "**出ます。** ただし中身が古かったので書き直しました。それまでの補足は「エイドス専用のファーストカード」で始まり、そのあと**カードの面に書いてあることをそのまま繰り返して**いました——いまはどのカードも効果文が面に出るので、繰り返しても読む人の役に立ちません。⇒ **カードに書いていないこと**だけにしました: ①ロックエリアに置いたまま何度でも使える（ロックした札が取り除かれてスロットが空けば、また使える）②ロックできなかった時はドローも移動もしない③**ロックフェイズにふつうにロックした時はドローが付かない**（ドローが付くのはノワールの手札効果で置いた時だけ）。",
     en: "Yes, it does. The text was out of date, though, so we rewrote it. It used to start by calling Noir an Eidos-only First card and then repeated what is printed on the card itself, which is no longer useful now that every card shows its text. The note now covers only what the card does not say: that it can be used again whenever its slot is freed, that nothing happens if the lock does not, and that a normal lock during the lock phase does not give you the draw.",
+  },
+  902: {
+    ja: "直しました。原因は**CPUが「誰を狙うか」を盤面から1ミリも見ていなかった**ことです。それまではロックの枚数と手札の枚数だけで「いちばん脅威な相手」を決めていたので、**あなたが相手のゲートに乗っていても**、CPUは「ロックが多いだけの別の相手」を選んでいました。⇒ **自分のゲートをどれだけ脅かしているか**を、ロックの枚数より上に置きました。いちばん上は「**もう自分のゲートに乗っている**」です——ゲート侵攻は『ターン終了』が押された瞬間に判定されるので、乗られたままだと**このターンの終わりに起きてしまう**からです。次が「あと1マス」、その次が「あと2マス」。⚠ 狙うのは**自分のゲートを脅かしている本人**だけで、関係ない相手を狙っても守りにならないので、そこは今までどおりロックの多い相手を狙います。",
+    en: "Fixed. The CPU decided who to target purely from lock counts and hand sizes, so it ignored the board entirely and could pick the player with the most locks over the one standing on its own gate. The distance from an opponent's piece to the CPU's own gate now outranks lock counts, with standing on the gate ranked highest, because a gate invasion resolves the moment any turn ends. It still targets the player who actually threatens the gate; otherwise it falls back to the lock leader.",
+  },
+  903: {
+    ja: "直しました。原因は**CPUが「あと1マス」を距離だけで見ていた**ことです。移動は**カードが置かれているマスにしか**行けないので、ゲートまであと1マスでも、**そのゲートにカードが無ければ乗れません**。ところがCPUは距離だけを見て「もう乗れる」と思い込んでいたため、合同建設では「侵攻できるなら自分のゲートに置いた札は侵攻で戻ってくる」という別の判断が働いて、**自分のゲートに置いて**しまっていました。⇒ 「乗れるか」を**カードが在るかまで見る**ようにし、そのうえで**隣の空いているゲートが置き先の候補にあれば、そこに置いて足場を自分で作る**ようにしました。次の手番でそこへ乗って侵攻に行けます。⚠ もう乗れる時は今までどおり自分のゲートに置きます（侵攻の3段階目でその札が手札に戻るので、そちらが得です）。ⓘ 同じ勘違いはパーティの「1マス移動」の評価にも効いていたので、そちらも一緒に直りました。",
+    en: "Fixed. You can only move onto a square that has a card, so being one step from a gate means nothing if that gate is empty. The CPU judged reachability by distance alone, so it believed it could already invade and instead placed its card on its own gate (where an invasion would return it for free). Reachability now checks that the gate actually has a card, and when an adjacent empty opponent gate is among the placement candidates the CPU places there to build its own stepping stone. The same mistake also affected how it valued the Party move option, which is fixed too.",
   },
   901: {
     ja: "直しました。原因は**見せ場とお知らせを同時に出していた**ことです。色者の見せ場（円盤→捨色→棘→カード）と、そのあとの文章のお知らせは**どちらも画面の真ん中**に出るうえ、お知らせの方が手前に重なる決まりだったので、せっかくの見せ場の上に座ってしまっていました。⇒ **絵（見せ場）が終わってから、言葉（お知らせ）**を出す順番にしました。幕が薄れ終わるまで待ってから出すので、重なりません。⚠ 色者以外のお知らせは今までどおりすぐ出ます。",

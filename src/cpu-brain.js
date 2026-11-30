@@ -186,15 +186,27 @@ function chooseMoveDestinationCell(cells, driveSeat) {
 // 自ゲートへ、相手の駒がどれだけ近づいているか（マンハッタン距離。遠い/居ないなら Infinity）。
 // 🔴【#830・続き868】`player` を渡すと**その相手だけ**を測る（接触の相手を名指しで測るため）。
 //   渡さなければ今までどおり「いちばん近い相手」の距離。
-function gateThreatDistance(ctx, player) {
-  if (!ctx.myGate || ctx.oppPieceCells.length === 0) return Infinity;
+// 🔴【#902・続き921】**式はここ1つだけ。** 移動の採点（ctx を持っている）と、相手選び
+//   （state から作る）の**2つが同じ物差し**を見る。2か所に書くと必ず片方が古くなる。
+function 自ゲートへの距離(myGate, 相手の駒, player) {
+  if (!myGate || !相手の駒 || 相手の駒.length === 0) return Infinity;
   let m = Infinity;
-  for (const p of ctx.oppPieceCells) {
+  for (const p of 相手の駒) {
     if (player && p.player !== player) continue;
-    const d = Math.abs(p.row - ctx.myGate.row) + Math.abs(p.col - ctx.myGate.col);
+    const d = Math.abs(p.row - myGate.row) + Math.abs(p.col - myGate.col);
     if (d < m) m = d;
   }
   return m;
+}
+// 盤上に居る、参加中の相手の駒（`player` も持たせる＝名指しで測れる）。
+function 相手の駒たち(state, seat) {
+  const active = state.activePlayers ?? [];
+  return state.tokens
+    .filter((t) => t.kind === "piece" && t.player !== seat && active.includes(t.player) && t.location.zone === "cell")
+    .map((t) => ({ row: t.location.row, col: t.location.col, player: t.player }));
+}
+function gateThreatDistance(ctx, player) {
+  return 自ゲートへの距離(ctx.myGate, ctx.oppPieceCells, player);
 }
 function gateThreatened(ctx) {
   return gateThreatDistance(ctx) <= 2;
@@ -350,11 +362,10 @@ export function chooseMoveCandidate(candidates, driveSeat) {
   if (!candidates || candidates.length === 0) return null;
   const state = getState();
   const active = state.activePlayers ?? [];
-  const oppPieceCells = state.tokens
-    .filter((t) => t.kind === "piece" && t.player !== driveSeat && active.includes(t.player) && t.location.zone === "cell")
-    // 🔴【#830・続き868】`player` も持たせる。接触の相手を**名指しで**「自ゲートをどれだけ
-    //   脅かしているか」測るのに要る（row/col しか読まない所には影響しない）。
-    .map((t) => ({ row: t.location.row, col: t.location.col, player: t.player }));
+  // 🔴【#830・続き868】`player` も持たせる。接触の相手を**名指しで**「自ゲートをどれだけ
+  //   脅かしているか」測るのに要る（row/col しか読まない所には影響しない）。
+  // 🔴【#902・続き921】作り手は `相手の駒たち` 1つ（相手選びも同じものを使う）。
+  const oppPieceCells = 相手の駒たち(state, driveSeat);
   const myGatePos = GATE_POSITIONS[SEAT_TO_SIDE[driveSeat]] || null;
   const ctx = {
     peek: isCpuPeekAllowed(),
@@ -575,10 +586,23 @@ function isOnActiveOpponentGate(state, seat) {
   return activeOpponentGateCells(state, seat).some((g) => g.row === cell.row && g.col === cell.col);
 }
 // 1マス（上下左右）移動で相手ゲートに乗れるか。
+// 🔴🔴【#903・続き921】**「あと1マス」でも、そのゲートにカードが無ければ乗れない。**
+//   通常の移動は「**カードが在って、駒が居ない**マス」にしか行けない（getMoveCandidates）。
+//   ここを**距離だけ**で見ていたので、CPU は**乗れないゲートを「もう乗れる」と思い込んで**いた:
+//     ・合同建設で**自ゲート**に置いてしまい、肝心の足場を作らなかった（報告 #903 そのもの）
+//     ・パーティの「1マス移動」を高く買った（乗れないのに）
+//     ・自ゲートのカードが侵攻で戻ってくると見込んだ（侵攻できないのに）
+//   ⇒ **乗れる条件まで見る。** 4か所とも同じ勘違いなので、ここ1つ直せば全部直る。
+//   ⓘ 「足場が無いなら自分で作る」方は chooseEmptyCellToPlace が受け持つ（すぐ下）。
 function canReachOpponentGateInOneStep(state, seat) {
   const cell = pieceCellOf(state, seat);
   if (!cell) return false;
-  return activeOpponentGateCells(state, seat).some((g) => Math.abs(g.row - cell.row) + Math.abs(g.col - cell.col) === 1);
+  return activeOpponentGateCells(state, seat).some(
+    (g) =>
+      Math.abs(g.row - cell.row) + Math.abs(g.col - cell.col) === 1 &&
+      cellHasCard(state, g.row, g.col) &&
+      !cellHasPiece(state, g.row, g.col)
+  );
 }
 
 // 不具合報告#205「CPUがパーティで2枚オープンを選びました！なんでだろう？」。原因は、
@@ -890,8 +914,29 @@ export function chooseEmptyCellToPlace(emptyCells, seat) {
   const myGate = ownGateCell(seat);
   const isMyGate = (c) => myGate && c.row === myGate.row && c.col === myGate.col;
   const myGateCandidate = emptyCells.find(isMyGate);
-  const invasionLikely = isOnActiveOpponentGate(state, seat) || canReachOpponentGateInOneStep(state, seat);
+  const 既に乗っている = isOnActiveOpponentGate(state, seat);
+  const invasionLikely = 既に乗っている || canReachOpponentGateInOneStep(state, seat);
   if (myGateCandidate && invasionLikely && !opponentThreateningOwnGate(state, seat, 3)) return myGateCandidate;
+  // 🔴🔴【#903・続き921・ユーザー判断】**足場が無いなら、自分で作る。**
+  //   報告「CPU3が、ゲートまで後1マスの場面の合同建設でゲートにカードを置かなかった」。
+  //   隣の相手ゲートが**空き候補に入っている**＝そこにカードが無い＝**いま乗れない**。
+  //   そこへ置けば、次の自分の手番で乗って**ゲート侵攻**（手札半分を奪う＋エターナル1枚＋
+  //   自ゲートのカード回収）に届く。盤面のどの前進より大きい1手なので、いちばん先に見る。
+  //   ⚠ **もう乗っている時はやらない**——その時は侵攻がこのターンの終わりに起きるので、
+  //     自ゲートに置いて③の回収でカードを取り戻す方が得（#311 の判断はそのまま）。
+  //   ⚠ 相手に足場を1つ渡すことにはなるが、侵攻の見返りの方がはるかに大きい。
+  //   ⚠ 距離2（一気に2マス）は見ていない——あれは専用のカードが要るので、
+  //     「あと1マス」の確実な形だけに絞った。
+  if (!既に乗っている) {
+    const myCell = pieceCellOf(state, seat);
+    const 相手ゲート = activeOpponentGateCells(state, seat);
+    const 隣の相手ゲート = myCell
+      ? emptyCells.filter(
+          (c) => 相手ゲート.some((g) => g.row === c.row && g.col === c.col) && manhattan(myCell, c) === 1
+        )
+      : [];
+    if (隣の相手ゲート.length > 0) return rand(隣の相手ゲート);
+  }
   // 従来どおり: 自ゲートは避けて、相手ゲートに最も近い空きマス（侵攻ルートの足場を作る）。
   const safe = emptyCells.filter((c) => !isMyGate(c));
   const pool = safe.length > 0 ? safe : emptyCells; // 万一自ゲートしか無ければやむを得ずそこ
@@ -1192,6 +1237,51 @@ function handEffectValueFor(card, seat, state, handCount) {
       // ロック済み＝追色コストが実質タダの時だけ、「引いて今ターン使えるものがあれば使う」ために撃つ。
       // 緑がまだ要る色なら温存。使用可否（別の緑あり＋1/turn）はcanUseHandEffectが担保。
       return !neededColors(state, seat).has("green") ? 1 : 0;
+    // --- 【続き921】撃てていなかった札（ユーザー要望「最強CPUをもっと強くしたい」）-----
+    // 🔴 数えたら、**手札効果を持つ 125 枚のうち CPU が能動的に撃てるのは 37 枚**だけで、
+    //   残り 88 枚は `default: 0` ＝ **一生使わない**（#839・#860 の「使ってこない」の正体）。
+    //   ⇒ **条件が機械で判定できるものから**足していく。判定が怪しいものは足さない
+    //     （この関数の冒頭の方針どおり。間違った値を入れると CPU が下手になる）。
+    //   ⓘ 残りの数は `scratchpad/_cpu数える.mjs` が毎回出す。
+    case "green-joint-construction":
+      // 合同建設: 全員が「カードの置かれていないマス」に1枚置く。
+      // 🔴【#903・続き921 との合わせ技】**空いている隣の相手ゲート**に自分の札を置けば、
+      //   次の自分の手番でそこへ乗れる＝**ゲート侵攻**（手札半分を奪う＋エターナル1枚＋
+      //   自ゲートのカード回収）。置き先を決めるのは chooseEmptyCellToPlace で、そちらは
+      //   続き921 で**まさにその足場を作る**ようにした。判定は パーティと同じ関数を使う。
+      // ⚠ 置くのは**山札から**（main.js の合同建設の自動代行）＝手札は減らない。
+      //   失うのはこの札1枚だけ。
+      // ⚠ パーティ(4)より一段低い——**相手全員も1枚ずつ置く**ので、相手にも足場を配る。
+      return adjacentToCardlessOpponentGate(state, seat) ? 3 : 0;
+    case "first-noir": {
+      // ノワール: 「これの置かれた色のロックエリアにカードを１枚ロックする。そうしたなら、
+      //   １枚ドローし、１マス移動する。」
+      // 🔴 **ロック（＝1色進む）＋ドロー＋移動**を1枚で行い、しかも**この札は残る**
+      //   （ロックエリアに置いたまま使う）。スロットが空けばまた使える＝繰り返し効く。
+      //   勝利条件そのものを前に進めるので最優先級（パーティと同じ 4）。
+      // ⚠ 使えるかどうか（スロットが空いている・その色の手札が在る＝#119）は
+      //   `isHandEffectUsable` が見ていて、呼び出し元（main.js）が既に絞っている。
+      //   ⇒ ここに来た時点で**必ずロックできる**ので、条件は付けない。
+      return 4;
+    }
+    case "yellow-sleight-of-hand": {
+      // スリカエ（手品師の技）: 相手1人と手札を**無作為に1枚ずつ**交換する。
+      // 🔴 どちらも無作為なので、**ふだんは得も損もしない。**
+      //   ⇒ 色落ちキャットと同じ考え方で、**手放す札が全部「不要札」の時だけ**撃つ
+      //     （失うものが無く、相手の札を1枚引けるぶんだけ得）。
+      // ⚠ 相手が手札を持っていなければ不発（engine が不発にする）ので撃たない。
+      if (!anyOpponentHandAtLeast(state, seat, 1)) return 0;
+      const ほか = 手札の札(state, seat).filter((t) => t.id !== card.id);
+      if (ほか.length === 0) return 0; // 渡せる札がこれ自身しか無い
+      const 要る = neededColors(state, seat);
+      const 全部不要 = ほか.every((t) => {
+        if (isPreciousCard(t.cardId)) return false; // 貴重札は手放さない
+        const col = getCardDefinition(t.cardId)?.color;
+        if (!col || !COLORS.includes(col)) return false; // 白黒虹は安全側で「手放さない」
+        return !要る.has(col); // 既にロック済みの色＝不要
+      });
+      return 全部不要 ? 1 : 0;
+    }
     // --- 0thリメイクの限定カード（志炎者7枚・続き782）--------------------------------
     // 🔴 ユーザー依頼「CPUも使うようにして」。
     //   ⚠ 【志炎】は窓（相手が同色の手札効果を使った直後）でしか候補に入らない。
@@ -1445,10 +1535,26 @@ export function chooseOpponentHandCardToSteal(tokens, driveSeat) {
 
 // 対象プレイヤーの選択（スリカエ/マスチェンジ/プレゼント手札/結ばれの一本桜 等、アバターを選ぶ効果）。
 // 従来はCPUも常にランダムに選んでいた（2人戦なら相手は1人＝実質決定的だが、3-4人戦＝続き226で
-// 対応、では“誰を狙うか”は本当の戦略判断）。カードを問わず「最も脅威な相手＝ロック数が多い＝勝ちに
-// 近いリーダー」を狙う汎用ヒューリスティック（奪う/入れ替える/引き寄せる系の妨害効果はこれが正しく、
-// それ以外の効果でも妥当な既定）。同数はロックでなく手札枚数の多い相手、それも同数なら無作為。
-// 候補は座席の配列/集合（呼び出し側で自分を除いた相手だけに絞り済み）。
+// 対応、では“誰を狙うか”は本当の戦略判断）。カードを問わず「最も脅威な相手」を狙う汎用
+// ヒューリスティック（奪う/入れ替える/引き寄せる系の妨害効果はこれが正しく、それ以外の効果でも
+// 妥当な既定）。候補は座席の配列/集合（呼び出し側で自分を除いた相手だけに絞り済み）。
+//
+// 🔴🔴【#902・続き921】**それまで「脅威」をロック数と手札枚数だけで測っていた＝盤面を
+//   1ミリも見ていなかった。** 報告「パーティの効果で私が相手のゲートに行ったのに、CPUは
+//   パーティの効果で私をゲートから移動させなかった」——CPU は、**自分のゲートに乗っている
+//   相手**より「ロックが多いだけの相手」を選んでいた。
+//
+//   ⇒ **自ゲートをどれだけ脅かしているか**を、ロック数より上の位に置く。
+//     ・距離0（**もう自ゲートに乗っている**）… いちばん上。ゲート侵攻は
+//       **「ターン終了」が押された瞬間**に、手番の人に限らず判定される（gate-invasion.js）。
+//       ＝**このターンの終わりに起きる。** 1マスどかせば消える。
+//     ・距離1 … 次の相手の手番で乗られる。
+//     ・距離2 … まだ余裕がある。
+//   ⚠ **名指しで測る**（自ゲートを脅かしていない相手を狙っても守りにならない＝続き868 と同じ）。
+//   ⚠ 物差しは移動の採点と**同じ関数**（自ゲートへの距離）。2か所に書くと片方が古くなる。
+//   ⓘ この関数は「動かす効果」にも「手札を奪う効果」にも使われる汎用の既定なので、
+//     動かす効果では脅威がその場で消え、それ以外でも「いちばん危ない相手を妨害する」で筋が通る。
+//     カードごとに重みを変えたくなったら、呼び出し側（main.js の picker）から用途を渡す形にできる。
 export function chooseTargetPlayer(players, driveSeat) {
   const arr = [...(players || [])];
   if (arr.length === 0) return null;
@@ -1461,11 +1567,22 @@ export function chooseTargetPlayer(players, driveSeat) {
       handCount[t.location.player] = (handCount[t.location.player] ?? 0) + 1;
     }
   }
+  const myGate = ownGateCell(driveSeat);
+  const 駒 = 相手の駒たち(state, driveSeat);
+  const 脅かし点 = (p) => {
+    const d = 自ゲートへの距離(myGate, 駒, p);
+    if (d === 0) return 3; // もう乗っている＝このターンの終わりに侵攻される
+    if (d === 1) return 2;
+    if (d === 2) return 1;
+    return 0;
+  };
   let best = null;
   let bestKey = -Infinity;
-  const scored = arr.map((p) => ({ p, lk: locks[p] ?? 0, hc: handCount[p] ?? 0 }));
+  const scored = arr.map((p) => ({ p, lk: locks[p] ?? 0, hc: handCount[p] ?? 0, th: 脅かし点(p) }));
   for (const s of scored) {
-    const key = s.lk * 100 + s.hc; // ロック数優先、同数は手札枚数
+    // 自ゲートへの脅かし＞ロック数＞手札枚数（ロックは最大7なので lk*100 は 700 まで。
+    // 脅かしの位を 10000 にして、**どんなロック差より上**に置く）。
+    const key = s.th * 10000 + s.lk * 100 + s.hc;
     if (key > bestKey) {
       bestKey = key;
       best = [s];

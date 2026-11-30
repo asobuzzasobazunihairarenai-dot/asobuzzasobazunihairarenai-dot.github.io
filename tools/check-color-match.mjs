@@ -63,11 +63,68 @@ for (const x of 外す) {
   if (!使った外す.has(x.印)) 問題.push("名簿の行が、もうコードに無い: " + x.印 + "（" + x.訳 + "）");
 }
 
+// ───────── ② 【#893・続き921】相手の手札の「中身」で聞くのをやめた所は、印を立てているか ─────────
+//
+// 【なぜ要るか】不発の「間」（main.js の announceEffectFizzleForEffect）は、続き921 の
+//   ユーザー裁定で「**相手の手札の非公開情報が漏れる時だけ**」に絞った。漏れるのは
+//   「出せる札が無い人には聞かない」＝**相手の手札の中身を見て飛ばした**時だけで、
+//   その時に印（`ctx.隠し手札で聞かなかった`）を立てないと**間が入らず、間の無さで
+//   『あの人は◯色を持っていない』が分かってしまう**（#893 が戻る）。
+//   ⚠ しかも**黙って戻る**（画面には何も出ない）ので、人の目では気づけない。
+//
+// 【見分け】相手（ループ変数 p）の手札を **中身で**絞っている行を見て、そのあと
+//   **聞く前に `continue` している**なら「聞かずに飛ばした」＝印が要る。
+//   `delegateToPlayer`（＝本人に聞く）が先に来るなら、**聞いている**ので印は要らない
+//   （強欲なパレットがこちら。あちらは枚数0で飛ばすだけで、中身では飛ばさない）。
+// 🔴 窓は**コメントを飛ばして**数える。でないと、説明を書き足しただけで `continue` が
+//   窓の外へ押し出され、**検査が黙って 0 件になる**（実際にそうなった）。
+const 印 = "隠し手札で聞かなかった";
+const 実行行 = [];
+素.forEach((l, i) => { if (l.trim()) 実行行.push({ l, i }); });
+let 見た2 = 0;
+let 通した2 = 0;
+実行行.forEach((行目, k) => {
+  if (!/cardMatchesColor\(/.test(行目.l)) return;
+  // その手札は「相手の」ものか（自分＝ctx.player は、アナログ版でも同じだけ漏れるので対象外）
+  const 前 = 実行行.slice(Math.max(0, k - 4), k + 1).map((x) => x.l).join("\n");
+  if (!/(getHandTokens|捨てられる手札)\(\s*p\s*\)/.test(前)) return;
+  const 後 = 実行行.slice(k, k + 10).map((x) => x.l);
+  const 飛ぶ = 後.findIndex((x) => /\bcontinue\b/.test(x));
+  const 聞く = 後.findIndex((x) => /delegateToPlayer|pickPlayer|pickLocation|pickHandCard/.test(x));
+  // 聞く前に飛んでいるか（聞く所が無ければ、飛んだ時点で聞いていない）
+  if (飛ぶ < 0) return;
+  if (聞く >= 0 && 聞く < 飛ぶ) return; // 本人に聞いている＝漏れない
+  見た2++;
+  if (実行行.slice(Math.max(0, k - 2), k + 12).map((x) => x.l).join("\n").includes(印)) 通した2++;
+  else 問題.push(道 + ":" + (行目.i + 1) + "  相手の手札の中身で聞くのをやめているのに、" + 印 + " を立てていない");
+});
+// 0しか出ない検査にしない（志炎者の到達が消えた／数え方が壊れた時に止まる）
+if (見た2 === 0) 問題.push("「相手の手札の中身で聞くのをやめる」所が1つも見つからない（数え方が壊れている）");
+if (!生.includes("ctx." + 印)) 問題.push("engine が " + 印 + " を1度も立てていない");
+
+// 不発の間が、その印を見て入るようになっているか（＝裁定どおり「漏れる時だけ待つ」）
+const main道 = "src/main.js";
+const main生 = fs.readFileSync(path.join(ROOT, main道), "utf8");
+const main素 = stripJs(main生);
+if (!new RegExp("async function announceEffectFizzleForEffect\\([^)]*" + 印).test(main素))
+  問題.push(main道 + "  announceEffectFizzleForEffect が " + 印 + " を受け取っていない");
+if (!new RegExp("if\\s*\\(" + 印 + "\\)\\s*await new Promise").test(main素))
+  問題.push(main道 + "  不発の間が印で切り替わっていない（全部の不発で待つ形に戻っている＝続き911 の形）");
+// engine の呼び出し4か所が、印を渡しているか（1つでも渡し忘れると、その道だけ漏れる）
+const 呼び出し = 素.filter((x) => /helpers\.announceFizzle\?\./.test(x));
+if (呼び出し.length < 4) 問題.push("announceFizzle の呼び出しが " + 呼び出し.length + " 件しか見つからない（数え方が壊れている）");
+for (const x of 呼び出し) {
+  if (!x.includes(印)) 問題.push(道 + "  announceFizzle の呼び出しが印を渡していない: " + x.trim().slice(0, 90));
+}
+
 if (問題.length) {
   console.error("❌ 色の突き合わせに問題 " + 問題.length + " 件");
   for (const p of 問題) console.error("  🔴 " + p);
   console.error("  ⇒ なないろの欠片は★すべての色です。cardMatchesColor（カード）か colorsMatch（色の値）を使ってください。");
   process.exitCode = 1;
 } else {
-  console.log("✅ 問題なし（色を突き合わせている " + 見た + " 行。判定を通している " + 通した + " 行・一致の話でない " + 外す.length + " 行）");
+  console.log(
+    "✅ 問題なし（色を突き合わせている " + 見た + " 行。判定を通している " + 通した + " 行・一致の話でない " + 外す.length + " 行" +
+      "／相手の手札の中身で聞くのをやめる所 " + 見た2 + " 件とも印つき・不発の間は漏れる時だけ）"
+  );
 }

@@ -4054,28 +4054,39 @@ function playShikijaBoardBeats(shikija) {
 // ジャンプ台や黒の契約の烙印が不発になった場合は、このカード自身が手札には加わらない
 // ため文言を分ける——盤面にそのまま残る）。announceEffectReasonForEffectと同じ理由で
 // モーダル自身の全表示時間と揃えて待つ。
-// 🔴🔴【#893・続き911】**不発は、少し間を置いてから出す。間の長さは毎回変える。**
+// 🔴🔴【#893・続き911→続き921】**不発の「間」は、相手の手札の中身が漏れる時だけ置く。**
 //
-// ユーザー裁定「少し間を置いてからにしよう！その間をランダムに変えることはできますか？
-//   **これは全体の話なので同様なものには既存もこれからも同じ運用でいこう**」。
+// 続き911 ではユーザー指示「これは全体の話なので同様なものには既存もこれからも同じ運用で」を
+// 受けて**全部の不発に間を置いた**が、続き921 のユーザー裁定で絞った:
+//   「**相手の手札の非公開情報が漏れることがないなら、ランダムの間を設ける必要はないと思っています**」。
 //
-// 【なぜ要るか】このゲームは「**できない人には聞かない**」（善処の原則）作りで、
+// 【なぜ間が要る場面があるか】このゲームは「**できない人には聞かない**」（善処の原則）作りで、
 //   `card-effect-engine.js` の中だけで **72 か所**ある。たとえばスキンティラの到達は
 //   「相手全員は黄のカードを1枚捨ててもよい」だが、**誰も黄を持っていなければ誰にも聞かない**
 //   ⇒ **一瞬で不発が出る**＝「全員が黄を持っていない」が間の無さだけで分かってしまう
 //   （報告 #893）。アナログ版なら、持っていない人も「出しません」と言うので見分けが付かない。
 //
-// ⇒ **不発の出口はここ1つ**なので、ここで間を置けば**72か所ぜんぶに、これから足す分にも効く。**
+// 【なぜ他では要らないか】engine 全体を数えたら、**相手の手札の「中身」を見て聞くのをやめる所は
+//   1か所だけ**（`OPPONENTS_MAY_DISCARD_COLOR_AND_DRAW`＝志炎者7枚の到達＝#893 そのもの）。
+//   残りの不発はどれも:
+//   ・**手札の枚数**で決まる（スリカエ＝相手全員が0枚／富裕層の気まぐれ＝3枚未満）
+//     ⇒ 枚数は**画面に出ている**ので、間を置いても隠すものが無い。
+//   ・**自分の手札**で決まる（選択肢の追色が払えない）
+//     ⇒ アナログ版でも「払えません」と言う＝**同じだけ漏れる**ので、間は要らない。
+//   ・**盤面**で決まる（マスチェンジで3マス以内に相手がいない 等）⇒ 全員に見えている。
+//
+// ⇒ engine が「相手の手札の中身を見て聞くのをやめた」時だけ印（`ctx.隠し手札で聞かなかった`）を
+//   立て、**その時だけ待つ**。印は runCtx に付くので**その効果の中だけ**で完結する。
 // ⚠ 長さは毎回ランダム（固定だと「いつもきっかり◯秒＝誰も聞かれていない」と読めてしまう）。
-// ⚠ **聞いたうえでの不発にも同じ間を置く**——そこを分けると、また間の長さで見分けられる。
-//   それが「同じ運用で」の意味。
+// 🔴 **同じ形の札（相手の手札の中身で聞くかどうかを決める）を足す時は、engine 側で印を立てること。**
+//   `tools/check-color-match.mjs` が見張っている。
 const FIZZLE_PAUSE_MIN_MS = 550;
 const FIZZLE_PAUSE_MAX_MS = 1700;
 function 不発までの間() {
   return FIZZLE_PAUSE_MIN_MS + Math.floor(Math.random() * (FIZZLE_PAUSE_MAX_MS - FIZZLE_PAUSE_MIN_MS + 1));
 }
-async function announceEffectFizzleForEffect(cardId, addsToHand) {
-  await new Promise((ok) => setTimeout(ok, 不発までの間()));
+async function announceEffectFizzleForEffect(cardId, addsToHand, 隠し手札で聞かなかった) {
+  if (隠し手札で聞かなかった) await new Promise((ok) => setTimeout(ok, 不発までの間()));
   await showAndAwaitEffectReason(cardId, addsToHand ? t("game.fizzle.toHand") : t("game.fizzle.nothing"));
   return;
 }
@@ -11028,9 +11039,10 @@ export function debugIsArrivalBusy() {
 export function debugFizzlePauseMs() {
   return 不発までの間();
 }
-// 【#893・続き911】本物の不発を出す（**すぐには出ない**ことを測るため）。
-export function debugAnnounceFizzle(cardId, addsToHand) {
-  return announceEffectFizzleForEffect(cardId, addsToHand);
+// 【#893・続き911→921】本物の不発を出す（間が**在る時／無い時**の両方を測るため）。
+//   第3引数＝「相手の手札の中身を見て聞くのをやめたか」。true の時だけ間が入る。
+export function debugAnnounceFizzle(cardId, addsToHand, 隠し手札で聞かなかった) {
+  return announceEffectFizzleForEffect(cardId, addsToHand, 隠し手札で聞かなかった);
 }
 // 【#898・続き911】いま手札を使い始められない状態か（本物の門番と同じ判定）。
 export function debugHandUseBlocked() {

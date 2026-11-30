@@ -2566,7 +2566,21 @@ async function runAction(action, ctx, helpers) {
         const 候補 = getHandTokens(p).filter(
           (tk) => cardMatchesColor(tk.cardId, 色) && isTargetableToken(tk)
         );
-        if (候補.length === 0) continue; // 出せる札が無い人には聞かない（善処の原則）
+        // 🔴🔴【#893・続き921・ユーザー裁定】**ここが「不発の間」が要る唯一の所。**
+        //   出せる札が無い人には聞かない（善処の原則）——ところがそれは
+        //   **相手の手札の中身を見て決めている**ので、聞かずに飛ばすと
+        //   「あの人は◯色を持っていない」が**間の無さだけで分かってしまう**（報告 #893）。
+        //   アナログ版なら持っていない人も「出しません」と言うので見分けが付かない。
+        //   ⇒ 印を立て、不発の時だけ **main.js が待つ**（`announceEffectFizzleForEffect`）。
+        //   ⓘ engine 全体を数えたが、**相手の手札の「中身」で聞くのをやめる所はここだけ**。
+        //     他は全部「枚数」（画面に見えている）か「自分の手札」（アナログ版でも
+        //     『払えません』と言うので同じだけ漏れる）なので、間は置かない。
+        //   🔴 **同じ形の札を足す時は、ここと同じように印を立てること**
+        //     （`tools/check-color-match.mjs` が見張っている）。
+        if (候補.length === 0) {
+          ctx.隠し手札で聞かなかった = true;
+          continue;
+        }
         const 返事 = await helpers.delegateToPlayer?.(p, "may-discard-color-draw", {
           candidates: 候補.map((tk) => tk.id),
           color: 色,
@@ -3484,7 +3498,9 @@ async function runAction(action, ctx, helpers) {
         getState().tokens.filter((t) => t.kind === "card" && t.location.zone === "hand" && t.location.player === p).length;
       const swappableOpponents = opponents.filter((p) => handCountOf(p) > 0);
       if (swappableOpponents.length === 0) {
-        await helpers.announceFizzle?.(ctx.cardId);
+        // ⚠ 第3引数＝「相手の手札の中身を見て聞くのをやめたか」。ここは**手札の枚数**で
+        //   決めている（枚数は画面に見えている）ので、印は立たない＝**間を置かない**。
+        await helpers.announceFizzle?.(ctx.cardId, undefined, ctx.隠し手札で聞かなかった);
         return false;
       }
       let targetPlayer;
@@ -6619,7 +6635,7 @@ async function runArrivalOptionsEffect(ctx, options, helpers) {
         );
         if (!paid) {
           await announced;
-          await helpers.announceFizzle?.(ctx.cardId, true);
+          await helpers.announceFizzle?.(ctx.cardId, true, runCtx.隠し手札で聞かなかった);
           const tk = getState().tokens.find((x) => x.id === ctx.cardTokenId);
           if (tk && tk.location.zone === "cell") await helpers.moveAndSync(ctx.cardTokenId, { zone: "hand", player: ctx.player });
           return runCtx.arrivedAt;
@@ -6638,7 +6654,7 @@ async function runArrivalOptionsEffect(ctx, options, helpers) {
   // 選択肢はあったが（プレイヤーがピッカーをキャンセルした等で）結局何も起きなかった
   // 場合も同じ扱いにする。
   if (!hadEffect) {
-    await helpers.announceFizzle?.(ctx.cardId, true);
+    await helpers.announceFizzle?.(ctx.cardId, true, runCtx.隠し手札で聞かなかった);
   }
   // runArrivalEffectの既定動作と同じ理由（このカード自身が、選択肢の中の「場の
   // カードを手札に加える」系アクションで既に別プレイヤーの手札へ渡っている
@@ -6772,7 +6788,7 @@ export async function runArrivalEffect(ctx, helpers) {
   const 既定で手札へ =
     effectDef.addsCardToHandAfter !== false || (不発 && effectActionsHandleSelf(effectDef));
   if (不発) {
-    await helpers.announceFizzle?.(ctx.cardId, 既定で手札へ);
+    await helpers.announceFizzle?.(ctx.cardId, 既定で手札へ, runCtx.隠し手札で聞かなかった);
   }
   // 既定動作（到達効果処理後にこのカード自身を手札に加える）。明示的にfalseの時だけ省略する
   // （docs/cards.mdの凡例通り）。
