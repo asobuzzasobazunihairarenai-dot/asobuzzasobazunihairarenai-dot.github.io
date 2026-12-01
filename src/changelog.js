@@ -52,6 +52,21 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-01",
+    devItems: [
+      "🔴🔴 **【#388・#905・#906／続き933】登録漏れが3件**（取りこぼしは続き672・678・691・786・802・837・930 と**8回目**）。#905 #906 は続き931・932 で直したのに名簿へ入れ忘れ。🔴 **#388「背景画像が縦向き」は、原因が後から別の報告（#750）で分かっていた**——床の絵は 16:9 なのに貼る板が正方形で、絵を板いっぱいに伸ばしていた（続き803 で直した）。**同じ不具合の古い方の報告**が名簿に残り続けていた。⚠ 実害は①未対処の数が実際より多く出る②**報告してくれた人にお礼と直した内容が届かない**（続き603 の仕組み）。",
+      "🔴🔴 **それを機械で止める物差しが見つかった（37本目・`check-bug-report-registry`）。** **お知らせの devItems に書く `【#NNN・続きMM】`** は直した時に必ず書く印なので、**名簿と突き合わせれば登録漏れが出る**。いま**お知らせ91件 ／ 名簿584件**。⚠ 名簿は**2か所**から出来ている（`HANDLED_BUG_REPORT_IDS` と `BUG_REPORT_FIX_NOTES` の鍵）ので**両方数える**——片方だけ見ると文面だけ書いた番号を**嘘で指摘**する（続き837 で実際に数え違えた）。⚠ 除外は**理由つき**で #409 の1件だけ（重さを実測しただけ）。🔴 **除外が古くなったら落ちる。** A/B 2通りとも名指しで落ち、指紋で元に戻ったことも照合。",
+      "⚠ **不具合報告が読めなかった**——`sb-…-auth-token` の期限が**19時間前**で、アプリを読み込み直しても更新されなかった（更新トークンも通らない）。🔴 **自分で refresh は叩かない**（続き764）。控えの道（ダッシュボードの SQL）も、**Run がこちらの `setValue` を見てくれない**ので通らなかった（Edge Function の Code タブでは通る手が SQL Editor では通らない）。⇒ **8回のやり取りで何も得られず切り上げた。**",
+      "ⓘ **申し送りの数字が2つ古かったので直した。** `height: Nvh` は 69件ではなく**4件**（69 は `vh` を全部数えた数）、`width: min(Xrem, Yvw)` は 95 ではなく**80か所**。**教訓: 申し送りに数を書く時は、何を数えたかも書く**（でないと次に読む人が同じ物を数え直せない）。",
+    ],
+    devItemsEn: [
+      "[933] Three reports were fixed but never marked handled (#388, #905, #906) - the eighth time this has slipped. #388 turned out to be the same bug as a later report whose cause we did fix.",
+      "[933] A new check cross-references the report numbers written in these developer notes against the handled list, so a missed registration now fails the build.",
+      "[933] Bug reports could not be read this session because the stored session had expired and would not refresh; signing in is the user's action.",
+      "[933] Two stale counts in the handover notes were corrected after measuring them again.",
+    ],
+  },
+  {
     date: "2026-11-30",
     summary: [
       "CPU戦を押すと、まず段位の画面が出るようになりました",

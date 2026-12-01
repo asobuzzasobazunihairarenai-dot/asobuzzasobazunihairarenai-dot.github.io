@@ -1433,6 +1433,18 @@ export const BUG_REPORT_FIX_NOTES = {
     ja: "直しました。原因は**見せ場とお知らせを同時に出していた**ことです。色者の見せ場（円盤→捨色→棘→カード）と、そのあとの文章のお知らせは**どちらも画面の真ん中**に出るうえ、お知らせの方が手前に重なる決まりだったので、せっかくの見せ場の上に座ってしまっていました。⇒ **絵（見せ場）が終わってから、言葉（お知らせ）**を出す順番にしました。幕が薄れ終わるまで待ってから出すので、重なりません。⚠ 色者以外のお知らせは今までどおりすぐ出ます。",
     en: "Fixed. The four-beat Shikija sequence and the text notice that follows it both appear in the centre of the screen, and the notice was drawn on top, so it sat over the sequence. The notice now waits until the sequence has faded out. Other notices are unchanged.",
   },
+  388: {
+    ja: "直りました。報告をいただいた時は再現の形を決められず（その時に測ったのは画面の縦横比で、そこは正常でした）、そのまま残っていました。あとで同じ訴え（#750「プレイマットの後ろの背景が縦な向きな気がする」）をいただいて原因が分かりました——**床の絵は 16:9 の横長**なのに、それを貼る**板が正方形**で、しかも絵を板いっぱいに引き伸ばしていたので、**縦に 1.78 倍**に伸びていました。報告の「最初の頃は横だったと思うけど」もそのとおりで、床とプレイマットの絵の描き手を変えた時（2026-09-05）が変わり目でした。⇒ 絵の縦横比を守って板を作るようにしました。遅くなってすみません。",
+    en: "This is fixed. We could not reproduce it when you first reported it — what we measured then was the screen's aspect ratio, which was fine — so it stayed open. A later report of the same thing told us the cause: the floor artwork is 16:9, but the surface it is painted onto is square, and the image was stretched to fill it, so it came out 1.78x too tall. Your note that it used to look right was correct too: the change happened when the floor and playmat moved to a different renderer. The surface now respects the image's aspect ratio. Sorry it took so long.",
+  },
+  905: {
+    ja: "入れました。セヴルを受け取る時の演出が**3拍**になりました。コインが押した所から**画面の中央へ集まって大きくなり**、そこで**一拍ためてフワッと光ってから**、右上の残高へ縮みながら飛んでいきます。ご提案の「途中、画面の中央に拡大されて、一度フワーってくる感じ」そのままです。⚠ 枚数（3枚）は増やしていません——この演出は他の所（お金をもらう札など）からも呼ばれるので、枚数を変えると全部が変わってしまいます。寂しさは**溜めの1拍**で解きました。⚠ 動きを控える設定にしている方は、今までどおり飛びません。",
+    en: "Added. Receiving Sevl now plays in three beats: the coins gather to the centre of the screen and grow, pause there with a soft glow, then shrink as they fly into your balance — exactly the pause you described. We did not add more coins, since the same animation is used elsewhere; the missing weight came from the pause instead. If you have reduced motion turned on, nothing flies, as before.",
+  },
+  906: {
+    ja: "そうしました。**CPU戦を押すと、まず「段位に挑む」画面が出る**ようになりました。強さ・人数・ルールは**段位が全部決める**ので、つまみを選ばなくてもすぐ始められますし、**今日の挑戦**もそこに出ます。⚠ **自由に設定して遊びたい時**は、画面の下の「⚙ 自由に設定して遊ぶ」から今までどおりの設定画面に行けます——2人戦でのんびり、白黒カードだけ試す、といった遊び方の入口がここしか無くなってしまうので、必ず残しました。ⓘ 管理者には今までどおり設定画面が出ます（エディションの選択など、あちらにしか無いものがあるため）。",
+    en: "Done. Pressing CPU battle now opens the rank screen first: a rank decides the strength, player count and rules for you, so you can start without touching any settings, and today's challenge is shown there too. A Custom game button at the bottom keeps the old settings screen one tap away, because otherwise there would be no entry point for a quiet two-player game or for trying just the black-and-white cards. Admins still get the settings panel, which has options the rank screen does not.",
+  },
 };
 
 // 文面がある番号は、自動的に「対処済み」にも入れる（二度書きしなくてよいように）。

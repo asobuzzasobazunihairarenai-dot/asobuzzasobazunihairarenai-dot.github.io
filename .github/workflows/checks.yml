@@ -106,6 +106,8 @@ jobs:
         run: node tools/check-ranked-vote.mjs
       - name: セヴルのアイコンが1か所から出ているか（絵文字に戻っていないか）
         run: node tools/check-currency-icon.mjs
+      - name: 直したのに対処済みの名簿へ登録し忘れていないか
+        run: node tools/check-bug-report-registry.mjs
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs
