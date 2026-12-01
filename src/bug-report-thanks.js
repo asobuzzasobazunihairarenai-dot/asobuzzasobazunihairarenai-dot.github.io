@@ -16,6 +16,9 @@
 //
 // ⚠ **ログインせずに送られた報告には届かない**（誰の報告か分からないため）。仕組み上の限界。
 import { fetchMyFixedBugReports, ackBugReports, getCachedUser } from "./online.js";
+// 🔴【続き939】お礼にセヴルを付ける（ユーザー指示「セヴルもプレゼントしよう！」）。
+//   ⚠ **額はこちらで持たない**——サーバーが返した数をそのまま使う（続き924 の決まり）。
+import { flyCurrencyToBalance, refreshCurrencyDisplay } from "./currency-display.js";
 import { t } from "./ui-text.js";
 import { getLang } from "./i18n.js";
 import { getBugReportFixNote } from "./handled-bug-reports.js";
@@ -71,6 +74,15 @@ function showThanksModal(rows) {
   lead.textContent = rows.length > 1 ? t("thanks.leadMany", { n: rows.length }) : t("thanks.lead");
   panel.appendChild(lead);
 
+  // 🔴【続き939】お礼にセヴルも贈る（ユーザー指示）。
+  //   ⚠ **ここに金額は書かない**——額を持つのはサーバーだけ（続き924 で「金額を引数で
+  //     受けない」と決めた所と同じ理由。2か所に書くと必ず片方が古くなる）。
+  //     実際の額は閉じた時にサーバーが返し、コインが飛んで残高に入る。
+  const 贈り物 = document.createElement("div");
+  贈り物.className = "bug-thanks-gift";
+  贈り物.textContent = t("thanks.sevreLead");
+  panel.appendChild(贈り物);
+
   const list = document.createElement("div");
   list.className = "bug-thanks-list";
   for (const row of rows) {
@@ -103,7 +115,21 @@ function showThanksModal(rows) {
   // 🔴 送るのは**実際に見せた分だけ**。文がまだ無くて見せなかった報告まで既読にすると、
   //    **あとから文を書いても二度と届かない**。
   close.addEventListener("click", () => {
-    void ackBugReports(rows.map((r) => r.id));
+    // 🔴 押した所の矩形を**先に**押さえる（この後すぐ消えるので、飛ばす時には取れない
+    //   ＝続き892 で踏んだ形）。
+    const 出発 = close.getBoundingClientRect();
+    const 出発の札 = { getBoundingClientRect: () => 出発 };
+    void (async () => {
+      try {
+        const r = await ackBugReports(rows.map((x) => x.id));
+        if (r && r.sevre > 0) {
+          try { flyCurrencyToBalance(出発の札, r.sevre); } catch (err) { console.error("セヴルの演出", err); }
+          try { await refreshCurrencyDisplay(); } catch (err) { console.error("残高の読み直し", err); }
+        }
+      } catch (err) {
+        console.warn("bug-report-thanks: お礼の記録に失敗", err?.message || err);
+      }
+    })();
     backdrop.remove();
     panel.remove();
   });

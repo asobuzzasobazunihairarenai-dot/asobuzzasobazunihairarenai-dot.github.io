@@ -54,6 +54,31 @@ export const CHANGELOG = [
   {
     date: "2026-12-01",
     summary: [
+      "不具合を報告してくれた方へ、お礼にセヴルをお贈りします",
+    ],
+    summaryEn: [
+      "Bug reports that get fixed now come with a Sevl thank-you",
+    ],
+    items: [
+      "**不具合を報告してくださった方へ、直った時のお礼に**セヴル**をお贈りする**ようにしました。ホーム画面で「ご報告ありがとうございました」の札が出たら、閉じた時にコインが右上の残高へ飛んでいきます。⚠ お礼が届くのは**ログインして送られた報告**だけです（どなたの報告か分からないと、お送りする先がないため）。",
+    ],
+    itemsEn: [
+      "When a bug you reported gets fixed, the thank-you now comes with some Sevl: close the thank-you panel on the home screen and the coins fly into your balance. This only works for reports sent while signed in, since otherwise we have no way to know whose report it was.",
+    ],
+    devItems: [
+      "🔴 **【続き939】お礼にセヴルを付けた**（ユーザー指示「セヴルもプレゼントしよう！」）。**新しい口も新しい表も作らない**——お礼を見た記録（`thanked_at`）を付ける `so7_ack_bug_report` でそのまま配る。⚠ そこだと**二重取りの守りがただで付く**（`thanked_at is null` の1行が「1報告につき1回」を守る）。🔴 **金額は引数で受けない**（続き924 の決まり）。関数の中の `v_per`（**50**）が唯一の正で、画面は額を持たない（「セヴルもお贈りします」とだけ書き、数はサーバーが返したものを使う）。⚠ 1回の上限は50件ぶん（一覧が50で切れているため）。",
+      "🔴 **戻り値を integer から jsonb へ変えたので、古い定義にも drop を置いた。** 引数が同じなので落とさないと関数が2つ並び、PostgREST がどちらを呼ぶか決められずに落ちる（続き836）。🔴 **`check-sql-rerun` が本物を1件捕まえた**——ファイルの前の方に在る**古い定義**にも drop が要る（置かないと全文の流し直しで「戻り値は変えられない」で止まる）。⚠ 流すまでの間も壊れない: 古いサーバーは数を返すので受け側で `{n, sevre:0}` に直し、**お礼は出てコインだけ出ない**。",
+      "⚠ 画面は閉じた時に額を受け取って**コインを残高へ飛ばす**（続き931 の3拍をそのまま使う）。🔴 **押した所の矩形は先に押さえる**——閉じると札ごと消えるので、飛ばす時には取れない（続き892 で踏んだ形）。⚠ 既読の記録は今までどおり閉じた時（開いた瞬間に送ると、読む前に閉じた人の分が消える）。",
+    ],
+    devItemsEn: [
+      "[939] The thank-you for a fixed bug report now grants Sevl, handled inside the existing acknowledge function so the once-per-report guard comes for free; the amount lives only on the server.",
+      "[939] Changing the return type meant dropping the old definition, and the rerun check caught that the older copy earlier in the file needed a drop too.",
+      "[939] The coins fly into the balance when the panel closes, using the rectangle captured before the panel is removed.",
+    ],
+  },
+  {
+    date: "2026-12-01",
+    summary: [
       "補足とキープのアイコンを、このアプリらしい線画にしました",
     ],
     summaryEn: [

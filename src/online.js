@@ -1582,14 +1582,20 @@ export async function fetchMyFixedBugReports() {
 }
 
 // 見たことを記録する。実際に更新された件数を返す（0なら黙って失敗していないか分かる）。
+// 🔴【続き939】お礼に**セヴルも配る**ようになったので、返すのは
+//   `{ n: 既読にした件数, sevre: 配った額 }`。
+//   ⚠ **SQL をまだ流していないサーバーは数（integer）を返す**ので、その時は
+//     `{ n: 数, sevre: 0 }` に直す——お礼は今までどおり出て、セヴルの行だけ出ない。
+//     （PGRST202 ではなく「古い戻り値」なので、退避ではなく受け側で吸収する）
 export async function ackBugReports(ids) {
-  if (!client || !ids?.length) return 0;
+  if (!client || !ids?.length) return { n: 0, sevre: 0 };
   const { data, error } = await client.rpc("so7_ack_bug_report", { p_ids: ids });
   if (error) {
     console.warn("ackBugReports failed", error.message);
-    return 0;
+    return { n: 0, sevre: 0 };
   }
-  return data ?? 0;
+  if (typeof data === "number") return { n: data, sevre: 0 }; // 古いサーバー
+  return { n: Number(data?.n) || 0, sevre: Number(data?.sevre) || 0 };
 }
 
 // 管理者が「直った内容」を書く（空文字で消す）。実際に更新された件数を返す。

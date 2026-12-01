@@ -3329,6 +3329,9 @@ grant execute on function so7_get_my_fixed_bug_reports() to authenticated;
 -- ② 見たことを記録する（本人の行だけ）。実際に更新した件数を返す
 --    （0なら「自分の行ではない」＝静かに失敗していないか呼び出し側で分かる。
 --     姉妹リポジトリでRLS欠落を「エラー無し・0件」で踏んだ教訓と同じ考え方）。
+-- 🔴【続き939】全文を流し直せるように、ここでも先に落とす（下の方で戻り値を jsonb へ
+--   変えた定義が在るので、落とさないと「戻り値は変えられない」で止まる）。
+drop function if exists so7_ack_bug_report(bigint[]);
 create or replace function so7_ack_bug_report(p_ids bigint[])
 returns integer
 language plpgsql
@@ -5074,3 +5077,61 @@ end;
 $$;
 revoke execute on function so7_note_progress(text) from public, anon;
 grant execute on function so7_note_progress(text) to authenticated;
+
+-- ============================================================================
+-- 【続き939・2026-12-01】不具合報告のお礼に**セヴルを付ける**
+--   ユーザー指示「**私以外のバグ報告には解決したらお礼を送ろう！ セヴルもプレゼントしよう！**」
+--
+-- 🔴 **金額は引数で受けない**（続き924 で5つの口から外したばかりの決まりを破らない）。
+--   ここの定数 v_per が唯一の正。調整する時はこの数字だけを変える。
+--
+-- 🔴 **お礼を見た記録（thanked_at）を付ける所でそのまま配る。** 新しい表も新しい口も要らず、
+--   「1つの報告につき1回だけ」が **thanked_at is null** の一行で守られる
+--   （別の口にすると、二重取りを防ぐ仕掛けをもう一つ作ることになる）。
+--
+-- ⚠ 1回の上限は **50件ぶん**（so7_get_my_fixed_bug_reports が 50 で切っているため）。
+--   溜めていた人には一度にまとまって入るが、どれも本当に直した報告なので筋は通る。
+--
+-- ⚠ 返り値を integer から jsonb へ変えた（配った額も返したいので）。**引数は同じなので、
+--   古い定義を先に落とす**——落とさないと同じ名前の関数が2つ並び、PostgREST が
+--   どちらを呼ぶか決められずに落ちる（続き836 で踏んだ形）。
+-- ⚠ 流すまでの間は、クライアントが**数（integer）が返ってきた時も受け取れる**ようにしてある
+--   （お礼は今までどおり出て、セヴルの行だけ出ない）。
+-- ============================================================================
+
+drop function if exists so7_ack_bug_report(bigint[]);
+
+create or replace function so7_ack_bug_report(p_ids bigint[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_per int := 50;   -- 🔴 1件あたりのお礼（ここが唯一の正。対局1回の報酬と同じ額）
+  n integer;
+  v_sevre int;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  update so7_bug_reports
+     set thanked_at = now()
+   where id = any(coalesce(p_ids, '{}'::bigint[]))
+     and user_id = v_uid
+     and thanked_at is null;
+  get diagnostics n = row_count;
+  v_sevre := n * v_per;
+  if v_sevre > 0 then
+    insert into so7_user_currency (user_id, balance, updated_at)
+    values (v_uid, v_sevre, now())
+    on conflict (user_id) do update
+      set balance = so7_user_currency.balance + v_sevre,
+          updated_at = now();
+  end if;
+  return jsonb_build_object('n', n, 'sevre', v_sevre);
+end;
+$$;
+revoke execute on function so7_ack_bug_report(bigint[]) from public;
+grant execute on function so7_ack_bug_report(bigint[]) to authenticated;

@@ -31418,3 +31418,13 @@ body.is-tablet-device #cpu-rank-screen .cpu-rank-note { font-size: 1.15rem; }
   height: 1.15em;
   display: block;
 }
+
+/* 🔴【続き939】お礼の画面の「セヴルもお贈りします」の1行。
+   ⚠ 文字色は決め打ちしない——お礼の札は明暗2テーマで地が変わる（教訓15）。
+     金の色だけ accent から借りて、濃さで出す。 */
+.bug-thanks-gift {
+  margin: 0.2rem 0 0.6rem;
+  font-size: 0.92rem;
+  font-weight: bold;
+  color: rgba(var(--so7-accent, 232, 200, 119), 0.95);
+}
