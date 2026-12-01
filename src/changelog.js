@@ -54,6 +54,27 @@ export const CHANGELOG = [
   {
     date: "2026-12-01",
     fixes: [
+      "ショップで、すでに持っている品の値段が見えなかったのを直しました。",
+    ],
+    fixesEn: [
+      "The shop now shows the price of items you already own.",
+    ],
+    devItems: [
+      "🔴🔴 **【#914・続き937】ショップで持っている品の値段が消えていた。** 並べて分かった——**何も持っていない状態では値段のボタンが出る**のに、**全部そろっている列ではボタンごと出ない**（「リボンで伝えているから下段は空ける」作りだった）。⇒ 持っていても**値段を静かに出す**（押せない1行・破線・薄い字）。⚠ 無料の品には出さない。⚠ 押せるボタンにはしない（買えないので＝#729 の家族）。",
+      "🔴 **そこへ辿り着くまでに自分の測り方で2回つまずいた。** ①**未ログインだと `isItemUnlocked` が常に true** ＝買うボタンが1つも出ないので、値段の道に入れない ⇒ 配る側で online.js を書き換えて「ログイン済みで何も持っていない人」を作った。②🔴 **入口の名前を当てずっぽうで書いた**（`openShop` ではなく `openShopPanel`）。`?.()` は**何も呼ばずに undefined で通る**ので「札が0枚」だけが残り、**アプリのせいに見えた**。**教訓: `?.()` で呼ぶ時は、呼べたかどうかも測る。**",
+      "⚠ **ノワールの長押し（報告 #911）は再現できなかった——まだ直していない。** 本物の長押しで測ると1回目は出なかったが、**もう一度押したら拡大も案内も出た**＝1回目の失敗は**私の測り方**（盤の組み直しの最中に押していた）。ⓘ 長押しで出るのは「↑補足」の案内だけで **🔍 のボタンは出ない**ので、報告の「補足ボタン」は #912 と同じ話かもしれない（聞いた）。",
+      "ⓘ **作業ルールに1行足した**（ユーザー指示「私以外のバグ報告には解決したらお礼を送ろう！」）: **直したら `BUG_REPORT_FIX_NOTES` に文面を書く**（報告してくれた人の次のホーム画面でお礼と一緒に出る）。文面を書けば対処済みの名簿にも自動で入る。",
+    ],
+    devItemsEn: [
+      "[937] The shop hid the price of items you already own, so a fully-owned category showed no prices at all; owned items now show a quiet, non-clickable price line.",
+      "[937] Two probe mistakes delayed this: logged-out users see no buy buttons at all, and the entry point was guessed wrong, which optional-call syntax hid.",
+      "[937] The Noir long-press report could not be reproduced; the first press failed only because the board was still rebuilding.",
+      "[937] A standing rule was added: when someone else's report is fixed, write the fix note so they receive the thanks.",
+    ],
+  },
+  {
+    date: "2026-12-01",
+    fixes: [
       "スマホを横向きにしても「端末を横向きにしてください」が出たまま、しばらく進めないことがあったのを直しました。",
       "段位の画面が、スマホで少し縦にはみ出していたのを直しました。",
     ],

@@ -1453,6 +1453,10 @@ export const BUG_REPORT_FIX_NOTES = {
     ja: "直しました。測ったところ、スマホの横向き（932x430）で**145ピクセルぶん縦にはみ出して**いました（パソコンでは、はみ出していませんでした）。先日この画面に進み具合の帯・「次はここ」の印・増えた条件の色分けを足したぶんが、指で押す端末の大きな文字と重なって溢れていました。⇒ **文字の大きさはそのままに、すき間だけ詰めました**（押す所が小さくなると押しにくくなるので、そこは縮めていません）。七段ぶん全部と、下の「自由に設定して遊ぶ」まで1画面に収まります。",
     en: "Fixed. On a phone in landscape the page ran 145 pixels past the bottom (it fit on desktop). The progress bar, the next-rank tag and the highlighted conditions added recently pushed it over once combined with the larger text used on touch devices. Only the spacing was reduced, not the text size or the tap targets, so all seven ranks and the Custom game button now fit on one screen.",
   },
+  914: {
+    ja: "直しました。送ってくださった絵と、こちらで作った「何も持っていない状態」を並べて分かりました——**何も持っていないと値段のボタンが出る**のに、**全部そろっている列ではボタンごと出ない**作りでした（持っている品は下段を空けていたので、駒スキンのようにそろっている列では金額が画面に1つも出ません）。⇒ **持っていても値段を静かに出す**ようにしました（破線の枠・薄い字の1行）。⚠ 買えるボタンとは見た目をはっきり分けてあります（もう持っているので押せません）。⚠ 無料の品には出しません（リボンが「無料」と言っているので）。",
+    en: "Fixed. Comparing your screenshot with a fresh account made it clear: when you own nothing the price buttons appear, but in a category where you own everything the footer was left empty on purpose, so no price showed anywhere. Owned items now show a quiet dashed price line, clearly different from the buy button since there is nothing to buy. Free items still show nothing, because the ribbon already says so.",
+  },
 };
 
 // 文面がある番号は、自動的に「対処済み」にも入れる（二度書きしなくてよいように）。

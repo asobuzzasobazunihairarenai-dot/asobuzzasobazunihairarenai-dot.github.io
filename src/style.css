@@ -31378,3 +31378,28 @@ body.is-phone-device .cpu-rank-row,
 body.is-tablet-device .cpu-rank-row { padding: 0.5rem 1.2rem; }
 body.is-phone-device #cpu-rank-screen .cpu-rank-note,
 body.is-tablet-device #cpu-rank-screen .cpu-rank-note { font-size: 1.15rem; }
+
+/* 🔴【#914・続き937】**持っている品の値段**（押せない1行）。
+   ユーザー報告「ショップアイテムの金額がみえないです！！！」——それまでは持っている品の
+   下段を空けていたので、**全部そろっている列では金額が画面に1つも出なかった**。
+   ⚠ 買う側（.shop-item-buy）とは**はっきり見た目を分ける**（押せると思わせない）:
+     塗らない・枠だけ・薄い字。大きさは買うボタンと同じにして、並びが揃うようにする。
+   ⚠ 文字色は決め打ちで灰にしない——ショップは明るい地なので、地に対する薄さで出す
+     （明暗2テーマ＝教訓15）。 */
+.shop-item-price-owned {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
+  padding: 0.5rem 0.7rem;
+  border: 1px dashed currentColor;
+  border-radius: 0.5rem;
+  opacity: 0.45;
+  font-size: 0.9rem;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-family: sans-serif;
+  width: 100%;
+  box-sizing: border-box;
+}

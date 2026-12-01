@@ -239,8 +239,22 @@ function buildItemCard(item) {
   const footer = document.createElement("div");
   footer.className = "shop-item-card-footer";
   if (owned) {
-    // リボンで既に伝えているため、下段は空けておく（MTGAの所持済みカードも
-    // ボタン枠を残したまま空ける見た目に近い）。
+    // 🔴【#914・続き937】ユーザー報告「**ショップアイテムの金額がみえないです！！！**」。
+    //   それまでは「リボンで伝えているから下段は空ける」としていたが、**持っている物の
+    //   値段が丸ごと消える**ので、全部そろっている列（送ってもらった絵では駒スキン）では
+    //   **金額が画面に1つも出ない**。実測で並べて確かめた:
+    //     ・何も持っていない状態 … 値段のボタンが出る（🪙80・白字・はみ出し0）
+    //     ・全部持っている状態 … **ボタンごと出ない**
+    //   ⇒ 持っていても**値段は静かに出す**（押せない1行）。買えるかどうかとは別に、
+    //     「これはいくらの品か」は見えていてよい。
+    //   ⚠ 無料の品には出さない（リボンが「無料」と言っているので、0 を並べても意味が無い）。
+    //   ⚠ **押せるボタンにはしない**（買えないので＝押せない約束を残さない＝#729 の家族）。
+    if (item.cost > 0) {
+      const 値段 = document.createElement("div");
+      値段.className = "shop-item-price-owned";
+      setTextWithCoin(値段, t("shop.buyPrice", { n: item.cost }));
+      footer.appendChild(値段);
+    }
   } else {
     const buyBtn = document.createElement("button");
     buyBtn.type = "button";
