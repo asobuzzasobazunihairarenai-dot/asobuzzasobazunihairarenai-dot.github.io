@@ -53,6 +53,25 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-01",
+    fixes: [
+      "フレンドリーマッチの部屋で、まだ公開していない 1st EDITION を選べてしまっていたのを直しました。",
+    ],
+    fixesEn: [
+      "Friendly match rooms offered the unreleased 1st EDITION deck; they no longer do.",
+    ],
+    devItems: [
+      "🔴 **【続き935】1st EDITION を部屋の「この対局の山札」でも管理者だけにした**（ユーザー指示 2026-12-01）。続き934 の申し送りで報告した**前からの食い違い**——使うカードの回転台・図鑑・部屋の待機中の選択は「まだ公開していない」扱いなのに、**ここだけ誰にでも出していた**（続き744「公式山札はリメイクと1stの2つだけ」）。⇒ `公式.filter((x) => 管理者か() || isCardSetPublished(x.set))`。⚠ **試験の列へは移さない**——あちらは箱を出さない作りで、1st は箱で売られた版（移すと管理者の画面から箱が消える）。⚠ 表そのものは「**箱で売られたか**」の記録で、「**遊んでよいか**」は別の問い。**2つを混ぜたのが食い違いの元**なので、その旨を表の上に書いた。",
+      "⚠ **実測は両方向＋前提つき**（`scratchpad/_p935.mjs` OK 7）。管理者でない人は remake / remake+cf / random の3つ、**対照: 管理者には 1st も並ぶ**。🔴 最初の実測は**山札選びが開かず空のまま**「1st は並ばない」が通っていた（0しか出ない検査）ので、**開いたかを測る行**を足した。⚠ 山札選びは通信でラインナップを取ってから描くので、配る側で online.js を書き換えて空を返させた（リポジトリのファイルは触らない）。",
+      "⚠ **不具合報告は読めなかった**（2回目）。トークンの期限が21時間前のままで、アプリを読み込み直しても更新されない。🔴 自分で refresh は叩かない（続き764）。控えの道（ダッシュボードの SQL）は**3度試して3度とも駄目**——`setValue` でも**キーボードで打ち込んでも** Run がこちらの入力を見ない（React の状態が変わらない）。**Edge Function の Code タブでは通る手が、SQL Editor では通らない。**",
+    ],
+    devItemsEn: [
+      "[935] The 1st EDITION deck is admin-only in friendly match rooms too, closing the inconsistency reported last entry.",
+      "[935] The probe checks both directions with preconditions; the first version passed vacuously because the picker never opened.",
+      "[935] Bug reports still could not be read: the stored session is expired and the dashboard SQL editor ignores injected input.",
+    ],
+  },
+  {
+    date: "2026-12-01",
     summary: [
       "新しい山札「0thリメイク ＋ クラファン限定」で遊べるようになりました",
     ],

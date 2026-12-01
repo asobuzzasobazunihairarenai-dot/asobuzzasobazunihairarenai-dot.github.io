@@ -33,7 +33,7 @@ import {
   isAdminUser,
   レシピを連想へ,
 } from "./online.js";
-import { CARD_SETS, getCardSet } from "./card-set.js";
+import { CARD_SETS, getCardSet, isCardSetPublished } from "./card-set.js";
 import { getMyStacks } from "./my-stack.js";
 // 🔴【続き835】マイ山札の箱の絵（蓋にするカードのイラスト）。
 import { buildStackBoxArt } from "./stack-box-art.js";
@@ -46,6 +46,9 @@ import { t } from "./ui-text.js";
 import { showNoticeModal, createModalCloseX } from "./ui-helpers.js";
 
 // 公式山札＝**実物の箱で売られたもの**だけ（続き744 のユーザー判断）。
+// 🔴 **並べる時は `isCardSetPublished` で絞る**（続き935）。この表は「箱で売られたか」で、
+//   「**遊んでよいか**」は別（1st EDITION は箱で売られているが、まだ公開していない）。
+//   2つを混ぜると、同じ版が画面によって遊べたり遊べなかったりする。
 // 🔴【続き934】そこへ「0thリメイク ＋ クラファン限定」を足した（ユーザー判断 2026-12-01
 //   「誰でも遊べる（公開）」）。箱は実物では売っていないが、**クラファンの返礼として配った
 //   カードの版**なので公式の側。⇒ **ここがフレンドリーマッチで実際に効く所**
@@ -309,7 +312,12 @@ export function openDeckChooser(gameId, { onCardSetPick = null, onChanged = null
     // ── 箱の列 ─────────────────────────────────────────────────────
     const row = document.createElement("div");
     row.className = "deck-chooser-row";
-    for (const o of 公式) {
+    // 🔴【続き935】ユーザー指示 2026-12-01「**1st EDITION はまだ管理者だけにしてください**」。
+    //   ⚠ ここは**前から 1st を誰にでも出していた**（続き744 の「公式山札はリメイクと1stの2つ」）。
+    //     一方で使うカードの回転台と図鑑は「1st はまだ公開していない」扱い（続き850・851）で、
+    //     **同じ版が画面によって遊べたり遊べなかったり**していた。⇒ 公開の判断に寄せる。
+    //   ⚠ **管理者には今までどおり箱で出す**（試験の列へ移すと箱を失う。1st は箱で売られた版）。
+    for (const o of 公式.filter((x) => 管理者か() || isCardSetPublished(x.set))) {
       row.appendChild(箱の札(o.set, t(o.key), {
         選ばれている: choice?.mode === "official" && choice.cardSet === o.set,
         選べる: iamHost,
