@@ -326,6 +326,42 @@ let 重なり照合 = 0;
   }
 }
 
+// ── ⑤ 🔴🔴【続き941】案内板の中の箱に position: fixed を書かない ───────────────
+//   ユーザー報告「オンライン対戦で、右下に今まで出てた**〇〇のターンです**的なやつが
+//   出なくなってる」。正体は v2 の規則が `position: fixed` で上端中央へ移していたこと——
+//   ところが親（#phase-guide-bar）は **transform を持っている**ので、`fixed` は画面ではなく
+//   **その親を基準**に置かれる。結果 y=754 になり、**body { overflow: clip }（高さ720）の外**へ
+//   出て、まるごと刈り取られていた。**v2 が既定になってから、一度も画面に出ていなかった。**
+//   ⚠ 同じ罠は `#phase-guide-bar` の中の要素すべてに当たる（スキップ・マイデッキ・ターン表示）。
+//   ⚠ 上端へ移したいなら、`fixed` では届かない——**箱を案内板の外（body 直下）へ動かす**こと
+//     （#turn-hint-bar が body 直下なのはこの理由）。
+{
+  const 案内板の子 = [
+    "#phase-automation-turn-status",
+    "#phase-automation-skip-button",
+    "#phase-automation-mydeck-button",
+  ];
+  // ⚠ 変数名は当てずっぽうで書かない（最初 css / v2css と書いて落ちた）。
+  // 🔴 **コメントを落としてから見る。** 最初そのまま見たら、規則の中のコメント
+  //   「#phase-guide-bar（position:fixed）」を拾って**嘘の指摘**が出た（続き762・811 と同じ家族）。
+  const コメント無し = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
+  const v2本文 = コメント無し(fs.readFileSync(path.join(HERE, "..", "src", "ui-v2.css"), "utf8"));
+  for (const [名, 本文] of [[SHOW, noComments], [V2SHOW, v2本文]]) {
+    for (const 的 of 案内板の子) {
+      // その id を名指しする規則の本体を全部見る
+      const 正 = new RegExp("[^{}]*" + 的.replace("#", "#") + "[^{}]*\\{([^}]*)\\}", "g");
+      for (const m of 本文.matchAll(正)) {
+        if (/position\s*:\s*fixed/.test(m[1])) {
+          problems.push(
+            名 + " の " + 的 + " に position: fixed がある"
+              + "（親の #phase-guide-bar に transform があるので画面基準にならず、body の clip の外へ出て消える＝続き941 の実害）"
+          );
+        }
+      }
+    }
+  }
+}
+
 if (problems.length) {
   console.error("❌ CSS に問題 " + problems.length + " 件");
   for (const p of problems) console.error("  ・" + p);

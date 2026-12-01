@@ -1496,33 +1496,36 @@ body.ui-v2 {
    金の枠の帯で出る（「あなたの番です ／ ムーブフェイズ：光っているマスをタップして移動」）。
    いまのアプリは**右下の案内板の真上**に小さく出ていて、盤面を見ている目線から遠い。
    ⇒ v2 のときだけ**上端の中央**へ移す。
+   🔴🔴【続き941 で取り消した】**この移動は一度も画面に出ていなかった**（下の注を読むこと）。
+     `position: fixed` が親の transform に捕まって、body の clip の外へ出ていた。
    🔴 **位置だけ変える。中身・大きさ・出る条件には触らない**（display:none の出し分けは
      main.js が持っている＝ここで display を書くと、出てはいけない時に出る）。
    ⚠ 上端の帯（#option-area）は z 2700 なのでその下に潜らせない。帯の高さぶん下げる。
    ⚠ 当たり判定は持たせない（elementsFromPoint の自前判定に拾われないように＝教訓4）。 */
+/* 🔴🔴【続き941・2026-12-02】**この置き直しは取り消した。一度も画面に出ていなかった。**
+   ユーザー報告「オンライン対戦で、右下に今まで出てた**〇〇のターンです**的なやつが
+   出なくなってるみたい」。測ったら、出ていなかったのは**オンラインだから**ではなく
+   **v2 だから**だった（v2 は続き817 から既定）。
+
+   🔴 正体は `position: fixed` が**画面基準にならなかった**こと。この箱の親
+   （`#phase-guide-bar`）は **transform を持っている**ので、`fixed` はそちらを基準に置かれる。
+   結果、`top: 56px` は**案内板の上から 56px**＝画面では y=754 になり、
+   **`body { overflow: clip }`（高さ720）の外**へ出て、まるごと刈り取られていた。
+   ⚠ **実測**（scratchpad/_p941e.mjs）: 箱 `1077,754 115x27` ／ body の矩形 `1280x720` ／
+     その点の最前面は **HTML だけ**（＝何も描かれていない）。撮った絵でも、
+     v2 では案内板のボタンしか写らず、v2 を切ると「自分のターンです」が出た
+     （scratchpad/_shot941/）。
+   ⚠ `overflow: hidden` も効いていて、続き831 で足した「◯◯ が選んでいます…」の行
+     （箱の**上**に `position: absolute` で乗せている）も**一緒に刈り取っていた**
+     ——あの機能も v2 では一度も見えていなかった。
+
+   ⇒ **元の置き場所（右下・案内板の真上）に戻す。** ユーザーもそこを見ている。
+   ⚠ 上端の中央へ移したいなら、`fixed` では届かない——**箱を案内板の外（body 直下）へ
+     動かす**必要がある（#turn-hint-bar が body 直下なのはこの理由）。やるなら別の回に。
+   ⚠ 当たり判定だけは持たせない（盤面のタップを食べない＝教訓4）。ここは元の規則には
+     無かったが、右下は盤の上に浮くので付けた方が安全。 */
 body.ui-v2 #phase-automation-turn-status {
-  position: fixed;
-  top: calc(var(--option-area-band-height, 3rem) + 0.5rem);
-  right: auto;
-  bottom: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2710;
   pointer-events: none;
-  white-space: nowrap;
-  max-width: 92vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* スマホ・タブレットは元の規則が transform-origin と scale を持っているので、
-   中央寄せと一緒に書き直す（片方だけ上書きすると位置がずれる）。 */
-body.ui-v2.is-phone-device #phase-automation-turn-status,
-body.ui-v2.is-tablet-device #phase-automation-turn-status {
-  transform-origin: top center;
-  /* ⚠ 変数名は本物に合わせる（--phase-turn-status-scale-phone）。
-     🔴 最初 --turn-status-phone-scale と書いた＝**存在しない名前**で、既定の1倍に
-       落ちていた（style.css を見て気づいた）。 */
-  transform: translateX(-50%) scale(var(--phase-turn-status-scale-phone, 1));
 }
 
 /* ============================================================================

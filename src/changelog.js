@@ -70,16 +70,22 @@ export const CHANGELOG = [
       "The CPU no longer spends a card of a colour it has not locked yet just for a small gain: if it is the only card of that colour in hand, it keeps it, because locking is how you win. Clearly profitable and disruptive effects are still used as before.",
     ],
     fixes: [
+      "右下の「〇〇のターンです」が出ていなかったのを直しました（新しい見た目にしてから、ずっと見えていませんでした）。",
+      "「◯◯ が選んでいます…」の行も、同じ理由で見えていなかったのを直しました。",
       "スマホで、勝ったあとにアプリが落ちることがあったのを直しました（絵の使うメモリを大きく減らしました）。",
       "オンラインで、移動がうまく通らなかった時に**2回移動できてしまう**ことがあったのを直しました。",
       "不具合報告に相手のログを添える時、**相手が読み込み直していると肝心のログが欠けていた**のを直しました。",
     ],
     fixesEn: [
+      "Fixed the turn indicator at the bottom right not showing - it had been invisible since the new look became the default.",
+      "Fixed the line that says who is currently choosing, hidden for the same reason.",
       "Fixed crashes after winning on phones, by cutting the memory the artwork uses.",
       "Fixed being able to move twice online when a move did not go through cleanly.",
       "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
     ],
     devItems: [
+      "🔴🔴 **【続き941】右下のターン表示は、v2 が既定になってから一度も出ていなかった。** ユーザー報告「オンライン対戦で右下の『〇〇のターンです』が出なくなってる」。⚠ **まず測り方を間違えた**——ローカルのCPU戦で「出ている」と読んで**オンライン特有だと決めつけかけた**が、その測定は **body.ui-v2 が付いていなかった**（v2 は続き817 から既定）。🔴 正体は ui-v2.css の置き直しで、position: fixed が**画面基準にならなかった**こと——親の #phase-guide-bar が **transform を持っている**ので fixed はそちらを基準に置かれ、top: 56px が画面では **y=754** になって **body の overflow: clip（高さ720）の外**へ出ていた（実測: その点の最前面は **HTML だけ**）。⚠ 同じ規則の overflow: hidden が、続き831 の「◯◯ が選んでいます…」（箱の**上**に絶対配置）も刈り取っていた＝**あの機能も一度も見えていなかった**。⇒ 置き直しを取り消して元の右下へ（pointer-events: none だけ残す）。🔴 撮って確かめた。",
+      "🔴 **同じ罠の見張りを足した**（check-css の⑤）: **#phase-guide-bar の子に position: fixed を書かない**。A/B で名指しで落ちることを確認。⚠ 作った直後に**嘘の指摘を1件**出した——規則の**中のコメント**の「#phase-guide-bar（position:fixed）」を拾っていた ⇒ **コメントを落としてから見る**（続き762・811 と同じ家族で3回目）。⚠ 上端の中央へ移したいなら fixed では届かない——**箱を案内板の外（body 直下）へ動かす**必要がある。",
       "🔴🔴 **【#920・続き940】墜落の正体は 2048角のプレイマットだった。** 報告の `prevGlTexMB` が **29MB**（スマホの上限18MB）。**2回取り違えてから**当てた——①上限が効いていない（🔴 効いていた。上限が governs するのは `textureCache` だけで、29MB は**形の板との合計**）②形の板が大きい（🔴 違う。1辺256pxで打ち止め）。正体は `assets/playmats/black.webp` と `blue.webp` が **2048×2048 ＝ 1枚16MB**、背景 6MB。🔴 **この2枚は常に貼っているので `pruneImageTextures` が絶対に捨てない**（#275）＝**18MB には構造的に届かない**。しかも `texCapFor` が「画面いっぱいに出るので触らない」として縮める対象から外していた。⇒ スマホだけ長辺 **1440px**（実測で要るのは **1238 デバイス画素**＝1.16倍の余裕。**これ以上下げない**）。実測 **29.4MB → 15.4MB（14MB減）**で、PC の 29.4 は報告の 29 と**一致＝再現**。見え方は表示の大きさで引き算して**平均差 1.26/1.85（255階調）**＝見分けられない。**PC は1ミリも変えていない。**",
       "🔴 **計器を割った**（`imgTexMB` / `shapeTexMB` ＋枚数）。合計だけでは**2回取り違える**ので、次の報告では `prevGlImgTexMB` / `prevGlShapeTexMB` でどちらの上限が足りないか名指しになる。⚠ `getBoard3dMemoryInfo` に欄を足すだけでは記録に入らない（`writeRecord` が欄を列挙している）——**両方に足す。**",
       "🔴🔴 **【#916・続き940】移動が2回できた。** ログの決め手: `taken → not-applied(want 5,3 / got 5,2) → cleared → taken`。🔴 **送信は成功していた**——`callAction` は ok:false なら必ず throw するので、例外が無い＝サーバーは適用したと答えている（適用できなかった時だけ `unchanged:true`）。⇒ #407 の救済が「適用されていない」と判断したのは**読み取りが一瞬古かった**からで、印を戻したせいでもう1回動けた。⚠ **#407 の注に「原因は次の報告で切り分ける」と書いた、その次の報告がこれ。** ⇒ `unchanged` なら今までどおり印を戻し、**そうでなければ 450ms×3 で読み直し、それでも食い違っても印は戻さない**（盤面は次の同期で追いつく）。既定 true ＝ローカルと古いサーバーは1行も変わらない。",
@@ -89,6 +95,8 @@ export const CHANGELOG = [
       "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
     ],
     devItemsEn: [
+      "[941] The bottom-right turn indicator had been invisible since v2 became the default: a v2 rule repositioned it with position fixed, which anchors to the transformed guide bar rather than the viewport, putting it outside the body clip. The same rule's overflow hidden was also clipping the who-is-choosing line added in 831. Reverted to the original placement.",
+      "[941] Added a check that nothing inside the phase guide bar uses position fixed, after first emitting a false positive by reading a comment inside a rule.",
       "[940] #920: the crash was the 2048x2048 playmat (16MB as a texture) plus the 6MB background, neither of which the phone shrink covered and neither of which the cleanup can ever evict because they are always on screen. Capped to 1440 on phones: 29.4MB to 15.4MB, with the PC figure reproducing the report exactly.",
       "[940] The texture instrument now reports artwork and shapes separately, since the combined number misled us twice; the fields had to be added to the crash record as well as the probe.",
       "[940] #916: the server had accepted the move and only the read-back was stale, so the recovery wrongly handed the move back and allowed a second one. It now distinguishes the unchanged answer, re-reads a few times otherwise, and never hands the move back when the server says it applied.",
