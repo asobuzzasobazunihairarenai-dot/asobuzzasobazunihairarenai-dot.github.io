@@ -31315,3 +31315,35 @@ body.is-tablet-device .cpu-rank-free { font-size: 1.2rem; padding: 0.6rem 1.6rem
    ⚠ `#deck-chooser` がロビーに対して同じ手当てを持っている（続き832）。
    ⚠ `visibility` なので閉じた時にちらつかない（レイアウトも再計算されない）。 */
 body.is-cpu-rank-open #home-screen { visibility: hidden; }
+
+/* 🔴【続き934】部屋の「この対局の山札」に並ぶ、クラファン限定入りの箱の印。
+   ⚠ **箱の面は0thリメイクとまったく同じ絵**（deck-box-3d の表で rm-*.webp を使い回している）
+     なので、これが無いと**リメイクの箱と見分けが付かない**（続き841 で「地を白にしたら
+     旧0thと見分けが付かなかった」と同じ形）。
+   ⚠ 見た目は回転台の印（.edition-cf-logo）と**同じ作り**にそろえる——同じ物が2つの画面で
+     別の顔をしていると、同じ版だと分からない。地・二重線・艶はあちらから写した。
+   ⚠ 置き場所はあちらと違う: ここは**箱の面の下の方に重ねる**。
+     ・上へ出すと一覧の前の行に食い込む（.deck-chooser-stage は箱の上に余白が無い）
+     ・🔴 **下へ出すと山札の名前に被る**（撮って気づいた。`bottom: -4%` で
+       「0thリメイク ＋ クラファン限定」の字が丸ごと隠れていた）
+     ⇒ 箱の中の、題字（運命の7つの贈り物）より下の空いている所へ。
+   ⚠ 指は食べない（箱を指で回す操作を奪わない＝教訓4 の家族）。 */
+.deck-chooser-cf-logo {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 56%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  padding: 0.24rem 0.5rem 0.16rem;
+  box-sizing: content-box;
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, #20293a, #0a0e14 50%, #161e2b);
+  border: 2px solid rgba(232, 200, 119, 0.9);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 3px rgba(232, 200, 119, 0.25),
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    0 0.2rem 0.6rem rgba(0, 0, 0, 0.7);
+}

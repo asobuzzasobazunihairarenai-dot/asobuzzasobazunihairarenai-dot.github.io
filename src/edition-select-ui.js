@@ -24,7 +24,7 @@
 // ⚠ 選べるかどうか（管理者か）は**呼ぶ側が決める**（card-set.js と同じ作法。
 //   ここで isAdminUser() を呼ぶと online.js → state.js → … と輪になりかねない）。
 
-import { CARD_SETS, getCardSet, setCardSet } from "./card-set.js";
+import { CARD_SETS, getCardSet, setCardSet, isCardSetPublished } from "./card-set.js";
 // 🔴【#859・続き881】マイ山札もこの回転台に並べる（ユーザー案「使うカードを選択する画面に
 //   マイ山札も並べて、このページの山札の項目は無くしたほうがいい？」⇒「全部すすめよう」）。
 //   ⚠ my-stack.js は **import を1つも持たない葉**なので、ここから取っても輪にならない。
@@ -46,13 +46,18 @@ import { createModalCloseX } from "./ui-helpers.js";
 export const MY_STACK_PICK = "my-stack";
 
 // 公式＝**実物の箱で売られたもの**（続き744 のユーザー判断と同じ並び）。
-// 🔴 `公開` ＝ **管理者でない人にも並べてよいか**。
+// 🔴 **「公開しているか」はここに書かない。** `card-set.js` の `isCardSetPublished` が
+//   唯一の正（続き934）——**部屋の山札選び（online-ui.js）も同じ判断が要る**ので、
+//   画面ごとに書くと必ず片方が古くなる。
 //   ⚠ 1st EDITION は「公式」だが**まだ公開していない**（続き850・851 のユーザー判断
-//     「旧0th を公式へ出すかはまだです」と同じ扱い）。この印を外すと、**遊んでいる人が
-//     未公開の版で遊べてしまう**ので、公開の判断が出るまで付けないこと。
+//     「旧0th を公式へ出すかはまだです」と同じ扱い）。公開の判断が出るまで、
+//     card-set.js の `公開` へ足さないこと（足すと**遊んでいる人が未公開の版で遊べてしまう**）。
 const 公式 = [
-  { set: CARD_SETS.REMAKE, key: "home.matchChoice.cardSetRemake", 公開: true },
+  { set: CARD_SETS.REMAKE, key: "home.matchChoice.cardSetRemake" },
   { set: CARD_SETS.FIRST_ED, key: "home.matchChoice.cardSet1st" },
+  // 🔴【続き934】ユーザー判断 2026-12-01「誰でも遊べる（公開）」で**試験から公式へ**移した。
+  //   箱は実物では売っていないが、クラファンの返礼として配ったカードの版なので公式の側。
+  { set: CARD_SETS.REMAKE_CF, key: "home.matchChoice.cardSetRemakeCf" },
 ];
 // 試験＝管理者のテスト用。0th拡張はブースターパックで売られた拡張、旧0thは「とりあえず
 // 管理者だけ」（続き758 のユーザー判断）、まぜる・リメイク＋志炎者は試験用。
@@ -60,7 +65,6 @@ const 試験 = [
   { set: CARD_SETS.EX0, key: "home.matchChoice.cardSetEx0" },
   { set: CARD_SETS.OLD_0TH, key: "home.matchChoice.cardSet0th" },
   { set: CARD_SETS.MIXED, key: "home.matchChoice.cardSetMixed" },
-  { set: CARD_SETS.REMAKE_CF, key: "home.matchChoice.cardSetRemakeCf" },
 ];
 
 // いま選んでいるマイ山札の「箱の絵にする札」の id（無ければ空＝無地の箱）。
@@ -82,7 +86,7 @@ function 自分の山札の札() {
   } catch (err) {
     /* 読めなくても既定の名前で出す */
   }
-  return { set: MY_STACK_PICK, key: "home.matchChoice.stackMine", 名, 公開: true };
+  return { set: MY_STACK_PICK, key: "home.matchChoice.stackMine", 名 };
 }
 
 export function セットの名(set) {
@@ -170,7 +174,7 @@ export function openEditionChooser({ 試験も = false, onChanged = null } = {})
   // 🔴【#859・続き881】管理者でない人には**公開済みのものと、マイ山札だけ**を並べる。
   //   ⚠ ここを「公式ぜんぶ」にすると、**未公開の 1st EDITION で遊べてしまう**（上の注）。
   const 並び = [
-    ...(試験も ? [...公式, ...試験] : 公式.filter((o) => o.公開)),
+    ...(試験も ? [...公式, ...試験] : 公式.filter((o) => isCardSetPublished(o.set))),
     自分の山札の札(),
   ];
   let 位置 = Math.max(0, 並び.findIndex((o) => o.set === いまの選択()));
@@ -276,7 +280,13 @@ export function openEditionChooser({ 試験も = false, onChanged = null } = {})
     // 🔴【#859・続き881】マイ山札の箱。蓋の絵は**その山札に選んである札のイラスト**（続き835）。
     //   ⚠ `buildStackBoxArt` は**カードの表に在る id だけ**を絵にする（砦。素通しにしない）。
     //   ⚠ 選んでいなければ**無地の箱**になる（top が null でも buildDeckBox3d は作る）。
-    const 箱を出す = o.set !== MY_STACK_PICK && hasDeckBoxArt(o.set) && o.set !== CARD_SETS.EX0;
+    // 🔴【続き934】**REMAKE_CF もここで出さない。** 続き934 で `deck-box-3d` の表に
+    //   `remake+cf` を足した（部屋の「この対局の山札」に箱として並べるため）ので、
+    //   この行が true になり、**下の専用の枝（箱＋志炎者の扇＋焚き火の印）が走らなくなっていた**
+    //   ——実測で「印が無い」と出て気づいた（扇も消えていた）。
+    //   ⇒ 箱の絵を表に足したら、**その set を特別に描いている枝が無いか確かめる。**
+    const 箱を出す =
+      o.set !== MY_STACK_PICK && hasDeckBoxArt(o.set) && o.set !== CARD_SETS.EX0 && o.set !== CARD_SETS.REMAKE_CF;
     if (o.set === MY_STACK_PICK) {
       const 絵 = buildStackBoxArt(箱の絵のid());
       const box = buildDeckBox3d(絵, {
@@ -316,7 +326,9 @@ export function openEditionChooser({ 試験も = false, onChanged = null } = {})
       // 🔴【#819・続き847】ユーザー案「**リメイクの箱の周りにしえんしゃのカードがある**
       //   のはどう？」⇒ リメイクの箱を置いて、志炎者の札を扇に広げて添える。
       //   ⚠ 箱は**0thリメイクの絵**（このセットは「0thリメイク ＋ クラファン限定」なので筋が通る）。
-      const box = buildDeckBox3d("remake", { size: 箱の大きさ(), flat: 平面, onTap: () => 選ぶ(o.set) });
+      //   🔴【続き934】**自分の set で呼ぶ**ようにした——`deck-box-3d` の表に `remake+cf` を
+      //     足したので、面は0thリメイクのまま**縁だけ炎の色**になる（箱の絵の持ち主は1つ）。
+      const box = buildDeckBox3d(o.set, { size: 箱の大きさ(), flat: 平面, onTap: () => 選ぶ(o.set) });
       if (box) { stage.appendChild(box); 箱たち.push(box); }
       const 扇 = document.createElement("div");
       扇.className = "edition-cf-fan";

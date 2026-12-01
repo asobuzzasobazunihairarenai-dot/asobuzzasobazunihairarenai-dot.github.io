@@ -25,8 +25,32 @@ export const CARD_SETS = {
   //   ラインナップに入れたい。テスト用に！この時志炎者は１枚ずつでいいです」。
   //   ⚠ 志炎者は**限定報酬**なので、持ち物とは関係なく**このセットを選んだ時だけ**山札に入る
   //     （テスト用。ふだんの手に入れ方は変えていない）。
-  REMAKE_CF: "remake+cf", // リメイクの19種 ＋ 志炎者7種（**各2枚**＝続き878）。管理者のテスト用
+  REMAKE_CF: "remake+cf", // 0thリメイク ＋ クラファン限定（志炎者7種 各2枚＋新しい無色3種）
 };
+
+// 🔴【続き934】**公開しているセット**＝管理者でない人にも選ばせてよいもの。
+//   ユーザー判断 2026-12-01「誰でも遊べる（公開）」で REMAKE_CF を出した。
+//
+// ⚠ ここが**唯一の正**。それまでは `edition-select-ui.js` の表に `公開: true` と
+//   書いていたが、**部屋の山札選び（online-ui.js）も同じ判断が要る**ので、
+//   画面ごとに書くと必ず片方が古くなる（このファイルは何も import しない葉なので、
+//   どちらからでも読める）。
+//
+// 🔴 **ここに足す前に、その版が本当に遊べる形になっているか確かめる。**
+//   ①山札が組める（cards-data.js の枝）②**サーバーにも同じ枝が在る**
+//   （supabase/functions/so7-apply-action.ts。片方だけだとオンラインで山札が食い違う
+//   ＝続き840 の実害）③**図鑑の「カード一覧」にその山の札が全部並ぶ**
+//   （並ばないと「一覧に無い札が対局で出てくる」＝いちばん困る形。続き934 で
+//   新しい無色3種がまさに抜けていた）。`check-cards` がこの3つを見張る。
+const 公開 = new Set([CARD_SETS.REMAKE, CARD_SETS.REMAKE_CF]);
+
+export function isCardSetPublished(v) {
+  return 公開.has(v);
+}
+
+export function getPublishedCardSets() {
+  return [...公開];
+}
 
 const KEY = "so7-card-set";
 const 有効 = new Set(Object.values(CARD_SETS));

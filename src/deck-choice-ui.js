@@ -38,14 +38,22 @@ import { getMyStacks } from "./my-stack.js";
 // 🔴【続き835】マイ山札の箱の絵（蓋にするカードのイラスト）。
 import { buildStackBoxArt } from "./stack-box-art.js";
 import { buildDeckBox3d, hasDeckBoxArt } from "./deck-box-3d.js";
+// 🔴【続き934】クラファン限定入りの山札に添える焚き火の印（何も import しない葉）。
+//   ⚠ 箱の面は0thリメイクと同じなので、**これが無いと見分けが付かない**（続き841 の教訓）。
+import { buildCrowdfundingLogo } from "./crowdfunding-logo.js";
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { t } from "./ui-text.js";
 import { showNoticeModal, createModalCloseX } from "./ui-helpers.js";
 
 // 公式山札＝**実物の箱で売られたもの**だけ（続き744 のユーザー判断）。
+// 🔴【続き934】そこへ「0thリメイク ＋ クラファン限定」を足した（ユーザー判断 2026-12-01
+//   「誰でも遊べる（公開）」）。箱は実物では売っていないが、**クラファンの返礼として配った
+//   カードの版**なので公式の側。⇒ **ここがフレンドリーマッチで実際に効く所**
+//   （選ばれた公式山札は onCardSetPick → pendingRoomCardSet → 開始時の cardSet へ流れる）。
 const 公式 = [
   { set: CARD_SETS.REMAKE, key: "home.matchChoice.cardSetRemake" },
   { set: CARD_SETS.FIRST_ED, key: "home.matchChoice.cardSet1st" },
+  { set: CARD_SETS.REMAKE_CF, key: "home.matchChoice.cardSetRemakeCf" },
 ];
 // 管理者のテスト用（箱は無い。0th拡張はブースターパックで売られた拡張、まぜるは試験用）。
 // ⚠ 旧0th は箱で売られた版だが、**とりあえず管理者だけ**にする（ユーザー判断 2026-11-19）。
@@ -54,8 +62,6 @@ const 試験 = [
   { set: CARD_SETS.EX0, key: "home.matchChoice.cardSetEx0" },
   { set: CARD_SETS.OLD_0TH, key: "home.matchChoice.cardSet0th" },
   { set: CARD_SETS.MIXED, key: "home.matchChoice.cardSetMixed" },
-  // 🔴【続き782】志炎者を本物の対局で試すための枠（ユーザー依頼）。志炎者は各1枚。
-  { set: CARD_SETS.REMAKE_CF, key: "home.matchChoice.cardSetRemakeCf" },
 ];
 
 function 管理者か() {
@@ -233,6 +239,12 @@ export function openDeckChooser(gameId, { onCardSetPick = null, onChanged = null
       const size = Math.max(120, Math.min(220, Math.round(Math.min(window.innerWidth / 3.4, window.innerHeight / 3.4))));
       const box = buildDeckBox3d(set, { size, flat: 平面, onTap: 選ぶ });
       if (box) { stage.appendChild(box); 箱たち.push(box); }
+      // 🔴【続き934】箱の面は0thリメイクと同じなので、印で見分けを付ける。
+      //   ⚠ 指は食べない（箱を回す操作を奪わない＝教訓4 の家族）。CSS 側で pointer-events: none。
+      if (set === CARD_SETS.REMAKE_CF) {
+        const 印 = buildCrowdfundingLogo();
+        if (印) { 印.classList.add("deck-chooser-cf-logo"); stage.appendChild(印); }
+      }
     } else {
       const ph = document.createElement("div");
       ph.className = "deck-chooser-dice is-plain";

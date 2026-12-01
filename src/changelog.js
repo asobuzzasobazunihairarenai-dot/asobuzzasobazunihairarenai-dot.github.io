@@ -53,6 +53,43 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-01",
+    summary: [
+      "新しい山札「0thリメイク ＋ クラファン限定」で遊べるようになりました",
+    ],
+    summaryEn: [
+      "A new deck is available: 0th Remake + Crowdfunding",
+    ],
+    items: [
+      "**「0thリメイク ＋ クラファン限定」で遊べる**ようになりました。0thリメイクの通常カードに、**クラファン限定のカード10種**（7色の志炎者＋惑う白龍の幼体・弱者に懐く箱猫・志炎を募る白塔）を混ぜた山札です。⚠ **持っていなくても遊べます**——山札の中身は決まっているので、この山札を選べば誰でもその10種を使えます（コレクションの持ち物とは別のお話です）。ⓘ 選ぶ所は、CPU戦の「🃏 使うカード」と、フレンドリーマッチの部屋の「この対局の山札」です。",
+    ],
+    itemsEn: [
+      "A new deck is playable: 0th Remake + Crowdfunding. It mixes the 0th Remake normal cards with the ten crowdfunding cards - the seven Shien and the three colourless ones. You do not need to own them: a deck's contents are fixed, so picking this deck lets anyone play with all ten. That is separate from your collection. You can pick it under Cards in a CPU battle, or as the deck for a friendly match room.",
+    ],
+    fixes: [
+      "図鑑の「カード一覧」に、この山札の無色カード3種が並んでいなかったのを直しました。",
+      "この山札で遊ぶ時、志炎者が「？」で伏せられて読めなかったのを直しました。",
+    ],
+    fixesEn: [
+      "The codex card list was missing the three colourless cards from this deck.",
+      "Shien cards were hidden behind question marks even while playing the deck that contains them.",
+    ],
+    devItems: [
+      "🔴🔴 **【続き934】「0thリメイク ＋ クラファン限定」を公開した**（ユーザー判断 2026-12-01「誰でも遊べる（公開）」）。⚠ **山札そのものは続き782→878→882 で作ってあり、サーバーにも入っていた**ので、足りなかったのは**公開の印と、公開する前に塞ぐべき穴**だった。ⓘ **山札の中身は持ち物とは別**（マイデッキと違い固定）＝持っていなくても志炎者で遊べる、という形をユーザーに確かめてから進めた。",
+      "🔴🔴 **公開する前に穴が3つ出た。** ①**山札一覧に新カード3種の節が無かった**——あの関数自身が「一覧に無い札が対局で出てくるのが、いちばん困る形」と書いているのに、続き882 で3枚を混ぜた時に足し忘れていた。②**志炎者が「？」で伏せられたまま**＝遊べるのに読めない（対局ではカードの面に効果文が出るので、隠しても何も守れず一覧が嘘をつく）⇒ **いま選んでいる山札に入っている札は伏せない**。③🔴 **箱の絵の表に `remake+cf` を足したら、回転台の専用の枝（箱＋志炎者の扇＋焚き火の印）が走らなくなっていた**——汎用の `hasDeckBoxArt` の枝が**先に**来るため。**実測で「印が無い」と出て気づいた。教訓: 箱の絵の表に set を足したら、その set を特別に描いている枝が無いか確かめる。**",
+      "🔴 **「公開しているか」を `card-set.js` の `isCardSetPublished` に寄せた**（唯一の正）。それまでは `edition-select-ui.js` の表に書いていたが、**部屋の山札選びも同じ判断が要る**ので、画面ごとに書くと必ず片方が古くなる。⇒ 使うカードの回転台（試験→公式）・部屋の待機中の選択（公開だけなら非管理者にも）・**部屋の「この対局の山札」**（ここがフレンドリーマッチで実際に効く所）の3つが同じ所を見る。⚠ 箱は面が0thリメイクと同じなので**縁を炎の色**にし、**焚き火の印**を添えた（続き841 の「並べて見分けが付くか」）。",
+      "🔴 **検査を1本足した（38本目・`check-published-sets`）。** 公開したセットについて①山札が組める②**サーバーにも同じ枝が在る**（続き840 の実害）③**その山が使う札の表がぜんぶ山札一覧に節として出る**。🔴 **作った直後に検査自身の穴を2つ踏んだ**: `stripJs` は**文字列の中身も落とす**のでセットの値が空になり**嘘の合格**が出た（続き921 の罠）／`CARD_SETS.REMAKE` が **`REMAKE_CF` にも前方一致**して別の枝を読んでいた（続き876 の家族）。A/B 3通りとも名指しで落ち、指紋で元に戻ったことも照合。",
+      "⚠ **前からの食い違いを1つ見つけたが、触っていない。** 部屋の「この対局の山札」は**1st EDITION を管理者でなくても出している**（続き744 のユーザー判断）のに、使うカードの回転台と図鑑は「1st はまだ公開していない」扱い（続き850・851）。**どちらが正かはユーザーの判断。**",
+    ],
+    devItemsEn: [
+      "[934] The 0th Remake + Crowdfunding deck is now published for everyone. The deck itself already existed; what was missing was the published flag and the holes that had to be closed first.",
+      "[934] Three holes surfaced before publishing: the codex was missing the deck's three colourless cards, Shien cards stayed hidden behind question marks while playable, and adding box art made the carousel fall into the generic branch and lose its fan and badge.",
+      "[934] Whether a card set is published now lives only in card-set.js, because the room's deck picker needs the same answer as the edition carousel.",
+      "[934] A new check verifies that every published set builds a deck, has a matching branch on the server, and lists all of its cards in the codex.",
+      "[934] A pre-existing inconsistency was found but left alone: the room deck picker offers 1st EDITION to everyone while the other screens treat it as unpublished.",
+    ],
+  },
+  {
+    date: "2026-12-01",
     devItems: [
       "🔴🔴 **【#388・#905・#906／続き933】登録漏れが3件**（取りこぼしは続き672・678・691・786・802・837・930 と**8回目**）。#905 #906 は続き931・932 で直したのに名簿へ入れ忘れ。🔴 **#388「背景画像が縦向き」は、原因が後から別の報告（#750）で分かっていた**——床の絵は 16:9 なのに貼る板が正方形で、絵を板いっぱいに伸ばしていた（続き803 で直した）。**同じ不具合の古い方の報告**が名簿に残り続けていた。⚠ 実害は①未対処の数が実際より多く出る②**報告してくれた人にお礼と直した内容が届かない**（続き603 の仕組み）。",
       "🔴🔴 **それを機械で止める物差しが見つかった（37本目・`check-bug-report-registry`）。** **お知らせの devItems に書く `【#NNN・続きMM】`** は直した時に必ず書く印なので、**名簿と突き合わせれば登録漏れが出る**。いま**お知らせ91件 ／ 名簿584件**。⚠ 名簿は**2か所**から出来ている（`HANDLED_BUG_REPORT_IDS` と `BUG_REPORT_FIX_NOTES` の鍵）ので**両方数える**——片方だけ見ると文面だけ書いた番号を**嘘で指摘**する（続き837 で実際に数え違えた）。⚠ 除外は**理由つき**で #409 の1件だけ（重さを実測しただけ）。🔴 **除外が古くなったら落ちる。** A/B 2通りとも名指しで落ち、指紋で元に戻ったことも照合。",

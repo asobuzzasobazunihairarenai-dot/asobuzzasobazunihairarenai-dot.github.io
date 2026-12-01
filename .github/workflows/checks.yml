@@ -108,6 +108,8 @@ jobs:
         run: node tools/check-currency-icon.mjs
       - name: 直したのに対処済みの名簿へ登録し忘れていないか
         run: node tools/check-bug-report-registry.mjs
+      - name: 公開したカードセットが本当に遊べる形か（一覧・サーバー）
+        run: node tools/check-published-sets.mjs
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs

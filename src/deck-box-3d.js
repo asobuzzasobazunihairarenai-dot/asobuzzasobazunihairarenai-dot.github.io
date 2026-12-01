@@ -76,6 +76,19 @@ const 箱の絵 = {
     side: "assets/boxes/mixed-side.webp",
     edge: "#c7a460",
   },
+  // 🔴【続き934】「0thリメイク ＋ クラファン限定」。ユーザー判断 2026-12-01 で**公開**したので、
+  //   部屋の「この対局の山札」にも箱として並ぶ（それまでは管理者のテスト用で、箱が無く 🎴 だった）。
+  //   ⚠ 面は**0thリメイクの絵をそのまま**使う（中身の土台がリメイクの通常札なので筋が通る）。
+  //     新しく焼いた絵は1枚も無い。
+  //   🔴 **ただし面が同じだと、リメイクの箱と見分けが付かない**（続き841 で「地を白にしたら
+  //     旧0thと見分けが付かなかった」と同じ形）。⇒ ①縁を**炎の色**にし、②並べる画面の側で
+  //     **焚き火の印**（src/crowdfunding-logo.js）を添える。印の持ち主はあの葉1つ。
+  "remake+cf": {
+    top: "assets/boxes/rm-top.webp",
+    back: "assets/boxes/rm-back.webp",
+    side: "assets/boxes/rm-side.webp",
+    edge: "#e08a2a",
+  },
 };
 
 export function hasDeckBoxArt(cardSet) {

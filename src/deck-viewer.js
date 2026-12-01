@@ -20,6 +20,10 @@ import { EX0_NORMAL_CARDS } from "./cards-data-ex0.js";
 import { FIRST_ED_NORMAL_CARDS, FIRST_ED_FIRST_CARDS } from "./cards-data-1st.js";
 import { OLD0TH_NORMAL_CARDS } from "./cards-data-0th.js";
 import { CF_NORMAL_CARDS } from "./cards-data-cf.js"; // 0thリメイクの限定カード（志炎者7枚・続き782）
+// 🔴【続き934】クラファン限定の無色3種（惑う白龍の幼体・弱者に懐く箱猫・志炎を募る白塔）。
+//   **「0thリメイク ＋ クラファン限定」の山札に入っている**のに、ここに節が無かった
+//   ＝「一覧に無い札が対局で出てくる」（この関数がいちばん困る形）。公開する前に足した。
+import { NEW_NORMAL_CARDS } from "./cards-data-new.js";
 import { getCardSet, CARD_SETS } from "./card-set.js";
 // 🔴【#738・続き793】限定報酬の札を**持っていない間は伏せる**ために持ち物を見る。
 import { getCollection } from "./card-packs.js";
@@ -37,6 +41,25 @@ import { sortCardDefsByColor } from "./card-sort.js";
 // 表示用カード名（英語なら英語名、日本語ならcards-data.jsの名前）。
 function cardDisplayName(cardId) {
   return getCardName(cardId) || getCardDefinition(cardId)?.name || "";
+}
+
+// 🔴【続き934】いま選んでいる山札に入っている札の id（伏せ札の判断に使う）。
+//   ⚠ 1枚ごとに `getDeckNormalCards()` を呼ぶと、一覧（99種以上）で**山札を99回組む**
+//     ことになる。⇒ **セットごとに1回だけ**数えて覚える。
+//   ⚠ 対局中は `getCardSet()` がその対局の値を返す（lockCardSetForGame）のでそれで正しい。
+let 山の札の控え = { set: null, ids: null };
+function いまの山に入っているか(id) {
+  const set = getCardSet();
+  if (山の札の控え.set !== set) {
+    let ids = null;
+    try {
+      ids = new Set(getDeckNormalCards().map((d) => d.id));
+    } catch (err) {
+      ids = null; // 読めなければ今までどおり持ち物だけで決める
+    }
+    山の札の控え = { set, ids };
+  }
+  return !!(山の札の控え.ids && 山の札の控え.ids.has(id));
 }
 
 let showCardModal = null; // initDeckViewer内で実体を設定する
@@ -118,8 +141,15 @@ function buildCardTile(def, showCount) {
   //   **コレクションの画面だけ**で、ここ（図鑑のカード一覧）は塞いでいなかった。
   //   ⚠ 塞ぐのは**4か所全部**（名前・絵・拡大・補足）。どれか1つ残ると中身が割れる。
   //   ⚠ 持ち物がまだ読めていない時は**伏せる側に倒す**（迷ったら隠す）。
+  // 🔴【続き934】**いま選んでいる山札に入っている札は伏せない。**
+  //   ユーザー判断 2026-12-01 で「0thリメイク ＋ クラファン限定」を**誰でも遊べる**ように
+  //   したので、志炎者は**持っていなくても対局で出てくる**（山札の中身は持ち物とは別）。
+  //   そこで一覧だけ「？」にすると、**遊べるのに読めない**＝一覧が嘘をつくことになる。
+  //   しかも対局ではカードの面に効果文が出るので、ここで隠しても何も守れない。
+  //   ⚠ #738 の趣旨（**遊べない間**の限定札を割らない）は残っている。
   const 伏せる = (() => {
     if (!CF_NORMAL_CARDS.some((d) => d.id === def.id)) return false;
+    if (いまの山に入っているか(def.id)) return false;
     try {
       const c = getCollection();
       return !(Number(c?.cards?.[def.id]) > 0);
@@ -436,6 +466,9 @@ export function buildDeckSections(opts = {}) {
   //   ⚠ 片方だけ出すと「一覧に無い札が出てくる」になる（この関数の上のコメントの通り）。
   if (セット === CARD_SETS.REMAKE_CF || 全部出す) {
     wrap.appendChild(buildSection(t("deckviewer.cf"), 色でそろえる(CF_NORMAL_CARDS)));
+    // 🔴【続き934】**この3種も同じ山札に入っている**ので、一緒に出す。
+    //   片方だけ出すと「一覧に無い札が対局で出てくる」になる（上の注のとおり）。
+    wrap.appendChild(buildSection(t("deckviewer.new"), 色でそろえる(NEW_NORMAL_CARDS)));
   }
   if (セット === CARD_SETS.REMAKE || セット === CARD_SETS.REMAKE_CF || 混ぜる || 全部出す) {
     wrap.appendChild(buildSection(t("deckviewer.normal"), 色でそろえる(NORMAL_CARDS)));

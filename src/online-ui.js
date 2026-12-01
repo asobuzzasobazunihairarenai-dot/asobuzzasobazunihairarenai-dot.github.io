@@ -43,7 +43,7 @@ import {
 import { buildDeckChoiceSummary, closeDeckChooser } from "./deck-choice-ui.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
 // 【2026-11-10】部屋ごとのカードセット（管理者だけ選べる）。card-set.js は何も import しない葉。
-import { getCardSet, CARD_SETS } from "./card-set.js";
+import { getCardSet, CARD_SETS, isCardSetPublished } from "./card-set.js";
 import { isLobbyPseudoCpuToggleVisible } from "./cpu-battle-state.js";
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
 import { subscribe, getState, isOnlineMode, notifyListeners } from "./state.js";
@@ -164,7 +164,21 @@ function roomCardSet() {
 function buildRoomCardSetChooser() {
   let 管理者 = false;
   try { 管理者 = isAdminUser(); } catch (err) { 管理者 = false; }
-  if (!管理者) return null;
+  // 🔴【続き934】**公開したセットは、管理者でなくても部屋で選べる**ようにした
+  //   （ユーザー判断 2026-12-01「誰でも遊べる（公開）」）。
+  //   ⚠ CPU戦で選べるのに部屋では選べない、という食い違いを作らないため。
+  //   ⚠ 並べるのは `isCardSetPublished` が通したものだけ——ここを「ぜんぶ」にすると
+  //     **未公開の版（1st・旧0th・まぜる）で遊べてしまう**（card-set.js の注）。
+  //   ⚠ 選べるものが1つしか無ければ**出さない**（押しても何も変わらない選択を置かない）。
+  const 並べるセット = [
+    [CARD_SETS.REMAKE, "home.matchChoice.cardSetRemake"],
+    [CARD_SETS.EX0, "home.matchChoice.cardSetEx0"],
+    [CARD_SETS.FIRST_ED, "home.matchChoice.cardSet1st"],
+    [CARD_SETS.OLD_0TH, "home.matchChoice.cardSet0th"],
+    [CARD_SETS.MIXED, "home.matchChoice.cardSetMixed"],
+    [CARD_SETS.REMAKE_CF, "home.matchChoice.cardSetRemakeCf"],
+  ].filter(([v]) => 管理者 || isCardSetPublished(v));
+  if (並べるセット.length < 2) return null;
   const box = document.createElement("div");
   box.className = "lobby-card-set-box";
   const label = document.createElement("div");
@@ -178,15 +192,7 @@ function buildRoomCardSetChooser() {
     const cur = roomCardSet();
     for (const b of btns) b.classList.toggle("is-selected", b.dataset.v === cur);
   };
-  for (const [v, key] of [
-    [CARD_SETS.REMAKE, "home.matchChoice.cardSetRemake"],
-    [CARD_SETS.EX0, "home.matchChoice.cardSetEx0"],
-    [CARD_SETS.FIRST_ED, "home.matchChoice.cardSet1st"],
-    [CARD_SETS.OLD_0TH, "home.matchChoice.cardSet0th"],
-    [CARD_SETS.MIXED, "home.matchChoice.cardSetMixed"],
-    // 🔴【続き782】志炎者を本物の対局で試すための枠（管理者だけ）。志炎者は各1枚。
-    [CARD_SETS.REMAKE_CF, "home.matchChoice.cardSetRemakeCf"],
-  ]) {
+  for (const [v, key] of 並べるセット) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "lobby-card-set-btn";
