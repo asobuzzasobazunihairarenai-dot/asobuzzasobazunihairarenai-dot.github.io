@@ -15,6 +15,8 @@ import { getCardDefinition, getCardImagePath } from "./cards-data.js";
 import { optionLabel as resolveOptionLabel } from "./card-effects.js"; // UI英語化フェーズ11（同名の引数があるため別名）
 import { buildCardBox, showCardFace } from "./card-face-display.js";
 import { createModalCloseX, createBackdrop, createCardDetailButton } from "./ui-helpers.js";
+// 🔴【#912・続き938】絵文字をやめて線画のアイコンにする。
+import { setIcon } from "./ui-icons.js";
 import { isCardArrivalModalPersistent } from "./admin.js";
 import { getCardName } from "./card-text.js"; // UI英語化フェーズ13: 表示用のカード名
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
@@ -102,7 +104,8 @@ export async function showHandEffectUseModal(cardId, optionLabel, { label: label
     // 「消えない」設定の間は最初から消えないため、このボタン自体が不要）。
     const pinBtn = document.createElement("button");
     pinBtn.className = "card-arrival-modal-pin";
-    pinBtn.textContent = t("heu.pin"); // 続き908・案E: アイコンだけ（言葉は title と読み上げへ）
+    // 続き908・案E: アイコンだけ（言葉は title と読み上げへ）。
+    setIcon(pinBtn, "pause", t("heu.pin"));
     pinBtn.title = t("heu.pinAria");
     pinBtn.setAttribute("aria-label", t("heu.pinAria"));
     pinBtn.addEventListener("click", (e) => {

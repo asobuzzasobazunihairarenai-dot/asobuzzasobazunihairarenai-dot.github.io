@@ -9,6 +9,8 @@
 import { getCardDefinition, getCardImagePath } from "./cards-data.js";
 import { buildCardBox } from "./card-face-display.js";
 import { createModalCloseX, createCardDetailButton } from "./ui-helpers.js";
+// 🔴【#912・続き938】絵文字をやめて線画のアイコンにする（何も import しない葉）。
+import { setIcon } from "./ui-icons.js";
 import { isCardArrivalModalPersistent } from "./admin.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
@@ -123,7 +125,7 @@ export function showCardArrivalModal(cardId, options = {}) {
     //   変える感じ」「カードの絵にアイコンがかぶるのは微妙」＝場所は今のまま・字だけ落とす）。
     //   ⚠ 言葉は消さずに title と読み上げへ移す。絵文字だけでは何のボタンか分からないので、
     //     **触れば名前が出る**ようにしておく。
-    pinBtn.textContent = t("ca.pin");
+    setIcon(pinBtn, "pause", t("ca.pin"));
     pinBtn.title = t("ca.pinAria");
     pinBtn.setAttribute("aria-label", t("ca.pinAria"));
     pinBtn.addEventListener("click", (e) => {
@@ -147,7 +149,9 @@ export function showCardArrivalModal(cardId, options = {}) {
   // ✕で閉じるまで残る）。押した後はボタン自体を消す。
   const keepBtn = document.createElement("button");
   keepBtn.className = "card-arrival-modal-keep";
-  keepBtn.textContent = t("ca.keep"); // 続き908・案E: アイコンだけ（言葉は title と読み上げへ）
+  // 続き908・案E: アイコンだけ（言葉は title と読み上げへ）。
+  // 🔴【#912・続き938】キープ＝**栞**（実寸29pxで画鋲より読みやすい＝ユーザー判断）。
+  setIcon(keepBtn, "keep", t("ca.keep"));
   keepBtn.title = t("ca.keepAria");
   keepBtn.setAttribute("aria-label", t("ca.keepAria"));
   keepBtn.addEventListener("click", (e) => {

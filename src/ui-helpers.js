@@ -5,6 +5,8 @@
 
 // パネル本体（position:fixed/relativeが前提）の右上に置く、丸型の✕ボタン。
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
+// 🔴【#912・続き938】小さなボタンの線画アイコン（何も import しない葉）。
+import { setIcon } from "./ui-icons.js";
 
 export function createModalCloseX(onClose) {
   const btn = document.createElement("button");
@@ -121,7 +123,10 @@ export function createCardDetailButton(cardId, opts = {}) {
   btn.type = "button";
   btn.className = "card-detail-zoom-btn";
   // 🔴【続き908・案E】アイコンだけ（場所は今のまま＝カードの下。絵には重ねない）。
-  btn.textContent = t("ca.detail");
+  // 🔴【#912・続き938】絵文字をやめて**線画のアイコン**に（ユーザー報告「このアプリの
+  //   雰囲気に合わせて作らない？」）。補足＝**巻物**（実寸29pxで選んだ＝続き938）。
+  //   ⚠ 言葉は今までどおり title と読み上げに残す。
+  setIcon(btn, "note", t("ca.detail"));
   btn.title = t("ca.detailAria");
   btn.setAttribute("aria-label", t("ca.detailAria"));
   btn.addEventListener("click", (e) => {

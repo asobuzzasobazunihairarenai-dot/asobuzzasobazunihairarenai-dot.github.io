@@ -53,6 +53,39 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-01",
+    summary: [
+      "補足とキープのアイコンを、このアプリらしい線画にしました",
+    ],
+    summaryEn: [
+      "The note and keep icons are now line art that matches the app",
+    ],
+    items: [
+      "**補足（巻物）とキープ（栞）のアイコン**を、このアプリの意匠に合わせた**線画**にしました。絵文字は端末ごとに絵柄が変わるうえ、金と濃紺で組んだ画面の中で浮いていました。⚠ **小さく出した時に読めるか**で形を選んでいます（虫眼鏡は29pxだと線が潰れ、画鋲は細すぎました）。⚠ ボタンの名前は今までどおり、長押し・ホバーで出ます。",
+    ],
+    itemsEn: [
+      "The note and keep buttons now use line-art icons drawn in the same style as the rest of the app: a scroll for the note and a bookmark for keep. Emoji looked different on every device and clashed with the gold-and-navy screen. The shapes were chosen by how they read at their real size, and the button names still appear on hover or long press.",
+    ],
+    fixes: [
+      "長押しの「↑補足」の案内が、画面の外に出て見えないことがあったのを直しました。",
+    ],
+    fixesEn: [
+      "The swipe-up note hint could be drawn off the top of the screen and never seen.",
+    ],
+    devItems: [
+      "🔴🔴 **【#911・続き938】「↑補足」の案内が画面の外に出ていた。** あれは `translate(-50%, -140%)` で**指の少し上**に出すので、**指が画面の上の方にあると天がマイナスになって見えなくなる**。実測（932x430・指 y=75）で**天 -4px**＝画面の外、直したあとは **119px**。⇒ 置いたあとに実際の矩形を測って引き戻す。⚠ **上に入らない時は指の下へ回す**（指で隠れるが見えないよりよい）。🔴 測るのは**実画面の矩形**、動かすのは**ステージの座標**なので、ずらす量は倍率で割る（#453 の家族）。⚠ **ノワール固有の再現は取れていない**——あの札の上に `phase-skip-modal-backdrop` が乗っていて、盤が覆われている間は `updateHover` が早返りする（#317）。",
+      "🔴🔴 **実測が2回嘘をついた。** ①「2回目は出る」と読んだが、**前の回の拡大と案内が残っていただけ**（早返りすると片付かない）⇒ **押す前に必ず片付ける**。②「案内が在る」で合格にしていたが、**在っても画面の外**なら意味が無い ⇒ **矩形まで測る**。**教訓: 「出た」を要素の有無で測らない。画面の中に在るかまで見る。**",
+      "🔴 **【#912・続き938】アイコンを線画にした**（ユーザー判断「おすすめで！」）。補足＝**巻物**、キープ＝**栞**、消えないように＝**一時停止**。**`src/ui-icons.js` が唯一の持ち主**で、他の `assets/icons/*.svg` と同じ作法（48角・`currentColor`・stroke 2.4）。⚠ **`<img>` ではなくその場に差し込む SVG**（`<img>` だと `currentColor` が効かず明暗2テーマに付いていけない＝教訓15 の家族）。⚠ 大きさは **em**（px だと指で押す端末でアイコンだけ取り残される）。⚠ CSS は **`> svg`（直の子だけ）**——要素名だけの `ボタン svg` は後から中に入れた部品を黙って掴む（#727）。⚠ 実寸29pxで選んだ（虫眼鏡は潰れ、画鋲は細すぎた）。",
+      "⚠ 実測 `_p903.mjs` **OK 30 / NG 0**。NG が1件出たが**期待値が古かっただけ**（文に 🔍 が在るかを見ていた）——絵文字をやめたので、**文ではなく絵で見る**形に直した。",
+    ],
+    devItemsEn: [
+      "[938] The swipe-up note hint sits above the finger, so pressing near the top of the screen pushed it off-screen; it is now pulled back inside, and flipped below the finger when it does not fit.",
+      "[938] The probe lied twice: leftovers from the previous press made a failure look like a success, and checking only that the hint existed missed that it was off-screen.",
+      "[938] The note and keep icons are now inline SVG line art owned by one module, sized in em and scoped with a direct-child selector.",
+      "[938] One probe assertion was outdated rather than wrong code: it looked for the emoji in the button text.",
+    ],
+  },
+  {
+    date: "2026-12-01",
     fixes: [
       "ショップで、すでに持っている品の値段が見えなかったのを直しました。",
     ],

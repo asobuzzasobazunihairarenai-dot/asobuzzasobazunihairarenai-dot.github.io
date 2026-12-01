@@ -18018,7 +18018,39 @@ function applyPreviewSwipeHint(preview, cardId, state, clientX, clientY) {
     const p = stageClientToLocal(clientX, clientY);
     peekHintEl.style.left = p.x + "px";
     peekHintEl.style.top = p.y + "px";
+    // 🔴【#911・続き938】**画面の外へ出さない。**
+    //   案内は `transform: translate(-50%, -140%)` で**指の少し上**に出すので、
+    //   指が画面の上の方にあると**天がマイナスになって見えなくなる**。
+    //   実測（932x430・指 y=75）: 案内の天が **-4px** ＝ 画面の外。
+    //   ユーザー報告「長タップしても補足ボタン出てこない」はこれ。
+    //   ⇒ 置いたあとに実際の矩形を測って、はみ出していたら引き戻す。
+    //   ⚠ **上に入らない時は指の下へ回す**（指で隠れるが、見えないよりずっとよい）。
+    //   ⚠ 測るのは**実画面の矩形**、動かすのは**ステージの座標**なので、
+    //     ずらす量は倍率で割って渡す（混ぜると効かない＝#453 の家族）。
+    案内を画面の中へ(peekHintEl, clientY);
   }
+}
+
+// 案内が画面からはみ出していたら引き戻す（#911・続き938）。
+function 案内を画面の中へ(el, 指のy) {
+  const 余白 = 6;
+  const r = el.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  let dx = 0;
+  let dy = 0;
+  if (r.top < 余白) {
+    // 上に入らない ⇒ 指の下へ回す（指1本ぶん下げる）。
+    const 指の下 = Math.min(指のy + 44, window.innerHeight - 余白 - r.height);
+    dy = 指の下 - r.top;
+  } else if (r.bottom > window.innerHeight - 余白) {
+    dy = window.innerHeight - 余白 - r.bottom;
+  }
+  if (r.left < 余白) dx = 余白 - r.left;
+  else if (r.right > window.innerWidth - 余白) dx = window.innerWidth - 余白 - r.right;
+  if (!dx && !dy) return;
+  const 今 = { x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0 };
+  el.style.left = 今.x + stageDelta(dx) + "px";
+  el.style.top = 今.y + stageDelta(dy) + "px";
 }
 
 // 補足の本文（無ければ null）。案内を出すかどうかの判定と、モーダルの中身で同じものを見る。

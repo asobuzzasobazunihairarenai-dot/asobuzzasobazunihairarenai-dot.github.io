@@ -31403,3 +31403,18 @@ body.is-tablet-device #cpu-rank-screen .cpu-rank-note { font-size: 1.15rem; }
   width: 100%;
   box-sizing: border-box;
 }
+
+/* 🔴【#912・続き938】小さなボタンに入れた線画アイコンの大きさ。
+   ⚠ **直の子だけ**（`>`）に当てる——要素名だけの `ボタン svg` は、後から中に入れた
+     部品を黙って掴む（#727 で拡大カードの円盤が巨大化したのと同じ形）。
+   ⚠ 大きさは **em**（字に付いていく）。px にすると、指で押す端末で字だけ大きくなった時に
+     アイコンだけ取り残される（#453・#569 の家族）。
+   ⚠ 色は書かない——SVG が `currentColor` で線を引くので、ボタンの文字色をそのまま継ぐ
+     （明暗2テーマ＝教訓15）。 */
+.card-detail-zoom-btn > svg,
+.card-arrival-modal-keep > svg,
+.card-arrival-modal-pin > svg {
+  width: 1.15em;
+  height: 1.15em;
+  display: block;
+}

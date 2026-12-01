@@ -1457,6 +1457,18 @@ export const BUG_REPORT_FIX_NOTES = {
     ja: "直しました。送ってくださった絵と、こちらで作った「何も持っていない状態」を並べて分かりました——**何も持っていないと値段のボタンが出る**のに、**全部そろっている列ではボタンごと出ない**作りでした（持っている品は下段を空けていたので、駒スキンのようにそろっている列では金額が画面に1つも出ません）。⇒ **持っていても値段を静かに出す**ようにしました（破線の枠・薄い字の1行）。⚠ 買えるボタンとは見た目をはっきり分けてあります（もう持っているので押せません）。⚠ 無料の品には出しません（リボンが「無料」と言っているので）。",
     en: "Fixed. Comparing your screenshot with a fresh account made it clear: when you own nothing the price buttons appear, but in a category where you own everything the footer was left empty on purpose, so no price showed anywhere. Owned items now show a quiet dashed price line, clearly different from the buy button since there is nothing to buy. Free items still show nothing, because the ribbon already says so.",
   },
+  911: {
+    ja: "直しました。調べたところ、**ノワールだけの問題ではありませんでした**——「↑補足」の案内は**指の少し上**に出す作りなので、**指が画面の上の方にあると画面の外へ出て見えなくなっていました**（実測: 932x430 の画面で、案内の天が **-4px**）。⇒ 出したあとに実際の位置を測って、はみ出していたら画面の中へ引き戻すようにしました。上に入らない時は**指の下へ回します**。⚠ ノワールの札そのものでの再現は、こちらの試験台では取れていません（あの札の上に別の覆いが乗っていて、覆われている間は長押しの拡大自体が出ない作りのためです）。もし直っていなければ、もう一度ご報告ください——その時の指の位置から追えます。",
+    en: "Fixed, and it turned out not to be specific to Noir. The swipe-up hint is drawn just above your finger, so pressing a card near the top of the screen pushed it off-screen entirely (measured at minus four pixels on a 932x430 screen). The hint is now measured after it is placed and pulled back inside, flipping below your finger when there is no room above. We could not reproduce it on the Noir card itself on our test rig, because another overlay sits on it there and long-press previews are suppressed while the board is covered. If it still happens, please report it again and we can trace it from where your finger was.",
+  },
+  912: {
+    ja: "そうしました。補足とキープのアイコンを、このアプリの意匠（金の線画・濃紺）に合わせて描き直しました。**補足は巻物、キープは栞**です。⚠ 形は**実寸（29px）で見比べて**選びました——虫眼鏡は小さくすると線が潰れ、画鋲は細すぎたためです。ⓘ 一緒に並ぶ「消えないようにする」も、同じ線画（一時停止）にそろえました。⚠ ボタンの名前は今までどおり、長押し・ホバーで出ます。",
+    en: "Done. The note and keep icons are redrawn as gold line art to match the rest of the app: a scroll for the note and a bookmark for keep. The shapes were picked by comparing them at their real size, since a magnifier loses its lines at that scale and a pushpin reads as too thin. The pause button beside them was given the same treatment, and the button names still appear on hover or long press.",
+  },
+  913: {
+    ja: "ありがとうございます、絵のおかげで分かりました。この絵は**アイコンの件（別の報告）**のものでしたので、そちらで直しました——補足とキープを、このアプリの意匠に合わせた線画（巻物と栞）にしています。",
+    en: "Thank you - the screenshot made it clear. It belonged to the icon report, which is now done: the note and keep buttons use line art drawn to match the app.",
+  },
 };
 
 // 文面がある番号は、自動的に「対処済み」にも入れる（二度書きしなくてよいように）。
