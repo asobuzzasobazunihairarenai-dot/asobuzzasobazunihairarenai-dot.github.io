@@ -54,6 +54,27 @@ export const CHANGELOG = [
   {
     date: "2026-12-01",
     fixes: [
+      "スマホを横向きにしても「端末を横向きにしてください」が出たまま、しばらく進めないことがあったのを直しました。",
+      "段位の画面が、スマホで少し縦にはみ出していたのを直しました。",
+    ],
+    fixesEn: [
+      "On phones the rotate-your-device screen could stay up after you had already turned the device sideways.",
+      "The rank screen no longer overflows the bottom of the screen on phones.",
+    ],
+    devItems: [
+      "🔴🔴 **【#909・続き936】「端末を横向きにしてください」が横向きなのに出たままになる。** 報告の計器が決め手だった——inner も outer も visual も **932x430（横向き）**、`orientation: landscape`、`standalone: ios-home` なのに「この画面からしばらく進まなかった」。あの覆いは **CSS のメディアクエリだけ**で出し分けていて、iOS のホーム画面アプリでは**横にしても判定が古いまま更新されない**ことがある（#452・#531・#731 の家族）。⇒ **寸法で見て横長なら消す**（`body.is-landscape-ok`）。🔴 見直しは**0.5秒ごとの自己修復から毎回**行う——あそこは「寸法が変わった時だけ」合わせ直すが、**寸法が変わらないまま覆いだけ取り残される**のが #909 なので、それでは直らない。⚠ 縦向きでは何もしない（**出す**のはメディアクエリの役目＝出し方を2つ持たない）。",
+      "🔴 **【#910・続き936】段位の画面がスマホで 145px はみ出していた**（中身 1045 / 枠 900。**PC は 0**）。続き927 で行を厚くしたぶんが、指で押す端末の大きな字と重なって溢れた。⇒ **字の大きさは変えず、すき間だけ詰めた**（押す所の大きさは #453 の家族なので縮めない）。撮って確かめた（7段とも1画面に収まり、下の「自由に設定して遊ぶ」まで見えている）。",
+      "⚠ **報告の読み方のメモ。** 計器の本体は `context.screen2` の中で、画面の数字はさらにその中の `view`（`inner` / `outer` / `visual` / `orientation` / `rotateNotice` / `standalone`）。1件用の RPC が返す列の名前を**当てずっぽうで書いて2回空振りした**。ここを一発で引けると、推測せずに原因へ行ける。",
+    ],
+    devItemsEn: [
+      "[936] The rotate-your-device overlay could stay up in landscape on an iOS home-screen app because it was driven purely by a CSS media query; it is now cleared by measured dimensions on every self-heal tick.",
+      "[936] The rank screen overflowed by 145px on phones after the richer rows were added; only spacing was reduced, not text size.",
+      "[936] Note on reading reports: the instrument payload lives under context.screen2.view.",
+    ],
+  },
+  {
+    date: "2026-12-01",
+    fixes: [
       "フレンドリーマッチの部屋で、まだ公開していない 1st EDITION を選べてしまっていたのを直しました。",
     ],
     fixesEn: [

@@ -31347,3 +31347,34 @@ body.is-cpu-rank-open #home-screen { visibility: hidden; }
     inset 0 2px 0 rgba(255, 255, 255, 0.18),
     0 0.2rem 0.6rem rgba(0, 0, 0, 0.7);
 }
+
+/* 🔴【#909・続き936】「端末を横向きにしてください」が**横向きなのに出たまま**になるのを直す。
+   報告の計器では inner も outer も visual も 932x430（横向き）で `orientation: "landscape"`
+   なのに、ユーザーは「この画面からしばらく進まなかった」。あの覆いは CSS のメディアクエリ
+   `(orientation: portrait)` だけで出し分けているので、**iOS のホーム画面アプリで判定が
+   古いまま更新されない**と出たままになる（#452・#531・#731 と同じ家族）。
+   ⇒ JS が寸法で見て、横長なら `is-landscape-ok` を付けて消す（main.js の 向きの覆いを見直す）。
+   ⚠ `!important` は要らない——id＋クラスなので、メディアクエリの中の id だけの規則より強い。
+   ⚠ 縦向きでは何もしない（覆いを**出す**のは今までどおりメディアクエリの役目。
+     出し方を2つ持たない）。 */
+body.is-landscape-ok #rotate-device-overlay {
+  display: none;
+}
+
+/* 🔴【#910・続き936】「段位のぺーじが少しスクロールになってる」。
+   実測: スマホ横（932x430）で **145px はみ出していた**（中身 1045 / 枠 900）。PC は 0。
+   続き927 で行を厚くした（進み具合の帯・いま挑む段の印・増えた条件の色分け）ぶんが、
+   指で押す端末の大きな字と重なって溢れた。
+   ⇒ **字の大きさは変えず、すき間だけ詰める**（押す所の大きさは #453 の家族なので縮めない）。
+   ⚠ 直すのは**指で押す端末だけ**。PC は1pxも変えない（元から収まっている）。 */
+body.is-phone-device #cpu-rank-screen,
+body.is-tablet-device #cpu-rank-screen {
+  gap: 0.35rem;
+  padding: 0.8rem 1rem 1rem;
+}
+body.is-phone-device .cpu-rank-list,
+body.is-tablet-device .cpu-rank-list { gap: 0.4rem; }
+body.is-phone-device .cpu-rank-row,
+body.is-tablet-device .cpu-rank-row { padding: 0.5rem 1.2rem; }
+body.is-phone-device #cpu-rank-screen .cpu-rank-note,
+body.is-tablet-device #cpu-rank-screen .cpu-rank-note { font-size: 1.15rem; }

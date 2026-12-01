@@ -1445,6 +1445,14 @@ export const BUG_REPORT_FIX_NOTES = {
     ja: "そうしました。**CPU戦を押すと、まず「段位に挑む」画面が出る**ようになりました。強さ・人数・ルールは**段位が全部決める**ので、つまみを選ばなくてもすぐ始められますし、**今日の挑戦**もそこに出ます。⚠ **自由に設定して遊びたい時**は、画面の下の「⚙ 自由に設定して遊ぶ」から今までどおりの設定画面に行けます——2人戦でのんびり、白黒カードだけ試す、といった遊び方の入口がここしか無くなってしまうので、必ず残しました。ⓘ 管理者には今までどおり設定画面が出ます（エディションの選択など、あちらにしか無いものがあるため）。",
     en: "Done. Pressing CPU battle now opens the rank screen first: a rank decides the strength, player count and rules for you, so you can start without touching any settings, and today's challenge is shown there too. A Custom game button at the bottom keeps the old settings screen one tap away, because otherwise there would be no entry point for a quiet two-player game or for trying just the black-and-white cards. Admins still get the settings panel, which has options the rank screen does not.",
   },
+  909: {
+    ja: "直しました。添えてくださった画面の記録が決め手でした——横の長さも縦の長さも**どれも横向き（932x430）**なのに、「端末を横向きにしてください」の覆いが出たままになっていました。あの覆いは**画面の向きの判定だけ**で出し分けていて、iPhone のホーム画面から開いたアプリでは、**横にしても判定が古いまま、しばらく更新されない**ことがあります（下に黒い余白が出る件と同じ家族です）。⇒ **実際の縦横の長さを見て、横長なら覆いを消す**ようにしました。0.5秒ごとに見直すので、判定が古いままでも自分で消えます。⚠ 縦向きの時は今までどおり出ます。",
+    en: "Fixed. The diagnostics you sent settled it: every measurement said landscape (932x430), yet the rotate-your-device overlay was still up. That overlay was driven only by the browser's orientation test, and on an iPhone home-screen app that test can stay stale for a while after you turn the device. The app now also looks at the actual width and height and clears the overlay when the screen is wider than it is tall, rechecking twice a second. It still appears normally in portrait.",
+  },
+  910: {
+    ja: "直しました。測ったところ、スマホの横向き（932x430）で**145ピクセルぶん縦にはみ出して**いました（パソコンでは、はみ出していませんでした）。先日この画面に進み具合の帯・「次はここ」の印・増えた条件の色分けを足したぶんが、指で押す端末の大きな文字と重なって溢れていました。⇒ **文字の大きさはそのままに、すき間だけ詰めました**（押す所が小さくなると押しにくくなるので、そこは縮めていません）。七段ぶん全部と、下の「自由に設定して遊ぶ」まで1画面に収まります。",
+    en: "Fixed. On a phone in landscape the page ran 145 pixels past the bottom (it fit on desktop). The progress bar, the next-rank tag and the highlighted conditions added recently pushed it over once combined with the larger text used on touch devices. Only the spacing was reduced, not the text size or the tap targets, so all seven ranks and the Custom game button now fit on one screen.",
+  },
 };
 
 // 文面がある番号は、自動的に「対処済み」にも入れる（二度書きしなくてよいように）。

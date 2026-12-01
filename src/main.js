@@ -17456,8 +17456,33 @@ function refitViewportStage() {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(fitTableToViewport, 100);
 }
+// 🔴【#909・続き936】「端末を横向きにしてください」が**横向きなのに出たまま**になる。
+//   報告の計器が決め手だった: inner も outer も visual も **932x430（横向き）**で、
+//   `orientation: "landscape"`、`standalone: "ios-home"`。それでも
+//   ユーザーは「この画面からしばらく進まなかった」。
+//
+// あの覆いは **CSS のメディアクエリ（`(orientation: portrait)`）だけ**で出し分けている。
+// iOS のホーム画面アプリでは、**横にしてもメディアクエリが古い判定のまま**しばらく
+// 更新されないことがある（#452・#531・#731 と同じ家族＝「ブラウザが古い値を返したまま」）。
+// ⇒ **寸法で見て、横長なら覆いを消す**。CSS だけに任せない。
+//   ⚠ `!important` は要らない——`body.is-landscape-ok #rotate-device-overlay` は
+//     id＋クラスなので、メディアクエリの中の `#rotate-device-overlay` より強い。
+//   ⚠ 縦向きの時は**何もしない**（覆いは今までどおりメディアクエリが出す）。
+//     こちらが出す側には回らない＝**出し方を2つ持たない。**
+function 向きの覆いを見直す() {
+  try {
+    const 横長 = window.innerWidth >= window.innerHeight;
+    document.body.classList.toggle("is-landscape-ok", 横長);
+  } catch (err) {
+    /* 読めなくても対局は止めない */
+  }
+}
+
 // 今のビューポートと最後に合わせたサイズが違っていたら合わせ直す（合っていれば何もしない）。
 function ensureViewportStageFresh() {
+  // 🔴 覆いの見直しは**毎回**行う（倍率の合わせ直しと違い、寸法が変わらないまま
+  //   覆いだけ取り残されるのが #909 なので、「違っていたら」では直らない）。
+  向きの覆いを見直す();
   const { w, h } = viewportSize();
   if (lastStageViewport.w !== w || lastStageViewport.h !== h) refitViewportStage();
 }
