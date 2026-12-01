@@ -1874,6 +1874,29 @@ function cf志炎の値(seat, state, handCount) {
   return handCount >= 4 ? 1 : 0;           // 自分の番は、手札に余裕がある時だけ
 }
 
+// 🔴🔴【#917・続き940】**「なんとなく」で未ロックの色を手放さない。**
+//   ユーザー指摘「CPUですが、自分の未ロックのカードもバンバン使っちゃってない？
+//   **理由があれば使っていいと思うけど、なんとなく使ってるだけなら弱いかも**」。
+//   続き922 で手札効果125枚とも撃てるようにした時の副作用で、そこで自分でも
+//   「1 を付けた足場を置く系は、他に良い手が無いと必ず撃つので盤面に札を撒きやすい」と
+//   申し送りに書いていた。まさにそれが出た。
+//   🔴 ロックは**勝利条件そのもの**なので、まだ要る色の最後の1枚を小さな得で手放すのは常に損。
+//   ⇒ **値が 1（小さな得）の時だけ**取っておく。2以上（はっきり得・妨害）なら今までどおり撃つ
+//     ＝ユーザーの言う「理由があれば使っていい」。
+//   ⚠ 判定は**その色の手札がこれ1枚だけ**の時に限る（2枚あるなら1枚使ってもロックは残る）。
+//   ⚠ なないろの欠片は**すべての色**なので、まだ要る色が1つでもあれば取っておく。
+//   ⚠ 無色（白・黒）はロックにならないので対象外（#713）。
+function ロックに取っておきたい札か(card, seat, state) {
+  const 色 = getCardDefinition(card?.cardId)?.color;
+  if (!色) return false;
+  const 要る = neededColors(state, seat);
+  if (card.cardId === "rainbow-shard") return 要る.size > 0;
+  if (!COLORS.includes(色)) return false; // 無色（白・黒）はロックできない
+  if (!要る.has(色)) return false; // もうロック済みの色＝手放してよい
+  const 同色 = 手札の札(state, seat).filter((t) => getCardDefinition(t.cardId)?.color === 色);
+  return 同色.length <= 1;
+}
+
 export function chooseHandEffectCard(usableCards, driveSeat) {
   if (!usableCards || usableCards.length === 0) return null;
   const state = getState();
@@ -1897,6 +1920,13 @@ export function chooseHandEffectCard(usableCards, driveSeat) {
         logAction("diag-cpu-value-error", { cardId: t?.cardId ?? null, seat: driveSeat, message: String(err?.message || err) });
       } catch (e) {}
       console.error("[cpu-brain] 値踏みで例外", t?.cardId, err);
+      score = 0;
+    }
+    // 🔴【#917】小さな得（1）のために、まだ要る色の最後の1枚を手放さない（上の注）。
+    if (score > 0 && score <= 1 && ロックに取っておきたい札か(t, driveSeat, state)) {
+      try {
+        logAction("diag-cpu-keep-for-lock", { cardId: t?.cardId ?? null, seat: driveSeat, score });
+      } catch (e) {}
       score = 0;
     }
     if (score > bestScore) {

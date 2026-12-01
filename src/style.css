@@ -3490,11 +3490,16 @@ body.theme-light .card-note-chip {
 /* ⚠【続き904】**いまどこからも使っていない。** 補足は畳まないことにした（ユーザー指摘
    「もっと詳しくの手前が補足文が中途半端な状態になってる」）。規則は、また畳みたくなった
    時のために残してある（main.js の `is-clamped` を付け直すだけ）。 */
+/* 🔴【#918・続き940】**長い補足を畳む。** ユーザー指摘「コレクション内のこの補足が
+   すごく長いものがあります。色者とか、畳めるものは畳むといいかも」。実測で 150字超が
+   31件、最長は我忘れの白き龍の 515字。
+   ⚠ -webkit-line-clamp はやめた——中に段（p）を並べると当てにならない。**高さで切る。**
+   ⚠ max-height に vh は使わない（縮むステージでは画面の割合にならない＝check-css の決まり）。 */
 .card-note-body.is-clamped {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  max-height: 7.2rem;
   overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
 }
 .card-note-more-btn {
   font: inherit;
@@ -3520,6 +3525,15 @@ body.theme-light .card-note-more-btn {
   font-size: 0.85rem;
   line-height: 1.6;
   white-space: pre-wrap;
+}
+/* 🔴【#919・続き940】補足の段（「◯◯補足:」の前で分ける）。
+   ⚠ p の既定の余白は使わない（上下に大きく空くと、1段しか無い補足の見え方まで変わる）。
+   ⚠ 色は持たない（親の .card-note-body が明暗2テーマごとに持っている＝教訓15）。 */
+.card-note-para {
+  margin: 0;
+}
+.card-note-para + .card-note-para {
+  margin-top: 0.55rem;
 }
 /* 【B-4・2026-11-10】補足モーダルの中の小見出し（基本効果／到達効果／手札効果／補足）。
    ⚠ 色を継承に任せない。このアプリは明暗2テーマあるので自分の色を持つ（教訓15）。 */

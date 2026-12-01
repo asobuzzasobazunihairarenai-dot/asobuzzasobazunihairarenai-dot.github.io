@@ -669,11 +669,37 @@ function backgroundImageUrl(el) {
 //   ⚠ PC は 256 のまま（落ちていないので画質を下げる理由が無い）。
 const CARD_TEX_MAX_PX_PC = 256;
 const CARD_TEX_MAX_PX_PHONE = 192;
+// 🔴🔴【#920・続き940】**プレイマット・背景・ロックの帯も、スマホでは絞る。**
+//   それまで「画面いっぱいに出るので触らない」としていたが、**触らない理由が無くなった**:
+//   ・assets/playmats/black.webp と blue.webp は **2048x2048 ＝ テクスチャ 16MB**（1枚で）。
+//     背景は 1672x941 ＝ 6MB。合わせて **22MB**。
+//   ・この2枚は**常にどれかの板が貼っている**ので、pruneImageTextures は絶対に捨てない
+//     （#275 の決まり。捨てるとチカチカする）⇒ **スマホの上限 18MB には構造的に届かない。**
+//   ・報告 #920 の prevGlTexMB は **29MB** で、ほぼこの2枚だった。
+//     続き821・826 で絞った分（3MB＋6.9MB）より、ここ1か所の方がずっと大きい。
+// 🔴 **1440 の根拠は実測**（scratchpad/_p920d.mjs）。スマホ横 932x430・dpr 3 で
+//   プレイマットが要るのは **1238 デバイス画素**（CSS 413px × dpr 3）。背景は同じ箱に
+//   contain で収まるので、長辺の要求はこれ以下。1440 は実測の **1.16倍**の余裕がある。
+//   ⚠ これ以上下げないこと（1280 だと余裕が 3% しか無く、もう少し大きいスマホで足りない）。
+//   ⇒ black/blue プレイマット 16MB → **7.9MB**、背景 6MB → **4.45MB**（合わせて 9.6MB 減）。
+//     white プレイマット（1080角）は 1440 より小さいので**今までどおり原寸**。
+// ⚠ **PC は1ミリも変えない**（墜落は全部 dpr 3 のスマホで、PC では1件も起きていない）。
+//   PC の要求は実測 691 画素（1280x800 dpr1）だが、大きな画面・dpr2 では倍要るので触らない。
+const BIG_TEX_MAX_PX_PHONE = 1440;
 function texCapFor(el) {
   if (!el || !el.classList) return 0;
-  return el.classList.contains("board-card") || el.classList.contains("stack-top") || el.classList.contains("piece-face")
-    ? (スマホか() ? CARD_TEX_MAX_PX_PHONE : CARD_TEX_MAX_PX_PC)
-    : 0;
+  if (el.classList.contains("board-card") || el.classList.contains("stack-top") || el.classList.contains("piece-face")) {
+    return スマホか() ? CARD_TEX_MAX_PX_PHONE : CARD_TEX_MAX_PX_PC;
+  }
+  // プレイマット・背景・ロックの帯（画面いっぱいに出るもの）。
+  if (
+    el.classList.contains("playmat-bg") ||
+    el.classList.contains("table-background-bg") ||
+    el.classList.contains("lock-area-bar-image")
+  ) {
+    return スマホか() ? BIG_TEX_MAX_PX_PHONE : 0;
+  }
+  return 0;
 }
 // 読み込んだ絵を小さい canvas へ描き直して、そちらをGPUへ渡す。
 // ⚠ 元の <img> の参照をここで手放すので、decode 済みの大きい絵も回収される。
@@ -2078,15 +2104,23 @@ function reconcileBoard3dActive() {
 //   「幅×高さ×4」を見積もる（#223 と同じ数え方）。
 export function getBoard3dMemoryInfo() {
   if (!renderer) return { active: 0 };
+  // 🔴【続き940】**絵の板と形の板を分けて数える。** texMB は両方の合計なので、
+  //   墜落の報告に 29MB と出ても「どちらが大きいのか」が読めず、**2回取り違えた**
+  //   （①上限が効いていないと誤読 ②形の板は小さいと誤読）。
+  //   ⚠ 上限の掛け方も別物: 絵の板は MB で、形の板は**枚数**で切っている。
+  //     分けて出せば、次の報告でどちらの上限が足りていないかが名指しになる。
   let texPx = 0;
-  const 見る = (t) => {
+  let imgPx = 0;
+  let shapePx = 0;
+  const 量 = (t) => {
     const im = t?.image;
     const w = im?.width || im?.naturalWidth || 0;
     const h = im?.height || im?.naturalHeight || 0;
-    if (w && h) texPx += w * h * 4;
+    return w && h ? w * h * 4 : 0;
   };
-  for (const t of textureCache.values()) 見る(t);
-  for (const t of shapeTextures.values()) 見る(t);
+  for (const t of textureCache.values()) imgPx += 量(t);
+  for (const t of shapeTextures.values()) shapePx += 量(t);
+  texPx = imgPx + shapePx;
   const info = renderer.info || {};
   return {
     active: 1,
@@ -2094,6 +2128,10 @@ export function getBoard3dMemoryInfo() {
     geo: info.memory?.geometries ?? 0,
     prog: info.programs?.length ?? 0,
     texMB: Math.round(texPx / 1048576),
+    imgTexMB: Math.round((imgPx / 1048576) * 10) / 10,
+    imgTexN: textureCache.size,
+    shapeTexMB: Math.round((shapePx / 1048576) * 10) / 10,
+    shapeTexN: shapeTextures.size,
     bufMB: Math.round(((renderer.domElement?.width || 0) * (renderer.domElement?.height || 0) * 4) / 1048576),
   };
 }

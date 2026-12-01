@@ -985,6 +985,8 @@ const UI = {
     "mydeckbuilder.L166": "📄 カード補足を見る",
     "mydeckbuilder.L205": "（補足なし）",
     // 🔴【#743・続き808】コレクションから詳細を開いた時だけ出る1行。
+    "cardNote.more": "もっと読む",
+    "cardNote.less": "畳む",
     "cardNote.owned": "持っている枚数: {n} / {max}",
     "mydeckbuilder.L211": "閉じる",
     "mydeckbuilder.L243": "スペシャルカード（1枚につき非スペシャルの通常カードが3枚必要）",
@@ -3642,6 +3644,8 @@ const UI = {
     "mypage.L708": "Check your avatar and record (matches, win rate, ranking and so on).",
     "mydeckbuilder.L166": "📄 View card notes",
     "mydeckbuilder.L205": "(no notes)",
+    "cardNote.more": "Read more",
+    "cardNote.less": "Collapse",
     "cardNote.owned": "You own {n} of {max}",
     "mydeckbuilder.L211": "Close",
     "mydeckbuilder.L243": "Special card (each one needs 3 non-special cards)",

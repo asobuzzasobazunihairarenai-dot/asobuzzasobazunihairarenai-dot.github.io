@@ -124,6 +124,35 @@ function getConsoleLogText() {
 // このモジュールはmain.jsから起動時にeager importされる（installConsoleCaptureのため）ので、
 // ここで応答リスナーを常時登録しておけば、自分が報告者でなくても、他プレイヤーの報告時の
 // 収集要求に自分のログを返せる。状態は一切変えない、online.jsの合図の上に乗るだけの処理。
+// 🔴🔴【#915・続き940】**相手の応答にも「前回（読み込み直す前）のログ」を付ける。**
+//   報告 #915「ゲート侵攻したら相手にバグが起きました」では、相手のログは**確かに集まって
+//   いた**のに役に立たなかった——**不具合に当たった人は読み込み直す**ので、その人の
+//   「今回」のログは、いちばん見たい時間帯より後から始まる。
+//   （実測: 侵攻が 19:58:45 なのに、相手のログは 19:59:56 から＝28行だけだった）
+//   #563 で自分のログには同じ手当てをしてある（withCarriedActionLog）。相手側にも要る。
+//   ⚠ **末尾だけ**にする。応答は realtime の broadcast で運ぶので、丸ごと付けると
+//     メッセージが大きくなりすぎて届かない。不具合の瞬間は前回ログの**終わり**に在る。
+const PEER_CARRIED_MAX_CHARS = 30000;
+const 改行 = String.fromCharCode(10); // 🔴 エスケープを書かない（置換の道具で何度も食われた）
+function peerActionLogText() {
+  const 今回 = getActionLogText();
+  let 前回 = null;
+  try {
+    前回 = getCarriedActionLogText();
+  } catch (err) {
+    前回 = null;
+  }
+  if (!前回) return 今回;
+  let 切った = 前回;
+  if (切った.length > PEER_CARRIED_MAX_CHARS) {
+    切った = "…（前回のログの古い方は省きました）" + 改行 + 切った.slice(-PEER_CARRIED_MAX_CHARS);
+  }
+  return (
+    "==== この人の前回（再読み込み／落ちる前）のログ ====" + 改行 + 切った +
+    改行 + "==== この人のここから今回 ====" + 改行 + 今回
+  );
+}
+
 onBugLogRequestEvents((payload) => {
   if (!payload || !payload.requestId) return;
   try {
@@ -132,7 +161,7 @@ onBugLogRequestEvents((payload) => {
       requestId: payload.requestId,
       seat,
       name: getPlayerName(seat),
-      actionLog: getActionLogText(),
+      actionLog: peerActionLogText(),
       consoleLog: getConsoleLogText(),
     });
   } catch (err) {

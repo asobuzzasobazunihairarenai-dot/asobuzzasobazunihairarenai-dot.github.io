@@ -709,6 +709,43 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-02（続き940）──────────────────────────────────────
+  915: {
+    ja:
+      "相手側のログは確かに集まっていたのですが、**肝心の時間帯が欠けていました**。侵攻が 19:58:45 なのに、相手のログは 19:59:56 から始まっていて——つまり相手の方は不具合に当たってアプリを読み込み直し、その後にログが集められたためです（読み込み直すとログは消えます）。自分のログには「前回（落ちる前）のぶん」を添える仕組みが入っていたのに、**相手のぶんには入っていませんでした**。不具合に当たった人はまず読み込み直すので、いちばん見たい時間帯が毎回抜ける形でした。そこを直したので、**次に同じことが起きたら相手側の『読み込み直す前』のログも届きます**。お手数ですが、再発したらもう一度送ってください。",
+    en:
+      "The opponent's log really was collected, but it was missing the part that mattered: your gate invasion happened at 19:58:45 while their log only started at 19:59:56, because they had hit the problem and reloaded the app before the report was gathered, and reloading clears the log. Your own report already carries a copy of the pre-reload log, but the opponent's did not. Since whoever hits a bug tends to reload first, the most useful window was being lost every time. That is fixed, so next time the opponent's pre-reload log comes through too. Sorry to ask, but please send another report if it happens again.",
+  },
+  916: {
+    ja:
+      "直しました。ログを読むと、移動を送ったあと**サーバーは「受け付けた」と答えているのに、読み直した盤面では駒がまだ元のマスに居る**（通信の読み取りが一瞬遅れていた）という形でした。アプリはそれを「移動が通らなかった」と判断して**「まだ動いていない」ことにしてしまい**、そのためもう一度動けて、合わせて2回移動できてしまっていました。これからは**サーバーの返事を見分けます**——「受け付けた」と言われている時は少し待って読み直し、それでも食い違っていても**移動の権利は戻しません**（盤面は次の同期で追いつきます）。本当に受け付けられなかった時だけ、今までどおりもう一度動けます。",
+    en:
+      "Fixed. The log showed that after your move was sent the server answered that it had accepted it, but the board read back straight afterwards still had the piece on its old space - the read was lagging a moment behind. The app treated that as the move having failed and handed your move back to you, which is why you could move a second time and ended up moving twice. It now tells the two cases apart: when the server says it accepted the move, the app waits and re-reads instead, and even if they still disagree it no longer hands the move back, since the board catches up on the next sync. Only a move the server genuinely refused gives you another go, as before.",
+  },
+  917: {
+    ja:
+      "直しました。おっしゃるとおりで、CPUが使える手札効果をすべて使えるようにした時の行き過ぎでした。これからは、**その色をまだロックしていなくて、しかもその色の手札がその1枚だけ**なら、**小さな得しかない効果では使いません**（ロックは勝ちそのものなので、取っておきます）。はっきり得になる効果・相手を邪魔する効果なら今までどおり使います——「理由があれば使っていい」という考え方のとおりです。なないろの欠片も同じで、まだ要る色が1つでもあれば取っておきます。",
+    en:
+      "Fixed, and you were right - this was an overshoot from making the CPU able to use every hand effect. From now on, if the card's colour is one the CPU has not locked yet and it is the only card of that colour in hand, the CPU will not spend it on an effect that is only a small gain, since locking is how you win. Clearly profitable effects and effects that disrupt an opponent still get used, exactly as you put it: fine to use if there is a reason. The Rainbow Shard is treated the same way and kept while any colour is still needed.",
+  },
+  918: {
+    ja:
+      "直しました。2つとも手を入れています。①「特になし」だけの補足は**もう出しません**（見出しごと出しません）。数えたら補足168件のうち**60件がそれだけ**で、おっしゃるとおり何について特になしなのか分からない表示でした。何も出さない方が明快だと判断しました。②長い補足（色者の説明など）は**畳んで**出し、「もっと読む」を押すと開きます。いちばん長いものは515字あったので、一気に出ると読む前に気圧される形でした。文は1文字も削っていません。",
+    en:
+      "Fixed, both parts. First, a note that only says nothing in particular is no longer shown at all, heading included: 60 of the 168 notes were exactly that, and as you say it does not tell you what there is nothing in particular about, so showing nothing is clearer. Second, long notes such as the Shikija explanation are now collapsed with a Read more button; the longest was 515 characters and dropping all of it at once was simply daunting. No wording has been removed.",
+  },
+  919: {
+    ja:
+      "入れました。補足の中に「到達効果補足:」「手札効果補足:」のような区切りがある時は、**その前で改行して段を分けます**。文そのものは1文字も変えていません（切る所を足しただけです）。区切りの無い補足は今までと同じ見え方です。",
+    en:
+      "Done. Where a note contains a marker such as the arrival-effect note or the hand-effect note, it now starts a new paragraph there. The wording itself is unchanged - only the breaks were added - and notes without such a marker look exactly as before.",
+  },
+  920: {
+    ja:
+      "原因が分かって、いちばん大きいところを直しました。送っていただいた記録で、落ちる直前のお絵描き用メモリが**29MB**まで膨らんでいました。正体は**プレイマットと背景の絵**で、黒と青のプレイマットは 2048×2048 ＝ **それ1枚で16MB**、背景が6MB です。スマホでは絵を小さくする手当てが入っていたのですが、**プレイマットと背景だけはその対象から外れていました**（しかも常に画面に出ているので、空きを作る掃除でも捨てられません）。スマホで実際に必要なのは長辺1238画素と測れたので、**1440画素までに縮める**ようにしました。手元で測ると **29.4MB → 15.4MB**（14MB減）で、見た目の差は画面に出る大きさでは**ほぼ分からない**ことも確かめています（PCは一切変えていません）。⚠ これで落ちなくなったと断言はできないので、また落ちたら送ってください。次からは記録に「絵の分」と「形の分」が分けて残るようにしたので、さらに切り分けられます。",
+    en:
+      "We found the cause and fixed the biggest part of it. Your report showed the drawing memory reaching 29MB just before the crash. The culprits were the playmat and the table background: the black and blue playmats are 2048x2048, which is 16MB on its own as a texture, plus 6MB for the background. Phones already shrink artwork, but the playmat and background were excluded from that, and since they are always on screen the cleanup pass can never discard them either. Measuring what a phone actually needs gave 1238 pixels on the long edge, so they are now capped at 1440. Here that takes it from 29.4MB to 15.4MB, a 14MB saving, and at the size they appear on screen the difference is essentially invisible. Nothing changed on PC. We cannot promise the crashes are gone, so please send another report if it happens again - the record now splits artwork from shapes, which will narrow it down further.",
+  },
   // ── 2026-11-24（続き837）──────────────────────────────────────
   584: {
     ja:

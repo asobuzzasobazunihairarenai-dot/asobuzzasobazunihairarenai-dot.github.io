@@ -52,6 +52,53 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-02",
+    summary: [
+      "カードの補足を読みやすくしました",
+      "CPUが、まだロックしていない色のカードを無駄に使わなくなりました",
+    ],
+    summaryEn: [
+      "Card notes are easier to read",
+      "The CPU no longer wastes cards of colours it still needs",
+    ],
+    items: [
+      "カードの補足の見せ方を3つ直しました。①「特になし」とだけ書かれていた補足は、**もう出しません**（何について特になしなのか分からないためです）。②「到達効果補足」「手札効果補足」のような区切りがある補足は、**その前で改行**して読みやすくしました。③長い補足は**畳んで**出し、「もっと読む」で開きます（いちばん長いものは515文字ありました）。文そのものは1文字も削っていません。",
+      "CPUが、**まだロックしていない色のカードを、小さな得のために使ってしまう**のをやめました。その色の手札がその1枚だけなら取っておきます（ロックは勝ちそのものなので）。はっきり得になる効果・相手を邪魔する効果なら今までどおり使います。",
+    ],
+    itemsEn: [
+      "Three changes to how card notes read. Notes that only said nothing in particular are no longer shown at all, since they never told you what there was nothing in particular about. Notes with markers such as the arrival-effect note or the hand-effect note now break into paragraphs there. Long notes are collapsed behind a Read more button - the longest ran to 515 characters. No wording was removed.",
+      "The CPU no longer spends a card of a colour it has not locked yet just for a small gain: if it is the only card of that colour in hand, it keeps it, because locking is how you win. Clearly profitable and disruptive effects are still used as before.",
+    ],
+    fixes: [
+      "スマホで、勝ったあとにアプリが落ちることがあったのを直しました（絵の使うメモリを大きく減らしました）。",
+      "オンラインで、移動がうまく通らなかった時に**2回移動できてしまう**ことがあったのを直しました。",
+      "不具合報告に相手のログを添える時、**相手が読み込み直していると肝心のログが欠けていた**のを直しました。",
+    ],
+    fixesEn: [
+      "Fixed crashes after winning on phones, by cutting the memory the artwork uses.",
+      "Fixed being able to move twice online when a move did not go through cleanly.",
+      "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
+    ],
+    devItems: [
+      "🔴🔴 **【#920・続き940】墜落の正体は 2048角のプレイマットだった。** 報告の `prevGlTexMB` が **29MB**（スマホの上限18MB）。**2回取り違えてから**当てた——①上限が効いていない（🔴 効いていた。上限が governs するのは `textureCache` だけで、29MB は**形の板との合計**）②形の板が大きい（🔴 違う。1辺256pxで打ち止め）。正体は `assets/playmats/black.webp` と `blue.webp` が **2048×2048 ＝ 1枚16MB**、背景 6MB。🔴 **この2枚は常に貼っているので `pruneImageTextures` が絶対に捨てない**（#275）＝**18MB には構造的に届かない**。しかも `texCapFor` が「画面いっぱいに出るので触らない」として縮める対象から外していた。⇒ スマホだけ長辺 **1440px**（実測で要るのは **1238 デバイス画素**＝1.16倍の余裕。**これ以上下げない**）。実測 **29.4MB → 15.4MB（14MB減）**で、PC の 29.4 は報告の 29 と**一致＝再現**。見え方は表示の大きさで引き算して**平均差 1.26/1.85（255階調）**＝見分けられない。**PC は1ミリも変えていない。**",
+      "🔴 **計器を割った**（`imgTexMB` / `shapeTexMB` ＋枚数）。合計だけでは**2回取り違える**ので、次の報告では `prevGlImgTexMB` / `prevGlShapeTexMB` でどちらの上限が足りないか名指しになる。⚠ `getBoard3dMemoryInfo` に欄を足すだけでは記録に入らない（`writeRecord` が欄を列挙している）——**両方に足す。**",
+      "🔴🔴 **【#916・続き940】移動が2回できた。** ログの決め手: `taken → not-applied(want 5,3 / got 5,2) → cleared → taken`。🔴 **送信は成功していた**——`callAction` は ok:false なら必ず throw するので、例外が無い＝サーバーは適用したと答えている（適用できなかった時だけ `unchanged:true`）。⇒ #407 の救済が「適用されていない」と判断したのは**読み取りが一瞬古かった**からで、印を戻したせいでもう1回動けた。⚠ **#407 の注に「原因は次の報告で切り分ける」と書いた、その次の報告がこれ。** ⇒ `unchanged` なら今までどおり印を戻し、**そうでなければ 450ms×3 で読み直し、それでも食い違っても印は戻さない**（盤面は次の同期で追いつく）。既定 true ＝ローカルと古いサーバーは1行も変わらない。",
+      "🔴🔴 **【#915・続き940】相手のログが毎回欠けていた。** 相手の節は**確かに在った**のに、中身は侵攻（19:58:45）より後の 19:59:56 から始まる28行だけ——**相手は不具合に当たって読み込み直し、集められたのはその後**。🔴 **#563 とまったく同じ形が相手側で起きていた**（あちらは自分のログに `withCarriedActionLog` を付けた）。**不具合に当たった人はまず読み込み直す**ので、相手の「今回」のログは**いちばん見たい時間帯を含まないのが普通**だった。⇒ 相手の応答にも前回のログを添える。⚠ **末尾 30000 字だけ**（realtime の broadcast で運ぶので、丸ごと付けると届かなくなる）。⚠ **#915 そのものの原因は未解明**（その時間帯のログが存在しない）。",
+      "🔴 **【#917・続き940】続き922 の行き過ぎ。** あの回の申し送りに自分で「1 を付けた足場を置く系は、他に良い手が無いと必ず撃つので盤面に札を撒きやすい」と書いていた、まさにそれ。⇒ **値1の時だけ**「その色が未ロック ＆ その色の手札がその1枚だけ」なら撃たない。2以上なら今までどおり＝ユーザーの言う「理由があれば使っていい」。⚠ 欠片は全色なので、要る色が1つでもあれば温存。⚠ 無色は対象外（#713）。🔴 入口は `chooseHandEffectCard` の1か所（#477 の家族）。ⓘ `diag-cpu-keep-for-lock` を残す。",
+      "🔴 **【#918 #919・続き940】補足の見せ方を葉1つに集めた**（`card-note-format.js`）。数えてから決めた: 補足 **168件**・うち**「特になし」だけが60件（36%）**・150字超 **31件**（最長 515字）・「◯◯補足:」の印は **9件**・🔴 **改行を含む補足は0件**（⇒ #919 は出す側で分けるしかない）。①「特になし」は**見出しごと出さない** ②印の前で段を分ける（**文は1文字も変えない**）③長い補足は畳んで開く。⚠ 出す所が**3つ**あるので判断を葉に集める。⚠ 畳みは `-webkit-line-clamp` をやめた（**中に段を並べると当てにならない**）——高さ rem で切る（`vh` は禁止）。",
+      "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
+    ],
+    devItemsEn: [
+      "[940] #920: the crash was the 2048x2048 playmat (16MB as a texture) plus the 6MB background, neither of which the phone shrink covered and neither of which the cleanup can ever evict because they are always on screen. Capped to 1440 on phones: 29.4MB to 15.4MB, with the PC figure reproducing the report exactly.",
+      "[940] The texture instrument now reports artwork and shapes separately, since the combined number misled us twice; the fields had to be added to the crash record as well as the probe.",
+      "[940] #916: the server had accepted the move and only the read-back was stale, so the recovery wrongly handed the move back and allowed a second one. It now distinguishes the unchanged answer, re-reads a few times otherwise, and never hands the move back when the server says it applied.",
+      "[940] #915: the peer log was collected but started after the peer had reloaded, so the window that mattered was always missing. The peer response now carries the tail of its pre-reload log, as the reporter's own log already did.",
+      "[940] #917: an overshoot from making the CPU able to play every hand effect. A value-1 effect is now skipped when the card is the last of a colour the CPU still needs.",
+      "[940] #918 and #919: note presentation moved into one leaf - placeholder notes are hidden, marker-led sections start new paragraphs, and long notes collapse behind a button.",
+      "[940] Two mistakes of my own that the probe caught: a lookahead split that matched at every position, and hiding a section with remove() before it was appended.",
+    ],
+  },
+  {
     date: "2026-12-01",
     summary: [
       "不具合を報告してくれた方へ、お礼にセヴルをお贈りします",

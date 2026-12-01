@@ -513,6 +513,8 @@ import { getCardName, getCardNote, getCardText } from "./card-text.js"; // UI英
 // 🔴 効果文の中の `__…__`（下線）を解析する。いまどのカードも使っていないが、
 //   込み入った効果で範囲を示したくなった時のために残してある（続き762・763）。
 import { splitUnderlineRuns, inlineLineIconsAsText } from "./card-text-markup.js";
+// 🔴【#918 / #919・続き940】補足の見せ方（空の補足・段分け）は葉が1か所で決める。
+import { 補足を段に分ける } from "./card-note-format.js";
 
 // モーダル・行動ログ等に出す「表示用のカード名」。英語のカードテキストがあればその名前、
 // 無ければ cards-data.js の日本語の原名にフォールバックする。
@@ -8191,23 +8193,49 @@ function pieceIsAt(pieceId, location) {
   const l = getState().tokens.find((x) => x.id === pieceId)?.location;
   return !!l && l.zone === location.zone && l.row === location.row && l.col === location.col;
 }
-async function confirmPieceLandedOnline(pieceId, location, player) {
+// 🔴🔴【#916・続き940】**サーバーの返事を信じる。**
+//   報告「バグって移動して、戻ってきたから移動してて、**2回移動ができちゃいました**」の
+//   ログは、**送信は成功しているのに読み取りだけ古い**、という形だった（上の #407 の注の続き。
+//   あそこで「原因は次の報告で切り分ける」と書いた、その次の報告がこれ）。決め手は:
+//     20:23:01 taken → 20:23:02 confirmed(want 5,3 / got 5,2) → cleared → 20:23:05 taken
+//   callAction は ok:false なら必ず throw するので、例外が出ていない＝サーバーは適用したと
+//   答えている（適用できなかった時だけ so7-apply-action は unchanged:true を返す）。
+//   ⇒ 印を戻したせいで**もう1回動けてしまい**、ユーザーの言う「2回移動」になった。
+//   ・unchanged → 本当に適用されていない（印を戻すのが正しい＝#407 のまま）
+//   ・そうでない → **適用済み。** 食い違いは読み取りの遅れなので、**印を戻してはいけない。**
+//   ⚠ 読み直しは**何度か待ってから**（1回だけだと、往復が速い時に古い読みを拾う）。
+const MOVE_CONFIRM_RETRIES = 3;
+const MOVE_CONFIRM_WAIT_MS = 450;
+async function confirmPieceLandedOnline(pieceId, location, player, サーバーは適用した = true) {
   if (pieceIsAt(pieceId, location)) return true;
   const where = () => getState().tokens.find((x) => x.id === pieceId)?.location ?? null;
-  // **一度だけ取り直してから判定する**——手元の状態が古いだけのことがあるため。その場合は
+  // **取り直してから判定する**——手元の状態が古いだけのことがあるため。その場合は
   // ここで直って、そのまま通常どおり（カードをめくる→到達効果）へ進む。
-  logAction("diag-move-not-applied", { phase: "refetch", pieceId, want: location, got: where() });
-  try {
-    await fetchAndHydrate(getCurrentGameId());
-  } catch (err) {
-    console.error("confirmPieceLandedOnline refetch failed", err);
+  logAction("diag-move-not-applied", { phase: "refetch", pieceId, want: location, got: where(), applied: サーバーは適用した });
+  // 🔴 サーバーが「適用した」と答えているなら、食い違いは読み取りの遅れ。何度か待って読み直す。
+  const 回数 = サーバーは適用した ? MOVE_CONFIRM_RETRIES : 1;
+  for (let i = 0; i < 回数; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, MOVE_CONFIRM_WAIT_MS));
+    try {
+      await fetchAndHydrate(getCurrentGameId());
+    } catch (err) {
+      console.error("confirmPieceLandedOnline refetch failed", err);
+    }
+    if (pieceIsAt(pieceId, location)) {
+      logAction("diag-move-not-applied", { phase: "recovered", pieceId, want: location, tries: i + 1 });
+      render();
+      return true;
+    }
   }
-  if (pieceIsAt(pieceId, location)) {
-    logAction("diag-move-not-applied", { phase: "recovered", pieceId, want: location });
+  logAction("diag-move-not-applied", { phase: "confirmed", pieceId, want: location, got: where(), player, applied: サーバーは適用した });
+  // 🔴 サーバーが「適用した」と言っているのに読めない時は、**印を戻さない。**
+  //   戻すともう1回動けて、合わせて2マス進んでしまう（#916 の訴えそのもの）。
+  //   盤面は次の同期で追いつくので、ここでは先へ進まないだけにする。
+  if (サーバーは適用した) {
+    logAction("diag-move-not-applied", { phase: "kept-mark", pieceId, want: location });
     render();
-    return true;
+    return false;
   }
-  logAction("diag-move-not-applied", { phase: "confirmed", pieceId, want: location, got: where(), player });
   // サーバーから取り直した状態でも駒が移動先に居ない＝この移動は適用されていない。**その状態が
   // 正**なので、1手を使った印を戻してもう一度動けるようにする（取り直した状態が「まだ動いて
   // いない」と言っているのだから、それに合わせるのが、サーバーといちばん食い違わない）。
@@ -8272,6 +8300,8 @@ async function performPhaseMoveToCell(location, actingSeat = getSelfSeat()) {
   // holdGenericRenderForPieceFlight のコメント）。オンラインは往復中に自分の操作の
   // こだまが戻ってきて、演出が始まる前に駒が移動先へ描かれてしまう。
   const willAnimateMove = moveFrom?.zone === "cell" && location?.zone === "cell";
+  // 🔴【#916】サーバーが「適用した」と答えたか（既定 true ＝古いサーバー・ローカルは今までどおり）。
+  let サーバーが適用したか = true;
   const releaseFlightHold = willAnimateMove ? holdGenericRenderForPieceFlight() : () => {};
   try {
     if (isOnlineMode()) {
@@ -8282,7 +8312,11 @@ async function performPhaseMoveToCell(location, actingSeat = getSelfSeat()) {
         // 跳ねる演出も出るので二重に見える。ユーザー報告「古い移動演出のあとに正規の
         // よっこいしょ移動演出が出た」）。印にはTTLがあるので、送信が失敗しても実害は無い。
         markSelfHandled([piece.id]);
-        await moveToken(piece.id, location);
+        // 🔴【#916】**返事を受け取る。** so7-apply-action は適用できなかった時だけ
+        //   unchanged:true を返す。これを confirmPieceLandedOnline へ渡さないと、
+        //   「読み取りが古いだけ」と「本当に適用されていない」を見分けられない。
+        const 送信結果 = await moveToken(piece.id, location);
+        サーバーが適用したか = !(送信結果 && 送信結果.unchanged === true);
         await fetchAndHydrate(getCurrentGameId());
       } catch (err) {
         console.error("performPhaseMoveToCell failed", err);
@@ -8290,8 +8324,8 @@ async function performPhaseMoveToCell(location, actingSeat = getSelfSeat()) {
         render();
         return;
       }
-      // 【#407】ここまでで駒が移動先に居なければ、カードをめくる前に止める（上の説明参照）。
-      if (!(await confirmPieceLandedOnline(piece.id, location, player))) return;
+      // 【#407 / #916】ここまでで駒が移動先に居なければ、カードをめくる前に止める（上の説明参照）。
+      if (!(await confirmPieceLandedOnline(piece.id, location, player, サーバーが適用したか))) return;
     } else {
       moveToken(piece.id, location);
     }
@@ -18609,7 +18643,25 @@ function showCardNoteModal(cardId, opts = {}) {
     (文2.toLowerCase().includes(断りの目印.toLowerCase()) ? 断り : 残り).push(文2);
   }
   const 補足の文 = (残り.join("").trim() || (断り.length ? "" : 補足の全文));
-  linkifyGlossary(body, 補足の文 || t("game.stack.noNote")); // 【#589】補足の中の用語も
+  // 🔴🔴【#918 / #919・続き940】
+  //   ①「特になし」だけなら**見出しごと出さない**（ユーザー指摘「いきなり『特になし』って
+  //     書いてあっても、何が特になしなのかわからない」。168件のうち60件がこれだった）。
+  //   ②「◯◯補足:」の前で段を分ける（#919「到達効果補足と手札効果補足で改行した方がいい？」）。
+  //   ⚠ 文は1文字も変えていない（切る所を足すだけ）。印が無い補足は1段＝今までと同じ。
+  const 補足の段 = 補足を段に分ける(補足の文);
+  // ⚠ 見出しと本文が textCol に足されるのは**この下**なので、ここで remove しても効かない
+  //   （実測で気づいた）。旗にして、足す所で見る。
+  const 補足を出す = 補足の段.length > 0;
+  if (!補足を出す) {
+    /* 「特になし」だけ＝見出しごと出さない（下の append を飛ばす） */
+  } else {
+    for (const p of 補足の段) {
+      const 行 = document.createElement("p");
+      行.className = "card-note-para";
+      linkifyGlossary(行, p); // 【#589】補足の中の用語も
+      body.appendChild(行);
+    }
+  }
   textCol.insertBefore(title, textCol.firstChild);
 
   // 🔴【続き888】**固有効果の単語だけを上に並べる**（ユーザー要望「追色などの固有効果を
@@ -18669,8 +18721,11 @@ function showCardNoteModal(cardId, opts = {}) {
     textCol.appendChild(chips);
   }
 
-  textCol.appendChild(noteLabel);
-  textCol.appendChild(body);
+  // 🔴【#918】「特になし」だけの補足は**見出しごと出さない**（上の 補足を出す の注）。
+  if (補足を出す) {
+    textCol.appendChild(noteLabel);
+    textCol.appendChild(body);
+  }
   // 「印刷されたカードから変えています」の断りは、畳む中に入れる（消さずに読める形で
   // 残す＝#729 の家族）。⚠ 補足そのものは畳まない（下の続き904 の注）。
   if (断り.length > 0) {

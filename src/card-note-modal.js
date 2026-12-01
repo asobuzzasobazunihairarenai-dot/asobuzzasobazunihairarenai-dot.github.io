@@ -15,6 +15,8 @@
 //   ——どちらからも呼ばれるので、輪になる（続き573 の TDZ）。
 import { getCardDefinition, getCardImagePath } from "./cards-data.js";
 import { getCardNote } from "./card-text.js";
+// 🔴【#918 / #919・続き940】補足の見せ方（空の補足・段分け・畳む）は葉が1か所で決める。
+import { 補足の中身, 補足を段に分ける, 長い補足か } from "./card-note-format.js";
 import { showCardFace } from "./card-face-display.js";
 import { notifyBlockingBackdropOpen } from "./ui-helpers.js"; // 【#889・続き909】開いたことを知らせる
 import { t } from "./ui-text.js";
@@ -51,10 +53,36 @@ export function openCardNoteModal(cardId, opts = {}) {
   const title = document.createElement("div");
   title.className = "card-note-title";
   title.textContent = opts.名前 || def.name;
-  const body = document.createElement("div");
-  body.className = "card-note-body";
-  body.textContent = getCardNote(def.id) || def.note || t("mydeckbuilder.L205");
-  textCol.append(title, body);
+  textCol.append(title);
+  // 🔴🔴【#918 / #919・続き940】補足の見せ方は card-note-format.js が1か所で決める。
+  //   ①「特になし」だけなら**何も出さない**（見出しの下に「特になし」は何の説明にもならない）
+  //   ②「◯◯補足:」の前で段を分ける（#919）
+  //   ③長い補足は畳んで、押したら開く（#918。コレクションで 515字の補足が一気に出ていた）
+  const 補足 = 補足の中身(getCardNote(def.id) || def.note || "");
+  if (補足) {
+    const 段 = 補足を段に分ける(補足);
+    const 入れ物 = document.createElement("div");
+    入れ物.className = "card-note-body";
+    for (const p of 段) {
+      const 行 = document.createElement("p");
+      行.className = "card-note-para";
+      行.textContent = p;
+      入れ物.appendChild(行);
+    }
+    textCol.appendChild(入れ物);
+    if (長い補足か(補足)) {
+      入れ物.classList.add("is-clamped");
+      const もっと = document.createElement("button");
+      もっと.type = "button";
+      もっと.className = "card-note-more-btn"; // ⚠ 既にある規則を使う（2つ持たない）
+      もっと.textContent = t("cardNote.more");
+      もっと.addEventListener("click", () => {
+        const 畳んでいる = 入れ物.classList.toggle("is-clamped");
+        もっと.textContent = t(畳んでいる ? "cardNote.more" : "cardNote.less");
+      });
+      textCol.appendChild(もっと);
+    }
+  }
 
   // 持っている枚数（コレクションから開いた時だけ）。
   if (Number.isFinite(opts.持っている) && Number.isFinite(opts.上限)) {

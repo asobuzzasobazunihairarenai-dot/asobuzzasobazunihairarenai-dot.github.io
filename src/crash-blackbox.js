@@ -455,6 +455,16 @@ function writeRecord(extra) {
       peakAllMB,
       glTex: weight.gl_tex ?? null,
       glTexMB: weight.gl_texMB ?? null,
+      // 🔴【#920・続き940】**絵の板と形の板を分けて残す。** glTexMB は両方の合計なので、
+      //   報告に 29MB と出ても「どちらが大きいのか」が読めず、**2回取り違えた**
+      //   （①上限が効いていないと誤読 ②形の板が大きいと誤読）。上限の掛け方も別物で、
+      //   絵の板は MB・形の板は**枚数**で切っている。分けて出せば、次の報告で
+      //   どちらの上限が足りていないかが名指しになる。
+      //   ⓘ #920 の正体は imgTexMB の側だった（プレイマット 16MB ＋ 背景 6MB）。
+      glImgTexMB: weight.gl_imgTexMB ?? null,
+      glImgTexN: weight.gl_imgTexN ?? null,
+      glShapeTexMB: weight.gl_shapeTexMB ?? null,
+      glShapeTexN: weight.gl_shapeTexN ?? null,
       glBufMB: weight.gl_bufMB ?? null,
       sndCount: weight.snd_count ?? null,
       sndMB: weight.snd_MB ?? null,
@@ -620,6 +630,11 @@ function init() {
       prevPeakAllMB: prev.peakAllMB ?? null,
       prevGlTex: prev.glTex ?? null,
       prevGlTexMB: prev.glTexMB ?? null,
+      // 🔴【#920・続き940】合計だけでは読み違える（上の注）。絵の板／形の板に割った内訳。
+      prevGlImgTexMB: prev.glImgTexMB ?? null,
+      prevGlImgTexN: prev.glImgTexN ?? null,
+      prevGlShapeTexMB: prev.glShapeTexMB ?? null,
+      prevGlShapeTexN: prev.glShapeTexN ?? null,
       prevGlBufMB: prev.glBufMB ?? null,
       prevSndCount: prev.sndCount ?? null,
       prevSndMB: prev.sndMB ?? null,
