@@ -1544,6 +1544,19 @@ function 送れる形に(s, 上限) {
   return t2;
 }
 
+// 🔴【続き942】**カードの感想のお礼（セヴル）。** 1日1回・金額はサーバーが持つ
+//   （続き924 の決まり。ここで額を渡さない）。SQL をまだ流していないサーバーでは
+//   PGRST202 が返るので、**0 を返して黙って進む**（感想そのものは届いている）。
+export async function awardCardFeedback() {
+  if (!client) return { sevre: 0 };
+  const { data, error } = await client.rpc("so7_award_card_feedback");
+  if (error) {
+    console.warn("awardCardFeedback failed", error.message);
+    return { sevre: 0 };
+  }
+  return { sevre: Number(data?.sevre) || 0 };
+}
+
 export async function submitBugReport({ comment, actionLog, consoleLog, context } = {}) {
   if (!client) throw new Error(t("on.err.noOnlineBug"));
   // 🔴【#805・続き822】**バイトで整える。** 上の BUG_LOG_MAX は**文字数**だったが、

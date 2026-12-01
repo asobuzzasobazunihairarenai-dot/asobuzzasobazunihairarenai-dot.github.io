@@ -54,18 +54,22 @@ export const CHANGELOG = [
   {
     date: "2026-12-02",
     summary: [
+      "遊んだクラファン限定カードに、ひとこと感想を送れるようになりました",
       "カードの補足を読みやすくしました",
       "CPUが、まだロックしていない色のカードを無駄に使わなくなりました",
     ],
     summaryEn: [
+      "You can now send a quick word about the crowdfunding-only cards you played",
       "Card notes are easier to read",
       "The CPU no longer wastes cards of colours it still needs",
     ],
     items: [
+      "対局が終わったあと、**その対局に出たクラファン限定のカード**について、ひとこと感想を送れるようになりました。「強すぎ／ちょうどいい／弱い」を選ぶだけでも送れます（ひとことは書かなくても大丈夫です）。送ってくださった方には**セヴル**をお贈りします（1日1回）。⚠ 聞くのは**1日1回まで**で、そのカードが実際に出た対局のあとだけです。まだ調整中のカードなので、感じたままを教えていただけると助かります。",
       "カードの補足の見せ方を3つ直しました。①「特になし」とだけ書かれていた補足は、**もう出しません**（何について特になしなのか分からないためです）。②「到達効果補足」「手札効果補足」のような区切りがある補足は、**その前で改行**して読みやすくしました。③長い補足は**畳んで**出し、「もっと読む」で開きます（いちばん長いものは515文字ありました）。文そのものは1文字も削っていません。",
       "CPUが、**まだロックしていない色のカードを、小さな得のために使ってしまう**のをやめました。その色の手札がその1枚だけなら取っておきます（ロックは勝ちそのものなので）。はっきり得になる効果・相手を邪魔する効果なら今までどおり使います。",
     ],
     itemsEn: [
+      "After a match you can now send a quick word about any crowdfunding-only card that actually appeared in it. Picking one of too strong, about right or too weak is enough - the comment is optional. Sending one earns you some Sevl, once a day. You will only be asked once a day, and only after a match where such a card showed up. These cards are still being tuned, so your impressions are genuinely useful.",
       "Three changes to how card notes read. Notes that only said nothing in particular are no longer shown at all, since they never told you what there was nothing in particular about. Notes with markers such as the arrival-effect note or the hand-effect note now break into paragraphs there. Long notes are collapsed behind a Read more button - the longest ran to 515 characters. No wording was removed.",
       "The CPU no longer spends a card of a colour it has not locked yet just for a small gain: if it is the only card of that colour in hand, it keeps it, because locking is how you win. Clearly profitable and disruptive effects are still used as before.",
     ],
@@ -84,6 +88,9 @@ export const CHANGELOG = [
       "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
     ],
     devItems: [
+      "🔴 **【続き942】カードの感想（ユーザー案）。** 作る前に数えたら**半分もう在った**——オンラインの終了パネルは自由記述のコメントを戦績システムへ送っている。足したのは「**どのカードについて**」の部分だけで、保存は**不具合報告の道に相乗り**（ユーザー判断。新しい表も SQL も要らず、読む道も既にある＝続き757 の「[動作確認]」と同じ形）。🔴🔴 **裏向きのまま盤に在る札は候補にしない**——聞くと**その札が山に入っていたことを教えてしまう**（#893 の家族）。⚠ 判断は葉1つ（card-feedback.js）に集めた: 終了パネルは**2つある**ので、条件をパネル側に書くと必ず片方が古くなる。⚠ 1日1回の日付は **UTC**（サーバーと同じ切り方にそろえる）。",
+      "🔴 **お礼の SQL は「1日1回の判定を insert の中で」やる。** 読んでから書くと、2回続けて押された時に両方とも「まだ今日もらっていない」と読んで**二重に配る** ⇒ on conflict do update ... where 日付が今日でない、にして **row_count** で配ったかを決める（1文なので割り込まれない）。⚠ 書きながら最初の案の誤りに気づいて書き直した（returning は更新**後**の行を返すので見分けられない）。🔴 金額は引数で受けない（続き924 の決まり）。",
+      "⚠ **道具のミス3つ。** ①**ありもしない import を2つ書いた**（存在しないファイルと、main.js の中だけの関数）。②🔴🔴 **check-missing-import はこれを捕まえられない**——あれは「呼んでいるのに import が無い」を見る検査で、**import してある名前が本当に export されているか**は見ない（**申し送り**）。③「コインが飛ばない」で1件落ちたが**私の前提不足**で、flyCurrencyToBalance は**残高の箱が画面に出ていないと早返りする**（続き931 で踏んで申し送りにも書いたのに、また踏んだ）⇒ 前提の行を足した。",
       "🔴🔴 **【続き941】右下のターン表示は、v2 が既定になってから一度も出ていなかった。** ユーザー報告「オンライン対戦で右下の『〇〇のターンです』が出なくなってる」。⚠ **まず測り方を間違えた**——ローカルのCPU戦で「出ている」と読んで**オンライン特有だと決めつけかけた**が、その測定は **body.ui-v2 が付いていなかった**（v2 は続き817 から既定）。🔴 正体は ui-v2.css の置き直しで、position: fixed が**画面基準にならなかった**こと——親の #phase-guide-bar が **transform を持っている**ので fixed はそちらを基準に置かれ、top: 56px が画面では **y=754** になって **body の overflow: clip（高さ720）の外**へ出ていた（実測: その点の最前面は **HTML だけ**）。⚠ 同じ規則の overflow: hidden が、続き831 の「◯◯ が選んでいます…」（箱の**上**に絶対配置）も刈り取っていた＝**あの機能も一度も見えていなかった**。⇒ 置き直しを取り消して元の右下へ（pointer-events: none だけ残す）。🔴 撮って確かめた。",
       "🔴 **同じ罠の見張りを足した**（check-css の⑤）: **#phase-guide-bar の子に position: fixed を書かない**。A/B で名指しで落ちることを確認。⚠ 作った直後に**嘘の指摘を1件**出した——規則の**中のコメント**の「#phase-guide-bar（position:fixed）」を拾っていた ⇒ **コメントを落としてから見る**（続き762・811 と同じ家族で3回目）。⚠ 上端の中央へ移したいなら fixed では届かない——**箱を案内板の外（body 直下）へ動かす**必要がある。",
       "🔴🔴 **【#920・続き940】墜落の正体は 2048角のプレイマットだった。** 報告の `prevGlTexMB` が **29MB**（スマホの上限18MB）。**2回取り違えてから**当てた——①上限が効いていない（🔴 効いていた。上限が governs するのは `textureCache` だけで、29MB は**形の板との合計**）②形の板が大きい（🔴 違う。1辺256pxで打ち止め）。正体は `assets/playmats/black.webp` と `blue.webp` が **2048×2048 ＝ 1枚16MB**、背景 6MB。🔴 **この2枚は常に貼っているので `pruneImageTextures` が絶対に捨てない**（#275）＝**18MB には構造的に届かない**。しかも `texCapFor` が「画面いっぱいに出るので触らない」として縮める対象から外していた。⇒ スマホだけ長辺 **1440px**（実測で要るのは **1238 デバイス画素**＝1.16倍の余裕。**これ以上下げない**）。実測 **29.4MB → 15.4MB（14MB減）**で、PC の 29.4 は報告の 29 と**一致＝再現**。見え方は表示の大きさで引き算して**平均差 1.26/1.85（255階調）**＝見分けられない。**PC は1ミリも変えていない。**",
@@ -95,6 +102,9 @@ export const CHANGELOG = [
       "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
     ],
     devItemsEn: [
+      "[942] Card feedback: half of it already existed, so only the which-card part was added, riding on the bug-report path. Face-down cards are excluded so asking cannot reveal that the card was in the deck.",
+      "[942] The reward does its once-a-day check inside the insert, since reading first would double-pay on a double tap; the amount lives only on the server.",
+      "[942] Three tooling mistakes, including two imports of names that do not exist - which check-missing-import cannot catch, as it never verifies that an imported name is actually exported.",
       "[941] The bottom-right turn indicator had been invisible since v2 became the default: a v2 rule repositioned it with position fixed, which anchors to the transformed guide bar rather than the viewport, putting it outside the body clip. The same rule's overflow hidden was also clipping the who-is-choosing line added in 831. Reverted to the original placement.",
       "[941] Added a check that nothing inside the phase guide bar uses position fixed, after first emitting a false positive by reading a comment inside a rule.",
       "[940] #920: the crash was the 2048x2048 playmat (16MB as a texture) plus the 6MB background, neither of which the phone shrink covered and neither of which the cleanup can ever evict because they are always on screen. Capped to 1440 on phones: 29.4MB to 15.4MB, with the PC figure reproducing the report exactly.",

@@ -47,6 +47,16 @@ import { openHomeScreen } from "./home-screen.js";
 import { setCpuBattleActive } from "./cpu-battle-state.js";
 // 【続き923】CPU戦の戦績を終了パネルに出す（cpu-record.js は pref-registry だけを読む葉）。
 import { getCpuLevelStat } from "./cpu-record.js";
+// 🔴【続き942】カードの感想（何を聞くかは葉が1か所で決める）。
+import { クラファン限定の名簿, クラファン限定の出た札, 今日もう聞いたか, 聞いたことにする, 強さの選択肢, 感想の文 } from "./card-feedback.js";
+import { submitBugReport, awardCardFeedback, getCachedUser } from "./online.js";
+// ⚠ cardDisplayName は main.js の中だけの関数で export されていない（実測で落ちて気づいた）。
+//   日本語の名前は cards-data.js の def.name が正、英語は card-text.js（続き779）。
+import { getCardName } from "./card-text.js";
+import { getCardDefinition } from "./cards-data.js";
+import { flyCurrencyToBalance, refreshCurrencyDisplay } from "./currency-display.js";
+import { APP_VERSION } from "./app-version.js";
+import { getCardSet } from "./card-set.js";
 // 🔴【続き927】段の名前は rankLabel 1つに寄せた（ja は漢数字・en は算用数字。
 //   文言の鍵を直に引くと、8か所のどれかが必ず古くなる）。
 import { rankLabel } from "./cpu-rank-ui.js";
@@ -415,6 +425,145 @@ function postGamePanelSkinCss() {
 // ライト対応したが、サブ文字(#94a3b8)・二次ボタン（盤面を見る／ホームに戻る／この部屋を出る／パス）の
 // 文字色(#e2e8f0=ほぼ白)・入力欄が dark 決め打ちのままで、ライトパネル上ではほぼ見えなかった。
 // サブ文字・二次ボタン・入力欄の配色もライト/ダークで出し分ける。
+// 🔴【続き942】**カードの感想の行。** ユーザー案「リメイク＋クラファン限定山札を積極的に
+//   プレイして感想をもらう仕組みを。ゲーム終了時に任意のカードに感想をもらうみたいな！」。
+//   ⚠ 何を聞くか（候補・1日1回・送る文）は card-feedback.js が1か所で決める
+//     ——終了パネルは**2つある**（CPU戦・オンライン）ので、ここに条件を書くと必ず片方が古くなる。
+//   ⚠ **出す条件は3つそろった時だけ**: ①その対局にクラファン限定の札が出た
+//     ②今日まだ聞いていない ③ログインしている（送り先が無いと押せない約束になる＝#729 の家族）。
+//   ⚠ 閉じる・遊び直すを邪魔しない（この行は**足すだけ**で、下のボタンはそのまま）。
+function 札の名前(cardId) {
+  return getCardName(cardId) || getCardDefinition(cardId)?.name || cardId;
+}
+function カードの感想の行(親, tone) {
+  try {
+    if (今日もう聞いたか()) return;
+    if (!getCachedUser()) return; // ログインしていない人には出さない（送れないので）
+    const 出た = クラファン限定の出た札(getState(), クラファン限定の名簿());
+    if (出た.length === 0) return;
+
+    const 枠 = document.createElement("div");
+    枠.style.cssText =
+      "margin: 0.2rem 0 1rem; padding: 0.7rem; border-radius: 0.5rem; border: 1px solid rgba(212,162,74,0.45);";
+    const 見出し = document.createElement("div");
+    見出し.style.cssText = "font-size: 0.8rem; font-weight: bold; margin-bottom: 0.5rem; text-align: center;";
+    見出し.textContent = t("cardFeedback.lead");
+    枠.appendChild(見出し);
+
+    // どの札か（出た札が1枚なら選ばせない＝押す回数を減らす）
+    let 選んだ札 = 出た[0];
+    if (出た.length > 1) {
+      const 札の列 = document.createElement("div");
+      札の列.style.cssText = "display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: center; margin-bottom: 0.5rem;";
+      const 札ボタン = [];
+      for (const id of 出た) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.cardId = id;
+        b.textContent = 札の名前(id);
+        b.style.cssText =
+          "font: inherit; font-size: 0.7rem; padding: 0.3rem 0.5rem; border-radius: 0.3rem; cursor: pointer;"
+          + " border: 1px solid rgba(148,163,184,0.5); background: transparent; color: inherit;";
+        b.addEventListener("click", () => {
+          選んだ札 = id;
+          for (const x of 札ボタン) x.style.borderColor = x === b ? "#d4a24a" : "rgba(148,163,184,0.5)";
+        });
+        札ボタン.push(b);
+        札の列.appendChild(b);
+      }
+      札ボタン[0].style.borderColor = "#d4a24a";
+      枠.appendChild(札の列);
+    } else {
+      const 名 = document.createElement("div");
+      名.style.cssText = "font-size: 0.75rem; text-align: center; margin-bottom: 0.5rem; color: " + tone.sub + ";";
+      名.textContent = 札の名前(選んだ札);
+      枠.appendChild(名);
+    }
+
+    // 強さの3択（これだけで送れる＝指2回で終わる）
+    let 選んだ強さ = "";
+    const 強さの列 = document.createElement("div");
+    強さの列.style.cssText = "display: flex; gap: 0.3rem; justify-content: center; margin-bottom: 0.5rem;";
+    const 強さボタン = [];
+    for (const o of 強さの選択肢) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t(o.鍵);
+      b.style.cssText =
+        "font: inherit; font-size: 0.72rem; padding: 0.3rem 0.6rem; border-radius: 0.3rem; cursor: pointer;"
+        + " border: 1px solid rgba(148,163,184,0.5); background: transparent; color: inherit;";
+      b.addEventListener("click", () => {
+        選んだ強さ = o.値;
+        for (const x of 強さボタン) x.style.borderColor = x === b ? "#d4a24a" : "rgba(148,163,184,0.5)";
+      });
+      強さボタン.push(b);
+      強さの列.appendChild(b);
+    }
+    枠.appendChild(強さの列);
+
+    const 一言 = document.createElement("textarea");
+    一言.rows = 2;
+    一言.placeholder = t("cardFeedback.placeholder");
+    一言.style.cssText =
+      "width: 100%; box-sizing: border-box; font: inherit; font-size: 0.75rem; padding: 0.35rem;"
+      + " border-radius: 0.3rem; border: 1px solid rgba(148,163,184,0.4); background: rgba(0,0,0,0.15); color: inherit;";
+    枠.appendChild(一言);
+
+    const 送る = document.createElement("button");
+    送る.type = "button";
+    送る.textContent = t("cardFeedback.send");
+    送る.style.cssText =
+      "display: block; margin: 0.5rem auto 0; font: inherit; font-size: 0.78rem; font-weight: bold;"
+      + " padding: 0.35rem 1rem; border-radius: 0.35rem; cursor: pointer;"
+      + " border: 1px solid rgba(212,162,74,0.7); background: rgba(212,162,74,0.18); color: inherit;";
+    送る.addEventListener("click", () => {
+      // 🔴 何も選んでいない・書いていない時は送らない（空の感想は読む側にも意味が無い）。
+      if (!選んだ強さ && !一言.value.trim()) {
+        送る.textContent = t("cardFeedback.needOne");
+        return;
+      }
+      // 🔴 押した所の矩形を**先に**押さえる（この後すぐ消えるので、飛ばす時には取れない
+      //   ＝続き892 で踏んだ形）。
+      const 出発 = 送る.getBoundingClientRect();
+      const 出発の札 = { getBoundingClientRect: () => 出発 };
+      送る.disabled = true;
+      聞いたことにする();
+      const 文 = 感想の文({
+        cardId: 選んだ札,
+        名前: 札の名前(選んだ札),
+        強さ: 選んだ強さ,
+        一言: 一言.value.trim(),
+        セット: getCardSet(),
+        版: APP_VERSION,
+      });
+      void (async () => {
+        try {
+          await submitBugReport({ comment: 文, actionLog: "", consoleLog: "", context: { cardFeedback: true, cardId: 選んだ札, 強さ: 選んだ強さ } });
+          const r = await awardCardFeedback();
+          if (r && r.sevre > 0) {
+            try { flyCurrencyToBalance(出発の札, r.sevre); } catch (err) { console.error("セヴルの演出", err); }
+            try { await refreshCurrencyDisplay(); } catch (err) { console.error("残高の読み直し", err); }
+          }
+        } catch (err) {
+          console.warn("カードの感想を送れなかった", err?.message || err);
+        }
+      })();
+      // ⚠ 通信を待たずに「ありがとう」にする（待たせない＝#729 の家族。
+      //   送れなくても、もう一度聞かれるだけで実害は無い）。
+      枠.textContent = "";
+      const 礼 = document.createElement("div");
+      礼.style.cssText = "font-size: 0.8rem; text-align: center; font-weight: bold;";
+      礼.textContent = t("cardFeedback.thanks");
+      枠.appendChild(礼);
+    });
+    枠.appendChild(送る);
+    親.appendChild(枠);
+  } catch (err) {
+    // 🔴 感想のために対局の終わりを壊さない。
+    console.error("カードの感想の行", err);
+  }
+}
+
 function postGamePanelTokens() {
   const light =
     document.body.classList.contains("theme-light") || document.body.classList.contains("theme-light-ingame");
@@ -512,6 +661,8 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
     段の行.textContent = rankLabel(段位.n) + " " + t("cpurank.stat", { w: 段位.w, l: 段位.l });
     panelEl.appendChild(段の行);
   }
+
+  カードの感想の行(panelEl, tone);
 
   const row = document.createElement("div");
   row.style.cssText = "display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center;";
@@ -624,6 +775,9 @@ export function showPostGamePanel({ activePlayers, winnerSeat }) {
     // 『この部屋を出る』か『もう一度遊ぶ』のみ」。✕ボタン(createModalCloseX)は付けない。
     // 背景クリックも元々no-op（createBackdropの第1引数が()=>{}）なので閉じない。
     // 『盤面を確認する』は“消す”のではなく最小化（左上🏆から復元可）なので従来どおり残す。
+    // 🔴【続き942】カードの感想は**ボタンより前**に置く（押して閉じたあとでは聞けない）。
+    //   ⚠ 出る条件は card-feedback.js が決める（クラファン限定の札が出た対局・1日1回だけ）。
+    カードの感想の行(body, postGamePanelTokens());
     body.appendChild(buildButtonsSection(gameId));
   }
 

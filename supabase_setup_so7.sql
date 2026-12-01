@@ -5135,3 +5135,53 @@ end;
 $$;
 revoke execute on function so7_ack_bug_report(bigint[]) from public;
 grant execute on function so7_ack_bug_report(bigint[]) to authenticated;
+
+-- ============================================================================
+-- 【続き942・2026-12-02】カードの感想のお礼（セヴル）
+--   ユーザー案「リメイク＋クラファン限定山札を積極的にプレイして感想をもらう仕組みを
+--   つくりませんか？ゲーム終了時に任意のカードに感想をもらうみたいな！」
+--
+-- 🔴 **金額は引数で受けない**（続き924 で5つの口から外した決まりを破らない）。
+--   ここの定数 v_per が唯一の正。調整する時はこの数字だけを変える。
+-- 🔴 **1日1回**。感想そのものは何度でも送れるが、お礼は1日1回だけ（濫用の的にしない）。
+--   ⚠ 日付は **UTC**。アプリの他の1日1回（ログインボーナス・CPU勝利）と同じ数え方にそろえる
+--     （ここだけ別の日付の切り方にすると、人によって2回取れる日ができる）。
+-- 🔴 **1日1回の判定を insert の中でやる**（読んでから書くと、2回続けて押された時に
+--   両方とも「まだ今日もらっていない」と読んで**二重に配る**）。
+--   ⇒ on conflict do update ... where で、**日付が今日でない行だけ**を更新し、
+--     更新できたか（row_count）で配ったかを決める。1つの文なので割り込まれない。
+-- ⚠ 感想の中身はこの関数を通らない（不具合報告の道でそのまま入る）。ここは**お礼だけ**。
+--   ⇒ 中身で金額を変えようとしない。変えると「長く書くほど儲かる」になる。
+-- ============================================================================
+
+alter table if exists so7_user_currency
+  add column if not exists card_feedback_date date;
+
+create or replace function so7_award_card_feedback()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_per int := 30;   -- 🔴 1日あたりのお礼（ここが唯一の正）
+  v_today date := (now() at time zone 'utc')::date;
+  n integer;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  insert into so7_user_currency (user_id, balance, card_feedback_date, updated_at)
+  values (v_uid, v_per, v_today, now())
+  on conflict (user_id) do update
+    set balance = so7_user_currency.balance + v_per,
+        card_feedback_date = v_today,
+        updated_at = now()
+    where so7_user_currency.card_feedback_date is distinct from v_today;
+  get diagnostics n = row_count;
+  return jsonb_build_object('sevre', case when n > 0 then v_per else 0 end);
+end;
+$$;
+revoke execute on function so7_award_card_feedback() from public;
+grant execute on function so7_award_card_feedback() to authenticated;
