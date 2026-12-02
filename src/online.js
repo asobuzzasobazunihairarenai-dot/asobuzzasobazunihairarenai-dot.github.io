@@ -72,6 +72,7 @@ import { applySyncedPrefs, takeChangedSyncedPrefs, resetSyncedPrefTracking } fro
 export { isOnlineMode };
 
 import { getSupabaseEndpoint } from "./supabase-endpoint.js"; // 続き630
+import { noteRealtimeStatus, clearConnectionNotice } from "./connection-notice.js"; // #921・続き947
 
 // 【続き630】接続先は supabase-endpoint.js が決める（既定は本番。**ローカルの開発ホストで
 // 開いた時だけ**、自分のPCで動かした Supabase へ向けられる）。オンラインの自動テストを
@@ -2544,6 +2545,9 @@ export async function leaveGame() {
   clearRankedPreMatchRank(); // 昇格演出用の対局開始時ランクは、次のランク対局で取り直す
   lockCardSetForGame(null); // 0th拡張のテストモード: 対局ごとの固定を解いて端末の設定へ戻す
   setOnlineMode(false);
+  // 🔴【#921・続き947】部屋を出たら通信の知らせも畳む。残すと、オンラインを離れた後の
+  //   ホーム画面に「通信が不安定です」が出たままになる（出す条件が無くなっても消えない）。
+  clearConnectionNotice();
   // 退室したらローカルのゲーム状態も初期化する。これをしないと turnPlayer 等が「対局中」の
   // まま残り、ホーム/タイトルに戻った後の再描画で、ゲーム開始に紐づくオーバーレイ（チュートリアル
   // 自動開始・不具合報告のお願い）が誤って再発火することがある（実際に確認済み）。resetGame は
@@ -4410,6 +4414,12 @@ function subscribeToGame(gameId, { announceJoin = false } = {}) {
       // Realtimeチャンネルの状態遷移（SUBSCRIBED/CHANNEL_ERROR/TIMED_OUT/CLOSED）を記録する。
       // 次の不具合報告のログで、切断の種類・頻度・再購読の有無が分かる。挙動は変えない。
       if (status !== "SUBSCRIBED") logAction("diag-realtime", { status, gameId });
+      // 🔴【#921・続き947】**記録するだけでなく、遊んでいる人にも伝える。**
+      //   報告 #921 では、ここで CHANNEL_ERROR が出てから**92秒間、盤面が1度も更新されず**、
+      //   それでも画面は**何も言わなかった**（上の説明の「挙動は変えない」がそれ）。
+      //   遊ぶ人から見れば「カードの効果が反映されない／ボタンが押せない」＝壊れたとしか見えない。
+      //   ⚠ 知らせるだけで、操作は一切妨げない（指も食べない）。6秒続いた時だけ出す。
+      noteRealtimeStatus(status);
       // ユーザー要望「部屋に入ってきたら、待機中の他メンバーにもリアルタイムで（＝
       // 相手側が何か操作するのを待たずに）伝わってほしい」への対応。channel購読が
       // 実際に確立してから送らないと、.subscribe()呼び出し直後はまだサーバー側の

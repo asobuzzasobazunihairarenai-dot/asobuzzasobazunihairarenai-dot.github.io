@@ -54,21 +54,29 @@ export const CHANGELOG = [
   {
     date: "2026-12-02",
     summary: [
+      "遠くへ跳ぶ移動に、跳躍の音がつきました",
+      "通信が不安定な時に、画面でお知らせするようになりました",
       "遊んだクラファン限定カードに、ひとこと感想を送れるようになりました",
       "カードの補足を読みやすくしました",
       "CPUが、まだロックしていない色のカードを無駄に使わなくなりました",
     ],
     summaryEn: [
+      "Long leaps now have a jump sound",
+      "The app now tells you when the connection is unstable",
       "You can now send a quick word about the crowdfunding-only cards you played",
       "Card notes are easier to read",
       "The CPU no longer wastes cards of colours it still needs",
     ],
     items: [
+      "2マス以上動く移動（ジャンプ台など）で、踏み切る瞬間に跳躍の音が鳴るようになりました。1マスの移動は今までどおり静かなままです。続けて何度も跳ぶ時（試練の儀式など）は音を小さくしているので、同じ音が連続してうるさくなることはありません。音量はオプションの管理者モードから「ジャンプ（ジャンプ台）」で変えられます。",
+      "通信が不安定になって盤面が止まった時、画面の上に「通信が不安定です。つながるまでお待ちください…」と出るようになりました。これまでは何も出なかったので、カードの効果が反映されない・ボタンが押せない、という形だけが見えていて、アプリが壊れたように感じられていました。つながると「通信がつながりました」と一瞬だけ出て消えます。お知らせは表示されるだけで、操作の邪魔はしません。",
       "対局が終わったあと、**その対局に出たクラファン限定のカード**について、ひとこと感想を送れるようになりました。「強すぎ／ちょうどいい／弱い」を選ぶだけでも送れます（ひとことは書かなくても大丈夫です）。送ってくださった方には**セヴル**をお贈りします（1日1回）。⚠ 聞くのは**1日1回まで**で、そのカードが実際に出た対局のあとだけです。まだ調整中のカードなので、感じたままを教えていただけると助かります。",
       "カードの補足の見せ方を3つ直しました。①「特になし」とだけ書かれていた補足は、**もう出しません**（何について特になしなのか分からないためです）。②「到達効果補足」「手札効果補足」のような区切りがある補足は、**その前で改行**して読みやすくしました。③長い補足は**畳んで**出し、「もっと読む」で開きます（いちばん長いものは515文字ありました）。文そのものは1文字も削っていません。",
       "CPUが、**まだロックしていない色のカードを、小さな得のために使ってしまう**のをやめました。その色の手札がその1枚だけなら取っておきます（ロックは勝ちそのものなので）。はっきり得になる効果・相手を邪魔する効果なら今までどおり使います。",
     ],
     itemsEn: [
+      "Moves of two or more spaces (the Jump Pad and friends) now play a leap sound at take-off. One-space moves stay quiet as before, and repeated leaps in a row are played more softly so the same sound never turns into a rattle. Its volume lives under the admin options as Jump.",
+      "When the connection goes unstable and the board stops updating, a line now appears at the top of the screen saying the connection is unstable and to wait for it to come back. Until now nothing was shown, so all you could see was that card effects were not taking and buttons could not be pressed, which felt like the app had broken. When it reconnects, a short Reconnected line appears and fades. The notice only shows information and never blocks what you are doing.",
       "After a match you can now send a quick word about any crowdfunding-only card that actually appeared in it. Picking one of too strong, about right or too weak is enough - the comment is optional. Sending one earns you some Sevl, once a day. You will only be asked once a day, and only after a match where such a card showed up. These cards are still being tuned, so your impressions are genuinely useful.",
       "Three changes to how card notes read. Notes that only said nothing in particular are no longer shown at all, since they never told you what there was nothing in particular about. Notes with markers such as the arrival-effect note or the hand-effect note now break into paragraphs there. Long notes are collapsed behind a Read more button - the longest ran to 515 characters. No wording was removed.",
       "The CPU no longer spends a card of a colour it has not locked yet just for a small gain: if it is the only card of that colour in hand, it keeps it, because locking is how you win. Clearly profitable and disruptive effects are still used as before.",
@@ -88,6 +96,11 @@ export const CHANGELOG = [
       "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
     ],
     devItems: [
+      "🔴 **【続き947】眠っていた jump.mp3 を繋いだ。** 演出の棚卸しで見つけた——`assets/sounds/jump.mp3`（112KB の本物の音）は 2026-10 から在り、管理者モードのつまみも「ジャンプ（ジャンプ台）」として在ったのに、**`playSound(&quot;jump&quot;)` が src のどこにも無かった**＝一度も鳴っていなかった。移動の段階の表（`PIECE_MOVE_STYLES`）が「jump ＝ ジャンプ台など2マス以上の移動」と言っているので、**表に `sound` の欄を足して**そこへ置いた（呼ぶ側に書くと取りこぼす）。⚠ hop（1マス）には付けない（毎ターン鳴るので煩い）。⚠ warp にも付けない——跳躍ではないし、音を遅くして流用が合うかは**聴かないと決められない**。⚠ 連続移動は音量 0.45（機関銃にしない）。",
+      "🔴 **【#921・続き947】通信が切れても画面が無言だった。** 報告「種まきでごめんなさいを取ったら反映されず自分の手札だけ持っていかれた。その後スキップが押せなくなった」を調べたら、**カードの処理は①も②も正しく行われていた**（ただし 60秒・99秒 遅れて）。壊れていたのは通信で、realtime が CHANNEL_ERROR を出してから **92秒間、盤面が1度も更新されなかった**。ところがそこは**ログに書くだけ**（コードに「挙動は変えない」と書いてあった）＝**99秒ものあいだ画面は無言**。⚠ その間ボタンが出ないのは**仕様どおり**（効果の処理中はフェイズを進めさせない＝#892）。直したのは「**なぜ止まっているのかを言わないこと**」の方。⇒ `src/connection-notice.js`（葉）。6秒続いた時だけ出す／CLOSED では出さない（部屋を出る時にも来る）／指を食べない／つながったら一瞬だけ「つながりました」。",
+      "🔴🔴 **『演出を強化したい』と言われて、まず数えた。** 結論は「**演出が足りないのではない**」——演出らしい関数 **181件**でほぼ全部が繋がっており、音は **20種**で鳴っていないのは jump ただ1つ。引く・捨てる・置く・ロック・移動・接触・到達・手札効果・ゲート侵攻・ターン交代・勝利・山札補充・色者の**どれにも絵と音がある**。⚠ 測っている途中で**こちらの数え方が3回嘘をついた**（ボタンの音が1か所だけ→実は**全ボタンをまとめて拾う仕掛け**／繋がっていない演出2つ→**作り直されて残った死んだコード**／ターン交代の演出が無い→**名前が違うだけで在った**）。**報告する前に1つずつ読んで確かめた。**",
+      "🔴 **スマホで文字があふれていたのは `position: fixed` の罠（続き941 と同じ）。** `left: 50%` で中央に寄せたら、**body に transform が掛かっている**ので基準が画面ではなく body になり、**使える幅が半分（800px）**しか取れず、1行に必要な 835px に届かなかった。⇒ 左右 0 ＋ `margin-inline: auto`。⚠ あわせて**字の大きさも実画面で測る**ようにした——`getComputedStyle().fontSize` は CSS の px で、ステージの縮みが入らない（最初それで測り「15.2px」と出したが、実画面では **7.3px** だった＝続き908 と同じ罠）。",
+      "⚠ **実測で2回つまずいた（どちらも台の作り方）。** ①`startCpuBattle(2)` を立てると**盤面がいったん空になる**（準備の流れが別に要る）ので駒が1つも無く例外で落ちた ⇒ 既定の盤面（駒4・カード14）で測る。②途中で `setViewportSize` して `is-phone-device` を足したら、**アプリが0.5秒ごとに端末の印を付け直して外していた** ⇒ **別のページを最初からスマホの大きさで開く**。前提の行（印が残っているか）を足して、同じ嘘が出ないようにした。",
       "🔴 **【続き946】import の穴をふさいだ（39本目・tools/check-import-targets.mjs）。** 続き942 の申し送りの回収。あの回、**1回の作業の中で2回**踏んだ——①**無いファイル**から import した（cards-data-cf-list.js はそんなファイルが無かった）②**export されていない名前**を import した（cardDisplayName は main.js の中には在るが export していない）。どちらも node --check を通り、**既にある check-missing-import も素通りする**——あちらは「**使っているのに import していない**」を見る道具で、**向きが逆**だった。⚠ ES モジュールのこの失敗は**読み込みの時点でそのファイルごと落ちる**ので、画面を開くまで分からない。",
       "🔴 **ついでに「手元だけ動く形」も見るようにした: 大文字小文字。** Windows はファイル名の大小を**区別しない**ので手元では通るが、公開先（GitHub Pages ＝ Linux）は**区別する**。⇒ 行き先を folder の本当の名前と突き合わせる。あわせて**裸の名前**（import x from lodash のような形）も見る——このアプリは束ねる道具を使わないので、ブラウザは解決できない。",
       "🔴 **探すのは「素」、道を読むのは「生」。** 文字列の中身だけを空白にする切り分け器（js-strip）を通してから探す。そうしないと、**お知らせの文章の中に書かれた import の話**まで拾う（最初の数え方で実測3件の嘘が出た。全部こちらの間違い）。",
@@ -120,6 +133,11 @@ export const CHANGELOG = [
       "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
     ],
     devItemsEn: [
+      "🔴 **[947] Wired up the jump sound that was sitting unused.** The audit found that assets/sounds/jump.mp3 has existed since October, with its own volume slider labelled Jump, yet nothing in src ever played it. The move-style table already distinguishes a one-space hop from a two-or-more leap, so the sound was attached to the table rather than to any call site. The hop stays silent, the warp is left alone since it is not a leap, and repeated leaps play softer.",
+      "🔴 **[#921] The screen said nothing while the connection was down.** The report said a card effect did not take and the skip button stopped working. Both halves of the card actually did run, just 60 and 99 seconds late: the realtime channel had errored and the board went 92 seconds without a single update. That was only written to the log, never shown. The hidden button was correct behaviour. What needed fixing was the silence, so there is now a quiet notice after six seconds, which never blocks input and closes itself when the connection returns.",
+      "🔴🔴 **Asked to strengthen the effects, I counted first.** The app is not short of effects: 181 effect functions, nearly all wired, 20 sounds with only one unused, and every major moment already has both a visual and a sound. Three of my own measurements lied along the way and were checked by reading the code before reporting.",
+      "🔴 **The text overflowed on phones because of the fixed-position trap.** Centring with left 50 per cent gave the element only half the width, because a transformed body becomes the containing block. Also learned again to measure font size as it appears on screen rather than in CSS pixels.",
+      "⚠ Two stumbles in the test harness itself, both mine: starting a CPU battle empties the board, and the app re-applies its device classes every half second, undoing one the test had added.",
       "🔴 **[946] Closed the import gap with a new checker (39th).** In 942 I twice imported something that was not there: once a file that did not exist, once a name the target does not export. Both pass node --check, and the existing checker looks the other way round (names used without an import), so neither was caught. This failure mode takes the whole module down at load time, so it only shows when the screen is opened.",
       "🔴 **It also catches two things that only break in production:** a filename whose letter case does not match (Windows ignores case, the Linux host does not) and a bare module name, which a browser with no bundler cannot resolve.",
       "🔴 **It searches the stripped source and reads the path from the raw source,** so prose about imports inside changelog strings is not mistaken for code.",

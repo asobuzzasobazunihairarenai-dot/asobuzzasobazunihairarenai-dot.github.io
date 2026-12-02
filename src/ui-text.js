@@ -2636,6 +2636,10 @@ const UI = {
     "game.pickup.fromDiscard": "捨て場から取得",
     "game.pickup.fromDeck": "山札から引いた",
     "game.turnOf": "{name} のターン",
+    // 🔴【#921・続き947】通信が切れている間の知らせ（connection-notice.js）。
+    //   ⚠ 原因は言わない（遊ぶ人には直せない）。**いま何が起きていて、どうすればよいか**だけ。
+    "game.connection.unstable": "通信が不安定です。つながるまでお待ちください…",
+    "game.connection.back": "通信がつながりました",
     "game.victory.title": "{name} の勝利！",
     "game.victory.sub": "7色すべてのカードをロックエリアに揃えました",
     // 中央フラッシュ（獲得・ドロー・ロック・捨て・ゲート侵攻）
@@ -5260,6 +5264,8 @@ const UI = {
     "game.pickup.fromDiscard": "Taken from the discard pile",
     "game.pickup.fromDeck": "Drawn from the deck",
     "game.turnOf": "{name}’s turn",
+    "game.connection.unstable": "Connection is unstable. Waiting to reconnect…",
+    "game.connection.back": "Reconnected",
     "game.victory.title": "{name} wins!",
     "game.victory.sub": "All seven colors are locked in their Lock Area",
     "game.toast.hiddenGain": "{name} added {n} hidden card(s) to hand",

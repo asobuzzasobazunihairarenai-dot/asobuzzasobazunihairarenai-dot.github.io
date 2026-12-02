@@ -3637,6 +3637,82 @@ body.theme-light #turn-hint-bar {
   color: #3a3326;
   text-shadow: 0 0.1rem 0.3rem rgba(255, 255, 255, 0.9), 0 0 0.2rem rgba(255, 255, 255, 0.8);
 }
+
+/* 🔴【#921・続き947】通信が切れている間の知らせ（src/connection-notice.js）。
+   ⚠ **上端の帯には置けない**——すぐ上のコメントのとおり、スマホの帯は既に満杯で
+      空きが142pxしか無い。⇒ **帯の下・盤面の上に浮かせる**（盤面は隠れてよい。
+      通信が止まっている間はどのみち盤面が動かないので）。
+   ⚠ `#turn-hint-bar`（top 2.6rem・高さ約1.15rem）と縦に重ならないよう 4.4rem から。
+   ⚠ **指を食べない**（pointer-events: none）。知らせるだけで操作は妨げない。
+   ⚠ 自分で色を持つ部品なので文字色を明示してよい（教訓15 は「継承している既存の項目に
+      決め打ちするな」の話。ここは地も自前なので、明暗どちらのテーマでも同じに読める）。 */
+#connection-notice {
+  position: fixed;
+  top: var(--connection-notice-top, 4.4rem);
+  /* 🔴 `left: 50%` で中央に寄せない。**body に transform が掛かっている**ので
+     `position: fixed` の基準は画面ではなく body になり（続き941 で踏んだのと同じ決まり）、
+     `left: 50%` だと**使える幅が半分だけ**になる。実測: body 1600px の半分＝800px しか
+     取れず、1行に必要な 835px に届かずスマホで最後の1文字があふれていた。
+     ⇒ 左右を 0 にして `margin: auto` で中央へ。幅は中身ぶんだけ。 */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: max-content;
+  transform: translateY(-0.5rem);
+  z-index: 10750;
+  pointer-events: none;
+  max-width: min(26rem, 88vw);
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  font-family: sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: center;
+  color: #f8fafc;
+  background: rgba(24, 28, 38, 0.92);
+  border: 1px solid rgba(248, 250, 252, 0.22);
+  box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 0.26s ease, transform 0.26s ease;
+}
+#connection-notice.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+/* 通信が切れている間（琥珀）。ゆっくり脈打たせて「待っている」ことを伝える。 */
+#connection-notice[data-kind="warn"] {
+  border-color: rgba(246, 201, 69, 0.75);
+  box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.45), 0 0 0 0.12rem rgba(246, 201, 69, 0.18);
+}
+#connection-notice[data-kind="warn"].is-shown {
+  animation: connection-notice-pulse 2.2s ease-in-out infinite;
+}
+/* つながった時（緑）。脈は打たない——もう待たなくてよい、が伝わるように。 */
+#connection-notice[data-kind="ok"] {
+  border-color: rgba(110, 231, 183, 0.8);
+}
+@keyframes connection-notice-pulse {
+  0%, 100% { box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.45), 0 0 0 0.12rem rgba(246, 201, 69, 0.18); }
+  50% { box-shadow: 0 0.4rem 1.1rem rgba(0, 0, 0, 0.45), 0 0 0 0.3rem rgba(246, 201, 69, 0.05); }
+}
+/* ⚠ 動きを控える設定では脈を止める（他の演出と同じ扱い）。 */
+@media (prefers-reduced-motion: reduce) {
+  #connection-notice[data-kind="warn"].is-shown {
+    animation: none;
+  }
+}
+/* 🔴 指で押す端末では**body ごと `--stage-scale` で縮む**ので、rem を上げるだけでは足りない
+   （実測: `1.25rem` と書いたのに実画面では約9pxしかなかった＝続き908 とまったく同じ罠）。
+   ⇒ **倍率で割って打ち消す**。箱の幅も同じだけ打ち消さないと、字だけ大きくなって溢れる。
+   ⚠ PC は `--stage-scale` が 1 なので**1pxも変わらない**。 */
+body.is-phone-device #connection-notice,
+body.is-tablet-device #connection-notice {
+  font-size: calc(1rem / var(--stage-scale, 1));
+  padding: calc(0.45rem / var(--stage-scale, 1)) calc(0.95rem / var(--stage-scale, 1));
+  /* ⚠ 撮って気づいた: 26rem のままだと**最後の1文字だけが次の行へあふれる**。
+     字を大きくしたぶん横も要る（数字では1件も落ちない＝絵を見ないと分からない）。 */
+  max-width: calc(min(36rem, 92vw) / var(--stage-scale, 1));
+}
 /* タブレットはステージが縮むので字を上げる（#453 と同じ理由）。 */
 body.is-tablet-device #turn-hint-bar {
   font-size: var(--turn-hint-size-tablet, 1.6rem);

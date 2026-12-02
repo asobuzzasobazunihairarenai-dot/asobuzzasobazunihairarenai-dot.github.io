@@ -6894,10 +6894,18 @@ async function playPieceMoveAnimation(...args) {
 //   hop  … 通常の1マス移動。ぴょんと跳ねる。
 //   jump … ジャンプ台など2マス以上の移動。高く長く跳ぶ（距離が体感できる）。
 //   warp … 紫のキューブ ディメンションの移動。その場で縦に伸びて消え、移動先で戻る。
+// 🔴【続き947】`sound` は**踏み切りの音**（着地の `piecePlace` はそのまま。別の瞬間に鳴る）。
+//   ⚠ `assets/sounds/jump.mp3` は 2026-10 から在り、管理者モードのつまみも
+//     「ジャンプ（ジャンプ台）」として在ったのに、**一度も鳴っていなかった**
+//     （`playSound("jump")` が src のどこにも無かった）。この表が「jump ＝ ジャンプ台など
+//     2マス以上の移動」と言っているので、まさにここが本来の居場所。
+//   ⚠ **hop（1マス）には付けない**——毎ターン必ず鳴るので、足すと煩くなるだけ。
+//   ⚠ **warp にも付けていない**——あちらは「その場で消えて移動先で戻る」で跳躍ではないし、
+//     跳ぶ音を遅くして流用するのが合うかは**実際に聴かないと決められない**。
 const PIECE_MOVE_STYLES = {
-  hop: { height: 0.9, duration: 1, lean: 16 },
-  jump: { height: 2.1, duration: 1.5, lean: 24 },
-  warp: { height: 0, duration: 1.6, lean: 0 },
+  hop: { height: 0.9, duration: 1, lean: 16, sound: null },
+  jump: { height: 2.1, duration: 1.5, lean: 24, sound: "jump" },
+  warp: { height: 0, duration: 1.6, lean: 0, sound: null },
 };
 function pieceMoveStyleOf(name) {
   return PIECE_MOVE_STYLES[name] || PIECE_MOVE_STYLES.hop;
@@ -8132,6 +8140,12 @@ async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {
     const chained = Date.now() - (lastPieceMoveAt.get(pieceId) || 0) < PIECE_MOVE_CHAIN_MS;
     lastPieceMoveAt.set(pieceId, Date.now());
     const durationMs = Math.round(pieceMoveDurationMs() * pieceMoveStyleOf(styleName).duration);
+    // 🔴【続き947】踏み切りの音。着地の `piecePlace` とは**別の瞬間**（跳ぶ時）に鳴らす。
+    //   ⚠ 連続移動（試練の儀式など）では小さくする——同じ音が続けて鳴ると機関銃になる。
+    //     `chained` は「前の移動から PIECE_MOVE_CHAIN_MS 以内か」で、尾の濃さにも使っている印。
+    //   ⚠ 音量そのものは `--sound-volume-jump`（管理者モードのつまみ）が決める。
+    const 踏切音 = pieceMoveStyleOf(styleName).sound;
+    if (踏切音) playSound(踏切音, { gain: chained ? 0.45 : 1 });
     // ワープは「消える」演出なので、出発点にも輪を出して“ここから飛んだ”ことを見せる。
     if (styleName === "warp") {
       spawnPieceLandingRing(findLocationElement(document.getElementById("game-table"), fromLocation), token.color);
