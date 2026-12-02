@@ -54,6 +54,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-02",
     summary: [
+      "通信が不安定な時でも、対局が止まりにくくなりました",
       "遠くへ跳ぶ移動に、跳躍の音がつきました",
       "通信が不安定な時に、画面でお知らせするようになりました",
       "遊んだクラファン限定カードに、ひとこと感想を送れるようになりました",
@@ -61,6 +62,7 @@ export const CHANGELOG = [
       "CPUが、まだロックしていない色のカードを無駄に使わなくなりました",
     ],
     summaryEn: [
+      "Play keeps moving even when the connection is poor",
       "Long leaps now have a jump sound",
       "The app now tells you when the connection is unstable",
       "You can now send a quick word about the crowdfunding-only cards you played",
@@ -68,6 +70,7 @@ export const CHANGELOG = [
       "The CPU no longer wastes cards of colours it still needs",
     ],
     items: [
+      "通信が不安定になっている間は、盤面の取り直しを速める（5秒ごと → 2秒ごと）ようにしました。つながり直すと元の間隔に戻ります。あわせて、アプリを一度離れて画面に戻ってきた時は、待たずにその場で盤面を取り直します（これまでは最大5秒、古い盤面のままでした）。ⓘ もともと、手を打つ操作そのものは通信が不安定でも届く作りです（相手に伝わる速さだけが変わります）。通信の知らせの文も「つながるまでお待ちください」から「反映が少し遅れることがあります」に直しました——実際には遊べなくなるわけではないので、手を止めさせる言い方をやめました。",
       "2マス以上動く移動（ジャンプ台など）で、踏み切る瞬間に跳躍の音が鳴るようになりました。1マスの移動は今までどおり静かなままです。続けて何度も跳ぶ時（試練の儀式など）は音を小さくしているので、同じ音が連続してうるさくなることはありません。音量はオプションの管理者モードから「ジャンプ（ジャンプ台）」で変えられます。",
       "通信が不安定になって盤面が止まった時、画面の上に「通信が不安定です。つながるまでお待ちください…」と出るようになりました。これまでは何も出なかったので、カードの効果が反映されない・ボタンが押せない、という形だけが見えていて、アプリが壊れたように感じられていました。つながると「通信がつながりました」と一瞬だけ出て消えます。お知らせは表示されるだけで、操作の邪魔はしません。",
       "対局が終わったあと、**その対局に出たクラファン限定のカード**について、ひとこと感想を送れるようになりました。「強すぎ／ちょうどいい／弱い」を選ぶだけでも送れます（ひとことは書かなくても大丈夫です）。送ってくださった方には**セヴル**をお贈りします（1日1回）。⚠ 聞くのは**1日1回まで**で、そのカードが実際に出た対局のあとだけです。まだ調整中のカードなので、感じたままを教えていただけると助かります。",
@@ -75,6 +78,7 @@ export const CHANGELOG = [
       "CPUが、**まだロックしていない色のカードを、小さな得のために使ってしまう**のをやめました。その色の手札がその1枚だけなら取っておきます（ロックは勝ちそのものなので）。はっきり得になる効果・相手を邪魔する効果なら今までどおり使います。",
     ],
     itemsEn: [
+      "While the connection is unstable the board is now refreshed every two seconds instead of every five, returning to the slower rate once it recovers. Coming back to the app after leaving it also refreshes the board immediately instead of waiting up to five seconds. Your own moves were always sent over a path that does not depend on the realtime connection, so only the speed at which others see them changes. The connection notice was reworded too: it no longer tells you to wait, because play does not actually stop.",
       "Moves of two or more spaces (the Jump Pad and friends) now play a leap sound at take-off. One-space moves stay quiet as before, and repeated leaps in a row are played more softly so the same sound never turns into a rattle. Its volume lives under the admin options as Jump.",
       "When the connection goes unstable and the board stops updating, a line now appears at the top of the screen saying the connection is unstable and to wait for it to come back. Until now nothing was shown, so all you could see was that card effects were not taking and buttons could not be pressed, which felt like the app had broken. When it reconnects, a short Reconnected line appears and fades. The notice only shows information and never blocks what you are doing.",
       "After a match you can now send a quick word about any crowdfunding-only card that actually appeared in it. Picking one of too strong, about right or too weak is enough - the comment is optional. Sending one earns you some Sevl, once a day. You will only be asked once a day, and only after a match where such a card showed up. These cards are still being tuned, so your impressions are genuinely useful.",
@@ -98,6 +102,11 @@ export const CHANGELOG = [
       "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
     ],
     devItems: [
+      "🔴🔴 **【続き949】続き947 の #921 の読みも間違っていた。** 「通信が切れて92秒更新されなかった」と報告したが、**本番のログを数え直したら切断は止まりの48秒も後**だった（1回目の切断は対局のずっと前）。掃除役の記録 `diag-picker-leak-blocked`（`type:hand` / `owner:D`＝報告者本人 / `delegation:false` / `時間切れ:false` / 要素 `div.hand-card.is-self`）は「**画面に押せる物が在る＝人の返事を待っている**」と言っており、通信のせいではない。⇒ **#921 を対処済みから取り下げ**、検査の除外へ理由つきで移した（直したと言えないものを対処済みにしない）。**お礼の文面も取り下げた**（間違った説明を本人に送らないため）。",
+      "🔴 **切断そのものを数えた: ログのある報告 864件のうち、切断の記録があるのは 10件（1.2%）・のべ27回、時間切れは 0件。** しかも**10件とも「切断そのものの報告」ではない**（別件のログにたまたま残っていただけ）で、8月と10月に偏り、直近は #921 の1件だけ。⇒ **切れるのは稀で、アプリの作りが原因とは言えない**（CHANNEL_ERROR は WebSocket が落ちた印で、回線の切り替え・端末が裏に回る・トンネル等で起きる）。アプリ側は realtime に特別な設定を一切していない（既定のまま＝自動で繋ぎ直す）。",
+      "🔴 **そのうえで、アプリ側で詰められる所が3つ見つかった。** ①**落ちている間は盤面の取り直しを速める**（5秒 → 2秒。`setInterval` では途中で間隔を変えられないので、自分で次を予約する形へ）②**画面に戻ってきたら待たずに1回取り直す**（スマホは裏に回ると OS がソケットを切りタイマーも間引くので、いちばん起きやすい形なのに、戻った時にやっていたのは生存報告だけだった）③知らせの文を実態に合わせた。",
+      "🔴 **前提として確かめたこと: 操作の送信は realtime を一切使っていない**（`callAction` は Edge Function への HTTP）。受け取りだけが realtime で、5秒ごとの取り直しが控えに回っている。**つまり realtime が落ちても対局は進む**——遅くなるだけ。だから知らせの文を「つながるまでお待ちください」と書いたのは**実態より強すぎた**（遊べるのに手を止めさせる）。⚠ 残る穴は**ブロードキャスト**（割り込みの窓・相手への問いかけ・承認など31種）で、こちらは取り直しの対象外なので、切れている間に飛んだものは失われる。25秒・60秒の掃除役が受け止める形は既に在る。",
+      "⚠ **実測（OK 9）**: 元気な時 5.2秒ごと → 落ちている間 2.0秒ごと → つながり直すと 5.06秒ごと。画面復帰は**即1回**（**対照2つとも0回**＝隠れた時は取り直さない・部屋に居なければ取り直さない）。⚠ 実測の差し替えが**1件も当たらず**つまずいた——`online.js` は **CRLF** なので、改行を含む目印はそのままでは当たらない（続き944/948 と同じ罠を、またその日のうちに踏んだ）。",
       "🔴🔴 **【続き948】続き947 の見立ては間違っていた。** 「jump.mp3 は一度も鳴っていない」と報告したが、**ジャンプ台の札は最初から鳴らしていた**——`src/card-effects.js` の MOVE に `sound: &quot;jump&quot;` が在り（ユーザー要望「ジャンプ台で移動するときに専用の効果音を使ってください」で入ったもの）、engine がそれを `playSound` へ渡していた。こちらの数え方が `playSound(&quot;x&quot;)` の**直書きしか見ていなかった**ので、**データで鳴らす道**を丸ごと見落とした。⚠ 本当だったのは「**ジャンプ台だけが音を持っていて、他の跳躍（試練の儀式・コノハナサクヤ・ゴメンナサイ等）は無音だった**」こと。",
       "🔴 **その結果、続き947 はジャンプ台で音を二重に鳴らしていた**（`moveAndSyncForEffect` が `action.sound` を鳴らした**すぐ後に**移動の演出を呼ぶため）。⇒ **カードデータ側の `sound` を外し、移動の段階の表だけを出どころにした**。ジャンプ台は2マス一気に動く＝段階が `jump` になるので、**ユーザー要望はそのまま守られる**（同じ音が同じ瞬間に1回だけ）。⚠ `sound` の仕組み自体は engine に残してある（移動の段階と関係ない音を鳴らしたい札が出てきたら、また使える）。",
       "🔴 **「出しているつもりで出ていない」を見張る検査を足した**（**40本目**・`tools/check-effects-wired.mjs`）。①`SOUND_DEFS` の音が**どこかで鳴らされているか**（今回の見落としはこれで見つかる。**データで鳴らす道も見る**）②**演出の関数が、どこからも名前が出てこない**状態になっていないか（続き927 の紙吹雪・続き941 のターン表示と同じ形）。母数は**音20種・演出らしい関数177件**。意図して残してあるものは**その場に「ⓘ 使っていない: 理由」と書く**（名簿は作らない＝続き943）。🔴 **印の方が古くなったら落ちる**（使い出したのに印が残っている時）。",
@@ -140,6 +149,11 @@ export const CHANGELOG = [
       "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
     ],
     devItemsEn: [
+      "🔴🔴 **[949] The reading of #921 was wrong too.** Counting the production log again shows the disconnect happened 48 seconds AFTER the stall began, and the cleanup diagnostic says plainly that the app was waiting for the reporter's own choice, not for the network. #921 was therefore removed from the handled list and moved to the checker's exception list with a reason, and the thank-you note was withdrawn so the reporter is not sent a wrong explanation.",
+      "🔴 **Counted the disconnects:** of 864 reports with logs, 10 (1.2 per cent) contain a disconnect at all, 27 occurrences in total, and zero timeouts. None of those ten is a report about disconnection. So dropping out is rare and is not something the app's own design is causing.",
+      "🔴 **Three things the app can still do better, and now does:** refresh the board every two seconds instead of five while the connection is down, refresh immediately when the player returns to the app instead of waiting, and word the notice honestly.",
+      "🔴 **Established first that moves are not sent over the realtime connection at all** - they go to an edge function over HTTP, with realtime only carrying updates and a periodic refresh as the backstop. So a dropped connection slows the game rather than stopping it, which is why the old wording was too strong. What is still lost during a drop are the one-off broadcasts, which existing 25 and 60 second guards catch.",
+      "⚠ Measured: five-second spacing when healthy, two seconds while down, back to five on recovery, and exactly one immediate refresh on returning, with both controls at zero.",
       "🔴🔴 **[948] The previous conclusion was wrong.** I reported that jump.mp3 had never been played, but the Jump Pad card had been playing it all along through a sound field in its effect data, added long ago at the user's request. My count only looked for the sound named directly in code and missed the data-driven path entirely. What was true is narrower: the Jump Pad was the only thing with a leap sound, and every other leap was silent.",
       "🔴 **Because of that, yesterday's change made the Jump Pad play the sound twice.** The fix moves the sound out of the card data and leaves the move-style table as the only source, so the Jump Pad still sounds exactly once at the same moment and the original request still holds.",
       "🔴 **Added a checker (the 40th) for effects that exist but are never shown:** sounds defined but never played, including through data, and effect functions nothing ever references. Anything kept on purpose carries its reason in the code itself rather than in a list, and a reason that goes stale makes the check fail.",

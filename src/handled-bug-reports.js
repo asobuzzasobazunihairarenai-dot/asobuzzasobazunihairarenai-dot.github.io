@@ -709,13 +709,6 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
-  // ── 2026-12-02（続き947）──────────────────────────────────────
-  921: {
-    ja:
-      "調べました。結論から言うと、**種まきの効果そのものは正しく動いていました**——「1枚手札に加える」も「1枚裏向きで置く」も、どちらもきちんと処理されています。ただし**通信が切れていて、60秒と99秒も遅れて**反映されていました。ログでは、効果を使った直後に接続のエラーが出てから**約92秒間、盤面が1度も更新されていません**。見えていたのは「ごめんなさいが手に入っていない／自分の手札だけ減っている」という途中の形で、実際はその後ちゃんと入っています。スキップのボタンが押せなかったのも同じ理由で、**効果の処理が終わるまでフェイズを進めさせない**作りのためでした（処理が止まっていたので、ボタンも出ないままだった）。⇒ ここで直したのは「**何も言わなかったこと**」です。これからは通信が不安定になると、画面の上に「通信が不安定です。つながるまでお待ちください…」と出て、つながると「通信がつながりました」と知らせます。止まっている理由が分かるので、壊れたように見えることは無くなるはずです。報告ありがとうございました。",
-    en:
-      "Looked into it. The good news first: the card itself worked correctly - both halves, taking a card into your hand and placing one face down, really did happen. They just arrived 60 and 99 seconds late, because the connection had dropped. The log shows a channel error right after you used the effect, and then about 92 seconds in which the board was never updated once. What you saw was the half-finished state, and the card did arrive afterwards. The skip button was unavailable for the same reason: the app deliberately will not let you advance a phase while an effect is still resolving, and the effect was stuck waiting on the network. So what we fixed is the silence. From now on, when the connection goes unstable a line appears at the top of the screen saying so, and another one when it comes back, so a stall no longer looks like a broken app. Thank you for the report.",
-  },
   // ── 2026-12-02（続き940）──────────────────────────────────────
   915: {
     ja:

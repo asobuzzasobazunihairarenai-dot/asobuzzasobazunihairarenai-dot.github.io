@@ -2636,9 +2636,13 @@ const UI = {
     "game.pickup.fromDiscard": "捨て場から取得",
     "game.pickup.fromDeck": "山札から引いた",
     "game.turnOf": "{name} のターン",
-    // 🔴【#921・続き947】通信が切れている間の知らせ（connection-notice.js）。
+    // 🔴【#921・続き947/949】通信が切れている間の知らせ（connection-notice.js）。
     //   ⚠ 原因は言わない（遊ぶ人には直せない）。**いま何が起きていて、どうすればよいか**だけ。
-    "game.connection.unstable": "通信が不安定です。つながるまでお待ちください…",
+    //   🔴【続き949】最初は「つながるまでお待ちください」と書いたが、**実態より強かった**。
+    //     操作の送信は realtime を使わない（Edge Function への HTTP）し、受け取りも
+    //     取り直しが続くので、**遊べなくなるわけではない**——遅れるだけ。
+    //     「待て」と言うと、遊べるのに手を止めさせてしまう。
+    "game.connection.unstable": "通信が不安定です。反映が少し遅れることがあります",
     "game.connection.back": "通信がつながりました",
     "game.victory.title": "{name} の勝利！",
     "game.victory.sub": "7色すべてのカードをロックエリアに揃えました",
@@ -5264,7 +5268,7 @@ const UI = {
     "game.pickup.fromDiscard": "Taken from the discard pile",
     "game.pickup.fromDeck": "Drawn from the deck",
     "game.turnOf": "{name}’s turn",
-    "game.connection.unstable": "Connection is unstable. Waiting to reconnect…",
+    "game.connection.unstable": "Connection is unstable. Updates may arrive a little late",
     "game.connection.back": "Reconnected",
     "game.victory.title": "{name} wins!",
     "game.victory.sub": "All seven colors are locked in their Lock Area",

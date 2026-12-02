@@ -1954,24 +1954,59 @@ function startHeartbeat(gameId, userId) {
 // いなければ再描画も起きないため、常時回しても無害。
 let gameResyncIntervalId = null;
 const GAME_RESYNC_MS = 5000;
+// 🔴【続き949】**realtime が落ちている間は、取り直しを速める。**
+//   ⚠ 前提: **操作の送信は realtime を一切使わない**（`callAction` は Edge Function への
+//     HTTP）。受け取りだけが realtime で、この取り直しが控えに回っている。
+//     つまり realtime が落ちても**対局は進む**——遅くなるだけ。
+//     ⇒ 落ちている時だけ間隔を詰めれば、「切れても普通に遊べる」に近づく。
+//   ⚠ 詰めるのは落ちている間だけ（ふだんは realtime が即座に伝えるので 5秒で足りる。
+//     常に 2秒にすると、何事も無い時までサーバーを余計に叩く）。
+const GAME_RESYNC_MS_DEGRADED = 2000;
+// realtime が生きているか。`subscribeToGame` の購読コールバックが書く。
+// ⚠ 既定は true（まだ一度も報告が来ていない間に「落ちている」と決めつけない）。
+let realtimeHealthy = true;
+
+export function noteRealtimeHealthy(ok) {
+  realtimeHealthy = !!ok;
+}
 
 function stopGameResync() {
   if (gameResyncIntervalId) {
-    clearInterval(gameResyncIntervalId);
+    clearTimeout(gameResyncIntervalId);
     gameResyncIntervalId = null;
   }
 }
 
 function startGameResync(gameId) {
   stopGameResync();
-  gameResyncIntervalId = setInterval(() => {
+  ensureResyncOnForeground(); // 画面に戻ってきた時の取り直し（一度だけ付ける）
+  // 🔴 setInterval ではなく**自分で次を予約する**形にした——realtime の生き死にで
+  //   間隔を変えるため（setInterval では途中で間隔を変えられない）。
+  const 一回 = () => {
     // 部屋を離れた後に取り残されたタイマーが誤って再同期しないよう、現在の部屋idと一致する時だけ回す。
     if (currentGameId !== gameId) {
       stopGameResync();
       return;
     }
     fetchAndHydrate(gameId).catch(() => {});
-  }, GAME_RESYNC_MS);
+    gameResyncIntervalId = setTimeout(一回, realtimeHealthy ? GAME_RESYNC_MS : GAME_RESYNC_MS_DEGRADED);
+  };
+  gameResyncIntervalId = setTimeout(一回, realtimeHealthy ? GAME_RESYNC_MS : GAME_RESYNC_MS_DEGRADED);
+}
+
+// 🔴【続き949】**画面に戻ってきたら、待たずに1回取り直す。**
+//   スマホは裏に回ると OS がソケットを切り、タイマーも間引く。戻ってきた時に
+//   最大5秒ぼんやり古い盤面を見ることになっていた（いちばん起きやすい形なのに、
+//   戻った時にやっていたのは生存報告だけだった）。
+//   ⚠ 部屋に居る時だけ。⚠ 失敗しても何もしない（次の取り直しが拾う）。
+let 戻った時の取り直しを付けたか = false;
+function ensureResyncOnForeground() {
+  if (戻った時の取り直しを付けたか || typeof document === "undefined") return;
+  戻った時の取り直しを付けたか = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !currentGameId) return;
+    fetchAndHydrate(currentGameId).catch(() => {});
+  });
 }
 
 // 部屋を新規作成し、作成者自身もその部屋に参加する（座席はまだ選ばない/決まらない。
@@ -4420,6 +4455,12 @@ function subscribeToGame(gameId, { announceJoin = false } = {}) {
       //   遊ぶ人から見れば「カードの効果が反映されない／ボタンが押せない」＝壊れたとしか見えない。
       //   ⚠ 知らせるだけで、操作は一切妨げない（指も食べない）。6秒続いた時だけ出す。
       noteRealtimeStatus(status);
+      // 🔴【続き949】落ちている間は盤面の取り直しを速める（5秒 → 2秒）。
+      //   ⚠ CLOSED は部屋を出る時にも来るので「落ちている」に数えない（止める方は
+      //     stopGameResync が受け持つ）。
+      if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        noteRealtimeHealthy(status === "SUBSCRIBED");
+      }
       // ユーザー要望「部屋に入ってきたら、待機中の他メンバーにもリアルタイムで（＝
       // 相手側が何か操作するのを待たずに）伝わってほしい」への対応。channel購読が
       // 実際に確立してから送らないと、.subscribe()呼び出し直後はまだサーバー側の
