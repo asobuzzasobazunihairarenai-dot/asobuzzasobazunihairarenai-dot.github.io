@@ -114,6 +114,8 @@ jobs:
         run: node tools/check-published-sets.mjs
       - name: 作った演出が、ちゃんと出す所に繋がっているか（音・演出の関数）
         run: node tools/check-effects-wired.mjs
+      - name: 画面の中央で演出どうしがぶつからないか
+        run: node tools/check-center-traffic.mjs
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs

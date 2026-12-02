@@ -3659,7 +3659,11 @@ body.theme-light #turn-hint-bar {
   margin-inline: auto;
   width: max-content;
   transform: translateY(-0.5rem);
-  z-index: 10750;
+  /* 🔴【続き950】10750 は `.card-peek-note-hint`（長押し中の「↑補足」・指の所に出る）が
+     既に使っていた。同じ値どうしは**どちらが前かが DOM の順で決まる**＝効き方が読めない
+     （教訓3「一部の要素にだけ z-index を付けるのが危ない」の家族）。画面の上の方で指を
+     長押しすると実際に重なり得るので、空いている値へずらした。 */
+  z-index: 10760;
   pointer-events: none;
   max-width: min(26rem, 88vw);
   padding: 0.45rem 0.95rem;

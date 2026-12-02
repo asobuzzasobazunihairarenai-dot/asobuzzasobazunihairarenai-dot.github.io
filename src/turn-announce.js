@@ -7,6 +7,7 @@
 import { playSound } from "./sound.js";
 import { getPlayerName } from "./player-identity.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ6
+import { markCenterBusy } from "./anim-gate.js"; // 【続き950】中央を占めていると名乗る
 
 // onComplete: トーストが完全に消え終わった（フェードアウトのremoveまで完了した）瞬間に
 // 呼ばれる任意コールバック。ユーザー報告「『○○のターン』の表示がちゃんと消えてから
@@ -33,6 +34,11 @@ export function announceTurnChange(player, onComplete, opts = {}) {
   }
   const el = document.createElement("div");
   el.id = "turn-announce-toast";
+  // 🔴【続き950】**中央を占めていると名乗る。** これが無いので、main.js の側が
+  //   `setTurnAnnounceActive`（中央の予約）という**別の仕組みを後付け**していた。
+  //   印を付けておけば、お知らせの側（anim-gate）も自動でこれを見る。
+  //   ⚠ 後付けの方は**外していない**（あちらは「出す前に待つ」側で、役目が違う）。
+  markCenterBusy(el);
   const label = document.createElement("div");
   label.className = isSelf ? "turn-announce-label is-self" : "turn-announce-label";
   if (color && color !== "rainbow") label.style.setProperty("--turn-announce-color", `var(--color-${color})`);

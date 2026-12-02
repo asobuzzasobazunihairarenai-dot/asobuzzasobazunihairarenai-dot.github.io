@@ -27,6 +27,10 @@ const 待つ = (ms) => new Promise((r) => setTimeout(r, ms));
 // 拍の長さ（ms）。**毎ターンの終わりに流れる**ので、長くしすぎない。
 export const SHIKIJA_SHOW_MS = { 出る: 340, 捨色: 900, 棘: 560, 寄る: 420, 飛ぶ: 640, 消える: 220 };
 
+// ⚠ このファイルは葉として保つ約束だが、`anim-gate.js` は**それ自身が何も import していない**
+//   ので、ここから借りても輪にならない（印の名前を2か所に書かないために借りる）。
+import { markCenterBusy } from "./anim-gate.js";
+
 /**
  * 見せ場を開く（拍1「円盤が大きく出る」）。
  * @returns {null|{glow:Function, flyCard:Function, close:Function}} 出せない時は null
@@ -38,6 +42,11 @@ export function openShikijaShow(rot = 0) {
 
   const 幕 = document.createElement("div");
   幕.className = "shikija-show";
+  // 🔴【#901・続き950】**中央を占めていると名乗る。** これが無いと、交通整理（anim-gate）は
+  //   この見せ場を見ておらず、**お知らせがこの上に座る**（#901 の訴えそのもの）。
+  //   続き920 では「絵が終わってから言葉」と順番を決めて直したが、それは**色者の道だけ**。
+  //   印を付けておけば、よそから出るお知らせも自動で順番を待つ。
+  markCenterBusy(幕);
   const 包み = document.createElement("div");
   包み.className = "shikija-show-dial-wrap";
   // 🔴【続き897】**円盤ごと**、その札の向き（90°ずつ）に回す。

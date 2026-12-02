@@ -146,11 +146,38 @@ function sleep(ms) {
 // ・#card-effect-picker-hint.show … マス/手札を選ばせている時の上部の案内バナー
 // **実際に見えているものだけ**を数える——このアプリには「作りっぱなしで display / .show を
 // 切り替えるだけ」の常駐要素が多く、存在の有無で判定すると永久に待つ（続き396・415の教訓）。
+// 🔴【続き950】**中央を占める物が、自分から名乗るための印。**
+//
+//   それまで「中央がふさがっているか」は**決め打ちの3つ**（返事待ちの覆い・選択の案内バー・
+//   フェイズ告知）しか見ていなかった。つまり**新しい中央の見せ場を作るたびに、この名簿へ
+//   足すことを覚えていないといけない**形で、実際に取りこぼしている:
+//     ・#901 … 色者の見せ場（`.shikija-show`）が名簿に無く、**お知らせがその上に座った**
+//     ・ターン告知（`#turn-announce-toast`）も名簿に無いので、main.js 側が
+//       `setTurnAnnounceActive` という**別の仕組みを後付け**するはめになった
+//   ⇒ **印を持っている物は全部ふさいでいると数える。** 新しい見せ場は、この印を付けるだけで
+//     自動的に交通整理に乗る（名簿を覚えなくてよい＝#477 の家族を作らない）。
+//
+//   ⚠ 付けるのは「**中央を占めていて、上に重ねられたくない物**」だけ。
+//     画面の端に出る知らせ（通信の知らせ等）や、下に敷く飾りには付けない
+//     ——付けると、それが出ている間ずっとお知らせが待たされる。
+//   ⚠ 「見えているか」で数える（`getClientRects`）。このアプリには作りっぱなしで
+//     `.show` を切り替えるだけの常駐要素が多く、存在の有無で見ると永久に待つ（続き396・415）。
+export const CENTER_BUSY_ATTR = "data-so7-center-busy";
+
+/** 中央を占める物として名乗る（出した時に呼ぶ。消す時は外す）。 */
+export function markCenterBusy(el) {
+  try { el?.setAttribute?.(CENTER_BUSY_ATTR, "1"); } catch (err) { /* DOMが無い環境は無視 */ }
+}
+
 function isBlockingModalVisible() {
   try {
     for (const el of document.querySelectorAll(".so7-modal-backdrop")) {
       // 対局と無関係のお知らせ（ui-helpers.js の blocksGame:false）は数えない。
       if (el.classList.contains("so7-modal-nonblocking")) continue;
+      if (el.getClientRects().length > 0) return true;
+    }
+    // 🔴【続き950】自分から名乗っている物（上の説明参照）。
+    for (const el of document.querySelectorAll("[" + CENTER_BUSY_ATTR + "]")) {
       if (el.getClientRects().length > 0) return true;
     }
     const hint = document.getElementById("card-effect-picker-hint");
@@ -191,6 +218,11 @@ export function describeCenterBlocker() {
       if (el.getClientRects().length === 0) continue;
       // 背景は無名なので、直後の兄弟（＝ダイアログ本体）の素性を添える。
       found.push("backdrop>" + tag(el.nextElementSibling));
+    }
+    // 🔴【続き950】自分から名乗っている物も名指しする（待たされた理由が報告で分かるように）。
+    for (const el of document.querySelectorAll("[" + CENTER_BUSY_ATTR + "]")) {
+      if (el.getClientRects().length === 0) continue;
+      found.push("center>" + tag(el));
     }
     const hint = document.getElementById("card-effect-picker-hint");
     if (hint && hint.classList.contains("show")) found.push("picker-hint");

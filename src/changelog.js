@@ -54,6 +54,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-02",
     summary: [
+      "画面の中央で、演出とお知らせが重ならないようにしました",
       "通信が不安定な時でも、対局が止まりにくくなりました",
       "遠くへ跳ぶ移動に、跳躍の音がつきました",
       "通信が不安定な時に、画面でお知らせするようになりました",
@@ -62,6 +63,7 @@ export const CHANGELOG = [
       "CPUが、まだロックしていない色のカードを無駄に使わなくなりました",
     ],
     summaryEn: [
+      "Centre-screen effects and notices no longer overlap",
       "Play keeps moving even when the connection is poor",
       "Long leaps now have a jump sound",
       "The app now tells you when the connection is unstable",
@@ -70,6 +72,7 @@ export const CHANGELOG = [
       "The CPU no longer wastes cards of colours it still needs",
     ],
     items: [
+      "画面の中央に大きく出る演出（色者の見せ場・ターンの告知など）が出ている間は、お知らせがその上に重ならず、終わってから順番に出るようになりました。これまでは「中央をふさいでいるもの」を決め打ちで3つしか見ていなかったので、新しい演出を足すたびに重なる余地が残っていました。これからは演出の側が自分から名乗るので、新しく作った見せ場も自動的に順番待ちに並びます。あわせて、通信の知らせが長押しの「補足」の案内と同じ重なり順になっていたのを、別の高さへ移しました（どちらが前になるか決まっていない状態でした）。",
       "通信が不安定になっている間は、盤面の取り直しを速める（5秒ごと → 2秒ごと）ようにしました。つながり直すと元の間隔に戻ります。あわせて、アプリを一度離れて画面に戻ってきた時は、待たずにその場で盤面を取り直します（これまでは最大5秒、古い盤面のままでした）。ⓘ もともと、手を打つ操作そのものは通信が不安定でも届く作りです（相手に伝わる速さだけが変わります）。通信の知らせの文も「つながるまでお待ちください」から「反映が少し遅れることがあります」に直しました——実際には遊べなくなるわけではないので、手を止めさせる言い方をやめました。",
       "2マス以上動く移動（ジャンプ台など）で、踏み切る瞬間に跳躍の音が鳴るようになりました。1マスの移動は今までどおり静かなままです。続けて何度も跳ぶ時（試練の儀式など）は音を小さくしているので、同じ音が連続してうるさくなることはありません。音量はオプションの管理者モードから「ジャンプ（ジャンプ台）」で変えられます。",
       "通信が不安定になって盤面が止まった時、画面の上に「通信が不安定です。つながるまでお待ちください…」と出るようになりました。これまでは何も出なかったので、カードの効果が反映されない・ボタンが押せない、という形だけが見えていて、アプリが壊れたように感じられていました。つながると「通信がつながりました」と一瞬だけ出て消えます。お知らせは表示されるだけで、操作の邪魔はしません。",
@@ -78,6 +81,7 @@ export const CHANGELOG = [
       "CPUが、**まだロックしていない色のカードを、小さな得のために使ってしまう**のをやめました。その色の手札がその1枚だけなら取っておきます（ロックは勝ちそのものなので）。はっきり得になる効果・相手を邪魔する効果なら今までどおり使います。",
     ],
     itemsEn: [
+      "While a large centre-screen effect is playing, such as the Shikija showcase or the turn announcement, notices now queue behind it instead of landing on top. Until now the app only knew about three specific things that occupy the centre, so every new effect left room for an overlap; effects now announce themselves, so anything new joins the queue automatically. The connection notice also moved off a stacking level it shared with the long-press hint, where which one came out in front was undefined.",
       "While the connection is unstable the board is now refreshed every two seconds instead of every five, returning to the slower rate once it recovers. Coming back to the app after leaving it also refreshes the board immediately instead of waiting up to five seconds. Your own moves were always sent over a path that does not depend on the realtime connection, so only the speed at which others see them changes. The connection notice was reworded too: it no longer tells you to wait, because play does not actually stop.",
       "Moves of two or more spaces (the Jump Pad and friends) now play a leap sound at take-off. One-space moves stay quiet as before, and repeated leaps in a row are played more softly so the same sound never turns into a rattle. Its volume lives under the admin options as Jump.",
       "When the connection goes unstable and the board stops updating, a line now appears at the top of the screen saying the connection is unstable and to wait for it to come back. Until now nothing was shown, so all you could see was that card effects were not taking and buttons could not be pressed, which felt like the app had broken. When it reconnects, a short Reconnected line appears and fades. The notice only shows information and never blocks what you are doing.",
@@ -102,6 +106,11 @@ export const CHANGELOG = [
       "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
     ],
     devItems: [
+      "🔴🔴 **【続き950】交通整理の正体: 「中央がふさがっているか」を決め打ちの3つでしか見ていなかった**（返事待ちの覆い・選択の案内バー・フェイズ告知）。つまり**新しい中央の見せ場を作るたびに名簿へ足すのを覚えていないといけない**形で、実際に取りこぼしていた——#901 は色者の見せ場（`.shikija-show`）が名簿に無く**お知らせがその上に座った**、ターン告知は名簿に無いので main.js が `setTurnAnnounceActive` という**別の仕組みを後付け**していた。⇒ **占めている物が自分から名乗る**形へ（`markCenterBusy` / `data-so7-center-busy`）。新しい見せ場は印を付けるだけで交通整理に乗る（#477 の家族を作らない）。",
+      "🔴 **z-index を数えたら、同じ値を使っている規則が中央・全画面だけで 53件（20組）あった。** ⚠ **同じ値そのものは悪ではない**——同時に出ない同格のモーダル群は、わざと同じ段にしてある（10002 のふつうの確認、10621/10631 の上の段…）。なので値をそろえる直しはしない。**増やさないこと**だけを見る検査にした。🔴 **そのうち1件はこちらが今日作った物だった**（`#connection-notice` が `.card-peek-note-hint`＝長押し中の「↑補足」と同じ 10750。画面の上の方で長押しすると重なり得る）⇒ 空いている 10760 へ逃がした。",
+      "🔴 **検査を1本（41本目・`tools/check-center-traffic.mjs`）。** ①交通整理が**本当にその印を見ているか**（見る所が消えたら、名乗っても無意味になる）②中央を占める見せ場が印を付けているか ③同じ z-index を使う規則が増えていないか。🔴 **A/B 3通りとも名指しで落ちた**（名乗るのをやめる／印を見なくなる／かぶりを増やす）。",
+      "🔴🔴 **その検査の数え方が甘くて、A/B が素通りした。** 「**組の数**」で数えていたので、**既にある組に1つ増えても気づけなかった**（`#connection-notice` を既に3つが使う値へ移しても組の数は変わらない）。⇒ 「**同じ値を使っている規則の数**」へ。**A/B を書いていなければ気づけなかった。**",
+      "⚠ **実測（OK 9）**: 中央に何も無ければ **3ms**（待たない）／見せ場が出ている間は **2597ms** 待つ／消えたら **0ms**。待たされた理由を **`center>div.shikija-show.is-on`** と名指しできる（次の報告で分かる）。**対照**: 画面の端に出る通信の知らせは**名乗らない**（付けるとお知らせを止めてしまうので、付けすぎない）。",
       "🔴🔴 **【続き949】続き947 の #921 の読みも間違っていた。** 「通信が切れて92秒更新されなかった」と報告したが、**本番のログを数え直したら切断は止まりの48秒も後**だった（1回目の切断は対局のずっと前）。掃除役の記録 `diag-picker-leak-blocked`（`type:hand` / `owner:D`＝報告者本人 / `delegation:false` / `時間切れ:false` / 要素 `div.hand-card.is-self`）は「**画面に押せる物が在る＝人の返事を待っている**」と言っており、通信のせいではない。⇒ **#921 を対処済みから取り下げ**、検査の除外へ理由つきで移した（直したと言えないものを対処済みにしない）。**お礼の文面も取り下げた**（間違った説明を本人に送らないため）。",
       "🔴 **切断そのものを数えた: ログのある報告 864件のうち、切断の記録があるのは 10件（1.2%）・のべ27回、時間切れは 0件。** しかも**10件とも「切断そのものの報告」ではない**（別件のログにたまたま残っていただけ）で、8月と10月に偏り、直近は #921 の1件だけ。⇒ **切れるのは稀で、アプリの作りが原因とは言えない**（CHANNEL_ERROR は WebSocket が落ちた印で、回線の切り替え・端末が裏に回る・トンネル等で起きる）。アプリ側は realtime に特別な設定を一切していない（既定のまま＝自動で繋ぎ直す）。",
       "🔴 **そのうえで、アプリ側で詰められる所が3つ見つかった。** ①**落ちている間は盤面の取り直しを速める**（5秒 → 2秒。`setInterval` では途中で間隔を変えられないので、自分で次を予約する形へ）②**画面に戻ってきたら待たずに1回取り直す**（スマホは裏に回ると OS がソケットを切りタイマーも間引くので、いちばん起きやすい形なのに、戻った時にやっていたのは生存報告だけだった）③知らせの文を実態に合わせた。",
@@ -149,6 +158,11 @@ export const CHANGELOG = [
       "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
     ],
     devItemsEn: [
+      "🔴🔴 **[950] Found what the traffic control really was:** the gate only knew three hard-coded things that occupy the centre, so every new centre effect had to be remembered and added. That is exactly how #901 happened, and why the turn toast needed a bolt-on mechanism of its own. Effects now declare themselves with a shared marker, so anything new joins the queue automatically.",
+      "🔴 **Counted the z-index landscape:** 53 rules across 20 values share a level among centre and fullscreen overlays. Sharing is not wrong in itself, since mutually exclusive dialogs are deliberately placed on the same tier, so the check only guards against the number growing. One of the 53 was mine from today and was moved to a free level.",
+      "🔴 **Added the 41st checker** for whether the gate still reads the marker, whether centre effects carry it, and whether the shared levels are growing. Three A/B cases, all failing by name.",
+      "🔴🔴 **The checker's own counting was too weak and the A/B slipped through it:** counting groups rather than rules meant adding a member to an existing group was invisible. Without writing the A/B I would not have noticed.",
+      "⚠ Measured: no wait with an empty centre, a real wait while the showcase is up, no wait once it clears, and the blocker named in the diagnostic. The edge-of-screen connection notice deliberately does not declare itself.",
       "🔴🔴 **[949] The reading of #921 was wrong too.** Counting the production log again shows the disconnect happened 48 seconds AFTER the stall began, and the cleanup diagnostic says plainly that the app was waiting for the reporter's own choice, not for the network. #921 was therefore removed from the handled list and moved to the checker's exception list with a reason, and the thank-you note was withdrawn so the reporter is not sent a wrong explanation.",
       "🔴 **Counted the disconnects:** of 864 reports with logs, 10 (1.2 per cent) contain a disconnect at all, 27 occurrences in total, and zero timeouts. None of those ten is a report about disconnection. So dropping out is rare and is not something the app's own design is causing.",
       "🔴 **Three things the app can still do better, and now does:** refresh the board every two seconds instead of five while the connection is down, refresh immediately when the player returns to the app instead of waiting, and word the notice honestly.",
