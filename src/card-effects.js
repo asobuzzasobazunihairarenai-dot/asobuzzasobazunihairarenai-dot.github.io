@@ -319,10 +319,17 @@ export const CARD_EFFECTS = {
     arrival: {
       // 既定動作（効果処理後にこのカード自身を手札に加える）を明示的に上書きする。
       addsCardToHandAfter: false,
-      // soundはgenerateEffectText（テキスト生成）には一切影響しない、実行時にだけ
-      // 見るヒント（card-effect-engine.jsのVERBS.MOVE参照）。ユーザー要望
-      // 「ジャンプ台で移動するときに専用の効果音を使ってください」。
-      actions: [{ verb: VERBS.MOVE, count: 2, atOnce: true, sound: "jump" }],
+      // 🔴【続き947】ここに在った `sound: "jump"` は **main.js の `PIECE_MOVE_STYLES` へ移した**。
+      //   ユーザー要望「ジャンプ台で移動するときに専用の効果音を使ってください」は**そのまま守られる**
+      //   ——2マス一気に動く＝移動の段階が `jump` になるので、同じ音が同じ瞬間に鳴る。
+      //   ⚠ 移した理由は**二重に鳴るのを避けるため**。`moveAndSyncForEffect` は
+      //     `action.sound` を鳴らした**すぐ後に** `playPieceMoveAnimation` を呼ぶので、
+      //     両方に音を持たせると同じ音が2回鳴る。
+      //   ⚠ あわせて、**他の跳躍**（試練の儀式・コノハナサクヤ・ゴメンナサイ等）にも同じ音が付いた
+      //     ——それまで音を持っていたのはこの札だけだった。
+      //   ⓘ `sound` の仕組み自体は engine に残っている（card-effect-engine.js の VERBS.MOVE）。
+      //     移動の段階と関係ない音を鳴らしたい札が出てきたら、また使える。
+      actions: [{ verb: VERBS.MOVE, count: 2, atOnce: true }],
     },
     handEffect: {
       // このカード自身が「置かれる」対象になるため、通常の手札効果のデフォルト

@@ -93,6 +93,10 @@ function applyBox(el, box) {
 // 一時的な演出（到達バースト・ロックの刻印など）を、元の置き場所と同じ位置・大きさで
 // キャンバスの手前に出す。ttlMs 後に自分で片付ける。
 // 置けなかった時は false を返すので、呼び出し側は従来どおりDOMへ入れればよい。
+//
+// ⓘ 使っていない: 続き422 でキャンバスを盤面DOMの**奥**へ移したので、演出を手前へ逃がす
+//   必要そのものが無くなった（board-3d.js と main.js に「役目を終えて撤去した」と在る）。
+//   **ファイルごと消してはいけない**のはこのファイルの冒頭に書いたとおり（#264）。
 export function mountOverlayEffect(hostEl, effectEl, ttlMs) {
   const layer = getOverlayLayer();
   const box = sceneLocalBox(hostEl);

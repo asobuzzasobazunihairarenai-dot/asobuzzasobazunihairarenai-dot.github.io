@@ -42,6 +42,10 @@ function easeOutCubic(t) {
 // 「最下位から順位が上がっていく」演出。fromは表示上の開始値（＝最下位）、toが
 // 実際の自分の順位。requestAnimationFrameで自前に緩急をつける（数字が小さいほど
 // 良い順位なので、大きい数字から減っていく形が「上位へ上がっていく」に対応する）。
+// ⓘ 使っていない: いまの `showRankRevealModal` は、**数字を1つ動かす**のではなく
+//   **一覧の焦点を上へ動かす**形に書き直してある（同じ `CLIMB_DURATION_MS` と
+//   `easeOutCubic` を使う、このファイルの下の方の frame ループ）。
+//   古い「数字版」は戻したくなった時のために残してあるだけ。
 function animateClimb(numberEl, from, to, onSettled) {
   if (from <= to) {
     numberEl.textContent = t("rrm.place", { n: to });

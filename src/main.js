@@ -3590,6 +3590,9 @@ function handBurnDurationSec() {
   const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hand-burn-duration"));
   return Number.isFinite(v) && v > 0 ? v : 2.6;
 }
+// ⓘ 使っていない: #219 で、手札使用の演出を **Canvas の霧散（湯気／残光）** に作り直した
+//   （`src/card-dissolve.js`）。この「燃えカスになる」版は作り直す前のもので、
+//   CSS（`.hand-effect-burn-*`）ごと残してある。戻したくなった時のために置いてあるだけ。
 function playHandEffectUseBurn(cardId) {
   if (isArrivalEffectDisabled()) return Promise.resolve();
   const durSec = handBurnDurationSec();
@@ -11099,6 +11102,8 @@ export function debugShowCardNote(cardId) {
 // 🔴【#869・続き896】色者の見せ場を実測から**本物の道で**動かすための覗き穴。
 //   ⚠ アプリ側からは呼ばない（`debugOpenCellPick` / `debugShowCardNote` と同じ棚）。
 //   見た目だけを出す（状態は1つも変えない）。
+// ⓘ 使っていない: 実測（scratchpad の probe）から**本物の道**を動かすための覗き穴なので、
+//   アプリ側に呼ぶ所が無いのが正しい。export しているのは probe が import するため。
 export function debugShikijaBeats(shikija) {
   return playShikijaBoardBeats(shikija);
 }

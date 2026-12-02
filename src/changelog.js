@@ -82,6 +82,7 @@ export const CHANGELOG = [
       "The CPU no longer spends a card of a colour it has not locked yet just for a small gain: if it is the only card of that colour in hand, it keeps it, because locking is how you win. Clearly profitable and disruptive effects are still used as before.",
     ],
     fixes: [
+      "ジャンプ台で、跳躍の音が2回続けて鳴ることがあったのを直しました",
       "右下の「〇〇のターンです」が出ていなかったのを直しました（新しい見た目にしてから、ずっと見えていませんでした）。",
       "「◯◯ が選んでいます…」の行も、同じ理由で見えていなかったのを直しました。",
       "スマホで、勝ったあとにアプリが落ちることがあったのを直しました（絵の使うメモリを大きく減らしました）。",
@@ -89,6 +90,7 @@ export const CHANGELOG = [
       "不具合報告に相手のログを添える時、**相手が読み込み直していると肝心のログが欠けていた**のを直しました。",
     ],
     fixesEn: [
+      "Fixed the Jump Pad playing its leap sound twice in a row",
       "Fixed the turn indicator at the bottom right not showing - it had been invisible since the new look became the default.",
       "Fixed the line that says who is currently choosing, hidden for the same reason.",
       "Fixed crashes after winning on phones, by cutting the memory the artwork uses.",
@@ -96,6 +98,11 @@ export const CHANGELOG = [
       "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
     ],
     devItems: [
+      "🔴🔴 **【続き948】続き947 の見立ては間違っていた。** 「jump.mp3 は一度も鳴っていない」と報告したが、**ジャンプ台の札は最初から鳴らしていた**——`src/card-effects.js` の MOVE に `sound: &quot;jump&quot;` が在り（ユーザー要望「ジャンプ台で移動するときに専用の効果音を使ってください」で入ったもの）、engine がそれを `playSound` へ渡していた。こちらの数え方が `playSound(&quot;x&quot;)` の**直書きしか見ていなかった**ので、**データで鳴らす道**を丸ごと見落とした。⚠ 本当だったのは「**ジャンプ台だけが音を持っていて、他の跳躍（試練の儀式・コノハナサクヤ・ゴメンナサイ等）は無音だった**」こと。",
+      "🔴 **その結果、続き947 はジャンプ台で音を二重に鳴らしていた**（`moveAndSyncForEffect` が `action.sound` を鳴らした**すぐ後に**移動の演出を呼ぶため）。⇒ **カードデータ側の `sound` を外し、移動の段階の表だけを出どころにした**。ジャンプ台は2マス一気に動く＝段階が `jump` になるので、**ユーザー要望はそのまま守られる**（同じ音が同じ瞬間に1回だけ）。⚠ `sound` の仕組み自体は engine に残してある（移動の段階と関係ない音を鳴らしたい札が出てきたら、また使える）。",
+      "🔴 **「出しているつもりで出ていない」を見張る検査を足した**（**40本目**・`tools/check-effects-wired.mjs`）。①`SOUND_DEFS` の音が**どこかで鳴らされているか**（今回の見落としはこれで見つかる。**データで鳴らす道も見る**）②**演出の関数が、どこからも名前が出てこない**状態になっていないか（続き927 の紙吹雪・続き941 のターン表示と同じ形）。母数は**音20種・演出らしい関数177件**。意図して残してあるものは**その場に「ⓘ 使っていない: 理由」と書く**（名簿は作らない＝続き943）。🔴 **印の方が古くなったら落ちる**（使い出したのに印が残っている時）。",
+      "🔴🔴 **検査を書いた当日に、自分で「行末の印」の罠を踏んだ。** 印を読む正規表現の末尾に**行末の印（ドル記号）**を書いたら、**CRLF のファイルだけ黙って外れた**——JS の行末の印は（m フラグ無しでは）**文字列の末尾でしか当たらず**、ドットは復帰文字に当たらない。`core.autocrlf` でファイルごとに改行が混ざる（続き944）ので、LF の main.js では効き、CRLF の2ファイルでは効かなかった。`js-strip.mjs` の冒頭に**自分で「行コメントの正規表現は CRLF では効かない」と書いてある**のに、**4回目**。⇒ 行末を見る正規表現に行末の印を書かない。",
+      "⚠ **A/B を4通り**（音を繋ぎ忘れる／演出を繋ぎ忘れる／印が古くなる／音の名前を打ち間違える）。**4通りとも名指しで落ち**、崩したあと**指紋で元に戻ったことまで照合**した。⚠ 実測の「続けて跳ぶと小さくなる」が**境目でぶれた**（跳躍の演出そのものが1.5倍の長さなので、300ms 待つと連続の窓 2600ms を越えることがある）⇒ 待たずに跳ぶ形へ。2回続けて走らせて同じ結果になることを確かめた。",
       "🔴 **【続き947】眠っていた jump.mp3 を繋いだ。** 演出の棚卸しで見つけた——`assets/sounds/jump.mp3`（112KB の本物の音）は 2026-10 から在り、管理者モードのつまみも「ジャンプ（ジャンプ台）」として在ったのに、**`playSound(&quot;jump&quot;)` が src のどこにも無かった**＝一度も鳴っていなかった。移動の段階の表（`PIECE_MOVE_STYLES`）が「jump ＝ ジャンプ台など2マス以上の移動」と言っているので、**表に `sound` の欄を足して**そこへ置いた（呼ぶ側に書くと取りこぼす）。⚠ hop（1マス）には付けない（毎ターン鳴るので煩い）。⚠ warp にも付けない——跳躍ではないし、音を遅くして流用が合うかは**聴かないと決められない**。⚠ 連続移動は音量 0.45（機関銃にしない）。",
       "🔴 **【#921・続き947】通信が切れても画面が無言だった。** 報告「種まきでごめんなさいを取ったら反映されず自分の手札だけ持っていかれた。その後スキップが押せなくなった」を調べたら、**カードの処理は①も②も正しく行われていた**（ただし 60秒・99秒 遅れて）。壊れていたのは通信で、realtime が CHANNEL_ERROR を出してから **92秒間、盤面が1度も更新されなかった**。ところがそこは**ログに書くだけ**（コードに「挙動は変えない」と書いてあった）＝**99秒ものあいだ画面は無言**。⚠ その間ボタンが出ないのは**仕様どおり**（効果の処理中はフェイズを進めさせない＝#892）。直したのは「**なぜ止まっているのかを言わないこと**」の方。⇒ `src/connection-notice.js`（葉）。6秒続いた時だけ出す／CLOSED では出さない（部屋を出る時にも来る）／指を食べない／つながったら一瞬だけ「つながりました」。",
       "🔴🔴 **『演出を強化したい』と言われて、まず数えた。** 結論は「**演出が足りないのではない**」——演出らしい関数 **181件**でほぼ全部が繋がっており、音は **20種**で鳴っていないのは jump ただ1つ。引く・捨てる・置く・ロック・移動・接触・到達・手札効果・ゲート侵攻・ターン交代・勝利・山札補充・色者の**どれにも絵と音がある**。⚠ 測っている途中で**こちらの数え方が3回嘘をついた**（ボタンの音が1か所だけ→実は**全ボタンをまとめて拾う仕掛け**／繋がっていない演出2つ→**作り直されて残った死んだコード**／ターン交代の演出が無い→**名前が違うだけで在った**）。**報告する前に1つずつ読んで確かめた。**",
@@ -133,6 +140,11 @@ export const CHANGELOG = [
       "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
     ],
     devItemsEn: [
+      "🔴🔴 **[948] The previous conclusion was wrong.** I reported that jump.mp3 had never been played, but the Jump Pad card had been playing it all along through a sound field in its effect data, added long ago at the user's request. My count only looked for the sound named directly in code and missed the data-driven path entirely. What was true is narrower: the Jump Pad was the only thing with a leap sound, and every other leap was silent.",
+      "🔴 **Because of that, yesterday's change made the Jump Pad play the sound twice.** The fix moves the sound out of the card data and leaves the move-style table as the only source, so the Jump Pad still sounds exactly once at the same moment and the original request still holds.",
+      "🔴 **Added a checker (the 40th) for effects that exist but are never shown:** sounds defined but never played, including through data, and effect functions nothing ever references. Anything kept on purpose carries its reason in the code itself rather than in a list, and a reason that goes stale makes the check fail.",
+      "🔴🔴 **Walked into the dollar-sign trap the same day.** Matching a line with a trailing dollar sign silently fails on CRLF files, which this repo has a mix of. The same warning is written at the top of one of our own tools. Fourth time.",
+      "⚠ Four A/B cases, all failing by name, with the files verified byte-identical afterwards. One measurement was flaky at a boundary and was made deterministic.",
       "🔴 **[947] Wired up the jump sound that was sitting unused.** The audit found that assets/sounds/jump.mp3 has existed since October, with its own volume slider labelled Jump, yet nothing in src ever played it. The move-style table already distinguishes a one-space hop from a two-or-more leap, so the sound was attached to the table rather than to any call site. The hop stays silent, the warp is left alone since it is not a leap, and repeated leaps play softer.",
       "🔴 **[#921] The screen said nothing while the connection was down.** The report said a card effect did not take and the skip button stopped working. Both halves of the card actually did run, just 60 and 99 seconds late: the realtime channel had errored and the board went 92 seconds without a single update. That was only written to the log, never shown. The hidden button was correct behaviour. What needed fixing was the silence, so there is now a quiet notice after six seconds, which never blocks input and closes itself when the connection returns.",
       "🔴🔴 **Asked to strengthen the effects, I counted first.** The app is not short of effects: 181 effect functions, nearly all wired, 20 sounds with only one unused, and every major moment already has both a visual and a sound. Three of my own measurements lied along the way and were checked by reading the code before reporting.",
