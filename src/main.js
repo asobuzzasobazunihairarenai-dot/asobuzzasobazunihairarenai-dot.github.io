@@ -11139,6 +11139,15 @@ export function debugArrivalGuard(on) {
   else endPostMoveArrivalGuard();
   return isArrivalEffectProcessing();
 }
+// 🔴【#926・続き951】**行列で順番を待っている到達**を実測から作るための覗き穴。
+//   ⚠ アプリ側からは呼ばない（上の棚と同じ扱い）。
+//   ⚠ 深さ（`arrivalEffectProcessingDepth`）には一切触らない——「走っている到達」ではなく
+//     「**行列に居るだけ**」の状態を作るためのもの（#926 の穴はそこだった）。
+export function debugArrivalQueue(on) {
+  if (on) 到達を行列へ積む({ kind: "exposed", location: { zone: "cell", row: 0, col: 0 }, prevTopTokenId: null });
+  else 到達の行列を空にする();
+  return { 処理中: isArrivalEffectProcessing(), 深さ: arrivalEffectProcessingDepth, 行列: pendingDiffArrivalTriggers.length };
+}
 // 【#891・続き909】「盤面を見る」を実測から組み立てる（本物の選択モーダルを出さずに測る）。
 //   ⚠ アプリ側のどこからも呼んでいない（上の棚と同じ扱い）。
 export function debugAttachPeekBoardButton(modal, backdrop) {
@@ -12511,7 +12520,22 @@ function arrivalChainDepth(seat) {
   return Math.max(0, Math.min(素, 同じ席));
 }
 function isArrivalEffectProcessing() {
-  return arrivalEffectProcessingDepth > 0;
+  // 🔴🔴【#926・続き951】**行列で順番を待っている到達も「処理中」に数える。**
+  //   報告「ハンドフェイズで足元にジャンプ台を置いた→スキップを押した→ムーブフェイズへ移った
+  //   →その後でジャンプ台の到達効果が発動した。到達効果が発動するまでプレイヤーは何も
+  //   できないようになってなきゃダメなのでは？」——**3度目の訴え**（#892 → #898 → #908）。
+  //   🔴 前の2回が効かなかった理由が、ログでようやく分かった:
+  //     22:09:59.086  到達を**先送り**（`diag-arrival-defer` 理由 hand-effect）＝行列へ
+  //     22:10:00.224  手札効果が終わって **busy: false**（＝「暇」に戻った）
+  //     22:10:03.027  スキップのボタンが出る  ← ここで押せる
+  //     22:10:04.923  ようやく到達が始まる（depth: 0）
+  //   ⇒ 前の2回が守っていたのは「**走っている**到達」だけで、
+  //     「**行列で待っている**到達」は丸ごと素通りだった。
+  //   ⚠ 行列が詰まったままだとボタンが出ないままになるが、**詰まる理由**
+  //     （手札効果の処理中・選択待ち）は**どれも既にボタンを隠す条件**なので、
+  //     新しく塞がるのは「行列に居るのに他は何も busy でない」＝まさにこの穴だけ。
+  //     行列は 5秒ごとの watchdog が流しに来る（`diag-arrival-flush-wait`）。
+  return arrivalEffectProcessingDepth > 0 || pendingDiffArrivalTriggers.length > 0;
 }
 // 🔴【#898・続き910】**到達の深さが変わったら、その場で右下のボタンを見直す。**
 //   報告「ジャンプ台を自分の足元に置いた時、到達効果が発動するまでタイムラグが結構あり、
@@ -12528,7 +12552,10 @@ function isArrivalEffectProcessing() {
 //     ボタンに効くのは**0か0でないか**だけなので、そこが入れ替わった時に1回だけでよい。
 let 到達中だった = false;
 function 到達の深さが変わった() {
-  const いま = arrivalEffectProcessingDepth > 0;
+  // 🔴【#926・続き951】判定は `isArrivalEffectProcessing()` に寄せる（**行列も数える**）。
+  //   ここだけ素の深さを見ていると、行列が増減しても画面が見直されない
+  //   ——「旗を立てた」と「画面がそれを見る」は別（続き910 の教訓）。
+  const いま = isArrivalEffectProcessing();
   if (いま === 到達中だった) return;
   到達中だった = いま;
   try {
@@ -12629,6 +12656,20 @@ function flushPendingGateInvasionEvents() {
 // （remote-move-animatorは投げっぱなし）ため遅延しても呼び出し側の待ち合わせは壊れない。flush時は
 // maybe*関数がその時点のstateを再評価するので、エンジン側で既に解決済みの到達は自然に空振りする。
 let pendingDiffArrivalTriggers = [];
+// 🔴【#926・続き951】**行列への出し入れは、必ずこの2つを通す。**
+//   行列に居る間は「到達の処理中」なので（`isArrivalEffectProcessing`）、
+//   増減したらその場で右下のボタンを見直させないと、**旗が立っても画面が古いまま**になる
+//   （続き910 でまさにそれを踏んだ）。押す所は4つあるので、呼ぶ側に書くと必ず取りこぼす。
+function 到達を行列へ積む(item) {
+  pendingDiffArrivalTriggers.push(item);
+  到達の深さが変わった();
+}
+function 到達の行列を空にする() {
+  const 中身 = pendingDiffArrivalTriggers;
+  pendingDiffArrivalTriggers = [];
+  到達の深さが変わった();
+  return 中身;
+}
 // #178/#179: 「今のチェーン中に実際に自動処理した到達キー(cardId@マス)」の記録。差分検知由来の
 // トリガは処理中(depth>0)だと上のキューに退避され、チェーンが終わってから flush されるが、
 // その時点では activeAutoArrivalKeys の冪等ガードが既に外れているため、チェーン内で処理済みの
@@ -12674,8 +12715,7 @@ function flushPendingDiffArrivalTriggers() {
   const processed = chainProcessedArrivalKeys;
   chainProcessedArrivalKeys = new Set();
   if (pendingDiffArrivalTriggers.length === 0) return;
-  const buffered = pendingDiffArrivalTriggers;
-  pendingDiffArrivalTriggers = [];
+  const buffered = 到達の行列を空にする();
   const skipped = [];
   const items = buffered.filter((item) => {
     if (item.kind !== "card" || !item.cardId) return true;
@@ -13297,7 +13337,7 @@ function triggerCardArrivalIfFaceUp(location, fromDiff = false, fromExposure = f
 function maybeTriggerCardArrivalForCard(dropTarget, cardId, faceUp, fromDiff = false, respectPieceSuppression = false) {
   // キュー化第一歩: 効果チェーン処理中に来た差分由来トリガは溜めてdepth0でflush（二重発火防止）。
   if (fromDiff && arrivalEffectProcessingDepth > 0) {
-    pendingDiffArrivalTriggers.push({ kind: "card", dropTarget, cardId, faceUp, respectPieceSuppression });
+    到達を行列へ積む({ kind: "card", dropTarget, cardId, faceUp, respectPieceSuppression });
     logAction("diag-diff-arrival-defer", { kind: "card", cardId, location: dropTarget, depth: arrivalEffectProcessingDepth });
     return Promise.resolve();
   }
@@ -13306,7 +13346,7 @@ function maybeTriggerCardArrivalForCard(dropTarget, cardId, faceUp, fromDiff = f
   {
     const 待つ理由 = 到達を今は始められない理由();
     if (待つ理由) {
-      pendingDiffArrivalTriggers.push({ kind: "card", dropTarget, cardId, faceUp, respectPieceSuppression });
+      到達を行列へ積む({ kind: "card", dropTarget, cardId, faceUp, respectPieceSuppression });
       logAction("diag-arrival-defer", { kind: "card", cardId, location: dropTarget, 理由: 待つ理由, depth: arrivalEffectProcessingDepth });
       return Promise.resolve();
     }
@@ -13360,7 +13400,7 @@ function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevT
   // この差分経路(fromDiff=true)はremote-move-animatorが投げっぱなしで呼ぶ＝戻り値をawaitしないため、
   // 遅延してPromise.resolve()を返しても待ち合わせは壊れない（#85のawaitはfromDiff=falseの別経路）。
   if (fromDiff && arrivalEffectProcessingDepth > 0) {
-    pendingDiffArrivalTriggers.push({ kind: "exposed", location, prevTopTokenId });
+    到達を行列へ積む({ kind: "exposed", location, prevTopTokenId });
     logAction("diag-diff-arrival-defer", { kind: "exposed", location, depth: arrivalEffectProcessingDepth });
     return Promise.resolve();
   }
@@ -13382,7 +13422,7 @@ function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevT
   // 🔴【続き811】委任だけでなく**誰かが選んでいる最中は全部**あとで流す（上の判定を参照）。
   const 待つ理由 = 到達を今は始められない理由();
   if (待つ理由) {
-    pendingDiffArrivalTriggers.push({ kind: "exposed", location, prevTopTokenId });
+    到達を行列へ積む({ kind: "exposed", location, prevTopTokenId });
     logAction("diag-arrival-defer", {
       kind: "exposed",
       location,

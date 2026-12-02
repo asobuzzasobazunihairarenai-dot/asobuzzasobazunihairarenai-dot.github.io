@@ -39,6 +39,7 @@ import {
 // 物語チュートリアルの進捗をアカウントにも保存/読込するため（端末間で引き継ぐ）。online.jsは
 // eidos-storyを一切importしない下位モジュールなので、ここから直接importしても循環しない。
 import { saveMyPreference, fetchMyEidosProgress } from "./online.js";
+import { CARD_SETS } from "./card-set.js"; // 【#927・続き951】物語戦は 0thリメイク固定
 
 // 相手(C)の物語上の表示名・アバター（tutorial-battle.js と同じもの）。
 // 表示名は使う時に解決する（定数にすると読み込み時の言語で固定される。UI英語化フェーズ9）。
@@ -299,6 +300,12 @@ async function startStoryBattle(stage, { practice = false } = {}) {
           // 3枚ロックしている」は、まさにブーストONの白紙カードがノワールに変換されていたもの）。
           includeBlackWhite: false,
           boost: false,
+          // 🔴【#927・続き951】**版も明示する。** 報告「エイドスのマイデッキが旧0th拡張などの
+          //   まだ一般公開されてないものが入ってる。エイドス戦は全て0thリメイクのカードのみで
+          //   やろう！」——上の2つ（白黒・ブースト）は 2026-10-16 に渡したのに、**版だけ
+          //   渡し忘れていた**ので、管理者がホームで選んだ版（0th拡張・1st）がそのまま
+          //   物語戦へ流れ込んでいた。**誰がやっても同じ戦い**という上の決まりの続き。
+          cardSet: CARD_SETS.REMAKE,
         }).catch((err) =>
           console.error("runCpuBattleSetup(story) failed", err)
         );

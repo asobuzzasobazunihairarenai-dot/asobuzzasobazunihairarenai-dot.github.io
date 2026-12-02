@@ -46,6 +46,7 @@ import { logAction } from "./action-log.js";
 // マイデッキ戦（本気エイドス戦）用。my-deck.jsはcards-data.jsだけに依存する葉モジュールなので
 // ここから安全にimportできる（online.js等は経由しない）。
 import { getSelectedDeckId, getDeckById, makeRandomDeck } from "./my-deck.js";
+import { lockCardSetForGame } from "./card-set.js"; // 【#927・続き951】この対局で使う版を決める
 
 const CPU_SEAT = "C"; // 2人対戦の相手席（AUTO_SEATS_BY_COUNT[2] = ["A","C"]）
 
@@ -227,6 +228,15 @@ export async function runCpuBattleSetup({
   // 【#382】デッキを選ぶ画面を出すか。人が始めた対局では出す。スモークテスト（自己対戦）は
   // 誰も押さないので false を渡す。
   askDeck = true,
+  // 🔴【#927・続き951】**この対局で使うカードの版**。渡さなければ端末の設定（ふだんのCPU戦）。
+  //   報告「エイドスのマイデッキが旧0th拡張などのまだ一般公開されてないものが入ってる。
+  //   エイドス戦は全て0thリメイクのカードのみでやろう！」——そのとおりだった。
+  //   物語戦は白黒とブーストを明示で切ってあった（2026-10-16）のに、**版だけ渡し忘れていた**ので、
+  //   管理者がホームで選んだ版（0th拡張・1st）がそのまま物語戦へ流れ込んでいた。
+  //   ⚠ **ここで毎回決める**のが肝心——固定したまま解き忘れると、次のふつうのCPU戦まで
+  //     その版で遊ばせてしまう（続き925 で段位の強さが持ち越した時と同じ形）。
+  //     渡さない時は null＝端末の設定へ戻るので、**持ち越しようがない**。
+  cardSet = null,
 } = {}) {
   // noirSeat: エイドス物語戦で相手(C)のファースト・駒を黒(noir)にする（配布アニメーションの前に
   // 適用されるので最初から黒く見える）。通常のCPU戦ではnull（＝差し替えなし）。
@@ -247,6 +257,10 @@ export async function runCpuBattleSetup({
   // 対局後パネル・ランク待機中の練習）ので、入口ごとに書くと必ずどれかを書き忘れる
   // （続き549・552・557・560 と同じ考え方＝入口を1か所にする）。配布（quickStart）より
   // 前でなければ開始色・駒スキン・裏面が反映できないので、必ずこの位置で聞く。
+  // 🔴【#927・続き951】**いちばん最初に、この対局で使う版を決める。**
+  //   デッキを選ぶ画面も山札を組む所も、どちらも `getCardSet()` を見るので、その前に決める。
+  //   渡されていなければ null ＝ 端末の設定へ戻す（前の対局の固定を必ず解く）。
+  lockCardSetForGame(cardSet);
   if (myDeck && !myDeckA && askDeck) {
     myDeckA = await askMyDeckForCpuBattle();
   }

@@ -90,6 +90,8 @@ export const CHANGELOG = [
       "The CPU no longer spends a card of a colour it has not locked yet just for a small gain: if it is the only card of that colour in hand, it keeps it, because locking is how you win. Clearly profitable and disruptive effects are still used as before.",
     ],
     fixes: [
+      "カードを置いてから到達効果が始まるまでの間に、スキップが押せてしまうのを直しました",
+      "エイドスの物語戦に、まだ公開していない版のカードが混ざっていたのを直しました",
       "ジャンプ台で、跳躍の音が2回続けて鳴ることがあったのを直しました",
       "右下の「〇〇のターンです」が出ていなかったのを直しました（新しい見た目にしてから、ずっと見えていませんでした）。",
       "「◯◯ が選んでいます…」の行も、同じ理由で見えていなかったのを直しました。",
@@ -98,6 +100,8 @@ export const CHANGELOG = [
       "不具合報告に相手のログを添える時、**相手が読み込み直していると肝心のログが欠けていた**のを直しました。",
     ],
     fixesEn: [
+      "Fixed being able to press skip between placing a card and its arrival effect starting",
+      "Fixed the Eidos story battle mixing in cards from editions that are not released yet",
       "Fixed the Jump Pad playing its leap sound twice in a row",
       "Fixed the turn indicator at the bottom right not showing - it had been invisible since the new look became the default.",
       "Fixed the line that says who is currently choosing, hidden for the same reason.",
@@ -106,6 +110,11 @@ export const CHANGELOG = [
       "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
     ],
     devItems: [
+      "🔴🔴 **【#926・続き951】到達の前にスキップが押せる——4度目でようやく正体が分かった。** #892 → #898 → #908 と3回直したのに、また同じ訴えが来た。本番のログを並べたら理由がはっきりした: 22:09:59.086 到達を**先送り**（`diag-arrival-defer` 理由 hand-effect）＝行列へ／22:10:00.224 手札効果が終わって **busy: false**（＝「暇」に戻った）／22:10:03.027 スキップのボタンが出る／22:10:04.923 ようやく到達が始まる（**depth: 0**）。⇒ **前の3回が守っていたのは「走っている到達」だけで、「行列で順番を待っている到達」は丸ごと素通り**だった。⇒ `isArrivalEffectProcessing()` に行列（`pendingDiffArrivalTriggers`）も数えさせた。",
+      "🔴 **旗を立てるだけでは足りない**（続き910 の教訓）。行列への出し入れを2つの関数に寄せ、**増減したらその場で右下のボタンを見直させる**（押す所は4か所あるので、呼ぶ側に書くと必ず取りこぼす）。⚠ 行列が詰まったままだとボタンが出ないままになるが、**詰まる理由**（手札効果の処理中・選択待ち）は**どれも既にボタンを隠す条件**なので、新しく塞がるのは「行列に居るのに他は何も busy でない」＝まさにこの穴だけ。行列は5秒ごとの watchdog が流しに来る。",
+      "🔴 **【#927・続き951】エイドス物語戦に未公開の版のカードが入っていた。** 物語戦は 2026-10-16 に白黒とブーストを明示で切ってある（「**誰がやっても同じ戦い**であるべき」）のに、**使うカードの版だけ渡し忘れていた**ので、管理者がホームで選んだ版（0th拡張・1st）がそのまま流れ込んでいた。⇒ `runCpuBattleSetup` に版を渡せるようにし、物語戦は 0thリメイク固定に。⚠ **準備の入口で毎回決める**のが肝心——固定したまま解き忘れると、次のふつうのCPU戦までその版で遊ばせてしまう（続き925 で段位の強さが持ち越した時と同じ形）。渡さない時は端末の設定へ戻るので、**持ち越しようがない**。",
+      "⚠ **実測（#926 は OK 8・#927 は OK 6）**。#926 は**本物の2人CPU戦で自分のフェイズまで待ってから**、「**行列に居るだけ**（深さ 0・行列 1）」の状態を本物の関数で作って測った——平常はボタンが出ていて到達中でない／行列に居る間は隠れて到達中になる／流れたらまた出る、の三方向。#927 は**端末の設定を 0th拡張にしてから**測り、物語戦は remake に固定され未公開の札が0枚／**対照: ふだんのCPU戦は ex0 のまま**（版を奪わない）／**物語戦の固定を次へ持ち越さない**。",
+      "⚠ **実測の台で3つつまずいた（全部こちらの作り方）。** ①`startCpuBattle(2)` だけでは盤面が空（準備の流れが別に要る）⇒ `runCpuBattleSetup({count:2, askDeck:false})`。②スキップのボタンの id を当てずっぽうで書いた（正しくは `phase-automation-skip-button`）。③リメイクの通常カードを「20種以上」と期待して落ちた——**ちょうど19種**が正しい（33種＝ファースト7＋エターナル7＋通常19）。",
       "🔴🔴 **【続き950】交通整理の正体: 「中央がふさがっているか」を決め打ちの3つでしか見ていなかった**（返事待ちの覆い・選択の案内バー・フェイズ告知）。つまり**新しい中央の見せ場を作るたびに名簿へ足すのを覚えていないといけない**形で、実際に取りこぼしていた——#901 は色者の見せ場（`.shikija-show`）が名簿に無く**お知らせがその上に座った**、ターン告知は名簿に無いので main.js が `setTurnAnnounceActive` という**別の仕組みを後付け**していた。⇒ **占めている物が自分から名乗る**形へ（`markCenterBusy` / `data-so7-center-busy`）。新しい見せ場は印を付けるだけで交通整理に乗る（#477 の家族を作らない）。",
       "🔴 **z-index を数えたら、同じ値を使っている規則が中央・全画面だけで 53件（20組）あった。** ⚠ **同じ値そのものは悪ではない**——同時に出ない同格のモーダル群は、わざと同じ段にしてある（10002 のふつうの確認、10621/10631 の上の段…）。なので値をそろえる直しはしない。**増やさないこと**だけを見る検査にした。🔴 **そのうち1件はこちらが今日作った物だった**（`#connection-notice` が `.card-peek-note-hint`＝長押し中の「↑補足」と同じ 10750。画面の上の方で長押しすると重なり得る）⇒ 空いている 10760 へ逃がした。",
       "🔴 **検査を1本（41本目・`tools/check-center-traffic.mjs`）。** ①交通整理が**本当にその印を見ているか**（見る所が消えたら、名乗っても無意味になる）②中央を占める見せ場が印を付けているか ③同じ z-index を使う規則が増えていないか。🔴 **A/B 3通りとも名指しで落ちた**（名乗るのをやめる／印を見なくなる／かぶりを増やす）。",
@@ -158,6 +167,11 @@ export const CHANGELOG = [
       "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
     ],
     devItemsEn: [
+      "🔴🔴 **[#926] Skip pressable before the arrival effect - the fourth report, and this time the cause came out.** The production log showed the arrival being deferred into a queue, the hand effect finishing so the app considered itself idle, the skip button appearing, and only then the arrival starting at depth zero. All three earlier fixes guarded the running arrival; an arrival merely waiting in the queue passed straight through. The queue now counts as busy.",
+      "🔴 **Raising a flag is not enough:** pushes and flushes of the queue go through two helpers that re-evaluate the button immediately, since there are four push sites and writing it at each would miss one.",
+      "🔴 **[#927] The Eidos story battle was pulling in unreleased editions.** Colourless and boost were pinned back in October so that everyone fights the same battle, but the edition itself was never passed, so whatever the admin had chosen at home leaked in. The setup entry point now decides the edition every time, which also means a pin cannot survive into the next ordinary battle.",
+      "⚠ Measured both, in both directions: a queued-only arrival hides the skip button and releases it when flushed, and the story battle pins to the remake edition while an ordinary battle keeps the device setting.",
+      "⚠ Three stumbles in the harness, all mine: the battle needs its setup routine, the skip button id was guessed, and the remake set has exactly nineteen normal cards rather than more than twenty.",
       "🔴🔴 **[950] Found what the traffic control really was:** the gate only knew three hard-coded things that occupy the centre, so every new centre effect had to be remembered and added. That is exactly how #901 happened, and why the turn toast needed a bolt-on mechanism of its own. Effects now declare themselves with a shared marker, so anything new joins the queue automatically.",
       "🔴 **Counted the z-index landscape:** 53 rules across 20 values share a level among centre and fullscreen overlays. Sharing is not wrong in itself, since mutually exclusive dialogs are deliberately placed on the same tier, so the check only guards against the number growing. One of the 53 was mine from today and was moved to a free level.",
       "🔴 **Added the 41st checker** for whether the gate still reads the marker, whether centre effects carry it, and whether the shared levels are growing. Three A/B cases, all failing by name.",
