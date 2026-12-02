@@ -113,6 +113,44 @@ const お金の穴 = [];
     if (!理由 || 理由.length < 20) お金の穴.push("金額を取ってよい の理由が書かれていない: " + 名);
   }
   console.log("  ⓘ 残高を書き換える関数: " + 見た + " 件（金額を引数に取らないこと。例外 " + 金額を取ってよい.size + " 件）");
+
+  // 🔴🔴【続き943】**残高を書き換える関数は、anon からも revoke する。**
+  //   Supabase は新しい関数に**既定で anon / authenticated へ EXECUTE を付ける**ので、
+  //   `revoke ... from public` だけでは **anon の明示の grant が残る**（続き862 で学んだ所）。
+  //   実際、続き939・942 で足した2つがこの形で残っていた（本番の目録で見つけた）。
+  //   ⚠ いまはどれも中で auth.uid() を見て弾くので**実害は無い**。閉じるのは、
+  //     **次に誰かが uid の検めを忘れた時に、公開鍵だけで呼べる形にしないため**。
+  //   ⚠ 例外の名簿は作らない（名簿は必ず古くなる）。閉じられない事情ができた時に、
+  //     その時の理由つきで作る。
+  {
+    const 行たち = s.split(String.fromCharCode(10));
+    let 閉じている = 0;
+    for (const 名 of [...最後.keys()].sort()) {
+      const 印 = "on function " + 名 + "(";
+      let 最後の行 = null;
+      let 行番 = 0;
+      for (let i = 0; i < 行たち.length; i++) {
+        const 小 = 行たち[i].trim().toLowerCase();
+        if (!小.startsWith("revoke execute on function ")) continue;
+        if (!小.includes(印)) continue;
+        最後の行 = 行たち[i].trim();
+        行番 = i + 1;
+      }
+      if (!最後の行) {
+        お金の穴.push("残高を書き換える関数に revoke が1行も無い: " + 名);
+        continue;
+      }
+      if (!/\banon\b/i.test(最後の行)) {
+        お金の穴.push(
+          "残高を書き換える関数が anon から閉じられていない: " + 名 + "（supabase_setup_so7.sql:" + 行番 + "）" +
+            "。`from public;` を **`from public, anon;`** にする（Supabase の既定の grant が残るため）"
+        );
+        continue;
+      }
+      閉じている++;
+    }
+    console.log("  ⓘ そのうち anon からも閉じてある: " + 閉じている + " / " + 最後.size + " 件");
+  }
 }
 let 開けてある = 0;
 let 閉じた = 0;

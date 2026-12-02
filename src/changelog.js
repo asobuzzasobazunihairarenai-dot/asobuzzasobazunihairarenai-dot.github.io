@@ -88,6 +88,11 @@ export const CHANGELOG = [
       "Fixed the opponent log attached to a bug report missing the important part when they had reloaded.",
     ],
     devItems: [
+      "🔴 **【続き943】続き942 の SQL を本番へ流した。** 流す前に **手元・GitHub・流し込んだ後の3つで指紋を突き合わせた**（092a235c758231b6・2,823バイト・50行）。結果は **Success. No rows returned**。🔴 **本当に入ったかは目録（pg_proc）で確かめる**——**関数を呼ぶと実際にセヴルを配ってしまう**ので呼ばない。列 card_feedback_date が **date**・関数は**1つだけ**・引数なし → jsonb・security definer・authenticated が実行可。⚠ 危ない文は **0件**（drop も delete も無いので確認の札も出なかった）。⚠ **ユーザー自身の SQL タブは触らず、自分のタブを開いて、終わったら閉じた**（続き942 で踏んだ所）。",
+      "🔴🔴 **その目録が、こちらの抜けを1つ見つけた。** 新しい口だけ **anon に実行権が残っていた**——Supabase は新しい関数に**既定で anon へ EXECUTE を付ける**ので、revoke ... from public では**消えない**（続き862 で学んだのに、続き939・942 の2つで同じ形を書いていた）。数えると残高を書き換える関数は **11件**で、ほかに **3件**（so7_admin_grant_currency / so7_buy_pack / so7_claim_daily_challenge）も同じ＝**前からの分**。⚠ **実害は無い**: どれも中で auth.uid() を見て弾くので anon は何もできない（3件とも本文を読んで確かめた）。閉じるのは「**次に誰かが uid の検めを忘れた時に、公開鍵だけで呼べる形にしない**」ため。",
+      "🔴 **5行とも from public, anon; にそろえ、検査に1節足した**（check-sql-grants：**残高を書き換える関数は anon からも revoke する**。いま 11/11）。⚠ **例外の名簿は作らない**——名簿は必ず古くなるので、3件も一緒に閉じて名簿そのものを無くした。A/B で**名指しで落ちる**こと（so7_award_card_feedback:5186）と、戻すと**1バイトも違わない**ことを確認。",
+      "🔴 **その5行はまだ本番へ流していない**——安全確認で止められた。**それが正しい**: ユーザーが頼んだのは**続き942 の SQL**で、この5行は**こちらが後から足した分**。⚠ 流すまでは**手元のファイルと本番が食い違う**（本番は anon に開いたまま。ただし anon は何もできない）。全文を流し直せばそろう。",
+      "⚠ **道具のミス。** ヒアドキュメントに**またエスケープを食われた**（組み立てた正規表現が壊れて、検査が「0件」と嘘をついた）——**引用した形でも起きる**。⇒ **スクリプトは Write で書く**（作業ルールどおり）。あわせて、この環境では node から見た /tmp が **D:/tmp** に解決されるので、**scratchpad を使う**。",
       "🔴 **【続き942】カードの感想（ユーザー案）。** 作る前に数えたら**半分もう在った**——オンラインの終了パネルは自由記述のコメントを戦績システムへ送っている。足したのは「**どのカードについて**」の部分だけで、保存は**不具合報告の道に相乗り**（ユーザー判断。新しい表も SQL も要らず、読む道も既にある＝続き757 の「[動作確認]」と同じ形）。🔴🔴 **裏向きのまま盤に在る札は候補にしない**——聞くと**その札が山に入っていたことを教えてしまう**（#893 の家族）。⚠ 判断は葉1つ（card-feedback.js）に集めた: 終了パネルは**2つある**ので、条件をパネル側に書くと必ず片方が古くなる。⚠ 1日1回の日付は **UTC**（サーバーと同じ切り方にそろえる）。",
       "🔴 **お礼の SQL は「1日1回の判定を insert の中で」やる。** 読んでから書くと、2回続けて押された時に両方とも「まだ今日もらっていない」と読んで**二重に配る** ⇒ on conflict do update ... where 日付が今日でない、にして **row_count** で配ったかを決める（1文なので割り込まれない）。⚠ 書きながら最初の案の誤りに気づいて書き直した（returning は更新**後**の行を返すので見分けられない）。🔴 金額は引数で受けない（続き924 の決まり）。",
       "⚠ **道具のミス3つ。** ①**ありもしない import を2つ書いた**（存在しないファイルと、main.js の中だけの関数）。②🔴🔴 **check-missing-import はこれを捕まえられない**——あれは「呼んでいるのに import が無い」を見る検査で、**import してある名前が本当に export されているか**は見ない（**申し送り**）。③「コインが飛ばない」で1件落ちたが**私の前提不足**で、flyCurrencyToBalance は**残高の箱が画面に出ていないと早返りする**（続き931 で踏んで申し送りにも書いたのに、また踏んだ）⇒ 前提の行を足した。",
@@ -102,6 +107,11 @@ export const CHANGELOG = [
       "🔴🔴 **自分の道具で2つ間違えた（実測が捕まえた）。** ①段分けが**1文字ずつに割れた**——**先読みで切ろうとしたのが間違い**で、`(?=[^。」\s]{0,6}補足[:：])` は `{0,6}` が**0文字にも当たる**ので**どの位置でも一致する** ⇒ **印を見つけてから見出しの頭まで戻る**形へ。②「特になし」を隠す所が効かない——**見出しと本文を足すのは、その remove より後**だった ⇒ 旗にして**足す所で見る**（続き910「旗を立てた」と「画面がそれを見る」は別、の家族）。",
     ],
     devItemsEn: [
+      "🔴 **[943] Ran the 942 SQL on production.** Fingerprints matched across the local file, GitHub and the editor before running (092a235c758231b6). Verified through the catalog rather than by calling the function, since calling it would actually grant Sevl.",
+      "🔴🔴 **The catalog found a gap of mine:** the new function was still executable by anon, because Supabase grants EXECUTE to anon by default and revoke ... from public does not remove it. Three older balance-writing functions had the same shape. No live hole (every one checks auth.uid()).",
+      "🔴 **All five now say from public, anon;** and a check enforces it (balance-writing functions must also revoke from anon; 11 of 11). No exception list: exception lists go stale.",
+      "🔴 **Those five lines have not been run on production** — the safety check stopped it, correctly: the user asked for the 942 SQL, and these were my own addition.",
+      "⚠ Tooling: a heredoc ate escapes again, so write scripts with the Write tool.",
       "[942] Card feedback: half of it already existed, so only the which-card part was added, riding on the bug-report path. Face-down cards are excluded so asking cannot reveal that the card was in the deck.",
       "[942] The reward does its once-a-day check inside the insert, since reading first would double-pay on a double tap; the amount lives only on the server.",
       "[942] Three tooling mistakes, including two imports of names that do not exist - which check-missing-import cannot catch, as it never verifies that an imported name is actually exported.",

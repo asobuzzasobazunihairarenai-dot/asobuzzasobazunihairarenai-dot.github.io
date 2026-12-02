@@ -934,7 +934,7 @@ begin
   return v_balance;
 end;
 $$;
-revoke execute on function so7_admin_grant_currency(int) from public;
+revoke execute on function so7_admin_grant_currency(int) from public, anon;
 grant execute on function so7_admin_grant_currency(int) to authenticated;
 
 -- ユーザー要望「サイトの利用状況（ログイン数・訪問数・誰がログイン中か）がわかるように
@@ -3893,7 +3893,7 @@ begin
   return so7_get_my_collection();
 end;
 $$;
-revoke execute on function so7_buy_pack(int) from public;
+revoke execute on function so7_buy_pack(int) from public, anon;
 grant execute on function so7_buy_pack(int) to authenticated;
 
 -- ── パックを開ける ───────────────────────────────────────────────────────
@@ -4324,7 +4324,7 @@ begin
   return so7_get_my_collection();
 end;
 $$;
-revoke execute on function so7_claim_daily_challenge(int) from public;
+revoke execute on function so7_claim_daily_challenge(int) from public, anon;
 grant execute on function so7_claim_daily_challenge(int) to authenticated;
 
 -- 持ち物の返しを **daily = 3件の配列** にする（ほかの欄は1つも変えない）。
@@ -5133,7 +5133,7 @@ begin
   return jsonb_build_object('n', n, 'sevre', v_sevre);
 end;
 $$;
-revoke execute on function so7_ack_bug_report(bigint[]) from public;
+revoke execute on function so7_ack_bug_report(bigint[]) from public, anon;
 grant execute on function so7_ack_bug_report(bigint[]) to authenticated;
 
 -- ============================================================================
@@ -5183,5 +5183,5 @@ begin
   return jsonb_build_object('sevre', case when n > 0 then v_per else 0 end);
 end;
 $$;
-revoke execute on function so7_award_card_feedback() from public;
+revoke execute on function so7_award_card_feedback() from public, anon;
 grant execute on function so7_award_card_feedback() to authenticated;
