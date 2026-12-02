@@ -164,7 +164,7 @@ if (問題.length) {
   for (const p of 問題) console.log("  - " + p);
   console.log("");
   console.log("🔴 ここが外れると、カード1枚の書き忘れで**対局が丸ごと固まる**。");
-  console.log("   経緯は CLAUDE.md の続き806 / 809 / 811 を読むこと。");
+  console.log("   経緯は docs/dev-log.md の続き806 / 809 / 811 を読むこと。");
   process.exitCode = 1;
 } else {
   console.log("✅ 問題なし（固まり防止の歯止め " + 見た.length + " 点すべて在る）");
