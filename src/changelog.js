@@ -54,6 +54,15 @@ export const CHANGELOG = [
   {
     date: "2026-12-03",
     devItems: [
+      "ⓘ 【続き957】ムーブの立方体の高さは、ユーザーの判断で **+25%（本体78）** に落ち着いた。私が推したのは比のうえで正しい **+45%（本体90）** だったが、**並べて見てもらって選ばれたのはこちら**。⚠ **これは測って決める話ではなかった**——厳密な等角の正しさよりも、**下のマスと並んだときの収まり**が効く。アイコンは図面ではないので、比の計算は出発点にはなるが決め手にはならない。ⓘ 等角の比そのものは CLAUDE.md（続き956）に残してある。",
+    ],
+    devItemsEn: [
+      "The move icon's cube ended up at plus 25 percent rather than the plus 45 percent that strict isometry calls for: shown side by side, that is the one that was picked. Proportion maths is a starting point for an icon, not the deciding factor - how it sits against the tile below it matters more.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    devItems: [
       "🔴 【続き956】ユーザー指摘「ムーブフェイズアイコンのキューブがまだひらぺったい気がします」。**測ったら、こちらの数字が間違っていた。** 2:1 の等角で立方体に見えるには**縦の辺＝上面の半幅 × 約1.45**（≒√2）が要るのに、**1.0倍**しか与えていなかった（半幅62に対して本体62）＝**45% 足りない**。⇒ 本体を 62→**90** に。⚠ 感覚ではなく比の話だったので、4段階（いま／+25%／+45%／+45%かつ幅を狭く）を描いて並べ、**+45% が比のうえでも正しい**ことを確かめてから入れた。⚠ 幅を狭くする案は「背の高い箱」に見えたので採らなかった。",
     ],
     devItemsEn: [
