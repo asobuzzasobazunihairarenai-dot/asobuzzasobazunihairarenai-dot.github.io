@@ -52,6 +52,32 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-03",
+    summary: [
+      "カード一覧のカードを大きくし、一枚ずつの枠をやめました",
+    ],
+    summaryEn: [
+      "Cards in the card list are bigger, and the box around each one is gone",
+    ],
+    items: [
+      "**カード一覧**（図鑑から開く画面）の見た目を変えました。①カード1枚ずつを囲んでいた**薄い枠をやめました**——カードの絵にはもう色の枠が印刷されているので、その外にもう1つ描くと枠が二重になっていました。②カードに**落ち影**を付けて、机の上に札が並んでいるように見せました。③**カード名をカードの下端に重ねて**出すようにしました。名前の行がなくなったぶん、そこをカードの大きさに回しています。④**スマホではカードが大きくなります**。これまでスマホだと、画面全体を縮める処理のぶんカードまで小さくなっていて、1行に17枚並び、カード名は実際の画面で4.6ピクセルしかありませんでした（読める大きさではありませんでした）。いまは1行に7枚・カードは2.6倍の大きさになり、**カードに書かれた効果文まで読めます**。色ごとの見出しも同じ理由で小さすぎたので、読める大きさにしました。⚠ 長いカード名は2行で切って…が付きます（全文はカードを押すと出ます）。",
+    ],
+    itemsEn: [
+      "The card list, opened from the Codex, looks different. The faint box drawn around each card is gone - the artwork already has a printed coloured border, so the box was a second frame on top of it. Cards now cast a soft shadow, as if laid out on a table, and each card name sits across the bottom of its own card instead of on a line below it; the space that frees up goes into the card itself. On a phone the cards are much bigger: the whole screen is scaled down there, and this list was being shrunk along with it, so seventeen cards sat in a row and the names rendered at 4.6 real pixels, far too small to read. Now seven fit in a row, each card is 2.6 times larger, and the effect text printed on the cards is legible. The colour headings were too small for the same reason and have been enlarged. Long names are cut after two lines with an ellipsis; tap a card to see the full name.",
+    ],
+    devItems: [
+      "🔴🔴 **【#924・続き953】「スマホだとカードたちが小さい／カード一つ一つある枠がなんとなくダサい／もはや枠いらない？／もっと全体的にかっこよく」——3つとも数字で出た。** まず**screen を取り違えた**（盤面だと思って測っていた）ところをユーザーに正された（「盤面ではなく、カード一覧の画面の話です」「報告文の打ち間違えです」＝赤ではなく**枠**）。測り直したら、スマホ横 932x430 で **1行に17枚・絵は実画面32px・カード名は実画面4.6px**。原因は #453・#569・#822 と同じ家族——この画面の大きさは rem で書いてあるのに、**画面全体を縮める --stage-scale（スマホ横で 0.478）を打ち消していなかった**。",
+      "🔴 **打ち消しの倍率は --dv-k という1つの変数にして、#deck-viewer-panel に置いた。** JS のじか書きが calc で読むので、`is-phone-device` の印が付け外しされても**勝手に追いつく**（値を写して同期させない）。PC では 1 ＝ 大きさの式は今までと同じ形になる。⚠ `#deck-viewer-card-modal` が既に同じ手（`calc(94vw / var(--stage-scale, 1))`）を使っていたので、作法としても新しくない。",
+      "🔴 **「枠がダサい」の正体は二重の枠だった。** 4倍に拡大して見たら、カードの絵には**もう色の枠が印刷されている**のに、`.deck-viewer-tile` がその外に**生成りの地＋金の細線**をもう1つ描いていた。⇒ 地と枠をやめる。⚠ タイルは `button` なので、CSS から地と枠を**消すだけでは OS の灰色のボタンに戻る**——`background: transparent; border: 0;` を**明示で**書いた。",
+      "🔴🔴 **実測が取りこぼしを1つ捕まえた: 名前と「×N」を**タイル**に付けていたが、タイルは格子の列いっぱいに広がるので**カードの絵より横に広い**。** 重ねた地が札から **8px はみ出していた**（PC で `名前が絵の中: false`）。⇒ どちらも**絵（face）の中**へ入れた。face は `position: relative` かつ `overflow: hidden` なので、**札の丸い角でそのまま切り取られる**（border-radius を自分で持たなくてよくなった）。",
+      "⚠ **ついでに明るいテーマの古い穴を1つ**: 山札一覧の「×N」は**自前の濃い地**を持つのに文字色を持たず、タイルの色（明るいテーマでは濃茶）を継いでいた＝**濃い地に濃い字**。白に決め打ちした（教訓15 の例外＝自前の地を持つ部品）。",
+      "⚠ **名前は3行→2行になり、…が出る。** 絵の外に書いていた時は英語の長い名前のために3行まで見せていたが、**重ねる以上は絵を隠しすぎないことが先**（いま実測で絵の30%）。前は3行で**黙って切れていた**ので、切れたことが分かるぶんむしろ正直になっている。切れた時のために**全文を `title` に入れた**。",
+      "⚠ **実測（`scratchpad/_p953.mjs` OK 24 / NG 0・例外0・404 0）**: スマホ横で 絵32→**83px**・1行17→**7枚**・名前4.6→**9.6px**・名前が絵の中・名前が絵を隠すのは**30%**まで・枠0・落ち影あり・2行で切る／**対照: PC では打ち消さない（--dv-k が 1）／PC でも枠は無く名前は絵の中／明るいテーマでは影が軽い**。🔴 **A/B（`scratchpad/_ab953.mjs`）2通りとも崩した**: スマホの打ち消しを外すと **83→40px**（直す前の小ささ）、名前をタイルへ戻すと **8px はみ出す**。配る側で差し替えたので**リポジトリのファイルは1バイトも触っておらず、指紋で照合**した。",
+      "⚠ **測り方を2つ間違えた（記録）**: ①「暗いテーマ」のつもりで測っていた対照が、**実は明るいテーマのまま**だった（このアプリの既定は明るい方）⇒ **明示で付け外しする**。②「一画面に見える枚数が増える」という期待値を書いたが、**減るのが正しい**（33枚ぜんぶ入っていたのが19枚に）。大きくしたのだから当たり前で、**自分の期待値の方が間違っていた**。⇒「半分以上は見えているか」に直した。",
+      "⚠ **一画面に見える枚数は 33→19 に減った**（スマホ横）。大きくしたぶんと、色ごとの見出しを読める大きさ（実画面 6.5px→13.6px）にしたぶん。狭く感じるなら動かす数字は3つだけ（`--dv-k` を掛ける所の `5.2rem`＝絵・`5.6rem`＝列・`0.85rem`＝見出し）。",
+    ],
+  },
+  {
     date: "2026-12-02",
     summary: [
       "画面の中央で、演出とお知らせが重ならないようにしました",

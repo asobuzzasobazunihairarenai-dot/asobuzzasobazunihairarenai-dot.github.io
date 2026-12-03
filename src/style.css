@@ -30324,14 +30324,48 @@ body.is-tablet-device .deck-chooser-row { gap: 1rem; }
    （じか書きしてあった値をそのまま書き写してある）。レイアウトの値は JS に残したまま。
    ⚠ 文字色は決め打ちで1か所に書く——ここは自分で地を持つ画面なので、継承では決まらない
    （教訓15 が言っているのは「**地を持たない部品**に決め打ちするな」）。 */
+/* 🔴【#924・続き953】ユーザー報告「**スマホだとカードたちが小さい／カード一つ一つある枠が
+   なんとなくダサい／もはや枠いらない？／もっと全体的にかっこよく**」。測ったら3つとも数字で出た
+   （スマホ横 932x430 で **1行に17枚・絵は実画面32px・カード名は実画面4.6px**）。
+   小ささの原因は #453・#569・#822 と同じ家族——この画面の大きさは rem で書いてあるのに、
+   **画面全体を縮める --stage-scale（スマホ横で 0.478）を打ち消していなかった**。
+   枠は、カードの絵に**もう色の枠が印刷されている**のに、その外へもう1つ描いていた＝**二重**。
+   ⇒ ①タイルの枠と地をやめる ②カードに落ち影と丸み ③名前を絵の下端に重ねる
+     ④スマホだけ --stage-scale を打ち消す。
+   🔴 打ち消しの倍率は **--dv-k** という1つの変数にして、この画面の根に置く。
+     JS のじか書きが calc で読むので、スマホの印が付け外しされても**勝手に追いつく**
+     （値を写して同期させない）。PC では 1 ＝ 大きさの計算は今までと同じ式になる。 */
 #deck-viewer-panel {
+  --dv-k: 1;
   background: rgba(15, 23, 32, 0.98);
   color: #e2e8f0;
 }
+body.is-phone-device #deck-viewer-panel {
+  --dv-k: var(--stage-scale, 1);
+}
 .deck-viewer-tile {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  /* ⚠ button なので、地と枠を消すなら**明示で消す**（既定のままだと OS の灰色のボタンに戻る）。 */
+  background: transparent;
+  border: 0;
   color: #e2e8f0;
+}
+/* カードの絵。落ち影で机の上の札に見せる。⚠ 影の大きさも --dv-k で割る
+   （割らないと、札だけ大きくなって影だけ細いままになる）。 */
+.deck-viewer-face {
+  box-shadow:
+    0 calc(0.1rem / var(--dv-k, 1)) calc(0.32rem / var(--dv-k, 1)) rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+/* 絵の下端に重ねるカード名。⚠ 文字色の決め打ちは教訓15 の例外（自前の濃い地を持つ）。 */
+.deck-viewer-name {
+  background: linear-gradient(
+    to top,
+    rgba(8, 12, 18, 0.92),
+    rgba(8, 12, 18, 0.72) 55%,
+    rgba(8, 12, 18, 0)
+  );
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
 }
 .deck-viewer-heading {
   color: #7dd3fc;
@@ -30352,9 +30386,13 @@ body.theme-light #deck-viewer-panel {
   color: #3a3226;
 }
 body.theme-light .deck-viewer-tile {
-  background: rgba(255, 255, 255, 0.6);
-  border-color: rgba(176, 141, 63, 0.3);
   color: #3a3226;
+}
+/* 明るいテーマでは影を軽く（紙の上に真っ黒な影が落ちると浮きすぎる）。 */
+body.theme-light .deck-viewer-face {
+  box-shadow:
+    0 calc(0.1rem / var(--dv-k, 1)) calc(0.3rem / var(--dv-k, 1)) rgba(90, 70, 30, 0.32),
+    0 0 0 1px rgba(0, 0, 0, 0.18);
 }
 body.theme-light .deck-viewer-heading {
   color: #9a7a2f;

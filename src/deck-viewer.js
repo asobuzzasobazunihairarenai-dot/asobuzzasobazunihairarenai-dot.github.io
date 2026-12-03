@@ -120,9 +120,11 @@ function buildCardTile(def, showCount) {
   // 🔴【#737・続き802】**色は CSS（style.css の .deck-viewer-tile）が持つ。**
   //   じか書きだと明暗2テーマの上書きが効かず、明るいテーマでも暗いままになる。
   tile.className = "deck-viewer-tile";
+  // 🔴【#924・続き953】カード名を**絵の下端に重ねる**ので、余白と隙間は 0 にする
+  //   （余白が残ると、重ねた名前が絵の外へずれる）。地と枠（＝無し）は CSS が持つ。
   tile.style.cssText = `
     position: relative; display: flex; flex-direction: column; align-items: center;
-    gap: 0.2rem; padding: 0.3rem; border-radius: 0.4rem; cursor: pointer;
+    gap: 0; padding: 0; border-radius: calc(0.45rem / var(--dv-k, 1)); cursor: pointer;
     font-family: sans-serif; text-align: center;
   `;
 
@@ -159,7 +161,13 @@ function buildCardTile(def, showCount) {
   })();
 
   const face = document.createElement("div");
-  face.style.cssText = "position: relative; width: 4.2rem; height: 4.2rem; border-radius: 0.25rem; overflow: hidden;";
+  // 🔴【#924・続き953】落ち影は style.css（.deck-viewer-face）。大きさだけここ。
+  //   ⚠ 4.2rem → 5.2rem。名前が絵の中へ入ったぶん縦が空いたので、そこを絵に回している
+  //     （タイル全体の高さは前とほぼ同じ＝PC の詰まり方は変わらない）。
+  face.className = "deck-viewer-face";
+  face.style.cssText =
+    "position: relative; width: calc(5.2rem / var(--dv-k, 1)); height: calc(5.2rem / var(--dv-k, 1));" +
+    "border-radius: calc(0.45rem / var(--dv-k, 1)); overflow: hidden;";
   if (伏せる) {
     // 色だけは出す（色順の格子で灰色の札だけ浮くと「壊れている」ように見える＝続き780）。
     face.style.cssText +=
@@ -168,7 +176,9 @@ function buildCardTile(def, showCount) {
     const q = document.createElement("div");
     q.textContent = "？";
     // ⚠ 自前の濃い地を持つので文字色を決め打ちしてよい（教訓15 の例外）。黄・桃でも読めるよう影を付ける。
-    q.style.cssText = "font-size: 1.8rem; font-weight: bold; color: #fff; text-shadow: 0 0.1rem 0.3rem rgba(0,0,0,0.75);";
+    q.style.cssText =
+      "font-size: calc(2.2rem / var(--dv-k, 1)); font-weight: bold; color: #fff;" +
+      "text-shadow: 0 0.1rem 0.3rem rgba(0,0,0,0.75);";
     face.appendChild(q);
   } else if (hasNoPrintedFace(def.id)) {
     showCardFace(face, def.id, null); // アプリが文字を描く
@@ -193,17 +203,32 @@ function buildCardTile(def, showCount) {
     const n = document.createElement("div");
     n.textContent = t("deckviewer.countN", { n: def.count });
     n.style.cssText =
-      "position: absolute; right: 0.25rem; top: 0.25rem; padding: 0 0.3rem; border-radius: 0.6rem;" +
-      "background: rgba(15, 23, 32, 0.82); font-size: 0.6rem; line-height: 1.5; font-weight: bold;";
-    tile.appendChild(n);
+      "position: absolute; right: calc(0.25rem / var(--dv-k, 1)); top: calc(0.25rem / var(--dv-k, 1));" +
+      "padding: 0 calc(0.3rem / var(--dv-k, 1)); border-radius: calc(0.6rem / var(--dv-k, 1));" +
+      "background: rgba(15, 23, 32, 0.82); color: #fff;" +
+      "font-size: calc(0.6rem / var(--dv-k, 1)); line-height: 1.5; font-weight: bold; z-index: 1;";
+    // ⚠ 絵の中へ（タイルに付けると、札より広い所の右上＝札の外に出る）。
+    face.appendChild(n);
   }
 
   const name = document.createElement("div");
   name.textContent = 伏せる ? "？？？" : cardDisplayName(def.id);
-  // 英語のカード名は日本語より長く3行になるものがある（例: Konohanasakuya, the Cherry of Bonds）ため、
-  // 2行で切らず3行まで見せる（タイル自体は高さ自動なので他のタイルには影響しない）。
-  name.style.cssText = "font-size: 0.6rem; line-height: 1.2; max-height: 3.6em; overflow: hidden;";
-  tile.appendChild(name);
+  // 🔴【#924・続き953】名前は**絵の下端に重ねる**（地のぼかしと白文字は style.css）。
+  //   ⚠ 絵の外に書いていた時は3行まで見せていたが、重ねる以上は絵を隠しすぎないことが先。
+  //     ⇒ **2行で切って…を出す**（前は3行で**黙って切れていた**ので、切れたことが分かる
+  //        ぶんむしろ正直になっている）。切れた時のために**全文を title に入れる**。
+  //   ⚠ 文字色の決め打ちは教訓15 の例外（自前の濃い地を持つ）。
+  name.className = "deck-viewer-name";
+  name.style.cssText =
+    "position: absolute; left: 0; right: 0; bottom: 0;" +
+    "padding: calc(0.7rem / var(--dv-k, 1)) calc(0.2rem / var(--dv-k, 1)) calc(0.16rem / var(--dv-k, 1));" +
+    "font-size: calc(0.6rem / var(--dv-k, 1)); line-height: 1.15; font-weight: bold;" +
+    "display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;";
+  tile.title = name.textContent;
+  // 🔴 **絵の中**へ入れる（タイルへ付けると、タイルは列いっぱいに広がるので
+  //   重ねた地が札の左右からはみ出す＝実測で見つけた）。face は overflow:hidden なので
+  //   札の丸い角でそのまま切り取られる。
+  face.appendChild(name);
 
   // ホバー（PC）で拡大プレビュー。
   // 🔴 伏せた札には拡大を付けない（付けると中身が割れる）。
@@ -268,14 +293,19 @@ function buildSection(title, cardDefs, showCount) {
     : t("deckviewer.section", { title, n: cardDefs.length });
   heading.className = "deck-viewer-heading"; // 色は style.css（#737・続き802）
   heading.style.cssText = `
-    font-weight: bold; margin-bottom: 0.4rem;
-    padding-bottom: 0.3rem;
+    font-weight: bold; margin-bottom: calc(0.4rem / var(--dv-k, 1));
+    padding-bottom: calc(0.3rem / var(--dv-k, 1));
+    font-size: calc(0.85rem / var(--dv-k, 1));
     font-family: sans-serif;
   `;
   section.appendChild(heading);
 
   const grid = document.createElement("div");
-  grid.style.cssText = "display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.5rem;";
+  // 🔴【#924・続き953】列の幅と隙間も --dv-k で割る（割らないと、札だけ大きくして
+  //   列が狭いままになり、札同士が重なる）。
+  grid.style.cssText =
+    "display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(5.6rem / var(--dv-k, 1)), 1fr));" +
+    "gap: calc(0.5rem / var(--dv-k, 1));";
   for (const def of cardDefs) {
     grid.appendChild(buildCardTile(def, showCount));
   }
