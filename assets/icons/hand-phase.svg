@@ -1,11 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-  <title id="title">ハンドフェイズ</title>
-  <desc id="desc">扇のように広げた正方形のカード三枚と金色の立方体</desc>
-  <g fill="none" stroke="var(--icon-primary, #F4F7FB)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="86" y="58" width="84" height="84" rx="9" transform="rotate(-30 128 200)" fill="var(--icon-badge, #16202D)" opacity=".7"/>
-    <rect x="86" y="58" width="84" height="84" rx="9" transform="rotate(30 128 200)" fill="var(--icon-badge, #16202D)" opacity=".7"/>
-    <rect x="86" y="50" width="84" height="84" rx="9" fill="var(--icon-badge, #16202D)"/>
-    <path d="m128 70 20 12v22l-20 12-20-12V82Z" stroke="var(--icon-accent, #E6B94F)" stroke-width="9"/>
-    <path d="m108 82 20 12 20-12M128 94v22" stroke="var(--icon-accent, #E6B94F)" stroke-width="9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="hd-t hd-d">
+  <title id="hd-t">ハンドフェイズ</title>
+  <desc id="hd-d">金で縁取った正方形の石の札を、扇のように広げて持つ</desc>
+  
+  <defs>
+    <linearGradient id="hd-stone" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#FCF6E8"/><stop offset=".42" stop-color="#E3D4AE"/><stop offset="1" stop-color="#9F8A62"/>
+    </linearGradient>
+    <linearGradient id="hd-stone2" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#EADCB9"/><stop offset=".5" stop-color="#C3AE83"/><stop offset="1" stop-color="#7E6B47"/>
+    </linearGradient>
+    <linearGradient id="hd-gold" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#FDF0C6"/><stop offset=".32" stop-color="#E7BB5C"/><stop offset=".62" stop-color="#A2701C"/><stop offset=".85" stop-color="#E0B662"/><stop offset="1" stop-color="#8A5E16"/>
+    </linearGradient>
+    <linearGradient id="hd-silver" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#FBFCFE"/><stop offset=".35" stop-color="#C6CEDA"/><stop offset=".68" stop-color="#78828F"/><stop offset=".86" stop-color="#C2CAD6"/><stop offset="1" stop-color="#5A636F"/>
+    </linearGradient>
+    <filter id="hd-sh" x="-35%" y="-35%" width="180%" height="180%">
+      <feDropShadow dx="2" dy="5" stdDeviation="5.5" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+  <g filter="url(#hd-sh)">
+    
+    <g transform="rotate(-26 128 236)">
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="url(#hd-stone)"/>
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="none" stroke="url(#hd-gold)" stroke-width="8"/>
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="none" stroke="#FFF8E6" stroke-width="2.2" opacity=".5"/>
+      <rect x="99" y="85" width="58" height="58" rx="6" fill="none" stroke="#9A8559" stroke-width="2.6" opacity=".7"/>
+    </g>
+    
+    <g transform="rotate(26 128 236)">
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="url(#hd-stone)"/>
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="none" stroke="url(#hd-gold)" stroke-width="8"/>
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="none" stroke="#FFF8E6" stroke-width="2.2" opacity=".5"/>
+      <rect x="99" y="85" width="58" height="58" rx="6" fill="none" stroke="#9A8559" stroke-width="2.6" opacity=".7"/>
+    </g>
+    
+    <g transform="rotate(0 128 236)">
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="url(#hd-stone)"/>
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="none" stroke="url(#hd-gold)" stroke-width="8"/>
+      <rect x="86" y="72" width="84" height="84" rx="10" fill="none" stroke="#FFF8E6" stroke-width="2.2" opacity=".5"/>
+      <rect x="99" y="85" width="58" height="58" rx="6" fill="none" stroke="#9A8559" stroke-width="2.6" opacity=".7"/>
+    </g>
   </g>
 </svg>

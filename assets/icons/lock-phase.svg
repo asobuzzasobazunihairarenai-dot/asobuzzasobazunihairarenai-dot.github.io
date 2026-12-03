@@ -1,11 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-  <title id="title">ロックフェイズ</title>
-  <desc id="desc">正方形のカードの前に金色の南京錠</desc>
-  <g fill="none" stroke="var(--icon-primary, #F4F7FB)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="48" y="38" width="160" height="160" rx="14" opacity=".38"/>
-    <path d="M94 122V98a34 34 0 0 1 68 0v24" stroke-width="15"/>
-    <rect x="64" y="122" width="128" height="94" rx="16" fill="var(--icon-badge, #16202D)" stroke="var(--icon-accent, #E6B94F)" stroke-width="11"/>
-    <circle cx="128" cy="158" r="12" stroke="var(--icon-accent, #E6B94F)" stroke-width="10"/>
-    <path d="M128 170v24" stroke="var(--icon-accent, #E6B94F)" stroke-width="10"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="lk-t lk-d">
+  <title id="lk-t">ロックフェイズ</title>
+  <desc id="lk-d">黒い鎖でたすき掛けに縛られた石の札と、中央の銀の錠前</desc>
+  
+  <defs>
+    <linearGradient id="lk-stone" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#FCF6E8"/><stop offset=".42" stop-color="#E3D4AE"/><stop offset="1" stop-color="#9F8A62"/>
+    </linearGradient>
+    <linearGradient id="lk-stone2" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#EADCB9"/><stop offset=".5" stop-color="#C3AE83"/><stop offset="1" stop-color="#7E6B47"/>
+    </linearGradient>
+    <linearGradient id="lk-gold" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#FDF0C6"/><stop offset=".32" stop-color="#E7BB5C"/><stop offset=".62" stop-color="#A2701C"/><stop offset=".85" stop-color="#E0B662"/><stop offset="1" stop-color="#8A5E16"/>
+    </linearGradient>
+    <linearGradient id="lk-silver" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#FBFCFE"/><stop offset=".35" stop-color="#C6CEDA"/><stop offset=".68" stop-color="#78828F"/><stop offset=".86" stop-color="#C2CAD6"/><stop offset="1" stop-color="#5A636F"/>
+    </linearGradient>
+    <filter id="lk-sh" x="-35%" y="-35%" width="180%" height="180%">
+      <feDropShadow dx="2" dy="5" stdDeviation="5.5" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+  <g filter="url(#lk-sh)">
+    <rect x="50" y="50" width="156" height="156" rx="16" fill="url(#lk-stone)"/>
+    <rect x="50" y="50" width="156" height="156" rx="16" fill="none" stroke="url(#lk-gold)" stroke-width="9"/>
+    <rect x="50" y="50" width="156" height="156" rx="16" fill="none" stroke="#FFF8E6" stroke-width="2.5" opacity=".55"/>
+    <rect x="66" y="66" width="124" height="124" rx="9" fill="url(#lk-stone2)"/>
+    <rect x="66" y="66" width="124" height="124" rx="9" fill="none" stroke="#6E5C3B" stroke-width="3" opacity=".6"/>
+    <g fill="none" stroke="#A6B0BF" stroke-width="11.5" opacity=".7"><ellipse cx="26" cy="26" rx="14" ry="9" transform="rotate(45 26 26)"/><ellipse cx="46.4" cy="46.4" rx="14" ry="4.4" transform="rotate(45 46.4 46.4)"/><ellipse cx="66.8" cy="66.8" rx="14" ry="9" transform="rotate(45 66.8 66.8)"/><ellipse cx="87.2" cy="87.2" rx="14" ry="4.4" transform="rotate(45 87.2 87.2)"/><ellipse cx="107.6" cy="107.6" rx="14" ry="9" transform="rotate(45 107.6 107.6)"/><ellipse cx="128" cy="128" rx="14" ry="4.4" transform="rotate(45 128 128)"/><ellipse cx="148.4" cy="148.4" rx="14" ry="9" transform="rotate(45 148.4 148.4)"/><ellipse cx="168.8" cy="168.8" rx="14" ry="4.4" transform="rotate(45 168.8 168.8)"/><ellipse cx="189.2" cy="189.2" rx="14" ry="9" transform="rotate(45 189.2 189.2)"/><ellipse cx="209.6" cy="209.6" rx="14" ry="4.4" transform="rotate(45 209.6 209.6)"/><ellipse cx="230" cy="230" rx="14" ry="9" transform="rotate(45 230 230)"/><ellipse cx="230" cy="26" rx="14" ry="9" transform="rotate(-45 230 26)"/><ellipse cx="209.6" cy="46.4" rx="14" ry="4.4" transform="rotate(-45 209.6 46.4)"/><ellipse cx="189.2" cy="66.8" rx="14" ry="9" transform="rotate(-45 189.2 66.8)"/><ellipse cx="168.8" cy="87.2" rx="14" ry="4.4" transform="rotate(-45 168.8 87.2)"/><ellipse cx="148.4" cy="107.6" rx="14" ry="9" transform="rotate(-45 148.4 107.6)"/><ellipse cx="128" cy="128" rx="14" ry="4.4" transform="rotate(-45 128 128)"/><ellipse cx="107.6" cy="148.4" rx="14" ry="9" transform="rotate(-45 107.6 148.4)"/><ellipse cx="87.2" cy="168.8" rx="14" ry="4.4" transform="rotate(-45 87.2 168.8)"/><ellipse cx="66.8" cy="189.2" rx="14" ry="9" transform="rotate(-45 66.8 189.2)"/><ellipse cx="46.4" cy="209.6" rx="14" ry="4.4" transform="rotate(-45 46.4 209.6)"/><ellipse cx="26" cy="230" rx="14" ry="9" transform="rotate(-45 26 230)"/></g>
+    <g fill="none" stroke="#10151C" stroke-width="8.5"><ellipse cx="26" cy="26" rx="14" ry="9" transform="rotate(45 26 26)"/><ellipse cx="46.4" cy="46.4" rx="14" ry="4.4" transform="rotate(45 46.4 46.4)"/><ellipse cx="66.8" cy="66.8" rx="14" ry="9" transform="rotate(45 66.8 66.8)"/><ellipse cx="87.2" cy="87.2" rx="14" ry="4.4" transform="rotate(45 87.2 87.2)"/><ellipse cx="107.6" cy="107.6" rx="14" ry="9" transform="rotate(45 107.6 107.6)"/><ellipse cx="128" cy="128" rx="14" ry="4.4" transform="rotate(45 128 128)"/><ellipse cx="148.4" cy="148.4" rx="14" ry="9" transform="rotate(45 148.4 148.4)"/><ellipse cx="168.8" cy="168.8" rx="14" ry="4.4" transform="rotate(45 168.8 168.8)"/><ellipse cx="189.2" cy="189.2" rx="14" ry="9" transform="rotate(45 189.2 189.2)"/><ellipse cx="209.6" cy="209.6" rx="14" ry="4.4" transform="rotate(45 209.6 209.6)"/><ellipse cx="230" cy="230" rx="14" ry="9" transform="rotate(45 230 230)"/><ellipse cx="230" cy="26" rx="14" ry="9" transform="rotate(-45 230 26)"/><ellipse cx="209.6" cy="46.4" rx="14" ry="4.4" transform="rotate(-45 209.6 46.4)"/><ellipse cx="189.2" cy="66.8" rx="14" ry="9" transform="rotate(-45 189.2 66.8)"/><ellipse cx="168.8" cy="87.2" rx="14" ry="4.4" transform="rotate(-45 168.8 87.2)"/><ellipse cx="148.4" cy="107.6" rx="14" ry="9" transform="rotate(-45 148.4 107.6)"/><ellipse cx="128" cy="128" rx="14" ry="4.4" transform="rotate(-45 128 128)"/><ellipse cx="107.6" cy="148.4" rx="14" ry="9" transform="rotate(-45 107.6 148.4)"/><ellipse cx="87.2" cy="168.8" rx="14" ry="4.4" transform="rotate(-45 87.2 168.8)"/><ellipse cx="66.8" cy="189.2" rx="14" ry="9" transform="rotate(-45 66.8 189.2)"/><ellipse cx="46.4" cy="209.6" rx="14" ry="4.4" transform="rotate(-45 46.4 209.6)"/><ellipse cx="26" cy="230" rx="14" ry="9" transform="rotate(-45 26 230)"/></g>
+    <g fill="none" stroke="#6E7A8A" stroke-width="2" opacity=".5"><ellipse cx="26" cy="26" rx="14" ry="9" transform="rotate(45 26 26)"/><ellipse cx="46.4" cy="46.4" rx="14" ry="4.4" transform="rotate(45 46.4 46.4)"/><ellipse cx="66.8" cy="66.8" rx="14" ry="9" transform="rotate(45 66.8 66.8)"/><ellipse cx="87.2" cy="87.2" rx="14" ry="4.4" transform="rotate(45 87.2 87.2)"/><ellipse cx="107.6" cy="107.6" rx="14" ry="9" transform="rotate(45 107.6 107.6)"/><ellipse cx="128" cy="128" rx="14" ry="4.4" transform="rotate(45 128 128)"/><ellipse cx="148.4" cy="148.4" rx="14" ry="9" transform="rotate(45 148.4 148.4)"/><ellipse cx="168.8" cy="168.8" rx="14" ry="4.4" transform="rotate(45 168.8 168.8)"/><ellipse cx="189.2" cy="189.2" rx="14" ry="9" transform="rotate(45 189.2 189.2)"/><ellipse cx="209.6" cy="209.6" rx="14" ry="4.4" transform="rotate(45 209.6 209.6)"/><ellipse cx="230" cy="230" rx="14" ry="9" transform="rotate(45 230 230)"/><ellipse cx="230" cy="26" rx="14" ry="9" transform="rotate(-45 230 26)"/><ellipse cx="209.6" cy="46.4" rx="14" ry="4.4" transform="rotate(-45 209.6 46.4)"/><ellipse cx="189.2" cy="66.8" rx="14" ry="9" transform="rotate(-45 189.2 66.8)"/><ellipse cx="168.8" cy="87.2" rx="14" ry="4.4" transform="rotate(-45 168.8 87.2)"/><ellipse cx="148.4" cy="107.6" rx="14" ry="9" transform="rotate(-45 148.4 107.6)"/><ellipse cx="128" cy="128" rx="14" ry="4.4" transform="rotate(-45 128 128)"/><ellipse cx="107.6" cy="148.4" rx="14" ry="9" transform="rotate(-45 107.6 148.4)"/><ellipse cx="87.2" cy="168.8" rx="14" ry="4.4" transform="rotate(-45 87.2 168.8)"/><ellipse cx="66.8" cy="189.2" rx="14" ry="9" transform="rotate(-45 66.8 189.2)"/><ellipse cx="46.4" cy="209.6" rx="14" ry="4.4" transform="rotate(-45 46.4 209.6)"/><ellipse cx="26" cy="230" rx="14" ry="9" transform="rotate(-45 26 230)"/></g>
+    <circle cx="128" cy="128" r="31" fill="url(#lk-silver)"/>
+    <circle cx="128" cy="128" r="31" fill="none" stroke="#2C333D" stroke-width="3.5"/>
+    <circle cx="120" cy="119" r="8.5" fill="#FFFFFF" opacity=".5"/>
+    <circle cx="128" cy="123" r="10" fill="#10151C"/>
+    <path d="M128 131 120 156h16z" fill="#10151C"/>
   </g>
 </svg>

@@ -4131,6 +4131,18 @@ body.is-phone-device #options-menu-button .icon-action-button-icon-wrap {
   height: 62%;
   object-fit: contain;
 }
+/* 🔴【続き955】フェイズの3つ（ロック／ハンド／ムーブ）だけ大きく出す。
+   あの3枚は **地を透かした絵**（濃紺の丸がそのまま地になる）で、鎖や札が縁まで届く構図に
+   してある＝62% だと丸の中でぽつんと小さく見える。
+   ⚠ **他のアイコンは1つも変えない**（サマリー・自動送り・1枚ドロー等は今までどおり 62%）。
+   ⚠ overflow は付けない。鎖が丸の縁まで届く「はみ出す勢い」はユーザーが見て良しとした形
+     （続き955）なので、切り取らない。 */
+#phase-guide-lock-button .icon-action-button-icon-img,
+#phase-guide-hand-button .icon-action-button-icon-img,
+#phase-guide-move-button .icon-action-button-icon-img {
+  width: 84%;
+  height: 84%;
+}
 .icon-action-button-caption {
   font-size: 0.65rem;
   color: #f1f5f9;

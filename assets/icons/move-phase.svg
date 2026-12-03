@@ -1,12 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-  <title id="title">ムーブフェイズ</title>
-  <desc id="desc">盤面のマスからマスへ、金色の立方体が弧を描いて進む</desc>
-  <g fill="none" stroke="var(--icon-primary, #F4F7FB)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="34" y="170" width="62" height="62" rx="10" opacity=".45"/>
-    <rect x="160" y="170" width="62" height="62" rx="10" opacity=".45"/>
-    <path d="m65 96 26 15v26l-26 15-26-15v-26Z" stroke="var(--icon-accent, #E6B94F)" stroke-width="10"/>
-    <path d="m39 111 26 15 26-15M65 126v26" stroke="var(--icon-accent, #E6B94F)" stroke-width="10"/>
-    <path d="M84 142Q142 48 193 158"/>
-    <path d="M197 124 193 158 165 139"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="mv-t mv-d">
+  <title id="mv-t">ムーブフェイズ</title>
+  <desc id="mv-d">盤面のマスに乗った、金で縁取った立方体の駒</desc>
+  
+  <defs>
+    <linearGradient id="mv-stone" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#FCF6E8"/><stop offset=".42" stop-color="#E3D4AE"/><stop offset="1" stop-color="#9F8A62"/>
+    </linearGradient>
+    <linearGradient id="mv-stone2" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#EADCB9"/><stop offset=".5" stop-color="#C3AE83"/><stop offset="1" stop-color="#7E6B47"/>
+    </linearGradient>
+    <linearGradient id="mv-gold" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#FDF0C6"/><stop offset=".32" stop-color="#E7BB5C"/><stop offset=".62" stop-color="#A2701C"/><stop offset=".85" stop-color="#E0B662"/><stop offset="1" stop-color="#8A5E16"/>
+    </linearGradient>
+    <filter id="mv-sh" x="-35%" y="-35%" width="180%" height="180%">
+      <feDropShadow dx="2" dy="5" stdDeviation="5.5" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+  <g filter="url(#mv-sh)">
+    <path d="M128 140 236 194 128 248 20 194Z" fill="url(#mv-stone2)" stroke="url(#mv-gold)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M128 158 200 194 128 230 56 194Z" fill="none" stroke="#6E5C3B" stroke-width="3" opacity=".7" stroke-linejoin="round"/>
+    
+    <path d="M128 72 190 103 190 165 128 196 66 165 66 103Z" fill="none" stroke="url(#mv-gold)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M128 72 190 103 128 134 66 103Z" fill="#FCF6E8" stroke="#6E5C3B" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M66 103 128 134 128 196 66 165Z" fill="url(#mv-stone)" stroke="#6E5C3B" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M190 103 128 134 128 196 190 165Z" fill="url(#mv-stone2)" stroke="#6E5C3B" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M128 72 190 103M128 72 66 103M128 134 128 196" fill="none" stroke="url(#mv-gold)" stroke-width="4.5" stroke-linecap="round"/>
   </g>
 </svg>

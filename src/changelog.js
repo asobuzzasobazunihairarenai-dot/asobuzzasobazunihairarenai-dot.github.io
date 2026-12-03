@@ -54,6 +54,33 @@ export const CHANGELOG = [
   {
     date: "2026-12-03",
     summary: [
+      "ロック・ハンド・ムーブのアイコンを、もう一度描き直しました",
+    ],
+    summaryEn: [
+      "The Lock, Hand and Move icons have been redrawn once more",
+    ],
+    items: [
+      "ロック・ハンド・ムーブのアイコンを、今日お伝えしたものから**さらに描き直しました**。前のものは「濃紺の丸を砂色で塗りつぶす」形で、隣のサマリーや自動送りだけが濃紺のまま＝そこだけ貼り付けたシールのように浮いていました。いまは**地を透かして**、濃紺の丸の上に石と金の彫りが浮かぶ形にしてあります（アプリが元々やっていた形です）。地を透かしたことで**輪郭そのものを変えられる**ようになったので、小さくても見分けがつきます——ロックは鎖でたすき掛けに縛られた札、ハンドは扇に広げた正方形の札、ムーブは盤面のマスに乗った立方体の駒。ⓘ 光は3つとも左上からに揃え、濃紺の上に影を落としています。",
+    ],
+    itemsEn: [
+      "The Lock, Hand and Move icons have been redrawn again, replacing the versions announced earlier today. Those filled the whole dark circle with sand colour, which left them looking like stickers next to Summary and Auto-advance, whose circles stay dark. The new ones have a transparent background, so the dark circle shows through and a carved stone-and-gold object sits on it - the way the app did it originally. Because the background is open, the outlines themselves can differ, which is what makes them readable when small: a card bound crosswise with chains for Lock, a fan of square cards for Hand, and a cube standing on a board square for Move. All three are lit from the top left and cast a shadow onto the dark circle.",
+    ],
+    devItems: [
+      "🔴🔴 【続き955】ユーザー指摘「なんかどこか安っぽい感じがするなー、背景透かせれるところは透かせたほうがいいとか？」＋「一度私の意見を無視してあなたが最高だと思う案も出して」。**指摘のとおりだった。** 安っぽさの正体は**地を塗りつぶしたこと**で、このバーの他のボタン（サマリー・自動送り）も、そして**元の *-phase.webp も**「濃紺の円に明るい物がひとつ」という同じ作法だった。塗ると**3つとも輪郭が同じ『円』**になり、違いは中身だけになる——**地を透かすと輪郭そのものを変えられる**（鎖つきの札／扇／立方体）ので、小さいときの見分けが決定的に良くなる。",
+      "🔴 **ディテールはユーザーの指摘で3点直した**: ①鎖が**アニメ調**（金属のてかりを描いていた）⇒ **つや消しの黒**＋ごく細い明縁だけに。⚠ 明縁は飾りではなく必要——鎖は**円の外へはみ出す**ので、無いと濃紺の地に溶けて消える。②中央の錠前を**金→シルバー**（金は札の縁取りだけに残す）。③**カードが長方形**だった ⇒ **正方形**へ（このゲームのカードは正方形）。",
+      "⚠ **ムーブの立方体で2回つまずいた。** 1回目は上面が尖りすぎて**「家」**に見え、2回目は**平べったい箱**になった——helper の `h` が『本体の高さ』ではなく『上面の下端から底まで』だったため。等角の比（本体の高さ＝半幅の2倍・上面の高さ＝半幅の半分）に直して解決。🔴 **山形（≫）で動きを示す案は採らなかった**——隣の**自動送りが ▶▶ を使っている**ので、同じバーに似た記号が2つ並ぶ。",
+      "⚠ **フェイズの3つだけ 84%** で出す（他のアイコンは 62% のまま）。あの3枚は**鎖や札が縁まで届く構図**なので、62% だと丸の中でぽつんと小さく見える。overflow は付けない（鎖が縁まで届く『はみ出す勢い』はユーザーが見て良しとした形）。⚠ 古い `*-phase.webp` は今回も消していない。",
+    ],
+    devItemsEn: [
+      "The cheap look came from filling the circle. Every other button in that bar - and the original webp icons - put one bright object on a dark disc. Filling it also forces all three to share the same outline, a circle; opening the background up lets the silhouettes differ, which is what carries legibility at small sizes.",
+      "Three details fixed on the user's notes: the chain is now matte black rather than glossy steel (a thin light rim stays, because the chain overhangs the dark disc and would otherwise vanish), the central lock is silver instead of gold, and the cards are square, as the game's cards are.",
+      "The cube took two attempts: first it read as a house, then as a flat box, because the helper's height argument measured from the underside of the top face rather than the body. A chevron-based motion variant was rejected because the neighbouring Auto-advance button already uses a double chevron.",
+      "Only the three phase icons render at 84 percent; the rest stay at 62. No overflow clipping, so the chain can reach the rim.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    summary: [
       "右下のボタンが同じ右端にそろいました",
       "盤面拡大ボタンを画面の右上へ移しました",
       "ロック・ハンド・ムーブのアイコンを作り直しました",
