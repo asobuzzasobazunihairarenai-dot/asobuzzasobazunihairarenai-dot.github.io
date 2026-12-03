@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="asf-t asf-d">
+  <title id="asf-t">自動送り OFF</title>
+  <desc id="asf-d">くすんだ石の二重の矢に、赤い斜線が掛かっている</desc>
+  <defs>
+    <linearGradient id="asf-stone" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#C6C0B2"/><stop offset=".45" stop-color="#99948A"/><stop offset="1" stop-color="#65615A"/></linearGradient>
+    <linearGradient id="asf-red" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#F08A84"/><stop offset=".45" stop-color="#C8423C"/><stop offset="1" stop-color="#8E241F"/></linearGradient>
+    <filter id="asf-sh" x="-35%" y="-35%" width="180%" height="180%"><feDropShadow dx="2" dy="5" stdDeviation="5.5" flood-color="#000" flood-opacity=".55"/></filter>
+  </defs>
+  <g filter="url(#asf-sh)">
+    <path d="M28 60 118 128 28 196Z" fill="url(#asf-stone)" stroke="#7A746A" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M138 60 228 128 138 196Z" fill="url(#asf-stone)" stroke="#7A746A" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M58 58 198 198" fill="none" stroke="#10161F" stroke-width="34" stroke-linecap="round"/>
+    <path d="M58 58 198 198" fill="none" stroke="url(#asf-red)" stroke-width="18" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -12151,6 +12151,27 @@ body.reduce-glow #phase-guide-bar button.is-current-phase {
   background: #7f1d1d;
   color: #fecaca;
 }
+/* 🔴【続き961】自動送り／割り込みのトグルの絵を、絵文字から**彫りの SVG**にした。
+   ⚠ 上の span 用の規則（font-size など）は**消さずに残す**——更新の途中で
+     「古い JS（絵文字の span）＋新しい CSS」になる端末があるため（続き958 と同じ判断）。
+   🔴 **OFF の時に薄くしない。** 薄くするのは絵文字が1枚しか無かった頃の手当てで、
+     いまは **OFF 専用の絵（くすんだ石＋赤い斜線）**が状態を持っている。薄くすると
+     その斜線まで見えにくくなって、かえって分かりにくい。 */
+/* 🔴 トグルの絵だけ 78%。隣のロック／ハンド／ムーブ／サマリー／盤面拡大は 84% なので、
+   既定の 62% のままだと**この2つだけ小さく**見える（本物のバーで並べて確かめた）。
+   ⚠ **84% にはしない。** トグルには丸の右下に ON/OFF の印が重なるので、84% まで広げると
+     鈴の台座が印に迫る（実測で絵の 7% が印の下に入る）。78% なら印の下に入るのは
+     **落ち影のにじみだけ**で、絵そのものには1画素も掛からない（実測で確かめた）。
+     ⓘ そのために、絵の側も**印の帯（viewBox で y≧221・x≧119）に何も描かない**ように
+       作ってある——鈴の玉を上げ、斜線を短くしたのはそのため。描き足す時はここを空けること。 */
+#phase-auto-skip-toggle img.phase-auto-skip-toggle-glyph,
+#anytime-interrupt-toggle img.phase-auto-skip-toggle-glyph {
+  width: 78%;
+  height: 78%;
+}
+.phase-auto-skip-toggle.is-off img.phase-auto-skip-toggle-glyph {
+  opacity: 1;
+}
 
 /* ムーブフェイズの移動可能／接触可能ハイライト。既存のcard-effect-target-cell
    （黄色、クリックして選ぶ候補）とは別物であることが分かるよう、移動可能は緑、
@@ -30428,6 +30449,33 @@ body.is-phone-device #deck-viewer-panel {
   );
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+/* 🔴【続き961】ユーザー要望「カード一覧の押した時に札が沈む」。押した手応えが無いと、
+   指で触れた時に**反応したのかどうか分からない**（枠と地をやめた続き953 以降はとくに）。
+   ⚠ 沈む量と影は **--dv-k で割る**。割らないと、スマホでは画面全体が縮むぶん
+     **沈みだけが半分**になって、指では気づけない（続き953 で影を割ったのと同じ理由）。
+   ⚠ 沈むのは **.deck-viewer-face（絵）**。タイルは格子の列いっぱいに広がるので、
+     そちらを動かすと絵の外側の空きごと動いて、隣とのそろいが崩れて見える。
+   ⓘ 長押しで拡大している間も沈んだままになるが、それは「いま押さえている」
+     という手応えとして正しい。 */
+.deck-viewer-face {
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.deck-viewer-tile:active .deck-viewer-face {
+  transform: translateY(calc(0.14rem / var(--dv-k, 1))) scale3d(0.96, 0.96, 1);
+  box-shadow:
+    0 calc(0.02rem / var(--dv-k, 1)) calc(0.12rem / var(--dv-k, 1)) rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+body.theme-light .deck-viewer-tile:active .deck-viewer-face {
+  box-shadow:
+    0 calc(0.02rem / var(--dv-k, 1)) calc(0.12rem / var(--dv-k, 1)) rgba(90, 70, 30, 0.4),
+    0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+/* 動きを控える設定では沈ませない（transform を使う演出はすべてそうしている）。 */
+@media (prefers-reduced-motion: reduce) {
+  .deck-viewer-face { transition: none; }
+  .deck-viewer-tile:active .deck-viewer-face { transform: none; }
 }
 .deck-viewer-heading {
   color: #7dd3fc;

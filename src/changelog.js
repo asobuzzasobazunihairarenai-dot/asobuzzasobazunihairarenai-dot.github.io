@@ -52,6 +52,41 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-04",
+    summary: [
+      "自動送り・割り込みのオンオフのボタンを描き直しました",
+      "カード一覧で、札を押すと沈むようになりました",
+    ],
+    summaryEn: [
+      "The auto-advance and interrupt switches have been redrawn",
+      "Cards in the card list now press down when you touch them",
+    ],
+    items: [
+      "**自動送りと割り込みのオンオフのボタン**を、隣のボタンと同じ石と金の絵に描き直しました（これまでは絵文字だったので、その2つだけ浮いて見えていました）。**ONとOFFで絵そのものが変わります**——OFF のときは色がくすんで、赤い斜線が掛かります。これまで ON / OFF を伝えていたのは**枠の緑と赤**と小さな文字だけでしたが、緑と赤は見分けの付きにくい組み合わせなので、**形でも分かる**ようにしました。ⓘ 言葉の説明は今までどおり、長押しやマウスを乗せた時に出ます。",
+      "**カード一覧で、札を押している間は少し沈んで小さくなります。** 枠をやめてから、触った時に反応したのかどうかが分かりにくかったのを直しました。ⓘ 動きを控える設定にしている場合は沈みません。",
+    ],
+    itemsEn: [
+      "The auto-advance and interrupt switches have been redrawn in the same carved stone and gold style as the buttons beside them; until now they were emoji, so those two stood out from the row. The picture itself changes with the state: when a switch is off, its icon turns dull grey and a red stroke crosses it. Until now the only signals were a green or red ring and a tiny label, and green against red is the hardest pair to tell apart, so the state can now be read from the shape as well. The wording is still there on hover or long press.",
+      "In the card list, a card now sinks and shrinks slightly while you are pressing it. Since the frames were removed it was hard to tell whether a tap had registered. If you have reduced motion turned on, it stays still.",
+    ],
+    devItems: [
+      "🔴 【続き961】ユーザー要望「自動送りオンオフのデザインいこう！あとカード一覧の押した時にふだが沈むのも入れよう！」。絵は4枚新規（`auto-skip.svg` / `auto-skip-off.svg` / `interrupt-bell.svg` / `interrupt-bell-off.svg`）。作法は続き955〜958 と同じ（viewBox 256・石と金・左上からの光・feDropShadow）。",
+      "🔴 **割り込み（🔔）も一緒に直した。** ユーザーが名指ししたのは自動送りだけだが、**同じクラス・同じ作り**で隣に並ぶので、片方だけ直すと**6つ並ぶうち1つだけ絵文字**が残る——この一連（続き954〜960）が追っていた「バーがそろっていない」そのものになる。気に入らなければ戻せる。",
+      "🔴 **OFF の時に薄くするのをやめた**（`.is-off .glyph { opacity: .65 }` の上書き）。薄くするのは絵が1枚しか無かった頃の手当てで、いまは OFF 専用の絵が状態を持っている。薄くすると赤い斜線まで見えにくくなって逆効果。",
+      "⚠ **トグルだけ 78%**（他は 62%／フェイズとサマリーは 84%）。62% のままだと**この2つだけ小さく**見え、84% まで広げると ON/OFF の印に絵が迫る。並べた絵で 62/70/78/84 を見比べて決めた。",
+      "🔴 **絵の側も印の帯を空けた。** 実測で「印の下に絵の濃い画素が何枚入るか」を数えたところ、鈴の玉と斜線の端が入っていた（最大 404 画素）⇒ 鈴を上げ、斜線を短くして **0 画素**に。viewBox で y≧221・x≧119 が印の帯。描き足す時はここを空けること。",
+      "⚠ カード一覧の沈みは **.deck-viewer-face** に掛ける（タイルは格子の列いっぱいに広がるので、そちらを動かすと隣とのそろいが崩れる）。量は `--dv-k` で割る——割らないとスマホで沈みだけが半分になる（続き953 で影を割ったのと同じ理由）。実測で**スマホ 3.9px ／ PC 3.1px・4% 縮む**。",
+    ],
+    devItemsEn: [
+      "Four new icons in the same carved style as the recent set, replacing the emoji on both switches.",
+      "The bell toggle was redone as well, although only the auto-advance one was named: they share a class and sit side by side, so fixing one would have left a single emoji in a row of six.",
+      "The off state no longer dims the glyph. Dimming was a workaround from when there was only one picture; now the off state has its own artwork, and dimming only made its red stroke harder to see.",
+      "The toggles render at 78 percent, between the 62 percent of the plain icons and the 84 percent of the phase ones. Sizes were compared side by side in the real bar at 62, 70, 78 and 84.",
+      "The artwork itself was lifted clear of the ON/OFF chip. Counting solid pixels under the chip found the bell clapper and the end of the stroke underneath it, up to 404 of them; raising the clapper and shortening the stroke brought it to zero.",
+      "The card press is applied to the face rather than the tile, and divided by --dv-k so the sink is not halved on phones. Measured at 3.9px on phone and 3.1px on desktop, with a 4 percent shrink.",
+    ],
+  },
+  {
     date: "2026-12-03",
     summary: [
       "盤面拡大ボタンを、サマリーの隣へ入れました",

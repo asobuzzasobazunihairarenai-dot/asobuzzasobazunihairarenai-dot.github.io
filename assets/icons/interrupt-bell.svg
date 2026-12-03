@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="ib-t ib-d">
+  <title id="ib-t">割り込み ON</title>
+  <desc id="ib-d">金で縁取った石の鈴</desc>
+  <defs>
+    <linearGradient id="ib-stone" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#FCF6E8"/><stop offset=".42" stop-color="#E3D4AE"/><stop offset="1" stop-color="#9F8A62"/></linearGradient>
+    <linearGradient id="ib-gold" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#FDF0C6"/><stop offset=".32" stop-color="#E7BB5C"/><stop offset=".62" stop-color="#A2701C"/><stop offset=".85" stop-color="#E0B662"/><stop offset="1" stop-color="#8A5E16"/></linearGradient>
+    <filter id="ib-sh" x="-35%" y="-35%" width="180%" height="180%"><feDropShadow dx="2" dy="5" stdDeviation="5.5" flood-color="#000" flood-opacity=".55"/></filter>
+  </defs>
+  <g filter="url(#ib-sh)">
+    <circle cx="128" cy="26" r="14" fill="url(#ib-gold)" stroke="#5A3D0E" stroke-width="4"/>
+    <path d="M52 164C52 128 56 100 68 84 80 68 106 56 128 56 150 56 176 68 188 84 200 100 204 128 204 164Z" fill="url(#ib-stone)" stroke="url(#ib-gold)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M88 100C90 84 102 74 118 72" fill="none" stroke="#FFFDF4" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+    <rect x="34" y="160" width="188" height="28" rx="14" fill="url(#ib-gold)" stroke="#5A3D0E" stroke-width="4"/>
+    <circle cx="128" cy="202" r="15" fill="url(#ib-stone)" stroke="url(#ib-gold)" stroke-width="5"/>
+  </g>
+</svg>

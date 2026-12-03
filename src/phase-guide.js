@@ -89,9 +89,14 @@ function buildAutoSkipToggleButton() {
 
   const iconWrap = document.createElement("span");
   iconWrap.className = "icon-action-button-icon-wrap";
-  const glyph = document.createElement("span");
-  glyph.className = "phase-auto-skip-toggle-glyph";
-  glyph.textContent = "⏭";
+  // 🔴【続き961】ユーザー要望「自動送りオンオフもデザインを変えようか！」。元は**絵文字の ⏭**で、
+  //   石と金の彫りでそろったバーの中で**ここだけスマホの絵文字**だった（続き958 のサマリーと同じ形）。
+  // 🔴 **ON と OFF で絵そのものを変える。** それまで状態を伝えていたのは**緑枠／赤枠**と
+  //   10px の ON/OFF の印だけ——**緑と赤は色の見分けが付きにくい人にはいちばん分かりにくい**
+  //   組み合わせなので、「斜線が掛かっているか」という**形の違い**を足した（見た目だけの話ではない）。
+  const glyph = document.createElement("img");
+  glyph.className = "icon-action-button-icon-img phase-auto-skip-toggle-glyph";
+  glyph.alt = "";
   const stateBadge = document.createElement("span");
   stateBadge.className = "phase-auto-skip-toggle-state";
   iconWrap.appendChild(glyph);
@@ -106,6 +111,7 @@ function buildAutoSkipToggleButton() {
 
   const sync = () => {
     const on = isAutoPhaseSkipEnabled();
+    glyph.src = on ? "assets/icons/auto-skip.svg" : "assets/icons/auto-skip-off.svg";
     btn.classList.toggle("is-on", on);
     btn.classList.toggle("is-off", !on);
     stateBadge.textContent = on ? "ON" : "OFF";
@@ -194,9 +200,11 @@ function buildAnytimeInterruptToggleButton() {
   btn.classList.add("icon-action-button", "phase-auto-skip-toggle", "anytime-interrupt-toggle");
   const iconWrap = document.createElement("span");
   iconWrap.className = "icon-action-button-icon-wrap";
-  const glyph = document.createElement("span");
-  glyph.className = "phase-auto-skip-toggle-glyph";
-  glyph.textContent = "🔔";
+  // 🔴【続き961】こちらも同じ作法へ（①参照）。**バーに絵文字を1つだけ残さない**
+  //   ——6つ並ぶうち1つだけ絵文字だと、そこだけ貼り付けたように見える。
+  const glyph = document.createElement("img");
+  glyph.className = "icon-action-button-icon-img phase-auto-skip-toggle-glyph";
+  glyph.alt = "";
   const stateBadge = document.createElement("span");
   stateBadge.className = "phase-auto-skip-toggle-state";
   iconWrap.appendChild(glyph);
@@ -207,6 +215,7 @@ function buildAnytimeInterruptToggleButton() {
   btn.appendChild(caption);
   const sync = () => {
     const on = !isAnytimeInterruptOptedOut();
+    glyph.src = on ? "assets/icons/interrupt-bell.svg" : "assets/icons/interrupt-bell-off.svg";
     btn.classList.toggle("is-on", on);
     btn.classList.toggle("is-off", !on);
     stateBadge.textContent = on ? "ON" : "OFF";
