@@ -22,12 +22,14 @@
 import { isIconRearrangeMode } from "./admin.js";
 import { stageDelta } from "./main.js";
 
+// 🔴【続き960】#board-zoom-button を外した——案内板（バー）の中へ移したので、
+//   ここで transform を書いても **style.css 側で打ち消される**（効かないつまみになる）。
+//   位置を動かしたい時はバーごと（--phase-guide-* の調整）。
 const SELECTOR =
-  "#hand-shuffle-button, #board-zoom-button, #draw-button, #public-draw-button, #end-turn-button, #options-menu-button";
+  "#hand-shuffle-button, #draw-button, #public-draw-button, #end-turn-button, #options-menu-button";
 
 const VAR_BY_ID = {
   "hand-shuffle-button": ["--icon-pos-hand-shuffle-x", "--icon-pos-hand-shuffle-y"],
-  "board-zoom-button": ["--icon-pos-board-zoom-x", "--icon-pos-board-zoom-y"],
   "draw-button": ["--icon-pos-draw-x", "--icon-pos-draw-y"],
   "public-draw-button": ["--icon-pos-public-draw-x", "--icon-pos-public-draw-y"],
   "end-turn-button": ["--icon-pos-end-turn-x", "--icon-pos-end-turn-y"],

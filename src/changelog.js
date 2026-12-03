@@ -54,6 +54,33 @@ export const CHANGELOG = [
   {
     date: "2026-12-03",
     summary: [
+      "盤面拡大ボタンを、サマリーの隣へ入れました",
+    ],
+    summaryEn: [
+      "The board zoom button has moved next to Summary",
+    ],
+    items: [
+      "**盤面拡大ボタンを、サマリーの隣**（ロック・ハンド・ムーブと同じ列の左端）へ入れました。これまで画面にぽつんと浮いていたので、**押す所が1列にまとまります**。アイコンも同じ作法の絵に描き直しました（四隅へ広がる金の留め具と、中央の石のマス）。⚠ ボタンの大きさも列に合わせてそろえてあります——これまで一回り大きかったので、そのまま入れると**名前の行だけ下にずれていました**。ⓘ そのかわり、**盤面拡大ボタンを指でつまんで動かすことはできなくなりました**（列の中では動かせないため）。位置を変えたい時は、案内板ごとの位置調整でまとめて動かせます。",
+    ],
+    itemsEn: [
+      "The board zoom button now sits next to Summary, at the left end of the same row as Lock, Hand and Move, so the things you press are gathered in one line instead of one floating on its own. Its icon has been redrawn in the same style: gold corner braces opening outwards around a stone board square. The button has also been resized to match the row - it used to be a size larger, which left its label sitting lower than the rest. It can no longer be dragged to a new spot, since it lives in the row now; to move it, move the whole row from the layout settings.",
+    ],
+    devItems: [
+      "🔴 【続き960】ユーザー指示「盤面拡大をサマリーの横に一旦持ってこよう」（畳む案は保留）。移すのは **initPhaseGuide の直後**——バーはそこで作られるのに対し、ボタンは先に作って body へ足してあるので、**出来たバーへ移し替える**形になる。",
+      "🔴 **大きさをそろえるのが要った。** 盤面拡大は単独で浮いていた頃の名残で `--icon-size-board-zoom`（3.5rem／タッチ6rem／スマホ3.5rem）を持っており、そのまま入れると**背が高くなってキャプションの列が揃わない**（モックの絵で段差が見えた）。⇒ バーの中だけ 2.6rem に。実測で**6つとも 42px・キャプションのずれ 0px**。",
+      "⚠ **効かないつまみを1つ片付けた。** 盤面拡大は icon-rearrange（掴んで動かす）の対象のままだったが、バーの中では transform を打ち消すので**書いても効かない**。⇒ 対象から外した。位置はバーごと（--phase-guide-*）。",
+      "⚠ **実測の当たり判定は2件とも落ちたが、対照（⚙ オプション）も同じく落ちている**＝準備の演出の全画面の覆いが全部のボタンを覆っているため（続き954 と同じ）。盤面拡大固有の問題ではない。",
+    ],
+    devItemsEn: [
+      "The button is moved into the bar right after initPhaseGuide, since the bar is created there while the button itself is built earlier and appended to the body.",
+      "Its icon wrap had to be forced back to 2.6rem inside the bar; it carried a larger size from its floating days, which pushed its caption out of line with the rest. Measured: all six at 42px, captions aligned to within 0px.",
+      "It was removed from the drag-to-rearrange set, because a transform written there is cancelled inside the bar - a knob that does nothing is worse than no knob.",
+      "Both hit tests failed, but so did the control on the options gear: the setup animation's full-screen overlay covers every button, as in the earlier entry.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    summary: [
       "「サマリー」のアイコンも描き直しました",
     ],
     summaryEn: [

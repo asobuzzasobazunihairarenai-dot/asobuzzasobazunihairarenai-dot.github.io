@@ -24164,6 +24164,15 @@ initOptionsMenu();
 initPlayerButtons();
 initQuickStart();
 initPhaseGuide();
+// 🔴【続き960】ユーザー指示「盤面拡大をサマリーの横に持ってこよう」。
+//   盤面拡大はこれまで画面に浮いていた（続き954 で右下→右上）が、押す所を1列にまとめる。
+//   ⚠ **ここで動かす**のは、バー（#phase-guide-bar）が initPhaseGuide で作られるため
+//     ——ボタン自体は上で作って body に足してあるので、出来たバーへ移し替える形になる。
+//   ⚠ 置き場所はバーの先頭＝サマリーの左。見た目の調整は style.css 側（続き960 の節）。
+(() => {
+  const bar = document.getElementById("phase-guide-bar");
+  if (bar && boardZoomButtonEl) bar.insertBefore(boardZoomButtonEl, bar.firstChild);
+})();
 registerTutorialStageHelpers({ stageClientToLocal, stageDelta, stageWidth: STAGE_WIDTH, stageHeight: STAGE_HEIGHT });
 registerTutorialBattleUiHelpers({ stageClientToLocal, stageDelta, stageWidth: STAGE_WIDTH, stageHeight: STAGE_HEIGHT });
 registerPiecePetHelpers({ stageClientToLocal, stageDelta }); // 飾りペットの座標をステージ座標へ

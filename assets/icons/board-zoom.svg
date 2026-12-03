@@ -1,10 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-  <title id="title">画面拡大</title>
-  <desc id="desc">四隅へ広がる白いフルスクリーン記号と中央の金色の立方体</desc>
-  <g fill="none" stroke="var(--icon-primary, #F4F7FB)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M101 39H39v62M155 39h62v62M217 155v62h-62M101 217H39v-62"/>
-    <path d="M91 91 48 48M165 91l43-43M165 165l43 43M91 165l-43 43" opacity=".55"/>
-    <path d="m128 82 40 23v46l-40 23-40-23v-46Z" stroke="var(--icon-accent, #E6B94F)" stroke-width="9"/>
-    <path d="m88 105 40 25 40-25M128 130v44" stroke="var(--icon-accent, #E6B94F)" stroke-width="9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="bz-t bz-d">
+  <title id="bz-t">盤面拡大</title>
+  <desc id="bz-d">四隅へ広がる金の留め具と、中央の石のマス</desc>
+  <defs>
+    <linearGradient id="bz-stone" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#FCF6E8"/><stop offset=".42" stop-color="#E3D4AE"/><stop offset="1" stop-color="#9F8A62"/></linearGradient>
+    <linearGradient id="bz-stone2" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#EADCB9"/><stop offset=".5" stop-color="#C3AE83"/><stop offset="1" stop-color="#7E6B47"/></linearGradient>
+    <linearGradient id="bz-gold" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#FDF0C6"/><stop offset=".32" stop-color="#E7BB5C"/><stop offset=".62" stop-color="#A2701C"/><stop offset=".85" stop-color="#E0B662"/><stop offset="1" stop-color="#8A5E16"/></linearGradient>
+    <filter id="bz-sh" x="-35%" y="-35%" width="180%" height="180%"><feDropShadow dx="2" dy="5" stdDeviation="5.5" flood-color="#000" flood-opacity=".55"/></filter>
+  </defs>
+  <g filter="url(#bz-sh)">
+    <path d="M100 128 128 114 156 128 128 142Z" fill="url(#bz-stone2)" stroke="#6E5C3B" stroke-width="4" stroke-linejoin="round"/>
+    <g fill="none" stroke="#5A3D0E" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M86 32H32v54"/><path d="M170 32h54v54"/><path d="M224 170v54h-54"/><path d="M86 224H32v-54"/>
+    </g>
+    <g fill="none" stroke="url(#bz-gold)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M86 32H32v54"/><path d="M170 32h54v54"/><path d="M224 170v54h-54"/><path d="M86 224H32v-54"/>
+    </g>
+    <g fill="none" stroke="#FFF8E6" stroke-width="4" stroke-linecap="round" opacity=".5">
+      <path d="M76 26H26v50"/><path d="M180 26h50v50"/>
+    </g>
   </g>
 </svg>
