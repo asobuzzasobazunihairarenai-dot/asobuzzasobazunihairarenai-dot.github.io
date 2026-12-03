@@ -53,6 +53,15 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-03",
+    devItems: [
+      "🔴 【続き956】ユーザー指摘「ムーブフェイズアイコンのキューブがまだひらぺったい気がします」。**測ったら、こちらの数字が間違っていた。** 2:1 の等角で立方体に見えるには**縦の辺＝上面の半幅 × 約1.45**（≒√2）が要るのに、**1.0倍**しか与えていなかった（半幅62に対して本体62）＝**45% 足りない**。⇒ 本体を 62→**90** に。⚠ 感覚ではなく比の話だったので、4段階（いま／+25%／+45%／+45%かつ幅を狭く）を描いて並べ、**+45% が比のうえでも正しい**ことを確かめてから入れた。⚠ 幅を狭くする案は「背の高い箱」に見えたので採らなかった。",
+    ],
+    devItemsEn: [
+      "The move icon's cube was too flat because the vertical edge was set to 1.0 times the top face's half-width instead of the roughly 1.45 that a 2:1 isometric cube needs - about 45 percent short. Four heights were drawn and compared before settling on the correct one; narrowing the cube instead made it read as a tall box.",
+    ],
+  },
+  {
+    date: "2026-12-03",
     summary: [
       "ロック・ハンド・ムーブのアイコンを、もう一度描き直しました",
     ],
