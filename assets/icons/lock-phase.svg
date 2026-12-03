@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">ロックフェイズ</title>
+  <desc id="desc">正方形のカードの前に金色の南京錠</desc>
+  <g fill="none" stroke="var(--icon-primary, #F4F7FB)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="48" y="38" width="160" height="160" rx="14" opacity=".38"/>
+    <path d="M94 122V98a34 34 0 0 1 68 0v24" stroke-width="15"/>
+    <rect x="64" y="122" width="128" height="94" rx="16" fill="var(--icon-badge, #16202D)" stroke="var(--icon-accent, #E6B94F)" stroke-width="11"/>
+    <circle cx="128" cy="158" r="12" stroke="var(--icon-accent, #E6B94F)" stroke-width="10"/>
+    <path d="M128 170v24" stroke="var(--icon-accent, #E6B94F)" stroke-width="10"/>
+  </g>
+</svg>

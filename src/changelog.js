@@ -54,6 +54,45 @@ export const CHANGELOG = [
   {
     date: "2026-12-03",
     summary: [
+      "右下のボタンが同じ右端にそろいました",
+      "盤面拡大ボタンを画面の右上へ移しました",
+      "ロック・ハンド・ムーブのアイコンを作り直しました",
+    ],
+    summaryEn: [
+      "The buttons at the bottom right now line up on the same edge",
+      "The board zoom button has moved to the top right of the screen",
+      "The Lock, Hand and Move icons have been redrawn",
+    ],
+    items: [
+      "画面の右下のボタンの並びを整えました。これまで「スキップ」と「マイデッキから1枚引く」は案内板の左端を基準に、「〇〇のターンです」は右端を基準に出ていたので、この2つが入れ替わるたびに箱が左右に飛んでいました。いまは3つとも案内板（ロック・ハンド・ムーブ）と同じ右端にそろうので、切り替わっても動きません。タイマーのオン／オフの吹き出しは、場所を取り合わないよう左側へ移しました。",
+      "盤面拡大ボタンを画面の右上へ移しました。画面のいちばん上の列（オプションなど）には重ならない位置です。右下に縦に積まれていたボタンが1つ減り、ターン終了・1枚ドロー・手札シャッフルの3つになります。⚠ そのかわり、盤面拡大ボタンだけは指でつまんで並べ替えることができなくなりました（キーボードのショートカットは今までどおり設定できます）。",
+      "ロック・ハンド・ムーブのアイコンを作り直しました。これまでの3つは白い菱形の額縁が絵の8割を占めていて、違いを作っている中身（鍵・カード・立方体）が小さく、実際に出る大きさ（スマホで約47ピクセル、PCで約28ピクセル）では3つとも同じ菱形に見えていました。いまは輪郭そのものを変えてあります——ロックは南京錠、ハンドは扇に広げたカード、ムーブはマスからマスへ飛ぶ弧。どの大きさでもにじまない図形で描いてあるので、小さくても潰れません。",
+    ],
+    itemsEn: [
+      "The buttons at the bottom right have been tidied up. The Skip button and the Draw from my deck button used to be anchored to the left edge of the phase bar while the it is so-and-so's turn label was anchored to the right edge, so the box jumped sideways every time the two swapped places. All three now sit flush with the right edge of the phase bar, so nothing moves when they swap. The timer on/off popover has moved to the left so the two no longer compete for the same spot.",
+      "The board zoom button has moved to the top right of the screen, just clear of the top row of icons. That leaves three buttons stacked at the bottom right: End turn, Draw one and Shuffle hand. Note that the board zoom button can no longer be dragged to reorder it, though you can still assign it a keyboard shortcut as before.",
+      "The Lock, Hand and Move icons have been redrawn. In the old set a white diamond frame took up about eighty percent of each picture, leaving the part that actually told them apart - a padlock, some cards, a cube - too small to see; at the size they are really drawn (about 47 pixels on a phone, about 28 on a PC) all three read as the same diamond. The silhouettes are now different: a padlock for Lock, a fan of cards for Hand, and an arc hopping from square to square for Move. They are drawn as shapes rather than pictures, so they stay sharp at any size.",
+    ],
+    devItems: [
+      "🔴 【#925・続き954】ユーザー要望「マイデッキとスキップのボタンだけど右端に寄せる？で、盤面拡大ボタンは画面の右上に持ってく？」。測ってみると、ターン表示は**元から right: 0**、スキップとマイデッキは **left: 0** ＝ **同じ場所を入れ替わりで使う2つの揃え方が左右逆**だった（実測: スマホで案内板の右端から 252px と 101px）。⇒ 3つとも right: 0 へ。⚠ タイマーの吹き出しは同じ段の right: 0 に居る（コードにも「左右が被らないよう、あちらは右・こちらは左」と書いてあった）ので、**そちらを左へ逃がす**。",
+      "🔴 **スマホの微調整を2つ 0 に戻した。** `--phase-skip-button-pos-phone-x: 3.2rem` は**左端基準のために右へ寄せた値**で、右端基準のまま残すと**画面の外へはみ出す**（実測で「スキッ」で切れた）。`--phase-turn-status-pos-phone-x: -4.3rem` の方は正体が分かって驚いた——**盤面拡大ボタンを避けるための値**だった（あのボタンは右下 bottom: 8.8rem ＝ ターン表示とまったく同じ高さ・同じ右端に居た）。⇒ **①（右端に寄せる）は②（盤面拡大を動かす）とセットでないと成立しない**。管理者モードのつまみの既定値も一緒に 0 にした。",
+      "🔴 **盤面拡大を右上へ移すには、右下の3つ組から外す必要があった。** `player-buttons.js` の `applyPositions()` が `order` の id へ **inline で bottom を書く**ので、残したまま CSS で top に変えると **top と bottom の両方に引っ張られて縦に引き伸ばされる**。⇒ `PLAYER_BUTTONS` と `order` から外し、**ショートカットの対象（SHORTCUT_TARGETS）には明示で残した**（外すと基本設定の行ごと消えて、設定済みの人のキーが効かなくなる）。積み重ねが1段減ったぶん、上に乗っていたターン履歴とトーストを 3.8rem 下げた。",
+      "🔴 **画面のいちばん上には置けなかった。** top: 1.2rem に置いた絵を撮ったら **⚙ オプションのアイコンに真上から重なっていた**（ヘッダーのアイコン列がそこに在る）。⇒ その1行のすぐ下（top: 4.6rem）。対局中は「🎲 セットアップ」「クイックスタート」が隠れるのでここは空いている。実測で**重なる固定要素 0 件**。",
+      "🔴🔴 **実測で「盤面拡大が押せない」と4回出たが、4回ともこちらの測り方だった。** 正体は**対局の頭に通る全画面の覆い**（準備の演出の『クリックでスキップ』・対戦前の紹介）で、**全部のボタンを等しく覆う**。⇒ **対照を足して決着した**——同じ瞬間に ⚙ オプションにも同じ判定をかけ、**両方落ちれば覆いのせい／こちらだけ落ちれば本物**と読めるようにした。⚠ 対照に選んだボタンを2回まちがえた（ターン終了・手札シャッフルは**出ていない時がある**＝幅0で false を返し、「隠れている」と「覆われている」を区別できない）。**教訓: 対照に選ぶボタンは、本当に常に出ているかを先に確かめる**（続き912 と同じ形で2回目）。",
+      "🔴 **フェイズアイコン3枚を作り直した**（ユーザー指示「ロックハンドムーブのアイコンをあなたが作り直してみて」）。**数えてから直した**——3枚とも**共通の白い菱形の額縁が絵の約8割**で、違いを作る中身が2割しかなかった。⇒ 額縁をやめ、**輪郭そのものを変えた**（南京錠／扇に広げた手札／マスを飛び越える弧）。既存の操作アイコン（draw.svg・end-turn.svg 等）と**同じ作法**にそろえてある（viewBox 256・白の線＋金のアクセント・丸端・立方体モチーフ）。⚠ **SVG にした**理由は2つ: どの大きさでもにじまない／**メモリを1バイトも食わない**（#223 の家族。元の webp 3枚で 38KB）。⚠ **古い *-phase.webp は消していない**（端末のキャッシュに古いコードが残っていると 404 になる）。",
+    ],
+    devItemsEn: [
+      "#925: the turn label was already right-anchored while Skip and My-deck were left-anchored, so two things sharing one slot were aligned to opposite edges. All three are now right-anchored, and the timer popover moved left to make room.",
+      "Two phone-only nudges went back to zero. The 3.2rem shift on Skip existed only because it was left-anchored; left in place it pushed the button off-screen. The -4.3rem shift on the turn label turned out to be dodging the board zoom button, which sat at exactly the same height and edge - so right-aligning only works together with moving the zoom button.",
+      "Moving the zoom button to the top meant removing it from the bottom-right stack, because applyPositions() writes an inline bottom for those ids and an element pulled by both top and bottom stretches vertically. It stays in SHORTCUT_TARGETS so the keyboard shortcut row does not disappear.",
+      "The very top right was not free: a screenshot showed the zoom button sitting right on top of the options gear, so it goes just below that row instead.",
+      "The probe reported the zoom button as unclickable four times; all four were the harness. Full-screen overlays shown at the start of a match cover every button equally. Adding a control - the same hit test on the options gear - made the result readable. Two earlier control buttons were wrong because they are sometimes hidden, which is indistinguishable from being covered.",
+      "The three phase icons were redrawn as SVG in the same house style as the other action icons, after measuring that a shared white diamond frame took about eighty percent of each old picture. The old webp files are kept so cached clients do not 404.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    summary: [
       "カード一覧のカードを大きくし、一枚ずつの枠をやめました",
     ],
     summaryEn: [

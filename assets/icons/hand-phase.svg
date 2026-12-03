@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">ハンドフェイズ</title>
+  <desc id="desc">扇のように広げた正方形のカード三枚と金色の立方体</desc>
+  <g fill="none" stroke="var(--icon-primary, #F4F7FB)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="86" y="58" width="84" height="84" rx="9" transform="rotate(-30 128 200)" fill="var(--icon-badge, #16202D)" opacity=".7"/>
+    <rect x="86" y="58" width="84" height="84" rx="9" transform="rotate(30 128 200)" fill="var(--icon-badge, #16202D)" opacity=".7"/>
+    <rect x="86" y="50" width="84" height="84" rx="9" fill="var(--icon-badge, #16202D)"/>
+    <path d="m128 70 20 12v22l-20 12-20-12V82Z" stroke="var(--icon-accent, #E6B94F)" stroke-width="9"/>
+    <path d="m108 82 20 12 20-12M128 94v22" stroke="var(--icon-accent, #E6B94F)" stroke-width="9"/>
+  </g>
+</svg>

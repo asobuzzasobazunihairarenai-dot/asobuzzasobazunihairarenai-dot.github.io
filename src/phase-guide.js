@@ -28,10 +28,19 @@ import {
 // ⚠ **同じ名前の PHASES が phase-automation.js にもあるが、別物。**
 //   こちら: 案内板のボタンを作るための**オブジェクト**の配列。
 //   あちら: フェイズidの**文字列**の配列（進む順）。取り違えに注意。
+// 🔴【#925・続き954】ユーザー指示「ロックハンドムーブのアイコンを作り直して」。
+// 元の3枚（*-phase.webp）は **白い菱形の額縁が絵の約8割**を占めていて、違いを作る中身
+// （鍵／カード／立方体）が2割しかなかった。実際に出る大きさ（スマホ47px・PC28px）では
+// 3つとも「白い菱形」にしか見えない＝一目で見分けられない、というのが報告の中身だった。
+// ⇒ 額縁をやめ、**輪郭そのものを変えた**（南京錠／扇に広げた手札／マスを飛び越える弧）。
+//   他の操作アイコン（draw.svg・end-turn.svg 等）と同じ作法でそろえてある
+//   ＝ viewBox 256・白の線＋金のアクセント・線は丸端。
+// ⚠ **古い *-phase.webp は消さない。** 利用者の端末のキャッシュに古いコードが残っていると
+//   404 になる（公開済みのものは消さない＝作業ルールと同じ考え方）。
 export const PHASES = [
-  { id: "lock", icon: "assets/icons/lock-phase.webp", labelKey: "phase.lock.label", shortKey: "phase.lock.short", detailKeys: ["phase.lock.d1", "phase.lock.d2"] },
-  { id: "hand", icon: "assets/icons/hand-phase.webp", labelKey: "phase.hand.label", shortKey: "phase.hand.short", detailKeys: ["phase.hand.d1", "phase.hand.d2"] },
-  { id: "move", icon: "assets/icons/move-phase.webp", labelKey: "phase.move.label", shortKey: "phase.move.short", detailKeys: ["phase.move.d1", "phase.move.d2", "phase.move.d3", "phase.move.d4", "phase.move.d5", "phase.move.d6", "phase.move.d7"] },
+  { id: "lock", icon: "assets/icons/lock-phase.svg", labelKey: "phase.lock.label", shortKey: "phase.lock.short", detailKeys: ["phase.lock.d1", "phase.lock.d2"] },
+  { id: "hand", icon: "assets/icons/hand-phase.svg", labelKey: "phase.hand.label", shortKey: "phase.hand.short", detailKeys: ["phase.hand.d1", "phase.hand.d2"] },
+  { id: "move", icon: "assets/icons/move-phase.svg", labelKey: "phase.move.label", shortKey: "phase.move.short", detailKeys: ["phase.move.d1", "phase.move.d2", "phase.move.d3", "phase.move.d4", "phase.move.d5", "phase.move.d6", "phase.move.d7"] },
 ];
 
 // フェイズの表示文を現在の言語で解決する（phase-guide.js/tutorial.js/help.js 共用）。

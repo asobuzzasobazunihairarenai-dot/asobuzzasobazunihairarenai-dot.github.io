@@ -10,16 +10,25 @@ import { stageClientToLocal } from "./main.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 // ドラッグで並び替えできる3つ（画面右下のスタック内で位置が入れ替わる対象）。
+// 🔴【#925・続き954】盤面拡大を**画面の右上へ**移したので、この3つ組から外した。
+//   理由: applyPositions() がここの id へ inline で bottom を書くため、残したまま
+//   CSS で top に変えると、top と bottom の両方に引っ張られて縦に引き伸ばされる。
+//   ⇒ 盤面拡大は「掴んで入れ替える」対象ではなくなった（ショートカットは下で残す）。
 export const PLAYER_BUTTONS = [
   { id: "hand-shuffle-button", labelKey: "pb.handShuffle" },
-  { id: "board-zoom-button", labelKey: "pb.boardZoom" },
   { id: "draw-button", labelKey: "pb.draw" },
 ];
 
 // ショートカットキーを割り当てられる対象（PLAYER_BUTTONSに「ターン終了」を加えたもの）。
 // #end-turn-buttonはプレイヤー名で幅が可変なため並び替えの対象からは除外しているが、
 // ショートカットキーの割り当て自体はできるようにする。
-export const SHORTCUT_TARGETS = [...PLAYER_BUTTONS, { id: "end-turn-button", labelKey: "pb.endTurn" }];
+// ⚠ 盤面拡大は上の3つ組から外した（続き954）が、**ショートカットは今までどおり割り当てられる**
+//   ので、ここには明示で足す（外すと基本設定の行ごと消えて、設定済みの人のキーが効かなくなる）。
+export const SHORTCUT_TARGETS = [
+  ...PLAYER_BUTTONS,
+  { id: "board-zoom-button", labelKey: "pb.boardZoom" },
+  { id: "end-turn-button", labelKey: "pb.endTurn" },
+];
 
 // 画面右下のスタックで、#end-turn-button（bottom: 1.2rem、このグループには含まれない）の
 // 上に積む3つのスロットのbottom位置。orderの並び順（先頭が一番下）でそのまま対応する。
@@ -32,7 +41,7 @@ const SLOT_BOTTOM_REM = [5.0, 8.8, 12.6];
 // 積み順(下から draw→board-zoom→hand-shuffle)が一致せず、ページを開いた瞬間に
 // ボタンが勝手に入れ替わって見えるバグになる。ここは元のCSSの積み順（下から順）を
 // 明示的に指定する（PLAYER_BUTTONSとは独立した配列にしておく）。
-let order = ["draw-button", "board-zoom-button", "hand-shuffle-button"];
+let order = ["draw-button", "hand-shuffle-button"]; // 【続き954】盤面拡大は右上へ移した
 let shortcuts = {}; // { [buttonId]: "s" }（キーは小文字化して保持）
 
 export function getShortcut(buttonId) {

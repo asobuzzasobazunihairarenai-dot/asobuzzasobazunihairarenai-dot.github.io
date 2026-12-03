@@ -1121,7 +1121,7 @@ const GROUPS = [
       { key: "--icon-pos-hand-shuffle-x", label: "手札シャッフル 位置X", unit: "rem", min: -20, max: 20, step: 0.1, default: -7.5 },
       { key: "--icon-pos-hand-shuffle-y", label: "手札シャッフル 位置Y", unit: "rem", min: -20, max: 20, step: 0.1, default: 7.79 },
       { key: "--icon-pos-board-zoom-x", label: "盤面拡大 位置X", unit: "rem", min: -20, max: 20, step: 0.1, default: 0 },
-      { key: "--icon-pos-board-zoom-y", label: "盤面拡大 位置Y", unit: "rem", min: -20, max: 20, step: 0.1, default: -0.71 },
+      { key: "--icon-pos-board-zoom-y", label: "盤面拡大 位置Y", unit: "rem", min: -20, max: 20, step: 0.1, default: 0 }, // 【続き954】右上へ移した
       { key: "--icon-pos-draw-x", label: "1枚ドロー 位置X", unit: "rem", min: -20, max: 20, step: 0.1, default: -8 },
       { key: "--icon-pos-draw-y", label: "1枚ドロー 位置Y", unit: "rem", min: -20, max: 20, step: 0.1, default: -4.71 },
       { key: "--icon-pos-end-turn-x", label: "ターン終了 位置X", unit: "rem", min: -20, max: 20, step: 0.1, default: 0 },
@@ -1167,7 +1167,7 @@ const GROUPS = [
       { key: "--icon-pos-hand-shuffle-touch-y", label: "手札シャッフル 位置Y（タブレット）", unit: "rem", min: -20, max: 20, step: 0.1, default: 11.38 },
       { key: "--icon-size-hand-shuffle-touch", label: "手札シャッフル サイズ（タブレット）", unit: "rem", min: 1.2, max: 6, step: 0.1, default: 6 },
       { key: "--icon-pos-board-zoom-touch-x", label: "盤面拡大 位置X（タブレット）", unit: "rem", min: -20, max: 20, step: 0.1, default: 0.9 },
-      { key: "--icon-pos-board-zoom-touch-y", label: "盤面拡大 位置Y（タブレット）", unit: "rem", min: -20, max: 20, step: 0.1, default: -3.6 },
+      { key: "--icon-pos-board-zoom-touch-y", label: "盤面拡大 位置Y（タブレット）", unit: "rem", min: -20, max: 20, step: 0.1, default: 0 }, // 【続き954】同上
       { key: "--icon-size-board-zoom-touch", label: "盤面拡大 サイズ（タブレット）", unit: "rem", min: 1.2, max: 6, step: 0.1, default: 6 },
       { key: "--icon-pos-draw-touch-x", label: "1枚ドロー 位置X（タブレット）", unit: "rem", min: -20, max: 20, step: 0.1, default: -9 },
       { key: "--icon-pos-draw-touch-y", label: "1枚ドロー 位置Y（タブレット）", unit: "rem", min: -20, max: 20, step: 0.1, default: -7.6 },
@@ -1314,7 +1314,7 @@ const GROUPS = [
     title: "📱 スマホ専用：スキップボタン単体の位置・サイズ（フェイズ案内エリア全体の調整に追加で重ねがけ）",
     category: "phone",
     controls: [
-      { key: "--phase-skip-button-pos-phone-x", label: "スキップボタン 位置X（スマホ）", unit: "rem", min: -20, max: 20, step: 0.1, default: 3.2 },
+      { key: "--phase-skip-button-pos-phone-x", label: "スキップボタン 位置X（スマホ）", unit: "rem", min: -20, max: 20, step: 0.1, default: 0 }, // 【続き954】右端基準になったので0
       { key: "--phase-skip-button-pos-phone-y", label: "スキップボタン 位置Y（スマホ）", unit: "rem", min: -20, max: 20, step: 0.1, default: 0 },
       { key: "--phase-skip-button-scale-phone", label: "スキップボタン サイズ倍率（スマホ）", unit: "", min: 0.3, max: 3, step: 0.05, default: 0.9 },
     ],
@@ -1325,7 +1325,7 @@ const GROUPS = [
     title: "📱 スマホ専用：「自分/相手のターンです」表示の位置・サイズ（フェイズ案内エリア全体の調整に追加で重ねがけ）",
     category: "phone",
     controls: [
-      { key: "--phase-turn-status-pos-phone-x", label: "ターン表示 位置X（スマホ）", unit: "rem", min: -20, max: 20, step: 0.1, default: -4.3 },
+      { key: "--phase-turn-status-pos-phone-x", label: "ターン表示 位置X（スマホ）", unit: "rem", min: -20, max: 20, step: 0.1, default: 0 }, // 【続き954】盤面拡大が右上へ移ったので避ける必要が無くなった
       { key: "--phase-turn-status-pos-phone-y", label: "ターン表示 位置Y（スマホ）", unit: "rem", min: -20, max: 20, step: 0.1, default: 0 },
       { key: "--phase-turn-status-scale-phone", label: "ターン表示 サイズ倍率（スマホ）", unit: "", min: 0.3, max: 3, step: 0.05, default: 0.6 },
     ],

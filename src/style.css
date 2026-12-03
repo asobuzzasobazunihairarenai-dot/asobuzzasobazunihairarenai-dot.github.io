@@ -9513,12 +9513,19 @@ body.is-touch-device #public-draw-button .icon-action-button-icon-wrap {
   width: var(--icon-size-public-draw-touch, var(--icon-size-public-draw, 3.5rem));
   height: var(--icon-size-public-draw-touch, var(--icon-size-public-draw, 3.5rem));
 }
+/* 🔴【#925・続き954】ユーザー要望「盤面拡大ボタンは画面の右上に持ってく？」。
+   ⚠ **画面のいちばん上には置けない**——あそこはヘッダーのアイコン列（⚙オプション等）で
+     埋まっている（実測で真上から重なった）。⇒ **その1行のすぐ下**（top: 4.6rem）。
+     対局中は「🎲 セットアップ」「クイックスタート」が隠れるので、ここは空いている。
+   ⚠ 右下の積み重ね（1枚ドロー／手札シャッフル）からは**外した**（player-buttons.js）。
+     あちらは applyPositions() が inline で bottom を書くので、残したまま top にすると
+     上下に引き伸ばされる。そのぶん「掴んで入れ替える」対象ではなくなった。 */
 #board-zoom-button {
   position: fixed;
-  bottom: 8.8rem;
+  top: 4.6rem;
   right: 1.2rem;
   z-index: 1000;
-  transform: translate(var(--icon-pos-board-zoom-x, 0rem), var(--icon-pos-board-zoom-y, -0.71rem));
+  transform: translate(var(--icon-pos-board-zoom-x, 0rem), var(--icon-pos-board-zoom-y, 0rem));
 }
 #hand-shuffle-button {
   position: fixed;
@@ -9538,7 +9545,7 @@ body.is-touch-device #draw-button {
 body.is-touch-device #board-zoom-button {
   transform: translate(
     var(--icon-pos-board-zoom-touch-x, var(--icon-pos-board-zoom-x, 0rem)),
-    var(--icon-pos-board-zoom-touch-y, var(--icon-pos-board-zoom-y, -0.71rem))
+    var(--icon-pos-board-zoom-touch-y, var(--icon-pos-board-zoom-y, 0rem))
   );
 }
 body.is-touch-device #hand-shuffle-button {
@@ -9559,7 +9566,7 @@ body.diagnostic-flatten-3d.is-touch-device #draw-button {
 body.diagnostic-flatten-3d.is-touch-device #board-zoom-button {
   transform: translate(
     calc(var(--icon-pos-board-zoom-touch-x, var(--icon-pos-board-zoom-x, 0rem)) + var(--icon-pos-board-zoom-flat-x, 0rem)),
-    calc(var(--icon-pos-board-zoom-touch-y, var(--icon-pos-board-zoom-y, -0.71rem)) + var(--icon-pos-board-zoom-flat-y, 0rem))
+    calc(var(--icon-pos-board-zoom-touch-y, var(--icon-pos-board-zoom-y, 0rem)) + var(--icon-pos-board-zoom-flat-y, 0rem))
   );
 }
 body.diagnostic-flatten-3d.is-touch-device #hand-shuffle-button {
@@ -9824,7 +9831,8 @@ body.is-phone-device #card-hide-button {
    （右端基準なので、右へ動かす＝right を減らす）。 */
 body.is-phone-device #board-zoom-button {
   right: calc(1.2rem - var(--board-zoom-btn-pos-phone-x, 0rem));
-  bottom: calc(8.8rem + var(--board-zoom-btn-pos-phone-y, 0rem));
+  /* 【#925・続き954】上端基準になったので、＋Yで上へ＝top を減らす（意味は今までと同じ）。 */
+  top: calc(4.6rem - var(--board-zoom-btn-pos-phone-y, 0rem));
 }
 body.is-phone-device #board-zoom-button .icon-action-button-icon-wrap {
   width: var(--board-zoom-btn-size-phone, 3.5rem);
@@ -10993,7 +11001,7 @@ body.is-phone-device .card-open-prompt button {
 }
 .hand-pickup-toast {
   position: fixed;
-  bottom: 16rem; /* #hand-shuffle-button（bottom: 12.6rem）の上に出るよう積み増した */
+  bottom: 12.2rem; /* #hand-shuffle-button（bottom: 8.8rem）の上に出るよう積み増した（続き954 で1段減った） */
   right: 1.2rem;
   z-index: 10500;
   max-width: calc(20rem * var(--hand-pickup-toast-scale));
@@ -11233,7 +11241,10 @@ body.reduce-glow #final-lock-approval-banner.is-visible {
 #timer-toggle-button {
   position: absolute;
   bottom: calc(100% + 0.6rem);
-  right: 0;
+  /* 🔴【#925・続き954】元は right: 0 で、スキップ（left: 0）と左右に分けてあった。
+     スキップが右端基準になったので、**こちらを左端へ逃がす**（同じ段なので、
+     どちらかを動かさないと重なる）。 */
+  left: 0;
   /* 「自分/相手のターンです」表示(#phase-automation-skip-button, z-index:1001)より前に出す
      （z-index未指定だと背面に回ってクリックできない＝ユーザー報告）。 */
   z-index: 1002;
@@ -11894,7 +11905,14 @@ body.reduce-glow .turn-announce-label.is-self {
      あちらはright:0、こちらはleft:0にしてある。 */
   position: absolute;
   bottom: calc(100% + 0.6rem);
-  left: 0;
+  /* 🔴【#925・続き954】ユーザー要望「スキップとマイデッキを右端に寄せる？」。
+     元は left: 0（バーの左端）だったが、**同じ場所を入れ替わりで使う**ターン表示
+     (#phase-automation-turn-status) の方は元から right: 0 ＝ 揃え方が左右逆だった。
+     そのせいで、スキップ⇔ターン表示が切り替わるたびに箱が左右に飛んでいた。
+     ⇒ 右端基準にそろえる（切り替わっても動かない）。
+     ⚠ スマホの微調整 --phase-skip-button-pos-phone-x は**左端基準のために足した値**
+        （3.2rem）だったので 0 に戻してある。残すと画面の外へはみ出す（実測）。 */
+  right: 0;
   z-index: 1001;
   display: none;
   padding: 0.5rem 1.1rem;
@@ -11922,7 +11940,7 @@ body.reduce-glow .turn-announce-label.is-self {
 #phase-automation-mydeck-button {
   position: absolute;
   bottom: calc(100% + 3.2rem);
-  left: 0;
+  right: 0; /* 【#925・続き954】スキップと同じく右端基準へ */
   z-index: 1001;
   display: none;
   padding: 0.5rem 1.1rem;
@@ -11967,7 +11985,9 @@ body.reduce-glow .turn-announce-label.is-self {
 }
 body.is-phone-device #phase-automation-skip-button {
   animation-name: phase-automation-skip-pulse-phone;
-  transform-origin: bottom left;
+  /* 【#925・続き954】右端基準になったので、拡大の起点も右下へ（左下のままだと
+     大きくなるぶんが右へはみ出す）。 */
+  transform-origin: bottom right;
 }
 /* ユーザー要望（続き76）「スキップボタンを表示させていない時は『自分のターンです』
    『相手のターンです』とそこに表示させておきたい」。スキップボタンと同じ枠
@@ -16389,7 +16409,7 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
   --icon-pos-hand-shuffle-x: -7.5rem;
   --icon-pos-hand-shuffle-y: 7.79rem;
   --icon-pos-board-zoom-x: 0rem;
-  --icon-pos-board-zoom-y: -0.71rem;
+  --icon-pos-board-zoom-y: 0rem; /* 【続き954】右上へ移したので基準をそろえた */
   --icon-pos-draw-x: -8rem;
   --icon-pos-draw-y: -4.71rem;
   --icon-pos-end-turn-x: 0rem;
@@ -16419,7 +16439,7 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
   --icon-pos-hand-shuffle-touch-y: 11.38rem;
   --icon-size-hand-shuffle-touch: 6rem;
   --icon-pos-board-zoom-touch-x: 0.9rem;
-  --icon-pos-board-zoom-touch-y: -3.6rem;
+  --icon-pos-board-zoom-touch-y: 0rem; /* 【続き954】同上（-3.6rem は右下に居た頃の値） */
   --icon-size-board-zoom-touch: 6rem;
   --icon-pos-draw-touch-x: -9rem;
   --icon-pos-draw-touch-y: -7.6rem;
@@ -16473,10 +16493,16 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
   --phase-guide-pos-phone-x: 0rem;
   --phase-guide-pos-phone-y: 0rem;
   --phase-guide-scale-phone: 2.1;
-  --phase-skip-button-pos-phone-x: 3.2rem;
+  /* 【#925・続き954】0 に戻した。3.2rem は left:0（左端基準）の時に右へ寄せるために
+     足した値で、right:0 になった今は**そのぶん画面の外へ出る**（実測で「スキッ」で切れた）。 */
+  --phase-skip-button-pos-phone-x: 0rem;
   --phase-skip-button-pos-phone-y: 0rem;
   --phase-skip-button-scale-phone: 0.9;
-  --phase-turn-status-pos-phone-x: -4.3rem;
+  /* 🔴【#925・続き954】-4.3rem は**盤面拡大ボタンを避けるため**の値だった（あのボタンは
+     右下 bottom:8.8rem ＝ ちょうどこの表示と同じ高さ・同じ右端に居た）。盤面拡大を右上へ
+     移したので避ける相手が居なくなり、0 に戻す。これでスキップと**同じ右端**に揃う
+     （＝入れ替わっても箱が動かない。これが #925 の狙い）。 */
+  --phase-turn-status-pos-phone-x: 0rem;
   --phase-turn-status-pos-phone-y: 0rem;
   --phase-turn-status-scale-phone: 0.6;
   --hand-a-pos-phone-x: -26.3rem;
@@ -22015,7 +22041,8 @@ body.reduce-glow .rank-showcase-gem.is-dimming {
    置き場所は右下ボタン列のさらに上の横帯／「何によって」も簡単に添える。
    ============================================================================ */
 :root {
-  --turn-event-stock-bottom: 16.5rem;
+  /* 【#925・続き954】盤面拡大を右上へ移して積み重ねが1段減ったので、同じだけ（3.8rem）下げる。 */
+  --turn-event-stock-bottom: 12.7rem;
   --turn-event-stock-right: 1.2rem;
   --turn-event-stock-chip: 3rem;
 }
@@ -26474,7 +26501,7 @@ body.is-tablet-device .card-peek-note-label { font-size: 2.1rem; }
      「よく押すものを親指の近くに」という並びで、1つだけ逆側へ出すと探す所が2つになる。 */
 body.is-phone-device,
 body.is-tablet-device {
-  --turn-event-stock-bottom: 20rem;
+  --turn-event-stock-bottom: 16.2rem; /* 【続き954】同上 */
 }
 
 /* 🔴【#576・2026-11-13】重なったマスで「下に埋まった札」のキラ加工を消す。

@@ -38,7 +38,7 @@ const KEY_CONTROL_SELECTORS = [
   "#board-view-toggle-button", // 右上：2D/3D切替
   "#self-status-bug-report", // 不具合報告
   "#end-turn-button", // 右下：ターン終了
-  "#board-zoom-button", // 右下：盤面拡大
+  "#board-zoom-button", // 右上：盤面拡大（続き954 で右下から移した）
   "#hand-shuffle-button", // 右下：手札シャッフル
   "#draw-button", // 右下：1枚ドロー
   "#public-draw-button", // 右下：公開ドロー
