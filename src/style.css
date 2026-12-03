@@ -720,17 +720,17 @@ body.is-touch-device .scene {
   --camera-zoom: 1.05;
   /* 「盤面拡大」ボタンのズーム位置微調整（applyBoardZoomFit参照）。管理者モードで調整可能。
      ボタンは 盤面拡大(1段階目) → もっと拡大(2段階目) → 元に戻す、の3段階トグル。 */
-  --board-zoom-margin: 1;
+  --board-zoom-margin: 0.5;
   --board-zoom-offset-x: 0rem;
-  --board-zoom-offset-y: 3.2rem;
+  --board-zoom-offset-y: -2.5rem;
   /* 拡大時の倍率計算の基準となる高さ（px）。実際のブラウザウィンドウの高さではなく、この
      固定値を使うことで、拡大時の上端・下端の画面上の位置がウィンドウサイズに左右されなく
      なる（applyBoardZoomFit参照）。 */
-  --board-zoom-reference-height: 1000px;
-  --board-zoom-2-margin: 2;
+  --board-zoom-reference-height: 710px;
+  --board-zoom-2-margin: 1;
   --board-zoom-2-offset-x: 0rem;
-  --board-zoom-2-offset-y: -2.5rem;
-  --board-zoom-2-reference-height: 1000px;
+  --board-zoom-2-offset-y: -8rem;
+  --board-zoom-2-reference-height: 540px;
   /* フェイズ案内板（画面右下）の位置。管理者モードで調整可能。 */
   --phase-guide-bottom: 0rem;
   /* ターンタイマー（画面中央のロープ・優先権譲渡ボタン）の位置。管理者モードで調整可能。 */
@@ -16242,14 +16242,14 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
   --opening-aura-size: 2rem;
   --opening-aura-trail-length: 25;
   --opening-aura-speed: 1;
-  --board-zoom-margin: 1;
+  --board-zoom-margin: 0.5;
   --board-zoom-offset-x: 0rem;
-  --board-zoom-offset-y: 3.2rem;
-  --board-zoom-reference-height: 1000px;
-  --board-zoom-2-margin: 2;
+  --board-zoom-offset-y: -2.5rem;
+  --board-zoom-reference-height: 710px;
+  --board-zoom-2-margin: 1;
   --board-zoom-2-offset-x: 0rem;
-  --board-zoom-2-offset-y: -2.5rem;
-  --board-zoom-2-reference-height: 1000px;
+  --board-zoom-2-offset-y: -8rem;
+  --board-zoom-2-reference-height: 540px;
   --home-tile-icon-size: 12rem;
   --home-title-offset-y: 0rem;
   --home-grid-pos-x: 0rem;
