@@ -142,9 +142,14 @@ function buildSummaryButton() {
   btn.classList.add("icon-action-button", "phase-summary-button");
   const iconWrap = document.createElement("span");
   iconWrap.className = "icon-action-button-icon-wrap";
-  const glyph = document.createElement("span");
-  glyph.className = "phase-summary-glyph";
-  glyph.textContent = "📋";
+  // 🔴【続き958】ユーザー指摘「サマリーアイコンも変えたい」。元は**絵文字の 📋**で、
+  //   石と金の彫りで揃ったバーの中で**ここだけスマホの絵文字**が混ざっていた。
+  //   ⇒ 他の3つ（ロック／ハンド／ムーブ）と同じ作法の絵に差し替える。
+  //   ⚠ 構造も同じにする（img.icon-action-button-icon-img）＝大きさの決まりを共有できる。
+  const glyph = document.createElement("img");
+  glyph.className = "icon-action-button-icon-img";
+  glyph.src = "assets/icons/summary.svg";
+  glyph.alt = "";
   iconWrap.appendChild(glyph);
   const caption = document.createElement("span");
   caption.className = "icon-action-button-caption";

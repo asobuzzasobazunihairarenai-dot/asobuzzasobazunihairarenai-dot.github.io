@@ -53,6 +53,29 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-03",
+    summary: [
+      "「サマリー」のアイコンも描き直しました",
+    ],
+    summaryEn: [
+      "The Summary icon has been redrawn too",
+    ],
+    items: [
+      "「サマリー」のアイコンを、ロック・ハンド・ムーブと同じ作法の絵に描き直しました。これまでは**絵文字の 📋**で、石と金の彫りで揃ったボタンの列の中で**そこだけスマホの絵文字**が混ざっていました。いまは**金の軸に巻かれた石の巻物**です。ⓘ 巻物にしたのは、他の3つと**輪郭が重ならない**ため——縦長で上下に太い軸があるので、小さくなっても他と見分けがつきます。",
+    ],
+    itemsEn: [
+      "The Summary icon has been redrawn in the same style as Lock, Hand and Move. It used to be the clipboard emoji, which left one phone emoji sitting among a row of carved stone-and-gold buttons. It is now a stone scroll on gold rollers - a shape chosen because it does not overlap with the other three: tall, with thick rollers top and bottom, so it still reads when small.",
+    ],
+    devItems: [
+      "🔴 【続き958】ユーザー指摘「そうなってくるとサマリーアイコンも変えたいですね！」。**正体は絵文字だった**——`glyph.textContent = \"📋\"`。⇒ 他の3つと**構造ごとそろえた**（`img.icon-action-button-icon-img` にして、84% の決まりを共有）。⚠ 2案（巻物／石板の格子）を描いて並べ、**47px で格子が消える**ことを見てから巻物を採った。⚠ `.phase-summary-glyph` の規則は**消さずに残した**（端末のキャッシュに古いコードが残っている間だけ古い絵文字が出る可能性があるため。理由を規則の上に書いた）。",
+      "ⓘ **バーにはまだ絵文字が2つ残っている**（自動送りの ▶▶・割り込みのオンオフ）。ただしあの2つは**ON/OFF の状態を持つスイッチ**なので、「押すと何かが起きるボタン」とは見た目が違ってよい、とも言える。**揃えるかは別の判断**なので今回は触っていない。",
+    ],
+    devItemsEn: [
+      "The summary icon was literally the clipboard emoji. It is now an img sharing the same markup and sizing rule as the three phase icons. Two options were drawn; the grid-tablet one lost its grid at 47 pixels, so the scroll won.",
+      "Two emoji remain in that bar, on the auto-advance and interrupt toggles. Those carry an on/off state, so looking different from the plain buttons is arguably correct; left alone for now.",
+    ],
+  },
+  {
+    date: "2026-12-03",
     devItems: [
       "ⓘ 【続き957】ムーブの立方体の高さは、ユーザーの判断で **+25%（本体78）** に落ち着いた。私が推したのは比のうえで正しい **+45%（本体90）** だったが、**並べて見てもらって選ばれたのはこちら**。⚠ **これは測って決める話ではなかった**——厳密な等角の正しさよりも、**下のマスと並んだときの収まり**が効く。アイコンは図面ではないので、比の計算は出発点にはなるが決め手にはならない。ⓘ 等角の比そのものは CLAUDE.md（続き956）に残してある。",
     ],

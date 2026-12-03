@@ -4139,7 +4139,8 @@ body.is-phone-device #options-menu-button .icon-action-button-icon-wrap {
      （続き955）なので、切り取らない。 */
 #phase-guide-lock-button .icon-action-button-icon-img,
 #phase-guide-hand-button .icon-action-button-icon-img,
-#phase-guide-move-button .icon-action-button-icon-img {
+#phase-guide-move-button .icon-action-button-icon-img,
+#phase-summary-button .icon-action-button-icon-img {
   width: 84%;
   height: 84%;
 }
@@ -23105,6 +23106,9 @@ body.is-tablet-device #summary-sheet-panel .summary-sheet-title {
   padding-right: 4.6rem;
 }
 /* フェイズ案内板の「サマリー」ボタン（自動送りの左隣）。絵文字を中央に置くだけ。 */
+/* ⚠【続き958】この規則はもう当たらない（サマリーの 📋 を絵に差し替えたので、
+   .phase-summary-glyph を持つ要素は作られない）。**消さずに残してある**のは、
+   端末のキャッシュに古いコードが残っている間だけ古い絵文字が出る可能性があるため。 */
 .phase-summary-glyph {
   font-size: 1.2rem;
   line-height: 1;
