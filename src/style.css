@@ -8830,9 +8830,20 @@ body.shop-adjust-mode .shop-item-color-swatch {
   justify-content: center;
   min-height: 1.9rem;
 }
+/* 🔴【#932・続き969】ユーザー報告「金額が出てません」（📷＝数字が切れていた）。
+   ⚠ **こちらでは再現できなかった**（実測で13個とも数字が出て、はみ出し0）。
+   ⇒ 原因を当てにいくのではなく、**数字が消える仕組みそのものを無くす**:
+     ① `overflow: hidden` をやめる——これが在ると、何かの拍子に中身がはみ出した時に
+        **数字だけが切り捨てられて黙って消える**。ツヤ（::after）は角を継がせれば収まる。
+     ② flex で縦横まんなかにそろえる（行の高さや字の大きさに依らず真ん中に出る）。
+     ③ 文字が必ず収まる最低の高さを持たせる。
+   ⚠ 値段は**買うかどうかを決める情報**なので、黙って消えるのがいちばん悪い。 */
 .shop-item-buy {
   position: relative;
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
   padding: 0.5rem 0.7rem;
   background: linear-gradient(160deg, #f7b733, #b45309);
   color: #fff;
@@ -8853,6 +8864,7 @@ body.shop-adjust-mode .shop-item-color-swatch {
   transform-origin: center;
 }
 /* コイン風のツヤ（上半分のハイライト）。 */
+/* ⚠ 切り取り（overflow: hidden）をやめたので、ツヤは**自分で角を丸める**（#932・続き969）。 */
 .shop-item-buy::after {
   content: "";
   position: absolute;
@@ -8860,6 +8872,7 @@ body.shop-adjust-mode .shop-item-color-swatch {
   right: 0;
   top: 0;
   height: 50%;
+  border-radius: inherit;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), transparent);
   pointer-events: none;
 }
@@ -8870,6 +8883,13 @@ body.shop-adjust-mode .shop-item-color-swatch {
 .shop-item-buy:disabled {
   opacity: 0.5;
   cursor: default;
+}
+/* 🔴【#932・続き969】スマホでは指で押せる大きさに（#453・#569・#822・続き953 と同じ形＝
+   rem に画面全体の縮み（--stage-scale）が掛かるので、倍率で割って打ち消す）。
+   実測: 直す前 26px → 切り取りをやめた直後 19px → ここで **44px**。
+   ⚠ **PC は1pxも変えない**（この規則は is-phone-device の中だけ）。 */
+body.is-phone-device .shop-item-buy {
+  min-height: calc(2.75rem / var(--stage-scale, 1));
 }
 
 /* カード開発モード（card-dev-mode.js、ユーザー要望「管理者モードを潜っていくのは

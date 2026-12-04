@@ -53,6 +53,27 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    fixes: [
+      "ショップで値段の数字が出ないことがあったのを直しました",
+    ],
+    fixesEn: [
+      "Fixed the shop sometimes not showing the price number",
+    ],
+    devItems: [
+      "🔴 【#932・続き969】ユーザー報告「金額が出てません」（📷＝買うボタンの中で数字が切れ、大きい札では「80」が下端に半分だけ覗いていた）。⚠ **こちらでは再現できなかった**——実測で PC・スマホとも**13個とも数字が出ていて、はみ出し0**。⇒ **原因を当てにいくのをやめ、数字が消える仕組みそのものを無くした。** 正体は `.shop-item-buy` の `overflow: hidden` で、何かの拍子に中身がはみ出すと**数字だけが黙って切り捨てられる**。値段は買うかどうかを決める情報なので、黙って消えるのがいちばん悪い。",
+      "⇒ ①`overflow: hidden` をやめる（ツヤ（::after）は角を継がせれば切り取りなしでも収まる）②flex で縦横まんなかにそろえる（行の高さや字の大きさに依らず真ん中に出る）③文字が必ず収まる最低の高さを持たせる。🔴 **A/B**: 字が2倍の端末を想定して負荷をかけると、**直す前の形（切り取りあり）では数字が消え**、いまの版では1つも消えない＝報告の症状を作って潰したことを確かめた。",
+      "🔴 【#933・続き969】「CPU戦中に縦向きで不具合報告してたら落ちました」。**今日入れた縦向き（続き967）の21分後**の報告で、版も `20261204-201057` ＝まさにその版だったので、**自分の変更を疑って2通り調べた**。①**A/B**: 縦向きで body の切り取りを外した件を元に戻しても、メモリの指標は**1MBも変わらない**（縦では盤面の箱はむしろ小さくなる）。②**落ちる直前のログ**（続き940 で添えるようにした分）: 20:30:30 接触の突進 → 20:30:31 ジャンプ台の到達 → 20:30:32 盤面 quads 197・textures 68 で途切れ、**報告モーダルの痕跡は無い**。⇒ **#862・#920 と同じ、前からあるメモリ不足の墜落**で、縦向きの機能が原因ではない。",
+      "⚠ ただし #920 と比べると**盤面の箱が 677x340（8MB）→ 2214x1101（84MB）**、層ぜんぶ 14MB → 139MB と桁が違う。盤面拡大の設定（続き959 でユーザーが調整した値）も疑って計算式を読んだが、**あの値はむしろ拡大を弱くする**方向なので違う。⚠ しかも縦横比が違う（1.57 → 2.01）ので「同じものが拡大された」のでもない。**原因はまだ特定できていない。**",
+    ],
+    devItemsEn: [
+      "A report said shop prices were not showing, with a screenshot of the number clipped inside the buy button. It could not be reproduced here: thirteen buttons all showed their price with no overflow, on phone and desktop. Rather than guess at the trigger, the mechanism was removed. The button clipped its own contents, so anything that pushed the text out of the box made the number vanish silently, and a price is exactly the thing that must never vanish silently.",
+      "The button no longer clips, centres its contents with flex so line height and font size cannot push the text out, and has a minimum height. An A/B with doubled text size reproduces the reported symptom on the old form and shows none on the new one.",
+      "A crash report arrived twenty-one minutes after the portrait writing mode shipped, on exactly that build, so the change was investigated as the suspect. An A/B restoring the clipping showed no difference in memory at all, and the carried-over log from before the crash shows a contact animation and a jump-pad arrival in a CPU battle with a heavy board, and no sign of the report dialog. It is the long-standing memory crash, not the new feature.",
+      "The board layer was nonetheless far larger than in the previous crash report, and in a different aspect ratio, so it is not simply the same thing zoomed. The board zoom settings were ruled out by reading the formula. The cause is still unknown.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     summary: [
       "不具合報告を横向きで書いている時に、縦向きにもできるとご案内するようにしました",
     ],
