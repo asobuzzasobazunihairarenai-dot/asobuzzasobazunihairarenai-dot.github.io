@@ -19,6 +19,7 @@ import {
   uploadBugShot,
 } from "./online.js";
 import { getActionLogText, getCarriedActionLogText } from "./action-log.js";
+import { 報告の縦向きを見直す } from "./report-portrait.js";
 import { getBlackboxSummary } from "./crash-blackbox.js";
 import { getPlayerName } from "./player-identity.js";
 import { createBackdrop, createModalCloseX } from "./ui-helpers.js";
@@ -713,6 +714,8 @@ function close() {
   backdropEl?.remove();
   modalEl = null;
   backdropEl = null;
+  // 閉じたら元に戻す（縦のままだと「横向きにしてください」に戻る＝それが正しい）。
+  報告の縦向きを見直す();
 }
 
 export function openBugReportModal() {
@@ -731,6 +734,10 @@ export function openBugReportModal() {
   // 【#431】モーダル（style.css で 100095）とセットで最前面へ。10040 のままだと
   // 背景だけが他の覆いの下に潜り、モーダルは前・背景は後ろという食い違いになる。
   backdropEl = createBackdrop(close, { dim: true, zIndex: 100094, blocksGame: false });
+  // 🔴【続き967】縦向きで書く時、この覆いは**画面の外まで広げる**必要がある
+  //   （縦ではステージが画面の真ん中の細い帯になるので、既定の inset:0 では帯しか覆えず、
+  //    左右に盤面が覗く＝実測で確認）。style.css が目印で見分けるための印。
+  backdropEl.classList.add("bug-report-backdrop");
   modalEl = document.createElement("div");
   modalEl.id = "bug-report-modal";
 
@@ -1005,5 +1012,8 @@ export function openBugReportModal() {
 
   document.body.appendChild(backdropEl);
   document.body.appendChild(modalEl);
+  // 🔴【続き967】開いた瞬間に見直す（0.5秒ごとの自己修復を待つと、その間だけ
+  //   「横向きにしてください」が出てしまう）。判断は report-portrait.js の1か所。
+  報告の縦向きを見直す();
   textarea.focus();
 }

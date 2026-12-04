@@ -20,6 +20,7 @@ import {
   getMyDeckHandMarkStyle,
   isMyDeckHandSortEnabled,
 } from "./admin.js";
+import { 報告の縦向きを見直す } from "./report-portrait.js";
 import { optionLabel } from "./card-effects.js"; // UI英語化フェーズ11
 import { setThumbSrc } from "./image-thumbs.js"; // #505: 小さく出す絵は小さい版を貼る
 // 🔴【続き882】【色者】の表（どのカードが色者か・白黒の効果）。色者が2枚になったので決め打ちをやめた。
@@ -17570,6 +17571,11 @@ function 向きの覆いを見直す() {
   try {
     const 横長 = window.innerWidth >= window.innerHeight;
     document.body.classList.toggle("is-landscape-ok", 横長);
+    // 🔴【続き967】不具合報告を書いている間だけ、縦向きでも使えるようにする。
+    //   ⚠ 見直しを**ここ**（0.5秒ごと）にも置くのは、iOS が向きの変化で resize を
+    //     飛ばさないことがあるため（#204・#909 と同じ家族）。開閉の瞬間は
+    //     bug-report.js が同じ関数を呼ぶので、0.5秒待たずに切り替わる。
+    報告の縦向きを見直す();
   } catch (err) {
     /* 読めなくても対局は止めない */
   }

@@ -59,9 +59,18 @@ if (open !== close) problems.push("{ が " + open + " 個・} が " + close + " 
 // どちらも単語文字なので、その間に単語境界が無く、一致しない＝**落ちるべき時に落ちない検査**に
 // なる。わざと `max-height: 90vh` を混ぜる A/B をやって初めて気づいた。
 // 「数字のすぐ後ろの vh」を探す形にする。`calc(100vh - 2rem)` のような書き方も拾える。
+// 🔴【続き967】ただし **`var(--stage-scale)` で割っている形は通す。**
+//   この検査が心配しているのは「vh を画面の高さだと思って書くと、ステージの縮みのぶん
+//   足りなくなる」こと。倍率で割るのは**まさにその取り違えを打ち消す書き方**で、
+//   割った結果は本当に画面基準になる（続き967 の縦向きの報告画面で実測）。
+//   ⚠ 素の vh は今までどおり落とす（A/B で確かめている）。
+const 倍率で割っているか = (line) => line.includes("var(--stage-scale");
 const vhLines = [];
+let 倍率で割ったvh = 0;
 noComments.split(/\r?\n/).forEach((line, i) => {
-  if (/max-height\s*:[^;]*[0-9.]vh\b/.test(line)) vhLines.push(i + 1 + ": " + line.trim());
+  if (!/max-height\s*:[^;]*[0-9.]vh\b/.test(line)) return;
+  if (倍率で割っているか(line)) { 倍率で割ったvh += 1; return; }
+  vhLines.push(i + 1 + ": " + line.trim());
 });
 if (vhLines.length) {
   problems.push(
@@ -368,7 +377,7 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  "✅ 問題なし（" + SHOW + " / ブレース " + open + "対" + close + "・max-height の vh 0件・"
+  "✅ 問題なし（" + SHOW + " / ブレース " + open + "対" + close + "・max-height の素の vh 0件（倍率で割った形 " + 倍率で割ったvh + " 件は通す）・"
     + "既定値の3か所照合 " + DEFAULT_TRIPLES.length + "件・宝石の陰影 " + 宝石照合 + "面"
     + "・ロックの重なり " + 重なり照合 + "辺"
     + " ／ " + V2SHOW + " / ブレース " + v2開 + "対" + v2閉 + "）"

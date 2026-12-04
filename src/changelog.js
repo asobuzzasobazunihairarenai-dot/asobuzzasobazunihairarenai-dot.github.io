@@ -53,6 +53,41 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    summary: [
+      "不具合報告を書く間だけ、スマホを縦向きにできるようになりました",
+    ],
+    summaryEn: [
+      "You can now hold your phone upright while writing a bug report",
+    ],
+    items: [
+      "**不具合報告を書いている間だけ、スマホを縦向きにしても「端末を横向きにしてください」が出なくなりました。** ご要望「不具合報告のテキスト入力する時だけ縦向きも可能ってできる？文章を打ちにくくって！」そのままです。縦にすると入力欄が**横向きの4倍以上の高さ**になり、文字も大きくなるので、長い文章がぐっと書きやすくなります。キーボードを出しても書いている所が隠れません。⚠ 書き終えて報告の画面を閉じると、今までどおり「横向きにしてください」に戻ります（対局そのものは横向き用の作りのままです）。ⓘ 横向きのままでも今までどおり書けます——縦は**選べるようになっただけ**で、どちらでも送れます。",
+    ],
+    itemsEn: [
+      "While you are writing a bug report, turning your phone upright no longer brings up the \"please rotate your device\" screen. Upright, the text box is more than four times as tall and the text is larger, so a long report is far easier to write and the on-screen keyboard no longer hides what you are typing. Closing the report returns things to landscape as before, since the game itself is still built for it, and writing in landscape works exactly as it always did — upright is simply now an option.",
+    ],
+    devItems: [
+      "🔴 【続き967】ユーザー要望「不具合報告のテキスト入力する時だけ縦向きも可能ってできる？文章を打ちにくくって！ややこしくなるかなー？」。🔴 **「覆いを消すだけ」では逆効果だと実測で分かった。** ステージの倍率は min(幅/1600, 高/900) なので、横（932x430）の 0.478 に対し縦（430x932）では **0.269**。覆いだけ消すと入力欄は **424x69px・字12.2px → 239x39px・字6.9px**（＝打てない）。さらに body は 1600x900 の固定の箱で `overflow: clip` なので、縦ではそれが**画面の真ん中の細い帯（430x242）**になり、外へ出た分が消える。",
+      "⇒ 縦の間だけ ①**body の切り取りを外す**（html 側も overflow: clip なので画面の外へは広がらない）②大きさを**実画面の px 基準**で指定し直す（`calc(ほしい大きさ / var(--stage-scale))` ＝#453・#569・続き908・953・964 と同じ形）③背景の覆いも画面いっぱいへ（既定の inset:0 は**ステージの箱**しか覆わず、左右に盤面が覗く＝実測で確認。createBackdrop がインラインで書くので !important が要る）。結果 **入力欄 368x298px・字16px**。",
+      "⚠ **判断は `src/report-portrait.js`（新・葉）の1か所。** 呼ぶ所が2つある（0.5秒ごとの自己修復と、報告モーダルの開閉）ので、呼ぶ側に式を書くと必ず片方が古くなる（#477 の家族）。0.5秒ごとにも見直すのは iOS が向きの変化で resize を飛ばすことがあるため（#204・#909 の家族）。開閉の瞬間にも呼ぶので、0.5秒待たずに切り替わる。⚠ 条件は「横向きにしてください」の覆いと**まったく同じメディアクエリ**（hover:none かつ pointer:coarse）——PC で窓を縦長にしただけの時に作りが変わらないように。",
+      "🔴 **DOM は動かさない形を選んだ。** `<html>` へ出す案も実験して同じ結果が出たが、あちらは `body.theme-light` / `body.is-phone-device` で書かれた報告モーダルの規則 **35本**が丸ごと効かなくなる（実験では明暗テーマが崩れた）。しかも PC も含む全員の見え方が変わる。縦の時だけ効く規則を足す形なら、**横向きと PC は1pxも変わらない**。",
+      "🔴 **検査に理由つきの例外を足した**（`check-css` ②）。あの検査は「max-height に vh を使わない」を守っているが、心配しているのは「vh を画面の高さだと思って書くとステージの縮みのぶん足りなくなる」こと。**`var(--stage-scale)` で割る形はまさにその取り違えを打ち消す書き方**なので通す。🔴 A/B 3通り: 素の vh は**今までどおり落ちる**／割った形は通る／いまの版は合格。指紋で元どおりを照合。",
+      "🔴 **実測の見張りが書き忘れを1件捕まえた。** クラスを並べる形は**後から子を足した人が書き忘れる**ので、「モーダルの中の文字を全部なめて、実画面 11px 未満が1つも無いこと」を1行として入れた ⇒ **✕ ボタン（他のモーダルと共用の部品）が 6.9px** のまま残っていた。見張りが無ければ気づけなかった。",
+      "実測 `scratchpad/_p967b.mjs` **OK 21 / NG 0**・例外0・404 0（本実装に聞いた。印が付く・覆いが出ない・切り取りが外れる・背景が画面いっぱい・入力欄298px・字16px・小さすぎる字0・画面に収まる・巻けない・送信が50px／**対照: 報告を開く前は印が付かない／横向きでは付かず入力欄も字も今までどおり（424x69・12.2px）／PC で窓を縦長にしただけでは付かない／閉じたら外れる**／開いたまま横→縦に回すと自己修復が効いて付く）。🔴 撮って確かめた。",
+      "⚠ 道具のミスを4つ（記録）: ①🔴 import の有無を「ファイル名が出てくるか」で見たので、**自分が書いたコメントの中のファイル名**に当たって足し損ねた。②🔴 **main.js の複数行 import の途中に差し込んで壊した**（`check-missing-import` が2件で捕まえた）。③🔴 **改行を決め打ちした**——main.js は LF・bug-report.js は CRLF（core.autocrlf・続き944）。**触る直前に数える。** ④🔴 **ヒアドキュメントにバックスラッシュを食われて検査の正規表現が壊れた**（作業ルールに「正規表現が要る所は Write で書く」と書いてあるのに）。②③④は**行として扱う**形に直して解決した。",
+    ],
+    devItemsEn: [
+      "The request was to allow portrait while typing a bug report. Measurement showed that simply hiding the rotate prompt makes things worse: the stage scale drops from 0.478 to 0.269 in portrait, shrinking the text box to 239x39 with 6.9px text, and the body is a fixed 1600x900 clipped box that becomes a thin band across the middle of an upright screen.",
+      "So while portrait, three things change: the body clipping is lifted (the html element still clips, so nothing escapes the screen), every size in the modal is restated in real screen pixels by dividing by the stage scale, and the backdrop is widened to the whole viewport, since its default inset only covers the stage box and left the board visible at the edges. The result is a 368x298 text box at 16px.",
+      "One leaf module decides whether the mode is on, because two places need to ask: the half-second self-heal loop and the modal opening and closing. The loop matters because iOS does not always fire a resize on rotation. The condition matches the rotate prompt's own media query exactly, so a tall desktop window is unaffected.",
+      "Moving the modal out of the transformed body was tried and worked, but it would disable the thirty-five rules written against body classes, breaking the light theme, and would change the modal for everyone including desktop. Adding portrait-only rules leaves landscape and desktop untouched.",
+      "The stylesheet check that forbids vh in max-height now allows the form divided by the stage scale, which is precisely the correction the check exists to demand. An A/B confirms a bare vh still fails.",
+      "A guard in the probe walks every piece of text in the modal and fails if any renders below 11 real pixels. It immediately caught the shared close button, still at 6.9px.",
+      "Twenty-one checks, no failures, with controls for before opening, landscape, a tall desktop window, after closing, and rotating while open.",
+      "Four tooling mistakes are recorded, including checking for an import by searching for the filename and matching my own comment, splicing a line into the middle of a multi-line import, assuming line endings, and losing backslashes to a heredoc.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     devItems: [
       "🔴 【続き965】ユーザーの確認「不具合報告画面では誤タップ防止で、畳んでおきませんか？で、本当にいいですか？の念押しもいれよう！」——**2つとも続き964 で既に入っていた**。そう見えなかったのは**こちらが送った絵のせい**で、測るために折りたたみを開いた後の姿を撮っていた。⇒ 素の状態を測り直して撮り直した（`scratchpad/_p965b.mjs` **OK 15 / NG 0**: 開いた直後は畳んである・ボタンは1つも見えていない・説明も見えていない・入力欄は見えている／🔴 **念押しで「いいえ」を押した時に本当に何も起きない**ことまで両方向で見た＝結果の行は空のまま・手番も動かない・**対照: 「はい」なら効く**）。**教訓: 絵を送る時は、こちらが測るために触った後の姿になっていないか確かめる。**",
       "🔴 そのうえで**すき間だけ足した**（これが唯一のコード変更）。足す前に測ったら、最後のボタンの下端から本文入力欄の上端まで **PC 39px・スマホ 40px**（実画面）しかなく、指1本ぶんぎりぎりだった ⇒ **PC 52px・スマホ 60px** へ。⚠ 広げるのは **`[open]` の時だけ**——畳んである姿（ふだん目にするもの）は1pxも変えない。そこにはまだ押せるボタンが無く、当たっても折りたたみが開くだけなので、広げる意味が無い。⚠ margin（枠の外）で広げる。padding にすると赤い箱が伸びて「間を空けた」ではなく「箱が大きくなった」に見える。⚠ スマホは --stage-scale で割る（この節の他の規則と同じ理由）。",

@@ -13068,6 +13068,132 @@ body.is-phone-device .so7-emergency-btn {
 body.is-phone-device .bug-report-emergency[open] {
   margin-bottom: calc(1.75rem / var(--stage-scale, 1));
 }
+
+/* 🔄【続き967】不具合報告を書いている間だけ、**縦向きでも使えるようにする**。
+   ユーザー要望「不具合報告のテキスト入力する時だけ縦向きも可能ってできる？
+   文章を打ちにくくって！」。印は report-portrait.js が付け外しする（判断はあちら1か所）。
+
+   🔴 **覆いを消すだけでは、かえって小さくなる。** ステージの倍率は min(幅/1600, 高/900) で、
+     横（932x430）の 0.478 に対して縦（430x932）では **0.269**。実測で入力欄が
+     424x69px・字 12.2px → **239x39px・字 6.9px** になった（＝打てない）。
+   ⇒ この間だけ、大きさを**実画面の px 基準**で指定し直す（calc(ほしい大きさ / --stage-scale)
+     ＝#453・#569・続き908・953・964 と同じ形）。
+   ⚠ **PC と横向きは1pxも変わらない**（この印は指で押す端末が縦の時しか付かない）。 */
+body.so7-report-portrait {
+  /* 🔴 body は 1600x900 の固定の箱で overflow: clip。縦ではそれが画面の**真ん中の細い帯**
+     （430x242）になるので、外した分が消える。⇒ この間だけ切り取りを外す。
+     ⓘ html 側も overflow: clip なので、外しても画面の外へは広がらない（巻きも出ない）。 */
+  overflow: visible;
+}
+/* 書いている間は「端末を横向きにしてください」を出さない（それがこの機能の本体）。 */
+body.so7-report-portrait #rotate-device-overlay {
+  display: none;
+}
+/* 🔴 背景の覆いも画面いっぱいへ。既定の inset:0 は**ステージの箱**（＝縦では細い帯）
+   しか覆わないので、そのままだと左右に盤面が覗く（実測で確認）。
+   ⚠ !important が要る——createBackdrop が position/inset を**インラインで**書くため。 */
+body.so7-report-portrait .bug-report-backdrop {
+  inset: auto !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: calc(100vw / var(--stage-scale, 1)) !important;
+  height: calc(100vh / var(--stage-scale, 1)) !important;
+}
+body.so7-report-portrait #bug-report-modal {
+  width: calc(min(30rem, 94vw) / var(--stage-scale, 1));
+  max-height: calc(92vh / var(--stage-scale, 1));
+  padding: calc(1.1rem / var(--stage-scale, 1));
+  border-radius: calc(0.9rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-title {
+  font-size: calc(1.5rem / var(--stage-scale, 1));
+  margin-bottom: calc(0.7rem / var(--stage-scale, 1));
+  padding-right: calc(2.2rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-desc {
+  font-size: calc(0.95rem / var(--stage-scale, 1));
+  margin-bottom: calc(0.7rem / var(--stage-scale, 1));
+}
+/* 入力欄。🔴 **ここがこの機能の目的**（ユーザー「文章を打ちにくくって！」）。
+   縦なら高さを vh で取れるので、横向きの 69px に対して 300px 前後を確保できる。 */
+body.so7-report-portrait .bug-report-textarea {
+  font-size: calc(1rem / var(--stage-scale, 1));
+  height: calc(32vh / var(--stage-scale, 1));
+  padding: calc(0.7rem / var(--stage-scale, 1));
+  border-radius: calc(0.5rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-attach {
+  padding: calc(0.8rem / var(--stage-scale, 1));
+  border-radius: calc(0.6rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-attach-btn {
+  font-size: calc(1rem / var(--stage-scale, 1));
+  padding: calc(0.6rem / var(--stage-scale, 1)) calc(1.1rem / var(--stage-scale, 1));
+  border-radius: calc(0.5rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-attach-hint {
+  font-size: calc(0.85rem / var(--stage-scale, 1));
+  margin-top: calc(0.5rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-attach-remove {
+  font-size: calc(0.9rem / var(--stage-scale, 1));
+  padding: calc(0.45rem / var(--stage-scale, 1)) calc(0.8rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-attach-preview {
+  max-height: calc(6rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-screen {
+  font-size: calc(0.95rem / var(--stage-scale, 1));
+  gap: calc(0.5rem / var(--stage-scale, 1));
+  margin-top: calc(0.6rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-screen input {
+  width: calc(1.3rem / var(--stage-scale, 1));
+  height: calc(1.3rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-status {
+  font-size: calc(0.9rem / var(--stage-scale, 1));
+  min-height: calc(1.4rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-cancel,
+body.so7-report-portrait .bug-report-submit {
+  font-size: calc(1.05rem / var(--stage-scale, 1));
+  padding: calc(0.75rem / var(--stage-scale, 1)) calc(1.5rem / var(--stage-scale, 1));
+  border-radius: calc(0.5rem / var(--stage-scale, 1));
+}
+/* 緊急の折りたたみ（続き964・965）も同じ基準にそろえる。 */
+body.so7-report-portrait .bug-report-emergency {
+  padding: calc(0.8rem / var(--stage-scale, 1));
+  border-radius: calc(0.6rem / var(--stage-scale, 1));
+  margin-bottom: calc(0.8rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-emergency[open] {
+  margin-bottom: calc(1.75rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .bug-report-emergency > summary {
+  font-size: calc(0.95rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .so7-emergency-hint,
+body.so7-report-portrait .so7-emergency-status {
+  font-size: calc(0.85rem / var(--stage-scale, 1));
+}
+body.so7-report-portrait .so7-emergency-btn {
+  font-size: calc(1rem / var(--stage-scale, 1));
+  padding: calc(0.5rem / var(--stage-scale, 1)) calc(0.8rem / var(--stage-scale, 1));
+  border-radius: calc(0.4rem / var(--stage-scale, 1));
+  min-height: calc(2.8rem / var(--stage-scale, 1));
+}
+/* 🔴 ✕ ボタン。**他のモーダルと共用の部品**なので、報告モーダルの中だけに絞って足す。
+   ⚠ これは実測の見張り（モーダルの中に実画面 11px 未満の字が無いか）が捕まえた書き忘れ。
+     クラスを並べる形は**後から子を足した人が書き忘れる**ので、見張りの方を残してある。 */
+body.so7-report-portrait #bug-report-modal .modal-close-x {
+  top: calc(0.6rem / var(--stage-scale, 1));
+  right: calc(0.6rem / var(--stage-scale, 1));
+  width: calc(2.6rem / var(--stage-scale, 1));
+  height: calc(2.6rem / var(--stage-scale, 1));
+  font-size: calc(1.1rem / var(--stage-scale, 1));
+}
 .hand-effect-option-picker-peek-btn:hover {
   background: rgba(51, 65, 85, 1);
 }
