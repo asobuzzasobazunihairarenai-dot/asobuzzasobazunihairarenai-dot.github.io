@@ -53,6 +53,29 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    fixes: [
+      "パックに刷ってある版の名が中身と合っていなかったのを直しました",
+      "段位に挑む画面の見出しが上のアイコン列に隠れていたのを直しました",
+      "パスワードの表示切り替えの絵を、他のボタンと同じ線画にそろえました",
+    ],
+    fixesEn: [
+      "Fixed the edition printed on the pack not matching what is inside",
+      "Fixed the rank screen heading hiding behind the top icon row",
+      "The password reveal icon now matches the rest of the buttons",
+    ],
+    devItems: [
+      "🔴 【#935・続き973】「0th拡張のパックのはずなのに1st EDITIONのカードが出てきました」。⇒ **中身は設計どおりだった。** `getPackPool()` は「パックに入り得る札＝**まだアプリで公開していない** 0th拡張と 1st EDITION の通常カード」（コードのコメントそのまま）で、サーバー（so7_pack_pool）も **33 + 19 = 52種**。しかも**持っている 1st の札はマイ山札で実際に使える**（MY_STACK_SETS に入っている）ので、配ること自体は正しい。⇒ 嘘をついていたのは**袋に刷ってある版の名**だけで、`\"0th edition\"` と手で書いてあった。⚠ 続き855 のコメント自身が「**セットが増えたら、ここを持ち物の中身から決める**」と書いていた＝**そのまま取り残されていた**。⇒ そのとおりにした（中身が変われば表示も自動で追いつく）。実測で「0th EXPANSION + 1st EDITION」と出ることまで見た。",
+      "🔴 【#934・続き973】「段位に挑むのタイトルがオプションエリアにかぶってます」。実測でスマホ横は**題の天 23px／上のアイコン列の底 44px ＝ 21px 被り**、しかも**余っている高さ 0**。あの列は `#option-area`（z 2700）の中で**この画面（2300）より必ず手前**（続き734 の総点検でそう決めてある＝⚙ はどこからでも押せる）ので、避けるしかない。🔴 **「少しも巻かせない」と「題が読める」は両立しない**——スマホ横は画面430pxで、バーの44pxを除くと386px。七段＋見出しは入り切らない。続き936（#910）は巻きを優先したが、そのぶん題が潜った。⇒ **題が読めることを優先**（読めない見出しは、少し巻くことよりずっと悪い）。実測: 被り **0**／巻きは **11px** だけ／**行の高さ 45px は縮めていない**（#936「押しづらい」の家族を作らないため）／PC は 0px のまま。",
+      "🔴 【#939・続き973】「パスワードのとこの目がリアルでちょっと怖いです笑」。正体は**絵文字の 👁 / 🙈**で、iPhone では写実的な目になる（#912・続き938 で 🔍 📌 ⏸ を線画に替えたのとまったく同じ話）。⇒ `ui-icons.js` に **eye / eye-off** を足した（48角・currentColor の線・stroke 2.4）。⚠ **隠す方は同じ目に斜線を重ねるだけ**にした——別の絵にすると、何のボタンか分からなくなる。⚠ 瞳は塗らない（怖くならないように）。⚠ import 漏れは `check-missing-import` が捕まえた。",
+    ],
+    devItemsEn: [
+      "A report said a 0th expansion pack produced 1st edition cards. The contents turned out to be by design: the pool is the cards not yet available in the app, thirty-three from the expansion and nineteen from the first edition, matching the server, and owned first-edition cards really are playable in a custom deck. What lied was the edition printed on the pack, hardcoded as 0th edition, even though the comment beside it said to derive it from the contents once more sets existed. It now does.",
+      "The rank screen heading sat twenty-one pixels under the top icon row, which is deliberately above every full-screen page so the settings button is always reachable, and the screen had no spare height at all. On a landscape phone the seven ranks plus the heading cannot fit in the remaining space, so no scrolling and a readable heading are not both achievable; an unreadable heading is worse. The heading is now clear of the row, the scroll is eleven pixels, and the row height stays at forty-five so it is still easy to tap.",
+      "The password reveal was an emoji eye, which iPhones draw realistically. It is now a line drawing like the other buttons, with the hidden state being the same eye plus a stroke rather than a different picture, and no filled pupil.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     summary: [
       "手札効果の拡大カードにも「キープ」を付けました",
     ],

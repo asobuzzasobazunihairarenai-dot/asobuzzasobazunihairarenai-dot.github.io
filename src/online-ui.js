@@ -41,6 +41,7 @@ import {
 } from "./online.js";
 // 【続き743】この対局の山札（公式の箱／みんなのマイ山札／おまかせ）。
 import { buildDeckChoiceSummary, closeDeckChooser } from "./deck-choice-ui.js";
+import { setIcon } from "./ui-icons.js"; // 【#939・続き973】パスワードの目を線画に
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
 // 【2026-11-10】部屋ごとのカードセット（管理者だけ選べる）。card-set.js は何も import しない葉。
 import { getCardSet, CARD_SETS, isCardSetPublished } from "./card-set.js";
@@ -671,7 +672,7 @@ function textInput(placeholderOrValue, { isValue } = {}) {
   return input;
 }
 
-// パスワード欄に「表示/非表示」切り替え(👁)ボタンを付けて包む。inputはtype="password"の
+// パスワード欄に「表示/非表示」切り替えボタンを付けて包む。inputはtype="password"の
 // まま渡し、返り値のwrapperをDOMに追加する（inputへの参照自体は呼び出し元がそのまま使える）。
 function wrapWithPasswordToggle(input) {
   input.style.marginBottom = "0";
@@ -680,16 +681,27 @@ function wrapWithPasswordToggle(input) {
   wrapper.style.cssText = "position: relative; margin-bottom: 0.4rem;";
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
-  toggleBtn.textContent = "👁";
+  // 🔴【#939・続き973】ユーザー報告「パスワードのとこの目が**リアルでちょっと怖いです**笑」。
+  //   絵文字（👁 / 🙈）は端末によって写実的な絵になるので、他のボタンと同じ**線画**にそろえる
+  //   （#912・続き938 で 🔍 📌 ⏸ を線画に替えたのと同じ話）。
+  setIcon(toggleBtn, "eye", "👁");
+  toggleBtn.setAttribute("aria-label", t("oui.L514"));
   toggleBtn.title = t("oui.L514");
   toggleBtn.style.cssText =
     "position: absolute; right: 0.2rem; top: 50%; transform: translateY(-50%); background: none; " +
-    "border: none; cursor: pointer; font-size: 0.9rem; padding: 0.1rem 0.3rem; line-height: 1; color: inherit;";
+    "border: none; cursor: pointer; font-size: 0.9rem; padding: 0.1rem 0.3rem; line-height: 1; color: inherit; " +
+    // ⚠ 線画は**字と同じ大きさ**で入れる（em なので、置く側の字に付いていく）。
+    "display: inline-flex; align-items: center; justify-content: center;";
+  const svg = toggleBtn.querySelector("svg");
+  if (svg) { svg.style.width = "1.15em"; svg.style.height = "1.15em"; }
   toggleBtn.addEventListener("click", () => {
     const nowShowing = input.type === "text";
     input.type = nowShowing ? "password" : "text";
-    toggleBtn.textContent = nowShowing ? "👁" : "🙈";
-    toggleBtn.title = nowShowing ? t("oui.L514") : t("oui.L522");
+    // 隠している間は目、見えている間は斜線つきの目（同じ絵に線を足すだけ＝何のボタンか迷わない）。
+    setIcon(toggleBtn, nowShowing ? "eye" : "eye-off", nowShowing ? "👁" : "🙈");
+    const 札 = nowShowing ? t("oui.L514") : t("oui.L522");
+    toggleBtn.title = 札;
+    toggleBtn.setAttribute("aria-label", 札);
   });
   wrapper.appendChild(input);
   wrapper.appendChild(toggleBtn);

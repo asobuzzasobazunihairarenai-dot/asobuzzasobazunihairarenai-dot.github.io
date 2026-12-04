@@ -32047,9 +32047,19 @@ body.is-landscape-ok #rotate-device-overlay {
    ⚠ 直すのは**指で押す端末だけ**。PC は1pxも変えない（元から収まっている）。 */
 body.is-phone-device #cpu-rank-screen,
 body.is-tablet-device #cpu-rank-screen {
-  gap: 0.35rem;
-  padding: 0.8rem 1rem 1rem;
+  gap: 0.3rem;
+  /* 🔴【#934・続き973】上のアイコン列（#option-area・z 2700＝この画面より必ず手前）の
+     ぶんを空ける。実測で**題が 21px 潜っていた**。
+     ⚠ 値は実画面の px で決める（列の底は実画面 44px）。rem には画面全体の縮みが
+       掛かるので、倍率で割って打ち消す＝#453 の家族。
+     ⚠ **PC は触らない**（元から被っていない）。 */
+  padding: calc(3rem / var(--stage-scale, 1)) 1rem 1rem;
 }
+/* ⚠ 上を空けたぶん、すき間だけ詰めて巻きを最小にする。
+   🔴 **行の高さ（押す所）は縮めない**——#936 で「押しづらい」と言われたばかりで、
+     ここを縮めると別の報告を作ることになる（#453 の家族）。 */
+body.is-phone-device .cpu-rank-list,
+body.is-tablet-device .cpu-rank-list { gap: 0.3rem; margin-top: 0.2rem; }
 body.is-phone-device .cpu-rank-list,
 body.is-tablet-device .cpu-rank-list { gap: 0.4rem; }
 body.is-phone-device .cpu-rank-row,

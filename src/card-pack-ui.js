@@ -129,8 +129,23 @@ let 生のエラー = null;
 // 表から直接読んだ残高（診断用。RPC の値と並べる）。
 let 直接の残高 = null;
 let 忙しい = false;
-// 🔴【続き855】袋に刷ってある版の名。**袋の絵と同じもの**を出す（いまは 0th 拡張だけ）。
-const PACK_EDITION = "0th edition";
+// 🔴【#935・続き973】袋に刷る版の名は**中身から決める**（手で書くと必ずズレる）。
+//   ユーザー報告「0th拡張のパックのはずなのに1st EDITIONのカードが出てきました」。
+//   ⇒ 調べたら**中身は設計どおり**だった——getPackPool() は「まだアプリで公開していない
+//     0th拡張と 1st EDITION の通常カード」で、サーバー（so7_pack_pool）も 33 + 19 = 52 種。
+//     しかも**持っている 1st の札はマイ山札で実際に使える**（MY_STACK_SETS に入っている）。
+//   ⇒ 嘘をついていたのは**袋に刷ってある版の名**だけ。`"0th edition"` と手で書いてあり、
+//     続き855 のコメント自身が「セットが増えたら、ここを持ち物の中身から決める」と
+//     書いていた＝**そのまま取り残されていた**。いまそのとおりにする。
+//   ⚠ 中身が変わればこの表示も自動で追いつく（もう手で直す必要が無い）。
+function パックの版の名() {
+  const ids = getPackPool().map((d) => d.id);
+  const 版 = [];
+  if (ids.some((id) => id.startsWith("ex0-"))) 版.push("0th EXPANSION");
+  if (ids.some((id) => id.startsWith("1st-"))) 版.push("1st EDITION");
+  if (ids.some((id) => id.startsWith("0th-"))) 版.push("0th EDITION");
+  return 版.join(" + ");
+}
 // 🔴【#827・続き858】コレクションの絞り込み（この画面を開いている間だけ覚える）。
 //   ⚠ localStorage には入れない——次に開いた時に**絞ったまま**だと「札が消えた」に見える。
 let 絞り色 = null;   // null = すべて
@@ -688,11 +703,10 @@ function 中身を組む(inner) {
   eyebrow.className = "card-pack-hero-eyebrow";
   eyebrow.textContent = "BOOSTER PACK";
   heroText.appendChild(eyebrow);
-  // ⚠ 版の名は**袋に刷ってあるもの**と同じ（いまは 0th 拡張のパックしか無い）。
-  //   セットが増えたら、ここを持ち物の中身から決める。
+  // ⚠ 版の名は**中身から決める**（#935・続き973）。手で書くと中身とズレる。
   const edition = document.createElement("div");
   edition.className = "card-pack-hero-edition";
-  edition.textContent = PACK_EDITION;
+  edition.textContent = パックの版の名();
   heroText.appendChild(edition);
   const lead = document.createElement("div");
   lead.className = "card-pack-lead";
