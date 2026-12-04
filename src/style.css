@@ -8950,6 +8950,50 @@ body.is-phone-device #shop-panel-completion {
   font-size: calc(0.78rem / var(--stage-scale, 1));
 }
 
+/* 🔴【#936 #937・続き976】スマホで小さすぎた2つ。実測（スマホ横 932x430・実画面）:
+     ・用語の説明 … 箱 183x67・題 8px・**本文 6.9px**・閉じる 17px/字6.5px
+     ・ランク戦の待機 … 題 11.5px・状態 8px・**ボタン 21px / 字 7.3px**
+   #453・#569・#822・続き908・953・964・969・970 と同じ家族（rem に --stage-scale が掛かる）。
+   ⇒ 倍率で割って打ち消す。**PC は1pxも変えない**（この節は is-phone-device の中だけ）。 */
+
+/* #937 用語の説明（読むもの＋閉じるボタン）。 */
+body.is-phone-device .glossary-popup {
+  width: calc(min(22rem, 86vw) / var(--stage-scale, 1));
+  padding: calc(1rem / var(--stage-scale, 1));
+  border-radius: calc(0.7rem / var(--stage-scale, 1));
+}
+body.is-phone-device .glossary-popup-title {
+  font-size: calc(1.05rem / var(--stage-scale, 1));
+}
+body.is-phone-device .glossary-popup-paragraph {
+  font-size: calc(0.9rem / var(--stage-scale, 1));
+  line-height: 1.7;
+}
+/* ⚠ 閉じるは**押すもの**なので #453 の 44px を満たす。 */
+body.is-phone-device .glossary-popup button {
+  font-size: calc(0.95rem / var(--stage-scale, 1));
+  min-height: calc(2.75rem / var(--stage-scale, 1));
+  padding: calc(0.4rem / var(--stage-scale, 1)) calc(1.1rem / var(--stage-scale, 1));
+  border-radius: calc(0.45rem / var(--stage-scale, 1));
+}
+
+/* #936 ランク戦の待機（ユーザー報告「よこながいだけでテキスト小さくて読みづらいし押しづらい」）。 */
+/* ⚠ 題・状態・件数は**触らない**。既存のスマホ規則が `#ranked-waiting` の **id スコープ**で
+   当たっていて、実測で**題 18.3px・状態 16.8px**＝元から十分だった。
+   🔴 最初に「8px しかない」と測ったのは**こちらの見本に id が無かったから**で、嘘の値だった。
+   （詳細度 (1,2,1) の既存規則に、(0,2,1) のこちらの規則は勝てない＝書いても効かない。） */
+/* ⚠ **押すものは 44px**（#453）。横に長いだけで背が低いのが「押しづらい」の正体だった。 */
+body.is-phone-device .ranked-waiting-practice,
+body.is-phone-device .ranked-waiting-cancel {
+  font-size: calc(0.95rem / var(--stage-scale, 1));
+  min-height: calc(2.75rem / var(--stage-scale, 1));
+  padding: calc(0.45rem / var(--stage-scale, 1)) calc(1.2rem / var(--stage-scale, 1));
+  border-radius: calc(0.5rem / var(--stage-scale, 1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* カード開発モード（card-dev-mode.js、ユーザー要望「管理者モードを潜っていくのは
    大変なので、オプションの直下に専用のモードとして追加してほしい」への対応）。
    ユーザー要望「毎回開くのが面倒。位置・サイズをエクスプローラーみたいに動かせるように」

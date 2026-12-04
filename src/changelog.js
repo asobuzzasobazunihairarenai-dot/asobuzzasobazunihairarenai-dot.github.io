@@ -53,6 +53,29 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    fixes: [
+      "ランク戦で相手を待っている間のボタンが小さくて押しづらかったのを直しました",
+      "用語の説明がスマホで小さすぎたのを直しました",
+    ],
+    fixesEn: [
+      "Fixed the buttons while waiting for a ranked match being hard to tap",
+      "Fixed the glossary popup being far too small on a phone",
+    ],
+    devItems: [
+      "🔴 【#936・続き976】「練習するボタンと、その下のボタンが**よこながいだけでテキスト小さくて読みづらいし押しづらい**」。実測で**横に長いのに背が 21px・字 7.3px** ⇒ **44px / 15.2px**（#453 の基準）。「よこながいだけ」というユーザーの言葉がそのまま正体だった。🔴 ⚠ **題と状態は元から十分だった**（18.3px / 16.8px）——最初の実測で「題 11.5px・状態 8px」と出たのは、**こちらが作った見本に `#ranked-waiting` の id が無く、既存のスマホ規則（id スコープ）が当たっていなかった**ため。**嘘の値を見て、効かない規則を2つ書きかけた**（詳細度 (1,2,1) に (0,2,1) は勝てない）。測り直して消した。**教訓: 見本で測る時は、本物と同じ id まで付ける。**",
+      "🔴 【#937・続き976】「単語のモーダルがスマホでは小さい気がする。文字も！総点検！」。実測で**箱 183x67・題 8px・本文 6.9px・閉じる 17px/字6.5px** ⇒ **箱 352x136・題 16.8px・本文 14.4px・閉じる 44px/15.2px**。#453・#569・#822・続き908・953・964・969・970 と同じ家族（rem に --stage-scale が掛かる）。⚠ **PC は1pxも変えていない**（実測の対照で確認）。",
+      "ⓘ 【#938】「フレンドリーマッチの画面がスクロールありきのレイアウトになってる」は**こちらでは再現しなかった**（巻き 0・画面に収まる）。送ってもらった絵は**ログイン済み**で作成／参加／観戦の3つが並んだ状態なので、**ログイン済みを作って測り直す**必要がある。⚠ あの箱はスマホで **高さ 26rem ＋ 内部スクロール**という作りが**意図的に入っている**（2026-08-17「スマホで部屋作成モーダルの上下が見切れる」への対処）ので、#938 は「小さい」ではなく**「3つの節を430pxに収める設計にするか」**という判断＝#934 と同じ種類。",
+      "🔴 【続き974 の SQL を本番へ流した】ユーザーの「SQLはあなたでながしていいよ！」を受けて。流したのは `so7_pack_pool()` の **43行・1446バイト**で、**手元・GitHub・エディタに入れた後**の3つとも指紋 `8da74f0fd3405d54` で一致。表を消す文は0件（`drop function` 1つだけ＝確認の札が出たのはこのため）。結果 **Success. No rows returned**。流した後に読み取りで確認: **合計 33 ／ ex0 33 ／ 1st 0 ／ ONLY 10**。⇒ **パックからもワイルドカードからも 1st EDITION は出なくなった**（両方が同じ表を見ているので1か所で塞がった）。",
+    ],
+    devItemsEn: [
+      "The practice and cancel buttons while waiting for a ranked match were wide but only twenty-one pixels tall with seven-pixel text; they are now forty-four pixels with readable text. The heading and status were already fine: an earlier measurement said otherwise only because the test element lacked the id that the existing phone rules are scoped to, and two rules written from that false reading could never have applied and were removed.",
+      "The glossary popup went from a 183 by 67 box with seven-pixel text to 352 by 136 with readable text and a forty-four pixel close button, the same family of fix as several before it, with the desktop untouched.",
+      "The friendly-match layout report could not be reproduced here because the screenshot was from a logged-in state showing three sections; that one needs a logged-in harness, and its scrolling is partly deliberate from an earlier fix, so it is a design decision rather than a size bug.",
+      "The SQL from the previous round was run in production with the user's permission, verified by matching fingerprints locally, on GitHub and in the editor, and confirmed afterwards by reading the live pool: thirty-three cards, none from the first edition.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     summary: [
       "読み込みが終わらない時に、まっ黒のまま止まらず「もう一度読み込む」が出るようにしました",
     ],
