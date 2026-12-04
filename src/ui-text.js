@@ -290,6 +290,7 @@ const UI = {
     "opt.sec.group.look": "画面の見え方",
     "opt.sec.group.auto": "カードの効果を自動で処理する",
     "opt.sec.group.advanced": "テスト用・上級者向け",
+    "opt.sec.group.admin": "管理者用",
     "opt.chk.boardIllustOnly": "盤面のカードを絵だけで表示する（遠くからでも見分けやすい／手札と拡大表示はそのまま）",
     "opt.chk.fixedHand": "自分の手札をいつも画面の下に置く（盤面を拡大しても見切れない）",
     "opt.chk.board3d": "盤面を新しい方式で描く（画面のちらつき対策・通常はONのまま）",
@@ -1865,6 +1866,10 @@ const UI = {
     "opt.dur.handPickup": "カードを手に入れた時の中央表示（この後、右下にたまります）",
     "opt.cpuDifficultyNote": "新人＝完全ランダム。中級＝移動先を評価（相手ゲート侵攻・自滅マス回避・必要な色）。上級＝さらに相手の進行度を見て接触で妨害。最強＝上級＋伏せカードののぞき見。",
     "opt.autoProcessNote": "ONにすると、対応済みのカードは承認モーダルの代わりに効果が自動で実行され、フェイズも自動で進行します。それ以外のカードは今まで通り自己申告のままです。",
+    // 【続き963】切り替えのスイッチは「🔐 管理者用」へ移したので、一般ユーザーには
+    // 「ONにすると」で始まる説明を出さない（**もう無いスイッチの説明**になってしまう）。
+    // 中身は同じことを、いま起きていることとして書く。
+    "opt.autoProcessNotePlain": "対応済みのカードは、承認モーダルの代わりに効果が自動で実行され、フェイズも自動で進行します。それ以外のカードは今まで通り自己申告のままです。",
     "opt.emergencyEndTurnTip": "自動処理モードでターンが自動終了しない等の不具合が起きた時のための緊急手段です。通常の確認（自分の手番かどうか等）を行わずに強制的にターンを終了します。",
     "opt.emergencyEndTurnConfirm": "緊急ターン終了を実行します。通常の確認を行わずに強制的にターンを終了しますが、よろしいですか？",
     "opt.rankedNotifyNote": "ONにすると、ランク戦で対戦相手を募集中の人が現れた時、この端末でアプリを開いている間にタブ点滅・音・バナーでお知らせします（アプリを閉じている時は届きません）。",
@@ -2973,6 +2978,7 @@ const UI = {
     "opt.sec.group.look": "How things look",
     "opt.sec.group.auto": "Play card effects automatically",
     "opt.sec.group.advanced": "Testing & advanced",
+    "opt.sec.group.admin": "Admin only",
     "opt.chk.boardIllustOnly": "Show board cards as artwork only (easier to tell apart from afar; hand & zoom unchanged)",
     "opt.chk.fixedHand": "Always keep my hand at the bottom of the screen (stays visible when you zoom the board)",
     "opt.chk.board3d": "Draw the board with the new method (helps with flickering; normally leave this on)",
@@ -4511,6 +4517,7 @@ const UI = {
     "opt.dur.handPickup": "Center flash when you gain a card (it then stacks at the bottom right)",
     "opt.cpuDifficultyNote": "Rookie = completely random. Intermediate = weighs where to move (invading Gates, avoiding bad spaces, colors it needs). Advanced = also watches how far opponents have got and blocks them with contact. Master = Advanced plus a peek at face-down cards.",
     "opt.autoProcessNote": "When this is on, cards that are supported resolve their effects automatically instead of asking everyone to approve, and phases advance on their own. Any other card is still resolved by the players themselves, as before.",
+    "opt.autoProcessNotePlain": "Cards that are supported resolve their effects automatically instead of asking everyone to approve, and phases advance on their own. Any other card is still resolved by the players themselves, as before.",
     "opt.emergencyEndTurnTip": "An emergency measure for when something goes wrong — for example the turn does not end by itself in automatic mode. It force-ends the turn without the usual checks (such as whether it is your turn).",
     "opt.emergencyEndTurnConfirm": "This will force the turn to end without the usual checks. Are you sure?",
     "opt.rankedNotifyNote": "When this is on, you'll be told with a flashing tab, a sound and a banner whenever someone is looking for a ranked opponent — as long as the app is open on this device (nothing arrives while it is closed).",

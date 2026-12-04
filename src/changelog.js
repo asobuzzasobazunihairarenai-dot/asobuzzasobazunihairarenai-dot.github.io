@@ -54,6 +54,39 @@ export const CHANGELOG = [
   {
     date: "2026-12-04",
     summary: [
+      "詳細設定から、開発・検証用の項目が並ばなくなりました",
+    ],
+    summaryEn: [
+      "Development and testing options no longer appear in the advanced settings",
+    ],
+    items: [
+      "**詳細設定に並んでいた項目のうち、開発や動作確認のためのものを表に出さないようにしました。** 「盤面を新しい方式で描く」「盤面を平らな2D表示にする」「新しい見た目を使う」「盤面のカードを絵だけで表示する」「自分の手札をいつも画面の下に置く」「『駒消し』『カード消し』ボタンを出す」「カード効果を自動処理する」と、「テスト用・上級者向け」のひとかたまりがそれにあたります。⚠ **機能そのものは何も変わっていません**——いま使っている設定はそのまま効き続けます。表に出していたものを、ふだん目に入らない場所へ移しただけです。ⓘ 「動きが重い・カクつくとき」や「画面の見え方」など、遊び方に関わる設定は今までどおり並んでいます。",
+    ],
+    itemsEn: [
+      "Options meant for development and testing no longer appear in the advanced settings: the board rendering and flat-2D switches, the new-look switch, the illustration-only board cards, the fixed hand position, the piece and card hide buttons, the automatic card resolution switch, and the whole testing and advanced group. Nothing about how the game behaves has changed, and any setting already in use keeps working exactly as before; these controls have simply moved out of everyday view. The settings that affect how you play, such as the ones for stuttering or for how the screen looks, are all still there.",
+    ],
+    devItems: [
+      "🔴 【続き963】ユーザー判断「添付のこれらは管理者にのみ表示でいいかも！管理者パネルに移行する？もしくは詳細設定に管理者タブを追加でもいいよ！」。**後者を採った**——管理者パネル(admin.js)は位置合わせのつまみを手で詰めた格子で、節を増やすとレイアウトを作り直すことになる（続き816・873 の教訓）。しかもこれらは options-menu.js に配線済みなので、あちらへ移すと配線を全部引き直すことになる。**新しい `<details>` を1つ足すだけ**で、左の列のタブは `applyOptionsRailV2` が自動で作った。",
+      "⚠ **作る所の形は変えていない。** `content.appendChild(…)` を `管理者へ寄せる(…)` に替えただけで、行は今までどおり同じ場所で同じように組み立てる。管理者でなければ、作った行をどこにも付けずに捨てる。寄せ先は renderContent のたびに空にする（残すと二重に出る）。",
+      "⚠ 「平らな2D表示」の**戻す口も一緒に移した**——元は「動きが重い・カクつくとき」の『戻す』がその設定を戻していたが、行が移った以上、その節が戻すのは分かりにくい。",
+      "🔴 **続き107 のユーザー要望「疑似CPUモードの設定を管理者以外にも触れるように」を、今回のユーザー判断で取り消している**（後から来た判断の方が強い）。元に戻すなら `buildAdvancedSection()` を `if (isAdminUser())` の外へ出すだけ。",
+      "🔴 **こちらが入れた変更の副作用を1つ潰した。** 自動処理のスイッチを移すと、一般ユーザーの画面には「**ONにすると**、対応済みのカードは…」という**もう無いスイッチの説明**だけが残る。⇒ 言い回しだけ変えた版（`opt.autoProcessNotePlain`・ja/en）を足し、管理者でなければそちらを出す。⚠ **緊急ターン終了のボタンは誰にでも残してある**（続き74 の逃げ道なので）。",
+      "🔴 **実測の数え方をまた間違えた（記録）。** 「無いスイッチの説明が残っていない」をパネル**全体**から探したので、**ランク戦の通知**の「ONにすると、…」に当たって落ちた（あちらはスイッチが残っているので正しい文）。⇒ **自動処理の節だけ**に絞った。**探す範囲を節で絞る。**",
+      "実測 `scratchpad/_p963.mjs` **OK 35 / NG 0**・例外0・404 0（**指で押す端末**で測る＝「駒消し・カード消し」は `isTouchPrimaryDevice()` の時しか出ないため。一般ユーザー: 8つとも出ない・管理者用/テスト用のタブが無い・**対照: 残す3つは今までどおり在る** ／ 管理者: 8つとも「🔐 管理者用」の中に在る・二重に出ていない・両タブが在る）。管理者は**配る側で `isAdminUser` を差し替えて**作り、**指紋で元に戻ったことも照合**した。",
+    ],
+    devItemsEn: [
+      "The user offered two routes and the options-menu tab was chosen over the admin panel, whose hand-packed grid would have had to be rebuilt and whose wiring these settings do not share. A single new details element was enough, since the left rail is generated from them.",
+      "The rows are still built exactly where they were; only the append call changed, and rows built for a non-admin are simply discarded. The collection is cleared on every re-render so nothing appears twice.",
+      "The reset for the flat-2D option moved along with its row, since a section resetting a setting it no longer shows is confusing.",
+      "This reverses an earlier request that the pseudo-CPU settings be reachable by non-admins; the later decision wins, and restoring it means moving one call outside the admin guard.",
+      "One side effect of my own change was closed: with the switch gone, regular players would have been left reading a description of a switch that is no longer there, so a reworded variant is shown to them instead. The emergency end-turn button stays visible to everyone.",
+      "Another measurement mistake: searching the whole panel for the old wording matched the ranked-notification note, which legitimately still has its switch. The search is now scoped to the one section.",
+      "Probe: 35 checks, no failures, run on a touch device because two of the rows only appear there, with both directions covered and controls for the rows that must stay. Admin status was faked at serve time and the files verified unchanged afterwards.",
+    ],
+  },
+  {
+    date: "2026-12-04",
+    summary: [
       "スマホのオプション画面が、画面の幅をちゃんと使うようになりました",
     ],
     summaryEn: [

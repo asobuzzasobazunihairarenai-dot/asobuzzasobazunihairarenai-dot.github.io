@@ -1141,12 +1141,27 @@ export function initOptionsMenu() {
     document.body.classList.add("options-menu-open"); // 上端の装飾帯を前面に保つ（closeのコメント参照）
   }
 
+  // 🔴【続き963】ユーザー判断「添付のこれらは管理者にのみ表示でいいかも！
+  //   管理者パネルに移行する？もしくは詳細設定に管理者タブを追加でもいいよ！」
+  //   ⇒ **詳細設定に「🔐 管理者用」タブを足す**方を採った。管理者パネル(admin.js)は
+  //     位置合わせのつまみを手で詰めた格子で、節を増やすとレイアウトを作り直すことに
+  //     なる（続き816・873 の教訓）。しかもここの設定は options-menu.js に配線済みなので、
+  //     あちらへ移すと配線を全部引き直すことになる。**新しい <details> を1つ足すだけ**で、
+  //     左の列のタブは applyOptionsRailV2 が自動で作る。
+  //   ⚠ 行は**今までどおり作ってから寄せる**（作る所の形を変えない）。管理者でなければ
+  //     作った行はどこにも付けずに捨てる＝元の場所からは消える。
+  let 管理者だけの行 = [];
+  function 管理者へ寄せる(行) {
+    if (行 && isAdminUser()) 管理者だけの行.push(行);
+  }
+
   let shortcutSectionEl = null;
   // 基本設定ビュー(false)／詳細設定ビュー(true)。閉じると必ず基本設定へ戻す（close参照）。
   let detailMode = false;
 
   function renderContent() {
     panel.innerHTML = "";
+    管理者だけの行 = []; // 【続き963】描き直すたびに空にする（前の回の行が残ると二重に出る）
     // 【#318】基本設定の1画面目だけ、並んでいるものの見た目を揃える（style.css の
     // is-basic-view 参照）。詳細設定ビューは項目が多く性質も違うので今までどおり。
     panel.classList.toggle("is-basic-view", !detailMode);
@@ -1375,7 +1390,7 @@ export function initOptionsMenu() {
           // これで解消したため。うまく描けない端末のために切れるようにしておく。設定値だけを
           // 持つ極小モジュール(board-3d-setting.js)を見て、実際の描画モジュール（three.jsを
           // 含むので重い）は切り替えた時にだけ動的importする。
-          content.appendChild(
+          管理者へ寄せる(
             buildCheckboxRow(t("opt.chk.board3d"), isBoard3dEnabled(), (checked) => {
               setBoard3dEnabledSetting(checked);
               import("./board-3d.js")
@@ -1384,7 +1399,7 @@ export function initOptionsMenu() {
             })
           );
           // 実体はtablet-2d-mode.jsで管理者モードのトグルと共有している（同じ状態）。
-          content.appendChild(
+          管理者へ寄せる(
             buildCheckboxRow(t("opt.chk.flatten2d"), isFlatten2dMode(), (checked) => {
               setFlatten2dMode(checked);
               saveMyPreference({ flatten_2d_mode: checked });
@@ -1397,7 +1412,7 @@ export function initOptionsMenu() {
           //   しかも**ホーム画面のアイコンからは `?` を付けられない**ので、
           //   アプリの中から入れる口が無かった。⇒ ここに置く。
           //   ⚠ **この端末だけ**（アカウントには同期しない＝ui-v2.js の決まり）。
-          content.appendChild(
+          管理者へ寄せる(
             buildCheckboxRow(t("opt.chk.uiV2"), isUiV2(), (checked) => {
               setUiV2(checked);
             })
@@ -1410,13 +1425,14 @@ export function initOptionsMenu() {
             setArrivalEffectDisabled(false);
             setContinuousGlowDisabled(false);
             document.body.classList.remove("reduce-glow");
-            setFlatten2dMode(false);
+            // ⚠【続き963】平らな2D表示は「🔐 管理者用」へ移したので、ここでは戻さない
+            //   （行の無いセクションの「戻す」がその設定を変えるのは分かりにくい）。
+            //   戻す口は管理者用タブの「戻す」が引き継いでいる。
             window.dispatchEvent(new CustomEvent("admin:change"));
             saveMyPreference({
               flight_animation_disabled: false,
               arrival_effect_disabled: false,
               continuous_glow_disabled: false,
-              flatten_2d_mode: false,
             });
             renderContent();
           },
@@ -1439,7 +1455,7 @@ export function initOptionsMenu() {
           // ユーザー要望「盤面（場・捨て場・ロックエリア）のカードは遠景で文字が読めないので、
           // イラストのみのカード画像で映えさせたい。ホバー拡大や手札は通常のテキストあり画像
           // のまま」。この端末のみのローカル設定（board-card-display.js、相手には非同期）。
-          content.appendChild(
+          管理者へ寄せる(
             buildCheckboxRow(t("opt.chk.boardIllustOnly"), isBoardIllustOnly(), (checked) => {
               setBoardIllustOnly(checked);
             })
@@ -1447,7 +1463,7 @@ export function initOptionsMenu() {
           content.appendChild(buildCardPreviewSideRow());
           // ユーザー要望2026-08-07「マウスホイールで盤面を拡大すると自分の手札が見切れる。
           // ステータスエリアのように画角固定できないか」（fixed-hand.js）。
-          content.appendChild(
+          管理者へ寄せる(
             buildCheckboxRow(t("opt.chk.fixedHand"), isFixedHandEnabled(), (checked) => {
               setFixedHandEnabled(checked);
             })
@@ -1462,7 +1478,7 @@ export function initOptionsMenu() {
           // 【#371・2026-10-06・ユーザー要望】「駒消し・カード消し」は既定で出さない。
           // タッチ端末でだけ意味があるので、その時だけ選べるようにする。
           if (isTouchPrimaryDevice()) {
-            content.appendChild(
+            管理者へ寄せる(
               buildCheckboxRow(t("opt.chk.interactionToggle"), isInteractionToggleVisible(), (checked) => {
                 setInteractionToggleVisible(checked);
               })
@@ -1573,8 +1589,9 @@ export function initOptionsMenu() {
         (content) => {
           const note = document.createElement("div");
           note.style.cssText = "font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.5rem; line-height: 1.5;";
-          note.textContent =
-            t("opt.autoProcessNote");
+          // 🔴【続き963】切り替えのスイッチは「🔐 管理者用」へ寄せたので、一般ユーザーには
+          //   「ONにすると」で始まらない方を出す（無いスイッチの説明を残さない）。
+          note.textContent = isAdminUser() ? t("opt.autoProcessNote") : t("opt.autoProcessNotePlain");
           content.appendChild(note);
           // ユーザー要望（続き66）「自動処理モードはデフォではオンですが、オフにする
           // 場合はタイム制同様に全プレイヤーへの承認制にしましょう。1人だけ自動処理
@@ -1629,10 +1646,10 @@ export function initOptionsMenu() {
             const rankedNote = document.createElement("div");
             rankedNote.style.cssText = "font-size: 0.72rem; color: #fbbf24; margin: 0.2rem 0 0.5rem 0;";
             rankedNote.textContent = t("opt.rankedAutoFixed");
-            content.appendChild(autoProcessingCheckboxRow);
-            content.appendChild(rankedNote);
+            管理者へ寄せる(autoProcessingCheckboxRow);
+            管理者へ寄せる(rankedNote);
           } else {
-            content.appendChild(autoProcessingCheckboxRow);
+            管理者へ寄せる(autoProcessingCheckboxRow);
           }
 
           // ユーザー要望「自動処理モードでは駒やカードをルールに反して自由に動かせてしまうのを
@@ -1649,7 +1666,7 @@ export function initOptionsMenu() {
                 setAutoDragRestrictionEnabled(!checked);
               }
             );
-            content.appendChild(dragRestrictRow);
+            管理者へ寄せる(dragRestrictRow); // 【続き963】元から管理者だけの行なので、一緒に寄せる
           }
 
           // ユーザー要望（続き74）「自動処理モード時は手札シャッフル/1枚ドロー/公開
@@ -1771,7 +1788,36 @@ export function initOptionsMenu() {
     });
     panel.appendChild(shortcutSectionEl);
 
-    panel.appendChild(buildAdvancedSection());
+    // 🔴【続き963】ここまでに寄せた行を「🔐 管理者用」の1タブにまとめる。
+    //   ⚠ 左の列のタブは applyOptionsRailV2 が <details> を見て作るので、足すのはこれ1つでよい。
+    //   ⚠ 「テスト用・上級者向け」も管理者だけに絞る（ユーザーが添付した画面の1つ）。
+    //     🔴 続き107 のユーザー要望「疑似CPUモードの設定を管理者以外にも触れるように」を
+    //        **今回のユーザー判断で取り消している**（後から来た判断の方が強い）。元に戻すなら
+    //        buildAdvancedSection() をこの if の外へ出すだけ。
+    if (isAdminUser()) {
+      if (管理者だけの行.length) {
+        panel.appendChild(
+          buildCollapsibleSection(
+            t("opt.sec.group.admin"),
+            (content) => {
+              for (const 行 of 管理者だけの行) content.appendChild(行);
+            },
+            {
+              icon: "🔐",
+              onReset: () => {
+                // ⚠ 平らな2D表示の「戻す」は、元は「動きが重い・カクつくとき」が持っていた。
+                //   行がこちらへ移ったので、戻す口も一緒に移す。
+                setFlatten2dMode(false);
+                window.dispatchEvent(new CustomEvent("admin:change"));
+                saveMyPreference({ flatten_2d_mode: false });
+                renderContent();
+              },
+            }
+          )
+        );
+      }
+      panel.appendChild(buildAdvancedSection());
+    }
 
     panel.appendChild(buildResetAppearanceRow());
 
