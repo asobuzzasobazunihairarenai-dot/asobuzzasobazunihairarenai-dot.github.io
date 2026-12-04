@@ -53,6 +53,31 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-05",
+    summary: [
+      "フリーマッチでもノワールで遊べるようになりました（お試し）",
+    ],
+    summaryEn: [
+      "You can now play as Noir in Free Match (trial)",
+    ],
+    items: [
+      "**フリーマッチ（ランク戦）でも「黒のキューブ ノワール」で遊べるようになりました。** 相手を探しはじめる前に「ノワールに切り替えますか？」とお聞きします。「ノワールで遊ぶ」を選ぶと、その対局だけあなたのファーストカードがノワールに、駒も黒になります。⚠ フリーマッチなので**勝っても負けても段位に残ります**（相手はいつもどおりの7色です）。⚠ マイデッキそのものは書き換えないので、次にふつうに遊ぶ時は元の色に戻ります。ⓘ これはテスト用で、CPU戦と同じ期間（2026-12-31 まで）です。遊んでみた感想は画面の上の「不具合報告」（虫のしるし）からお待ちしています。",
+    ],
+    itemsEn: [
+      "**You can now play as the Black Cube, Noir, in Free Match (ranked).** Before the search for an opponent begins you are asked whether to switch; if you accept, your First card becomes Noir and your piece turns black for that match only. The result still counts towards your rank, and your opponent plays with the usual seven colours. Your saved My Deck is not changed, so your next ordinary match goes back to its colour. This is a test feature running until the same date as the CPU-battle trial.",
+    ],
+    devItems: [
+      "🔴 【続き979】ユーザー要望「**フリーマッチでノワールを使えるようにして！**」。ノワールのお試し（続き883）は **CPU戦・ローカル対戦だけ**で、`noir-trial.js` の頭に「オンラインはサーバーが配るので未対応」と書いてあった。🔴 **差し替える場所が違うのが肝。** CPU戦は配られた後に `applySeatNoir(\"A\")` で手元の盤面を書き換えるが、オンラインで同じことをすると**相手と盤面がずれる**。⇒ **配る前に「黒で」と伝える**形にした——これは**マイデッキの黒とまったく同じ道**で、Edge Function 側は `SELECTABLE_FIRST_COLORS` で既に noir を受け付ける（2026-11-04）。⚠ ランク戦の固定ルールは `myDeckMode: true` なので、受け付ける条件も満たしている。⇒ **サーバーの再デプロイは要らない。**",
+      "⚠ 【続き979】聞くのは**キューに入る前の1か所**（`beginQueue`）。入った後では配る内容をもう変えられない。⚠ **選んだマイデッキそのものは書き換えない**（写しを作る）——書き換えると次にふつうに遊ぶ時まで黒のままになる。⚠ 黒の駒には**番号違いの絵が無い**ので `pieceSkinIndex` を 0 に固定する（noir-1.webp 等を探して404になる）。⚠ 既に黒のマイデッキを選んでいる時は聞かない（`shouldOfferNoir` の決まりをそのまま使う）。⚠ 期間の決まりも `noir-trial.js` の1か所のままなので、**終われば勝手に出なくなる**。",
+      "🔴🔴 【続き979】**書いた文言のエスケープをヒアドキュメントに食われて `ui-text.js` を壊した**（改行の `\\n` が本物の改行になり、文字列が閉じなくなった）。作業ルールに「正規表現やエスケープが要る所は Write で書く」と書いてあるのに踏んだ。🔴 **さらに悪かったのは、その後こちらが「`npm run check` は素通りした」と報告したこと**——実際は `tools/check-syntax.mjs`（1番目）が**ちゃんと捕まえていた**。こちらが `npm run check | grep ...` の**パイプの最後のコマンドの終了コード**を見ていたせいで、合格に見えていただけだった。**教訓: 終了コードをパイプ越しに読まない。**",
+    ],
+    devItemsEn: [
+      "The Noir trial existed only for CPU and local games, because online matches are dealt by the server. The fix was to tell the server the colour before dealing rather than swapping the board afterwards, which is the same route the black My Deck already uses and which the Edge Function has accepted since early November, so no redeploy is needed.",
+      "The question is asked in exactly one place, before entering the queue, since nothing about the deal can change afterwards. The saved deck is copied rather than modified, the piece skin index is forced to zero because the black piece has no variants, players who already chose a black deck are not asked, and the trial period rule still lives in a single file so it expires on its own.",
+      "A heredoc ate the escapes in the new wording and left a broken string in the text file, and I then wrongly reported that the checks had missed it; in fact the first check caught it, and what fooled me was reading an exit code through a pipe. The lesson is to never read an exit status through a pipeline.",
+    ],
+  },
+  {
+    date: "2026-12-05",
     fixes: [
       "スマホで盤面を大きく広げていると、アプリが落ちることがあったのを直しました",
     ],

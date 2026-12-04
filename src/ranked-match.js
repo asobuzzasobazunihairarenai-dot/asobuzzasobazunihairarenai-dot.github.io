@@ -28,6 +28,11 @@ import {
 import { t } from "./ui-text.js";
 import { createWaitingTips } from "./waiting-tips.js";
 import { logAction } from "./action-log.js";
+// 🔴【続き979】フリーマッチでもノワールを使えるようにする（ユーザー要望）。
+//   ⚠ 期間の決まりは noir-trial.js の1か所に在る（終わったら勝手に出なくなる）。
+import { shouldOfferNoir, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
+import { NOIR_FIRST_COLOR } from "./my-deck.js";
+import { showConfirmModal } from "./ui-helpers.js";
 // ユーザー要望2026-09-02「ランク戦待ちの時にも（通知を）促す」。
 import { shouldSuggestRankedNotify, enableRankedNotifyFromPrompt } from "./ranked-notify.js"; // UI英語化フェーズ11
 import { openDeckSelect } from "./my-deck-select.js";
@@ -106,6 +111,38 @@ export async function startRankedMatchmaking(onExit) {
 
 async function beginQueue(resolved) {
   if (!resolved) return;
+  // 🔴【続き979】**フリーマッチでもノワールで遊べるようにした**（ユーザー要望
+  //   「フリーマッチでノワールを使えるようにして！」）。
+  //
+  //   🔴 **CPU戦とは差し替える場所が違う。** あちらは配られた後に `applySeatNoir("A")` で
+  //     手元の盤面を書き換えるが、オンラインは**サーバーが配る**ので、後から書き換えると
+  //     相手と盤面がずれる（noir-trial.js の頭にそう書いてある）。
+  //   ⇒ **配る前に「黒で」と伝える**。これは**マイデッキの黒とまったく同じ道**で、
+  //     Edge Function 側は `SELECTABLE_FIRST_COLORS` で既に noir を受け付ける
+  //     （2026-11-04）。⇒ **サーバーの再デプロイは要らない。**
+  //   ⚠ ランク戦の固定ルールは `myDeckMode: true`（下の rules）。noir を受けるのはその時だけ。
+  //
+  //   ⚠ 聞くのは**キューに入る前のここ1か所**。入った後では配る内容をもう変えられない。
+  //   ⚠ 既に黒のマイデッキを選んでいる時は聞かない（二度手間）＝ shouldOfferNoir の決まり。
+  if (shouldOfferNoir({ 既に黒: resolved.firstColor === NOIR_FIRST_COLOR })) {
+    const はい = await showConfirmModal(t("noirTrial.bodyRanked", { until: NOIR_TRIAL_UNTIL }), {
+      見出し: t("noirTrial.title"),
+      はい: t("noirTrial.yes"),
+      いいえ: t("noirTrial.no"),
+      // 🔴【#873】外側を押しても閉じない（これから始まる対局の中身を決める問いなので）。
+      覆いで閉じない: true,
+    });
+    // 🔴 選んだことを記録する（お試しの目的が「意見を集めること」なので、不具合報告に
+    //   『この対局はノワールだったか』が残っていないと読み解けない）。CPU戦と同じ印。
+    try { logAction("noir-trial", { chose: !!はい, until: NOIR_TRIAL_UNTIL, where: "ranked" }); } catch (err) { /* 記録は本筋ではない */ }
+    if (はい) {
+      // ⚠ **選んだマイデッキそのものは書き換えない**（写しを作る）。書き換えると、
+      //   次にふつうに遊ぶ時まで黒のままになる。
+      // ⚠ 黒の駒には**番号違いの絵が無い**（noir.webp の1枚だけ）ので 0 に固定する
+      //   ——noir-1.webp 等を探して404になる（my-deck.js の注と同じ）。
+      resolved = { ...resolved, firstColor: NOIR_FIRST_COLOR, pieceSkinIndex: 0 };
+    }
+  }
   myDeck = resolved;
   showWaitingScreen();
   setWaitingStatus(t("rm.L94"));
