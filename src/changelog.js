@@ -53,6 +53,25 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-05",
+    fixes: [
+      "移動したつもりが駒が動かず、その番の移動だけ消えてしまうことがあったのを直しました",
+    ],
+    fixesEn: [
+      "Fixed a turn's move being used up when the piece had not actually moved",
+    ],
+    devItems: [
+      "🔴🔴 【#950・続き980】うしゃるこさんの報告「**セレスティアつかったらムーブフェイズ飛ばされました**」。🔴 **セレスティアは無関係だった。** ログで確定したのは: 駒は**ひとつ前のターン（T18）から (2,6) に居た**（そこで到達が起きている）／T20 でタップした先は **(2,5)**／3回取り直しても駒は **(2,6) のまま**＝**一歩も動いていない**。ところが `callAction` が例外を投げていない＝「サーバーは適用した」と読めたので、続き940（#916）で入れた決まり「**適用したと言っているなら印を戻さない**」が働き、**移動を使い切ったうえ、画面には何も出さなかった**（あの分岐だけ知らせが無かった）。遊ぶ人から見れば「ムーブフェイズが飛ばされた」そのもの。",
+      "🔴 【続き980】**#916 と #950 を分けるのは「どこに居るか」ではなく「動いたかどうか」。** #916 は want(5,3) / got(5,2) ＝**出発地とは違う所に居る**＝動いている（印を戻すと合わせて2マス進める＝あの訴え）。#950 は want(2,5) / got(2,6) ＝**出発地のまま**＝動いていない。⇒ `confirmPieceLandedOnline` に**出発地（moveFrom）を渡す**ようにして、出発地のままなら印を戻し、画面にも「動けませんでした」を出す。⚠ 出発地が分からない時は**今までどおり**（印を残す）。ⓘ セレスティアの処理そのものは 26秒かかっていた（11.5秒に使って 37.5秒に解決）が、効果は正しく適用されている。",
+      "🔴 【続き980】**実測の台で3つつまずいた**（全部こちら側）: ① `isMovePhaseActive()` は「いまムーブフェイズか」も見るので、**前提を作らずに測ると直っていても false** ② `runCpuBattleSetup` は **`cpu-battle.js`** のもので、`game-setup.js` から呼んでいたため**例外を握り潰す `ev()` の中で静かに失敗**していた（盤面の5駒は「対局前の既定の盤面」だった） ③ 駒の判別は `t.type` ではなく **`t.kind`**。🔴 **A/B は1回目の台が立たなかった**（続き964 と同じ、この端末でたまに起きる）ので流し直し、2回目で**報告どおりの姿が再現**した（印は戻らない・画面は無言）。",
+    ],
+    devItemsEn: [
+      "The report blamed Celestia, but the log showed the card worked correctly. The piece had been on its space since the previous turn, the tapped destination never took effect even after three re-reads, and because the server had not reported the action as unchanged the client applied the rule added for an earlier double-move report and kept the move marked as used, silently.",
+      "The two cases are told apart by whether the piece moved at all, not by where it ended up: the earlier report had the piece on a different space from where it started, while this one had it exactly where it began. The confirmation now receives the starting location, hands the move back when nothing moved, and shows the existing failure message.",
+      "Three harness mistakes of my own: the move-phase check also tests the current phase, so the premise had to be established first; the CPU battle setup lives in a different module than the one I imported from, so it was failing silently inside a helper that swallows errors; and pieces are identified by kind rather than type. The first A/B run never started a game, as has happened before on this machine, so it was run again and reproduced the reported behaviour.",
+    ],
+  },
+  {
+    date: "2026-12-05",
     summary: [
       "フリーマッチでもノワールで遊べるようになりました（お試し）",
     ],

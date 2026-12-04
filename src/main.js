@@ -8231,7 +8231,19 @@ function pieceIsAt(pieceId, location) {
 //   ⚠ 読み直しは**何度か待ってから**（1回だけだと、往復が速い時に古い読みを拾う）。
 const MOVE_CONFIRM_RETRIES = 3;
 const MOVE_CONFIRM_WAIT_MS = 450;
-async function confirmPieceLandedOnline(pieceId, location, player, サーバーは適用した = true) {
+// 🔴🔴【#950・続き980】**5つ目の引数「出発地」が要る理由。**
+//   報告「セレスティアつかったらムーブフェイズ飛ばされました」のログで確定したのは:
+//     ・駒は**ひとつ前のターンから (2,6) に居た**（T18 の到達がそこ）
+//     ・T20 でタップした先は (2,5)。3回取り直しても駒は (2,6) のまま
+//     ・なのに「サーバーは適用した」と答えていたので、下の #916 の決まりで**印を残した**
+//   ⇒ **一歩も動いていないのに移動を使い切り、しかも画面には何も出なかった。**
+//
+//   🔴 #916 と #950 を分けるのは「**動いたかどうか**」で、「どこに居るか」ではない:
+//     ・#916 … want(5,3) / got(5,2) ＝ **出発地とは違う所に居る** ⇒ 動いた。印を残す
+//                （戻すと合わせて2マス進める＝あの訴えそのもの）
+//     ・#950 … want(2,5) / got(2,6) ＝ **出発地のまま** ⇒ 動いていない。印を戻す
+//   ⚠ 出発地が分からない時（渡されなかった時）は**今までどおり**（印を残す）。
+async function confirmPieceLandedOnline(pieceId, location, player, サーバーは適用した = true, 出発地 = null) {
   if (pieceIsAt(pieceId, location)) return true;
   const where = () => getState().tokens.find((x) => x.id === pieceId)?.location ?? null;
   // **取り直してから判定する**——手元の状態が古いだけのことがあるため。その場合は
@@ -8257,9 +8269,20 @@ async function confirmPieceLandedOnline(pieceId, location, player, サーバー�
   //   戻すともう1回動けて、合わせて2マス進んでしまう（#916 の訴えそのもの）。
   //   盤面は次の同期で追いつくので、ここでは先へ進まないだけにする。
   if (サーバーは適用した) {
-    logAction("diag-move-not-applied", { phase: "kept-mark", pieceId, want: location });
-    render();
-    return false;
+    // 🔴【#950】**出発地のままなら、動いていない。** その時は印を残さない（下へ落ちる）。
+    const 今 = where();
+    const 一歩も動いていない =
+      !!出発地 &&
+      !!今 &&
+      今.zone === 出発地.zone &&
+      今.row === 出発地.row &&
+      今.col === 出発地.col;
+    if (!一歩も動いていない) {
+      logAction("diag-move-not-applied", { phase: "kept-mark", pieceId, want: location, from: 出発地 });
+      render();
+      return false;
+    }
+    logAction("diag-move-not-applied", { phase: "never-moved", pieceId, want: location, from: 出発地 });
   }
   // サーバーから取り直した状態でも駒が移動先に居ない＝この移動は適用されていない。**その状態が
   // 正**なので、1手を使った印を戻してもう一度動けるようにする（取り直した状態が「まだ動いて
@@ -8350,7 +8373,9 @@ async function performPhaseMoveToCell(location, actingSeat = getSelfSeat()) {
         return;
       }
       // 【#407 / #916】ここまでで駒が移動先に居なければ、カードをめくる前に止める（上の説明参照）。
-      if (!(await confirmPieceLandedOnline(piece.id, location, player, サーバーが適用したか))) return;
+      // 🔴【#950・続き980】**出発地（moveFrom）も渡す。** 渡さないと「動いたが読めない」と
+      //   「一歩も動いていない」を見分けられず、動いていないのに移動を使い切る。
+      if (!(await confirmPieceLandedOnline(piece.id, location, player, サーバーが適用したか, moveFrom))) return;
     } else {
       moveToken(piece.id, location);
     }

@@ -779,6 +779,13 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-05（続き980）──────────────────────────────────────
+  950: {
+    ja:
+      "直しました。ログを追うと、**セレスティアそのものは正しく働いていました**。起きていたのはそのあとで、ムーブフェイズでマスをタップした時に、サーバーが「受け付けた」と答えたのに**駒は一歩も動かないまま**だったのです。アプリは「受け付けたと言っているのだから動いたのだろう」と考えて**その番の移動を使い切ったことにし、しかも画面には何も出しませんでした**。だから「ムーブフェイズが飛ばされた」ように見えていました。これからは**駒が本当に動いたかどうかを見ます**——出発したマスにそのまま居る時は、移動する権利をお返しして、画面にも「動けませんでした」とお知らせします。黙って1手が消えることはもうありません。ご報告ありがとうございました！",
+    en:
+      "Fixed. Following the log, Celestia itself worked correctly; the problem came afterwards. When you tapped a space in the move phase the server answered that it had accepted the move, but your piece never actually left its space. The app assumed that an accepted move must have happened, marked your move as used for that turn, and said nothing at all on screen, which is why it looked as though the move phase had been skipped. It now checks whether the piece really moved: if it is still on the space it started from, your move is handed back to you and a message tells you that the move did not go through. A turn will no longer be spent in silence. Thank you for the report!",
+  },
   // ── 2026-12-02（続き940）──────────────────────────────────────
   915: {
     ja:
