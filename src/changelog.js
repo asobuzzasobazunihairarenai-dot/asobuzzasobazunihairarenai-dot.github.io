@@ -53,6 +53,37 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    summary: [
+      "読み込みが終わらない時に、まっ黒のまま止まらず「もう一度読み込む」が出るようにしました",
+    ],
+    summaryEn: [
+      "If loading stalls, you now get a retry screen instead of a black one",
+    ],
+    items: [
+      "**読み込みが終わらない時に、まっ黒な画面のまま止まらなくなりました。** ご報告「スマホでアプリのタブを畳んで久々に開くと**真っ黒な画面で止まってしまいます。そこには不具合報告ボタンもないため、ログ付きで報告できません**」。⇒ 20秒たっても始まらない時は、**「もう一度読み込む」と「内容をコピー」**が出ます。たいていは「もう一度読み込む」で直ります（**取り直しを強制する形**にしてあるので、同じ失敗を繰り返しにくいです）。直らない時は「内容をコピー」を押して、そのまま送ってください——**何が起きていたかの記録が一緒に入ります**（画面に出ているので、コピーできない時は撮って送っていただいても大丈夫です）。⚠ **畳んだタブから戻ってきた瞬間にも見直します**（スマホは裏に回っている間、時間の計測が止まるため）。",
+    ],
+    itemsEn: [
+      "A stalled load no longer leaves you on a black screen with nothing to tap. After twenty seconds without the app starting, a screen appears offering to reload, which usually fixes it and forces a fresh fetch so the same failure is less likely to repeat, and to copy a short report of what happened, which is also shown on screen so a photo works just as well. It is re-checked the moment you return to a tab you had left, because phones stop counting time in the background.",
+    ],
+    devItems: [
+      "🔴【続き975】ユーザー報告「スマホでアプリのタブを畳んで久々に開くと真っ黒な画面で止まる。**そこには不具合報告ボタンもないため、ログ付きで報告できません**」。調べた所: 起動中の覆い `#boot-loading` は **z 2147483000 の不透明な黒**で、保険は3つ在る（①指を通す ②出たら消す ③25秒で強制）。🔴 **ところが③で覆いが消えても、main.js が起動し切っていなければ画面は黒いまま**（body の地が暗い）で、**報告ボタンは main.js が作る**ので出ない＝**打つ手が無くなる**。",
+      "⇒ **保険④**を足した: 20秒たっても起動が終わらなければ、**モジュールなしで動く復旧パネル**を出す（`index.html` のインラインだけで完結＝読み込めていない当のものを待たない。続き568 と同じ理由）。中身は「もう一度読み込む」「内容をコピー」＋**溜めてあるログの最後の40行と端末の情報**（`window.__so7ConsoleBuffer`。撮れば送れるよう画面にも出す）。⚠ **既にある3つの保険には触っていない。**",
+      "🔴 **「もう一度読み込む」はただの reload にしない。** 読み込みに失敗したファイルをブラウザが「失敗した」まま覚えていることがあるので、**URL に時刻を1つ足して開き直す**（取り直しになる）。⚠ いまの問い合わせ（`?room=XXXX` 等）は必ず残す——部屋に戻れなくなっては本末転倒。",
+      "🔴 **画面が戻ってきた時にも見直す。** iOS は裏に回ったタブのタイマーを止めるので、「畳んで久々に開く」という報告そのものの場面では、タイマーだけでは遅れる ⇒ `visibilitychange` でも経過時間を見る。",
+      "ⓘ **原因そのものはまだ特定できていない。** Service Worker は**絵と音しか溜めない**作り（コードは毎回ネットワークから取る＝続き625 でそう設計した）なので、「古いコードが動き続ける」事故ではない。いちばんありそうなのは**再開時に 191個のモジュールのどれか1つが取れず、取り込みが丸ごと失敗する**こと。⇒ 今回のパネルで**次からは記録付きで報告できる**ので、そこから詰める。",
+      "実測 `scratchpad/_p975.mjs` **OK 13 / NG 0**（`src/main.js` を読めなくして報告と同じ形を作った。6秒では出さない／**対照: その時点で報告ボタンは出ていない＝報告できない状態そのもの**／22秒でパネルが出て画面を覆い・黒い覆いは片付き・ボタン2つ（48px）・**指が届く**・ログに端末と時刻が入る／**対照: ふだんの起動では出ない**）。🔴 撮って確かめた。",
+    ],
+    devItemsEn: [
+      "A report said the app can sit on a black screen after a tab is reopened, with no way to report it because the report button is created by the very script that failed. The existing boot overlay has three safeguards, but even after it forcibly hides at twenty-five seconds the page stays black if the app never started.",
+      "A fourth safeguard now shows a recovery panel after twenty seconds, written inline in the HTML so it does not depend on the modules that failed. It offers a reload and a copy of the captured log and device details, which are also shown on screen so a photo works too.",
+      "The reload adds a timestamp to the URL rather than simply reloading, because a failed fetch can stay failed, and it preserves existing query parameters so a room link still works.",
+      "It also re-checks when the tab becomes visible again, since phones freeze timers in the background, which is exactly the reported situation.",
+      "The underlying cause is still unknown. The service worker caches only images and sounds by design, so this is not stale code; the likeliest explanation is one of the many module files failing to fetch on resume. The panel means the next occurrence arrives with a record.",
+      "Thirteen checks pass, driven by blocking the main script to reproduce the reported shape, with controls for too-early and for a normal boot.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     fixes: [
       "パックから 1st EDITION のカードが出ていたのを直しました（1st EDITION は箱で手に入ります）",
     ],
