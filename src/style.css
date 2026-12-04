@@ -11037,7 +11037,14 @@ body.lite-render .table-background-bg {
 }
 /* キープ中は、新たに右上へ出る到達モーダルと重ならないよう左上へ寄せ、複数キープは斜めに
    少しずつずらして重ね置きする（--kept-indexはcard-arrival.jsが採番）。 */
-.card-arrival-modal.is-kept {
+/* 🔴【#928・続き972】キープした拡大カードの置き場所。**手札効果の方にも同じように効かせる**
+   （ユーザー報告「手札効果の拡大にキープアイコンがない気がする！なんで？」）。
+   ⚠ 2つの拡大カードは `--card-arrival-modal-top` / `--card-arrival-modal-right` を
+     共有していて**まったく同じ場所に出る**。だから並びの番号（--kept-index）も
+     src/kept-modals.js で**1つにまとめて数えている**——別々に数えると、到達のキープと
+     手札効果のキープが同じ番号になって**ぴったり重なり、読めなくなる**。 */
+.card-arrival-modal.is-kept,
+.hand-effect-use-modal.is-kept {
   right: auto;
   left: calc(var(--card-arrival-modal-right, 1rem) + var(--kept-index, 0) * 1.4rem);
   top: calc(var(--card-arrival-modal-top, 1rem) + var(--kept-index, 0) * 1.4rem);

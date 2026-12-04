@@ -13,6 +13,9 @@ import { createModalCloseX, createCardDetailButton } from "./ui-helpers.js";
 import { setIcon } from "./ui-icons.js";
 import { isCardArrivalModalPersistent } from "./admin.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
+// 🔴【#928・続き972】キープの並びは**共有の葉**で数える（手札効果の拡大カードも
+//   まったく同じ場所に出るので、別々に数えると重なって読めなくなる）。
+import { keepModal, releaseKeptModal } from "./kept-modals.js";
 
 function getDurationMs() {
   const raw = getComputedStyle(document.documentElement).getPropertyValue("--card-arrival-modal-duration").trim();
@@ -35,14 +38,7 @@ function removeFadingModals() {
 // 『キープ』ボタンを新設し、押したらそのカードはターンを跨いでも消えないように」。キープした
 // モーダルはcurrentModal管理から外し（自動消滅・ターン終了の一括クローズ・次の到達での置き換えの
 // 対象外にし）、✕で手動で閉じるまで残す。複数キープした時に重ならないよう縦に少しずつずらす。
-const keptModals = new Set();
-function repositionKeptModals() {
-  let i = 0;
-  for (const m of keptModals) {
-    m.style.setProperty("--kept-index", String(i));
-    i += 1;
-  }
-}
+// 🔴【#928・続き972】並びの管理は src/kept-modals.js へ移した（手札効果の拡大カードと共有）。
 
 // ユーザー要望「ターンを終了したら、出っ放しの到達拡大モーダルがあれば全員閉じるように
 // してください」への対応。デフォルトでは消えない設定（isCardArrivalModalPersistent）の
@@ -94,7 +90,7 @@ export function showCardArrivalModal(cardId, options = {}) {
     setTimeout(() => {
       modal.remove();
       if (currentModal === modal) currentModal = null;
-      if (keptModals.delete(modal)) repositionKeptModals();
+      releaseKeptModal(modal);
     }, 300);
   }
 
@@ -159,9 +155,7 @@ export function showCardArrivalModal(cardId, options = {}) {
     kept = true;
     clearTimeout(currentTimer);
     if (currentModal === modal) currentModal = null; // 管理スロットから外す
-    modal.classList.add("is-kept");
-    keptModals.add(modal);
-    repositionKeptModals();
+    keepModal(modal);
     keepBtn.remove();
     const pin = modal.querySelector(".card-arrival-modal-pin");
     if (pin) pin.remove(); // 「消えないように」はキープに包含されるので不要

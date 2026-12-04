@@ -53,6 +53,33 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    summary: [
+      "手札効果の拡大カードにも「キープ」を付けました",
+    ],
+    summaryEn: [
+      "The hand-effect card display now has a keep button too",
+    ],
+    items: [
+      "**手札効果で出る拡大カードにも「📌 キープ」が付きました。** ご報告「手札効果の拡大にキープアイコンがない気がする！なんで？」——**そのとおりでした**（キープは到達効果の拡大カードにしか無く、手札効果の方には「⏸ 消えないようにする」しかありませんでした）。押すと ①自動で消えなくなり ②**次の手札効果が出ても消えず** ③**ターンが変わっても残ります**。読み終わったら ✕ で閉じてください。ⓘ **到達効果のキープと一緒に並びます**——2つは画面の同じ場所に出るので、キープすると左上へ少しずつずらして重ならないように置かれます。",
+    ],
+    itemsEn: [
+      "The enlarged card shown when a hand effect is used now has a keep button, as the arrival display already did. Keeping it stops it disappearing on its own, stops the next hand effect replacing it, and keeps it on screen across turns; close it with the cross when you are done. Kept cards from hand effects and from arrivals share one stack, offset so they never sit exactly on top of each other, because both appear in the same place.",
+    ],
+    devItems: [
+      "🔴 【#928・続き972】ユーザー報告のとおり、キープは `card-arrival.js` の中だけに在った。⇒ **並びの管理を葉モジュール `src/kept-modals.js` へ切り出して共有**した。🔴 **別々に作ってはいけない理由**: 2つの拡大カードは `--card-arrival-modal-top` / `--card-arrival-modal-right` を共有していて**まったく同じ場所に出る**。キープすると左上へ `--kept-index` の分だけずらすので、**番号を別々に数えると到達のキープと手札効果のキープが同じ番号になり、ぴったり重なって読めなくなる。**",
+      "⚠ 手札効果側のキープは**新しい仕組みを足していない**——`currentUseModal` から外すだけで、①次の手札効果による置き換え（`currentUseModal.remove()`）② ターン変更の一括クローズ（`hideHandEffectUseModalImmediately`）の**両方がこのモーダルに触らなくなる**＝到達側とまったく同じ理屈。自動で消えるタイマーは `clearTimeout` で止める。",
+      "⚠ **葉は自分で掃除する**（`kept-modals.js` の `掃除`）。キープした札は ✕ でも消えるし、勝利の演出の後片付けのように**こちらが知らない道**でも DOM から消される。消えた分を覚えたままだと**並びの番号が無駄に増えて、次のキープが画面の外へ行く**ので、番号を振り直す前に `isConnected` で落とす。",
+      "実測 `scratchpad/_p972.mjs`（本物のモーダルを出して本物のボタンを押した。キープが在る・絵（SVG）で絵文字が残っていない・言葉は読み上げに残る／押すと印が付き左へ移る／**次の手札効果が来ても残る**／**ターン変更でも残る**↔**対照: キープしていない方は消える**／🔴 **到達のキープと番号が別（0 と 1）でぴったり重ならない**／閉じたら並びから外れて番号が詰まる）。",
+    ],
+    devItemsEn: [
+      "Keep existed only in the arrival display, so the bookkeeping moved into a leaf module shared by both. They must share it: the two displays use the same position variables and so appear in exactly the same spot, and keeping offsets them by an index. Counting that index separately would give the first kept card of each kind the same number and stack them exactly on top of each other.",
+      "The hand-effect side needed no new machinery. Dropping the modal from the current slot is enough to exempt it from both replacement by the next hand effect and the bulk close on a turn change, exactly as the arrival side works, and the auto-dismiss timer is simply cleared.",
+      "The leaf prunes itself: kept cards are removed by the close button and by cleanup paths it does not know about, and remembering removed ones would inflate the offset until the next kept card landed off screen.",
+      "Measured by driving the real modals and clicking the real button, in both directions, including that a kept card and a kept arrival card get different indices and do not coincide.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     fixes: [
       "ショップで商品の絵が少し切れていたのを直しました",
     ],

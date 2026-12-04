@@ -30,6 +30,9 @@ import { isCelebrationActive, registerCelebrationCleanup } from "./celebration-s
 // 「次から次へと勝手に消えて何が起こったか分からない」状態になっていた。waitForNoticeSlot は
 // 演出の終わりを待つのに加えて、お知らせ同士の間隔も空けてくれる（1列に並ばせる）。
 import { waitForNoticeSlot } from "./anim-gate.js";
+// 🔴【#928・続き972】キープ（ターンを跨いでも残す）。並びは到達の拡大カードと**共有**する
+//   ——どちらも同じ場所に出るので、別々に数えると重なって読めなくなる。
+import { keepModal, releaseKeptModal } from "./kept-modals.js";
 
 registerCelebrationCleanup(() => {
   document
@@ -76,6 +79,8 @@ export async function showHandEffectUseModal(cardId, optionLabel, { label: label
     setTimeout(() => {
       modal.remove();
       if (currentUseModal === modal) currentUseModal = null;
+      // キープしていたら並びから外す（残すと番号が無駄に増えて、次のキープが画面の外へ行く）。
+      releaseKeptModal(modal);
     }, 300);
   }
 
@@ -122,6 +127,27 @@ export async function showHandEffectUseModal(cardId, optionLabel, { label: label
   // ⚠ 【状況】カードもこの箱を使う（続き622）ので、そちらにも同じように出る。
   const detailBtn = createCardDetailButton(cardId, { 前: () => clearTimeout(currentUseModalTimer) });
   if (detailBtn) iconRow.appendChild(detailBtn);
+  // 🔴【#928・続き972】キープ（ユーザー報告「手札効果の拡大にキープアイコンがない
+  //   気がする！なんで？」）。押すと ①自動で消えるのを止め
+  //   ②**次の手札効果に置き換えられなくなり** ③**ターンが変わっても消えない**
+  //   （`currentUseModal` から外すので、置き換えも hideHandEffectUseModalImmediately も
+  //    このモーダルに触らなくなる＝到達の拡大カードとまったく同じ理屈）。
+  //   ⚠ 並びは到達の拡大カードと**共有**（どちらも同じ場所に出るので、別々に数えると重なる）。
+  //   ⚠ 押した後は ⏸ も要らない（キープに含まれる）ので一緒に消す＝到達側と同じ作り。
+  const keepBtn = document.createElement("button");
+  keepBtn.className = "card-arrival-modal-keep";
+  setIcon(keepBtn, "keep", t("heu.keep"));
+  keepBtn.title = t("heu.keepAria");
+  keepBtn.setAttribute("aria-label", t("heu.keepAria"));
+  keepBtn.addEventListener("click", (e) => {
+    e.stopPropagation(); // モーダル本体クリックでの即クローズを防ぐ
+    clearTimeout(currentUseModalTimer);
+    if (currentUseModal === modal) currentUseModal = null;
+    keepModal(modal);
+    keepBtn.remove();
+    modal.querySelector(".card-arrival-modal-pin")?.remove();
+  });
+  iconRow.appendChild(keepBtn);
 
   modal.addEventListener("click", dismiss);
 
