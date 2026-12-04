@@ -52,6 +52,25 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-05",
+    fixes: [
+      "スマホで盤面を大きく広げていると、アプリが落ちることがあったのを直しました",
+    ],
+    fixesEn: [
+      "Fixed the app crashing on a phone while the board was zoomed in a long way",
+    ],
+    devItems: [
+      "🔴🔴 【#933・#944／続き978】**墜落の正体が分かった。** 落ちる直前の記録（続き940 で添えるようにした `bootReport`）が、2件とも**同じ犯人を名指ししていた**——いちばん大きい層が **`#game-table`**（#933 は 2214x1101 ＝ 84MB／#944 は **7261x2621 ＝ 653MB**、層ぜんぶで 1166MB）。盤面は `perspective` + `rotateX` の3D なので、**拡大して消失点に近づくほど投影が暴れる**。実測（iPhone と同じ 932x430・dpr 3）で、画面は 932x430 しかないのに **125540x51207 ＝ 220,707MB** まで膨らんだ。ブラウザはその大きさの描画面を丸ごと確保しようとして、iPhone ではタブごと落ちる。⚠ **同じ見た目でも dpr 3 の端末は 9倍のメモリを食う**（#223 の家族＝「幅×高さ×4バイト」）ので、PC では落ちない。",
+      "🔴🔴 【続き978】**最初に書いた守りは逆効果で、実測が捕まえた。** 「大きすぎたら縮める」と素直に書いたら、**消失点を越えた先の小さい値で合格してしまい、指で広げるほど盤面が縮む**という逆の挙動になった（実測で 220707MB → 4MB ＝素の 10MB より小さい）。**投影は倍率に比例しない**どころか、上限（4倍）まで上げると**かえって小さくなる**場面もある。⇒ **小さい方から順に上げていき、初めて予算を超えた一歩手前を上限にする**形へ。これなら消失点を飛び越えようがない。いまは広げても **191MB で頭打ち**になるだけで、縮みはしない。",
+      "⚠ 【続き978】**盤面拡大2は 180MB → 164MB に少しだけ小さくなった**（実測 3308x1584 → 3154x1518）。続き959 でユーザーが調整した値そのものは触っていないが、予算（既定 200MB）に収まる所で頭打ちになるため。⚠ そのぶん**拡大2では指で広げても大きくならない**（もう上限に居る）。予算は CSS 変数 `--board-layer-budget-mb` で変えられる。⚠ **PC（等倍の画面）では一切かけていない**（対照で確認：PC は今までどおり伸びる）。ⓘ ただし対照で **PC でも 210206x85742 ＝ 68,755MB まで伸びる**ことが分かった——落ちないのは余力の差なので、#943「盤面拡大中のカメラワークが変になる」はここかもしれない。**未調査。**",
+    ],
+    devItemsEn: [
+      "The crash reports both named the same culprit in the snapshot taken just before the tab died: the single largest compositing layer was the game table, at 84MB in one case and 653MB in the other. The board is a 3D scene, so zooming towards the vanishing point makes the projected size explode; measured on a phone-sized viewport it reached 125540 by 51207 pixels, which at triple pixel density is over two hundred gigabytes of backing store. Desktops survive it because the same picture costs a ninth as much there.",
+      "The first guard I wrote made things worse and the measurement caught it: shrinking whenever the layer was too large accepted a value from beyond the vanishing point, so pinching outwards made the board get smaller. The projection is not proportional to the scale and can even shrink as the scale rises. The guard now searches upwards from a small scale and stops one step before the budget is exceeded, so it can never jump past the singularity; zooming now simply stops growing instead of inverting.",
+      "Board zoom level two is now slightly smaller than before because it sits at the budget ceiling, and pinching no longer enlarges it further. The budget is a CSS variable, and desktops are deliberately left alone. A control measurement did show that desktops reach absurd sizes too, which may explain a separate report about the camera behaving oddly while zoomed; that is not yet investigated.",
+    ],
+  },
+  {
     date: "2026-12-04",
     summary: [
       "ショップに「カードの箱」の棚が増えました（まだ買えません）",

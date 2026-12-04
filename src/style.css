@@ -727,6 +727,14 @@ body.is-touch-device .scene {
      固定値を使うことで、拡大時の上端・下端の画面上の位置がウィンドウサイズに左右されなく
      なる（applyBoardZoomFit参照）。 */
   --board-zoom-reference-height: 710px;
+
+  /* 🔴【続き978】盤面の層（#game-table）に許すメモリの上限（MB）。墜落 #933・#944 の対策。
+     ⚠ **管理者モードのつまみには出していない**——見た目を整える値ではなく、
+       端末が落ちるかどうかの安全弁なので、触って気持ちよくなる種類の数字ではない。
+     ⚠ PC（等倍の画面）では**一切かからない**（board-layer-budget.js 参照）。
+     既定 200 は「実際に落ちた 653MB は確実に止める／続き959 で調整した盤面拡大2
+     （実測 180MB）はそのまま通す」として選んだ。まだ落ちるようなら下げる。 */
+  --board-layer-budget-mb: 200;
   --board-zoom-2-margin: 1;
   --board-zoom-2-offset-x: 0rem;
   --board-zoom-2-offset-y: -8rem;

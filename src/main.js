@@ -525,6 +525,9 @@ function cardDisplayName(cardId) {
 }
 import { isBoardIllustOnly } from "./board-card-display.js";
 import { invalidateBoard3d, flushBoard3d, noteBoard3dTransform, trackBoard3dAnim, isBoard3dPainting } from "./board-3d-setting.js";
+// 🔴【続き978】盤面の層が端末の予算を超えないようにする物差し（墜落 #933・#944 の対策）。
+//   ⚠ 何も import しない葉。詳しい経緯は board-layer-budget.js の頭に書いてある。
+import { boardLayerMB, boardLayerBudgetMB } from "./board-layer-budget.js";
 // 【続き547】カメラ演出（アグレッシブモード）。倍率と移動量を持つだけで、実際に transform を
 // 書くのはこちら（画角・手動ズーム・2D表示と1か所で合流させるため）。
 import { cinematicAllows, cinematicShotOff, getCinematicCamera, getCinematicTuning, isCinematicCameraHome, setCinematicApplier, cameraTo, cameraHome } from "./cinematic-camera.js";
@@ -16608,6 +16611,64 @@ function applyNormalFit() {
 // 直近のフィットの材料（傾き・倍率・2D用のずらし）を覚えておき、カメラだけ動く間は
 // **測り直さずにこの文字列だけ書き換える**。board-3d.js は #game-table の変形を1つの行列に
 // まとめて扱うので、ここを書き換えても**盤面の作り直しは起きない**（syncCamera が拾う）。
+// 🔴【続き978】**墜落（#933・#944）の対策。** 盤面は perspective + rotateX の3D なので、
+//   拡大すると**投影が暴れて** #game-table の層が巨大化する（実測で最大 125540x51207 ＝ 220GB）。
+//   iPhone はその描画面を確保しようとしてタブごと落ちる。
+//   ⚠ **倍率からは計算で止められない**（上限まで上げるとかえって小さくなる場面もあった）。
+//     ⇒ **書いてから測り、超えていたら縮める。** 面積は倍率の2乗で効くので、足りない分の
+//       平方根まで一気に落とす。数回で収束する。
+//   ⚠ getBoundingClientRect はレイアウトを促すだけで**描かせはしない**ので、
+//     この間に巨大な層が画面へ出ることはない（同じ同期の処理の中で縮め切る）。
+// 🔴【続き978】**墜落（#933・#944）の対策。** 盤面は perspective + rotateX の3D なので、
+//   拡大して**消失点に近づくほど投影が暴れる**。実測（iPhone と同じ 932x430・dpr 3）で
+//   #game-table の投影が **125540x51207 ＝ 220,707MB** まで膨らんだ。ブラウザはその
+//   大きさの描画面を丸ごと確保しようとして、iPhone ではタブごと落ちる。
+//
+// 🔴🔴 **ここの難しさ: 消失点を越えると、倍率を上げるほど投影は「小さく」なる。**
+//   だから「大きすぎたら縮める」を素直に書くと、**越えた先の小さい値で合格してしまい、
+//   指で広げるほど盤面が縮む**という逆の挙動になる（最初こう書いて実測で捕まえた）。
+//   ⇒ **小さい方から順に上げていき、初めて予算を超えた一歩手前を上限にする。**
+//     こうすれば消失点を飛び越えようがない。
+//
+// ⚠ 上限は**傾き・平面かどうか・画素密度**で決まり、倍率には依らないので**1回測って覚える**
+//   （毎フレーム測ると、アグレッシブのカメラ演出の間じゅうレイアウトを促すことになる）。
+// ⚠ getBoundingClientRect はレイアウトを促すだけで**描かせはしない**ので、
+//   探している間に巨大な層が画面へ出ることはない（同じ同期の処理の中で決め切る）。
+let 層の上限 = null; // { 鍵, 倍率 }
+let measuringBoardLayer = false;
+
+function fitBoardLayerToBudget(table, 書く, 望む倍率, tilt, flat) {
+  if (measuringBoardLayer || !table || typeof 書く !== "function") return 1;
+  const dpr = window.devicePixelRatio || 1;
+  const 予算 = boardLayerBudgetMB(dpr);
+  if (!(予算 > 0)) return 1; // PC（等倍の画面）は対象外＝今までどおり
+  if (!(望む倍率 > 0)) return 1;
+  const 鍵 = `${tilt}|${flat}|${dpr}|${currentStageScale}`;
+  if (!層の上限 || 層の上限.鍵 !== 鍵) {
+    measuringBoardLayer = true;
+    let 上限 = Infinity;
+    try {
+      // 小さい方から上げていき、初めて予算を超えた**一歩手前**を上限にする。
+      let 前 = 0.1;
+      for (let x = 0.1; x <= 24.001; x *= 1.15) {
+        書く(x / 望む倍率);
+        const r = table.getBoundingClientRect();
+        if (boardLayerMB(r.width, r.height, dpr) > 予算) { 上限 = 前; break; }
+        前 = x;
+      }
+    } catch (e) {
+      上限 = Infinity;
+    } finally {
+      measuringBoardLayer = false;
+    }
+    層の上限 = { 鍵, 倍率: 上限 };
+  }
+  const 上限 = 層の上限.倍率;
+  if (!(上限 > 0) || !isFinite(上限) || 望む倍率 <= 上限) { 書く(1); return 1; }
+  const k = 上限 / 望む倍率;
+  書く(k);
+  return k;
+}
 let lastCameraFit = null;
 function writeTableTransform(override) {
   const table = document.getElementById("game-table");
@@ -16616,13 +16677,19 @@ function writeTableTransform(override) {
   const c = override || getCinematicCamera();
   // 傾きは元の値（例 "42deg"）に足す。文字列のまま足せないので数値に直してから組み直す。
   const tiltDeg = (parseFloat(tilt) || 0) + (c.tilt || 0);
-  table.style.transform = tableTransform(
-    `translate(calc(${manualPanX + c.panX}rem + ${flatOffsetX}), calc(var(--camera-offset-y) + ${manualPanY + c.panY}rem + ${flatOffsetY}))`,
-    `${tiltDeg}deg`,
-    scale * c.zoom,
-    flat,
-    c.yaw || 0,
-  );
+  // 🔴【続き978】k は「予算に収めるための追加の縮小」（1 ＝ 縮めていない）。
+  //   ⚠ **アグレッシブのカメラ演出もここを通る**ので、寄っている間も守られる。
+  const 書く = (k) => {
+    table.style.transform = tableTransform(
+      `translate(calc(${manualPanX + c.panX}rem + ${flatOffsetX}), calc(var(--camera-offset-y) + ${manualPanY + c.panY}rem + ${flatOffsetY}))`,
+      `${tiltDeg}deg`,
+      scale * c.zoom * k,
+      flat,
+      c.yaw || 0,
+    );
+  };
+  書く(1);
+  fitBoardLayerToBudget(table, 書く, scale * c.zoom, tiltDeg, flat);
   // 【2026-10-18】**書いた瞬間**を board-3d へ知らせる（ユーザー報告「マットだけ動いて、
   // 少し後に駒がジャンプする」を実機で測るため）。DOM はここで動くので、ここから
   // 「WebGLがその変形で描き終える」までがズレの長さになる。記録に出すだけで、描き方は変えない。
@@ -17260,13 +17327,18 @@ function applyBoardZoomFit(level) {
   // 盤面拡大レベルごとのoffset-x/yとは独立に、常時一定量を追加でずらす（先に適用することで、
   // 拡大時のtranslateOriginや倍率計算には影響させない）。2D表示専用のパン
   // （--table-flat-offset-x/y、実質的な「カメラ視点位置」）も同様にここへ足す。
-  table.style.transform = tableTransform(
-    `translate(calc(${manualPanX}rem + ${flatOffsetX}), calc(var(--camera-offset-y) + ${manualPanY}rem + ${flatOffsetY})) translate(${offsetX}, ${offsetY})`,
-    tilt,
-    scale,
-    flat,
-  );
-  currentTableScale = scale;
+  // 🔴【続き978】盤面拡大もここで予算に収める（実測で拡大2は 180MB・指で広げると更に伸びる）。
+  const 書く = (k) => {
+    table.style.transform = tableTransform(
+      `translate(calc(${manualPanX}rem + ${flatOffsetX}), calc(var(--camera-offset-y) + ${manualPanY}rem + ${flatOffsetY})) translate(${offsetX}, ${offsetY})`,
+      tilt,
+      scale * k,
+      flat,
+    );
+  };
+  書く(1);
+  const 縮めた = fitBoardLayerToBudget(table, 書く, scale, tilt, flat);
+  currentTableScale = scale * 縮めた;
 }
 
 // 0=通常, 1=盤面拡大, 2=もっと拡大。ボタンを押すたびに0→1→2→0…と巡回する。
