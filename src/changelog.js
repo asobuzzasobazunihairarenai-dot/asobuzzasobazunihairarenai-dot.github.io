@@ -54,6 +54,31 @@ export const CHANGELOG = [
   {
     date: "2026-12-05",
     summary: [
+      "黄の志炎者が「カードをオープンする」から「自分の足元にカードを置く」に変わりました",
+    ],
+    summaryEn: [
+      "The yellow Shien-sha now places cards on your own space instead of opening cards",
+    ],
+    items: [
+      "**黄の志炎者（スキンティラ）の効果が変わりました。** これまでは「任意のマスのカードをオープンする」でしたが、これからは **自分の足元（駒が乗っているマス）に、山札からカードを表向きで置く** になります。枚数は、ふだんの手札効果が**１枚**、【志炎】と到達効果が**２枚**です。ⓘ 置いたカードの到達効果は起きません（置いただけなので）。ⓘ 志炎者は7枚とも「小さい版／大きい版」の組なので、小さい方（１枚）も一緒に変えました。",
+    ],
+    itemsEn: [
+      "The yellow Shien-sha, Scintilla, no longer opens cards on chosen spaces. Instead it places cards from the deck face up on your own space: one card for the ordinary hand effect, and two for the Shien effect and the arrival effect. Cards placed this way do not trigger their arrival effects. All seven Shien-sha cards pair a small and a large version of the same effect, so the small option changed along with the large one.",
+    ],
+    devItems: [
+      "🔴 【続き983・ユーザー判断】黄の志炎者の案（「４マスオープン」→「自分の足元に山札から2枚表向きで置く」）に対し、続き982 で出した**代案（小も一緒に変える）でユーザーが合意**したので入れた。小＝1枚／【志炎】＝2枚／到達＝2枚。⇒ **7枚の「小さい版／大きい版」の形が保たれる**（小だけ残すと黄だけ小と大が別の種類になって見比べられない）。",
+      "🔴 【続き983】新しい動詞 `PLACE_DECK_CARDS_AT_SELF_FACE_UP` を1つ足した。中身は `helpers.placeFromDeckReveal`（山札の一番上を表向きで置く。既にある）を count 回まわすだけ。⚠ **置くだけで到達効果は起こさない**——試練の儀式の「隣に表向きで置く→移動（**到達効果無し**）」と同じ扱いにした（「置く」は「到達」ではない）。起こす形にしたいなら `helpers.triggerArrivalAtIfFaceUp` を呼ぶ1行で変えられる（コードにもそう書いた）。⚠ 山札が尽きたら途中で止める（善処の原則）。⚠ 鍵の名前も `cfFlip1`/`cfShienFlip4` → `cfPlaceSelf1`/`cfShienPlaceSelf2` へ（中身と合わない名前を残さない）。",
+      "🔴 【#952・続き983】「紫のカードを持っていたのに、紫の志炎者の到達効果の選択肢が出てこなかった」。**本番のログで分かったところまで**: ①到達した本人（C）の端末では**効果は走っていた** ②`opponents_may_discard_color_and_draw` が **1.8秒で result:false** ③**`delegateToPlayer` の記録が1件も無い**＝**相手は1人も聞かれていない**（全員が「出せる札が無い」と判定された）。🔴 ところが報告者が持っていたのは**ゴメンナサイ＝ふつうの紫**で、出せないはずがない。⇒ **その瞬間にその札が手札に在ったか**が今のログからは分からない。計器 `diag-shien-skip` を足した（相手ごとに**手札の枚数・色が合った枚数・触れる枚数**を残す。⚠ **中身は残さない**＝伏せ札の名前は書かない）。**次に出れば決着する。**",
+    ],
+    devItemsEn: [
+      "The user accepted the counter-proposal from the previous round, so the yellow card now places one card for the small option and two for the large one, keeping the small/large pairing that all seven of these cards share.",
+      "A single new verb reuses the existing face-up deck placement helper. Placed cards deliberately do not trigger their arrival effects, matching the precedent set by another card, and a one-line change would reverse that. The option keys were renamed to match their new meaning.",
+      "For the report about the purple card: the log shows the effect did run on the arriving player's client and returned false within two seconds without asking anyone, meaning every opponent was judged to hold no eligible card. The reporter says they held an ordinary purple card, which should have qualified, and the current log cannot show what was in hand at that moment, so a diagnostic now records each opponent's hand size and how many matched, without recording any card names.",
+    ],
+  },
+  {
+    date: "2026-12-05",
+    summary: [
       "紫の志炎者の【志炎】が、２マスから３マスになりました",
     ],
     summaryEn: [

@@ -104,6 +104,11 @@ export const VERBS = {
   FORCED_MOVE_TO_SURROUNDING_OF_CHOSEN_OPPONENT: "forced_move_to_surrounding_of_chosen_opponent", // マックール(手札): 相手を1人選び、その相手の周囲に強制移動する
   STEAL_RANDOM_FROM_MOST_LOCKED: "steal_random_from_most_locked", // リトルマウス: 1番多くロックしているプレイヤーから無作為にN枚
   END_TURN_IF_OWN_TURN: "end_turn_if_own_turn", // リトルマウス(手札): あなたのターンに使ったならこのターンを終了する
+  // 🔴【続き983】黄の志炎者専用: **自分の足元（いま駒が乗っているマス）に、山札から N 枚
+  //   表向きで置く**。count で枚数。
+  //   ⚠ **置くだけで到達効果は起こさない**（試練の儀式の「表向きで置く→移動（到達効果無し）」
+  //     と同じ扱い。「置く」は「到達」ではない）。
+  PLACE_DECK_CARDS_AT_SELF_FACE_UP: "place_deck_cards_at_self_face_up",
   PLACE_DECK_CARDS_ON_ADJACENT: "place_deck_cards_on_adjacent", // ピーターフッド: あなたの隣に山札からN枚ずつ裏向きで置く
   ALL_PLAYERS_SET_HAND_SIZE: "all_players_set_hand_size", // ピーターフッド(手札): 1〜7の数を選び、全員の手札をその枚数にする
   GIVE_SELF_TO_CHOSEN_OPPONENT_WITH_OPTIONS: "give_self_to_chosen_opponent_with_options", // ヤエザ: 相手1人がこれを手札に加え、2択のどちらかを得る
@@ -2471,25 +2476,30 @@ export const CARD_EFFECTS = {
   //   手札効果なら発動時に捨てる（資料「効果カード自身の記載がなければ発動時に捨てる」）。
 
   // 黄を待つ志炎者　-スキンティラ-（黄）
-  //   ⓘ 任意の４マスのカードをオープンする。⚠ withinCells を渡さない＝**場の49マス全体**（0th拡張「色よ、笛」と同じ形）。
+  //   ⓘ【続き983】**効果が変わった**: 「任意の4マスをオープン」→「自分の足元に山札から表向きで置く」
+  //     （小1枚／【志炎】2枚／到達2枚）。オープンではなくなったので withinCells の話も無くなった。
   "cf-yellow-scintilla": {
     arrival: {
       actions: [
         { verb: VERBS.OPPONENTS_MAY_DISCARD_COLOR_AND_DRAW, draw: 2 },
         // 🔴 「１人以上がそうしたなら」＝**捨てた人が1人も居なければ起きない**。
-        { verb: VERBS.FLIP_UP_TO_N_WITHIN_RANGE, maxCount: 4, optional: false , stopIfPreviousFailed: true },
+        // 🔴【続き983】ユーザー判断で「任意の4マスをオープン」→
+        //   「**自分の足元に山札から2枚表向きで置く**」。
+        { verb: VERBS.PLACE_DECK_CARDS_AT_SELF_FACE_UP, count: 2, stopIfPreviousFailed: true },
       ],
     },
     handEffectOptions: [
-      { id: "cf-yellow-scintilla-plain", labelKey: "cef.opt.cfFlip1", actions: [{ verb: VERBS.FLIP_UP_TO_N_WITHIN_RANGE, maxCount: 1, optional: false }] },
+      // 🔴【続き983】**小さい版も一緒に変える**（7枚の「小さい版／大きい版」の形を保つため。
+      //   小だけ残すと、黄だけ小と大が別の種類になって見比べられなくなる）。
+      { id: "cf-yellow-scintilla-plain", labelKey: "cef.opt.cfPlaceSelf1", actions: [{ verb: VERBS.PLACE_DECK_CARDS_AT_SELF_FACE_UP, count: 1 }] },
       {
         id: "cf-yellow-scintilla-shien",
-        labelKey: "cef.opt.cfShienFlip4",
+        labelKey: "cef.opt.cfShienPlaceSelf2",
         // 🔴 【志炎】の窓でしか宣言できない（相手が同色の手札効果を使った直後）。
         usableAnytime: true,
         usableAnytimeLabelKey: "cef.shienWindow",
         requiresOpponentSameColorHandEffect: true,
-        actions: [{ verb: VERBS.FLIP_UP_TO_N_WITHIN_RANGE, maxCount: 4, optional: false }],
+        actions: [{ verb: VERBS.PLACE_DECK_CARDS_AT_SELF_FACE_UP, count: 2 }],
       },
     ],
   },

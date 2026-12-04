@@ -176,6 +176,28 @@ export function isLockDisabledThisTurn(player) {
 //   main.js の fireAnytimeCheckpoint が種類を渡し、窓が閉じる時に clearInterruptWindow する。
 // ⚠ tokenId（ロックしようとしている札）は 1st EDITION の裏貴族の賄賂が使う
 //   （「相手がロックしようとしたカードをあなたの手札に加える」）。渡されなければ null。
+// 🔴【#952・続き983】志炎者の到達効果で、**相手に聞かずに飛ばした理由**を残す。
+//   報告「紫のカードを持っていたのに選択肢が出てこなかった」は、いまのログでは
+//   『その瞬間にその札が手札に在ったか』が分からず読み解けなかった。
+//   ⚠ **中身は残さない**（ログは報告として送られるので、伏せ札の名前は書かない）。
+//   ⚠ 呼ぶのは**1行**にする——長く書くと `continue` が check-color-match の窓の外へ出て
+//     検査が落ちる（あの検査の注にそう書いてある）。
+function 色者の候補ゼロを記録(cardId, 色, 相手) {
+  try {
+    const 手札 = getHandTokens(相手);
+    logAction("diag-shien-skip", {
+      cardId,
+      色,
+      相手,
+      手札の枚数: 手札.length,
+      色が合った: 手札.filter((tk) => cardMatchesColor(tk.cardId, 色)).length,
+      触れる: 手札.filter((tk) => isTargetableToken(tk)).length,
+    });
+  } catch (err) {
+    /* 記録は本筋ではない */
+  }
+}
+
 // 🔴【続き781】志炎者7枚の【志炎】のために **color** を足した。
 //   「相手が、このカードと**同色**のカードの手札効果を使用した直後に限り、宣言できる」
 //   ＝どの色の手札効果で開いた窓かを覚えていないと判定できない。
@@ -2578,6 +2600,7 @@ async function runAction(action, ctx, helpers) {
         //   🔴 **同じ形の札を足す時は、ここと同じように印を立てること**
         //     （`tools/check-color-match.mjs` が見張っている）。
         if (候補.length === 0) {
+          色者の候補ゼロを記録(ctx.cardId, 色, p); // 🔴【#952・続き983】なぜ聞かなかったかを残す
           ctx.隠し手札で聞かなかった = true;
           continue;
         }
@@ -4009,6 +4032,23 @@ async function runAction(action, ctx, helpers) {
       if (!helpers.endTurn) return false;
       await helpers.endTurn(ctx.player);
       return true;
+    }
+    // 🔴【続き983】黄の志炎者: **自分の足元に、山札から N 枚表向きで置く**。
+    //   ⚠ **置くだけ＝到達効果は起こさない**（試練の儀式の「表向きで置く→移動（到達効果無し）」
+    //     と同じ扱い。「置く」は「到達」ではない）。起こす形にするなら、ここで
+    //     helpers.triggerArrivalAtIfFaceUp を呼べばよい。
+    //   ⚠ 山札が尽きたら途中で止める（善処の原則）。1枚も置けなければ false。
+    case VERBS.PLACE_DECK_CARDS_AT_SELF_FACE_UP: {
+      const ここ = ctx.pieceLocation;
+      if (!ここ || ここ.zone !== "cell") return false;
+      const 枚数 = action.count ?? 1;
+      let 置いた = 0;
+      for (let i = 0; i < 枚数; i++) {
+        const 置いた札 = await helpers.placeFromDeckReveal?.({ zone: "cell", row: ここ.row, col: ここ.col });
+        if (!置いた札) break; // 山札が尽きた
+        置いた++;
+      }
+      return 置いた > 0;
     }
     case VERBS.PLACE_DECK_CARDS_ON_ADJACENT: {
       // ピーターフッド（0th拡張）到達効果。「あなたの隣に山札から３枚ずつ裏向きで置く。」
