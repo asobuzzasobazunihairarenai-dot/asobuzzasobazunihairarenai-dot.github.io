@@ -54,6 +54,25 @@ export const CHANGELOG = [
   {
     date: "2026-12-05",
     fixes: [
+      "ターンが変わる瞬間に演出が重なると、ターン終了時の効果が起きないことがあったのを直しました",
+    ],
+    fixesEn: [
+      "Fixed end-of-turn effects being skipped when an animation overlapped the turn change",
+    ],
+    devItems: [
+      "🔴🔴 【#948・続き981】「**色者がターン終了時に発動しなかった**」。報告者（C席・オンライン）のログを読むと、色者（我忘れの白き龍の幼体）は **T10 で表向きにマスへ置かれ**、**T11 の手番は C 自身**＝**C の端末が担当**だったのに、**色者の行が1件も無かった**。⇒ ターン交代を見張っている subscribe の頭に `if (suppressGenericRenderForOnlineStart || …ContactTackle || …DrawFlight) return;` が在り、**ちょうどその瞬間にターンが変わると、色者・平和への願い・1st の【状況】カード・ターン告知がまとめて飲まれる**。あの3つの旗は「**描き直しを止める**」ためのもので、**ゲームの処理を止めるためのものではなかった**。⚠ 旗が下りた後の『次の状態変化』で拾い直される作りではあるが、**次の状態変化が来なければ永久に来ない**——#948 のログはまさにそこで終わっていた。⇒ **ターンが変わった時だけは旗で止めない**（変わっていない時の振る舞いは1ミリも変えない）。",
+      "🔴 【#948】**ただし「これが #948 の原因だった」とは言い切っていない。** 当時のログでは『走って何も見つからなかった』と『そもそも走らなかった』が**見分けられなかった**（下の #949 を入れる前なので、`resolveShikijaAtTurnEnd` の黙って戻る道が3つとも無言だった）。⇒ **対処済みの名簿には入れず**、理由つきで除外へ置いた（続き949 で #921 を対処済みにしてしまい取り下げた失敗を繰り返さない）。次に出れば `diag-shikija` で分かる。",
+      "🔴 【#949・続き981】「**色者のログを行動ログに残そう！**」。発動した時は元から残っていたが（`logAction(\"shikija\")`）、**発動しなかった時は丸ごと無言**だった。⇒ `diag-shikija` を1か所にまとめ、**5つの道**を名指しで残す: 色者が場に無い（盤の枚数・表の枚数・マスの上の枚数つき）／決まりが無い／山も捨て場も空（善処の原則）／**この端末は担当ではない**（オンラインは新しい手番の人の端末だけが走らせる）／**描き直しを止める旗の最中にターンが変わった**。発動した時も「何色が出たか」を1行で残す（既存の記録はお知らせの文なので色では探せない）。",
+    ],
+    devItemsEn: [
+      "The shikija card was face up on a cell and the reporter's own client was the one responsible for resolving it at the turn boundary, yet their log held no trace of it. The turn-change watcher began with an early return on three render-suppression flags, so a turn change landing inside one of those animation windows silently dropped the shikija, the peace wishes, the situation cards and the turn announcement. Those flags exist to stop redraws, not to stop game logic. A turn change is now always processed; everything else behaves exactly as before.",
+      "This is not claimed as the proven cause of that report: before the new logging there was no way to tell a resolution that found nothing from one that never ran, so the report stays on the not-yet-fixed list with that reason rather than being marked as handled.",
+      "Logging for the shikija now names five outcomes in one place, including which client was responsible and whether a suppression flag was up, and records which colour came out when it does fire.",
+    ],
+  },
+  {
+    date: "2026-12-05",
+    fixes: [
       "移動したつもりが駒が動かず、その番の移動だけ消えてしまうことがあったのを直しました",
     ],
     fixesEn: [

@@ -5619,6 +5619,19 @@ async function flipShikijaRivals() {
   }
   render();
 }
+// 🔴【#949・続き981】**色者のことを行動ログに残す。**
+//   ユーザー要望「色者のログを行動ログに残そう！」。発動した時は元から残っていたが
+//   （logAction("shikija", …)）、**発動しなかった時は丸ごと無言**だったので、
+//   #948「色者がターン終了時に発動しなかった」を読み解く材料が1行も無かった。
+//   ⚠ **1か所にまとめる**（戻る道が4つあるので、道ごとに書くと必ず書き忘れる＝#477 の家族）。
+//   ⚠ ログは本筋ではないので、失敗しても対局は止めない。
+function 色者の記録(結果, 他 = {}) {
+  try {
+    logAction("diag-shikija", { 結果, ...他 });
+  } catch (err) {
+    /* 記録に失敗しても進める */
+  }
+}
 async function resolveShikijaAtTurnEnd(endedPlayer) {
   // 🔴【続き882】**表向きの色者は常に1枚**（上の注）。動かす前にそろえる。
   await flipShikijaRivals();
@@ -5628,9 +5641,23 @@ async function resolveShikijaAtTurnEnd(endedPlayer) {
   const token = getState().tokens.find(
     (tk) => tk.kind === "card" && hasShikijaDial(tk.cardId) && tk.faceUp && tk.location.zone === "cell"
   );
-  if (!token) return;
+  if (!token) {
+    // 🔴 **「場に無い」の中身まで残す。** 裏向きなのか・マスの上に無いのか・そもそも1枚も
+    //   出ていないのかで、原因がまったく違う（#948 を読むのに要る）。
+    const 色者たち = getState().tokens.filter((tk) => tk.kind === "card" && hasShikijaDial(tk.cardId));
+    色者の記録("色者が場に無い", {
+      endedPlayer,
+      盤の色者: 色者たち.length,
+      表: 色者たち.filter((tk) => tk.faceUp).length,
+      マスの上: 色者たち.filter((tk) => tk.location.zone === "cell").length,
+    });
+    return;
+  }
   const 決まり = shikijaRuleOf(token.cardId);
-  if (!決まり) return;
+  if (!決まり) {
+    色者の記録("決まりが無い", { endedPlayer, cardId: token.cardId });
+    return;
+  }
   // 🔴🔴【#877・続き890】**山札から直接捨てる。手札を経由しない。**
   //   ユーザー指摘「色者の効果の定義に捨て色を一度手札に入れるってありましたっけ？」
   //   ——**無い**。公式の用語集は「**山札から1枚捨て**」。
@@ -5644,8 +5671,20 @@ async function resolveShikijaAtTurnEnd(endedPlayer) {
   // ⚠ オンラインでは discardTopOfDeck が中継を返すので、await すれば取り込みまで待てる。
   await discardTopOfDeck();
   const 捨て場 = getState().piles.discard;
-  if (捨て場.length <= 捨てる前) return; // 山札も捨て場も空（善処の原則）
+  if (捨て場.length <= 捨てる前) {
+    // 山札も捨て場も空（善処の原則）。**正しいのに何も起きない**ので、必ず残す。
+    色者の記録("山も捨て場も空", { endedPlayer, cardId: token.cardId });
+    return;
+  }
   const 捨色カード = 捨て場[捨て場.length - 1];
+  // 🔴 ここまで来たら**必ず発動する**。何色が出たかを1行で残す
+  //   （既にある logAction("shikija") は『お知らせの文』なので、色では探せない）。
+  色者の記録("発動", {
+    endedPlayer,
+    cardId: token.cardId,
+    捨色: 捨色カード,
+    色: getCardDefinition(捨色カード)?.color ?? null,
+  });
   render();
   const color = getCardDefinition(捨色カード)?.color ?? null;
   // ① 移動先表示に従い、これを1マス動かす。
@@ -25097,9 +25136,33 @@ registerOnGateInvasionQueueDrained(() => {
   }
 });
 subscribe(() => {
-  if (suppressGenericRenderForOnlineStart || suppressGenericRenderForContactTackle || suppressGenericRenderForDrawFlight) return;
   const { turnPlayer } = getState();
-  if (prevTurnPlayerForAnnouncement !== null && turnPlayer !== null && turnPlayer !== prevTurnPlayerForAnnouncement) {
+  // 🔴🔴【#948・続き981】**ターンが変わった時だけは、描画を止める旗で止めない。**
+  //   報告「色者がターン終了時に発動しなかった」の正体がここだった。
+  //   あの3つの旗は「**描き直しを止める**」ためのもの（演出の最中に盤面を描き直さない）で、
+  //   **ゲームの処理を止めるためのものではない**。頭で return していたので、
+  //   ちょうどその瞬間にターンが変わると、**色者・平和への願い・【状況】カード・ターン告知が
+  //   まとめて飲まれていた**。
+  //   ⚠ 旗が下りた後の『次の状態変化』で拾い直される作りではあるが、**次の状態変化が来なければ
+  //     永久に来ない**。#948 のログはまさにそこで終わっていた（T11 が始まってから状態が動いていない）。
+  //   ⚠ **ターンが変わっていない時の振る舞いは1ミリも変えない**（旗が立っていれば今までどおり
+  //     何もせずに戻る＝prevTurnPlayerForAnnouncement も更新しない）。
+  const ターンが変わった =
+    prevTurnPlayerForAnnouncement !== null && turnPlayer !== null && turnPlayer !== prevTurnPlayerForAnnouncement;
+  const 旗 =
+    suppressGenericRenderForOnlineStart || suppressGenericRenderForContactTackle || suppressGenericRenderForDrawFlight;
+  if (!ターンが変わった && 旗) return;
+  if (ターンが変わった) {
+    // 🔴 旗が立っている間にターンが変わったことを残す（#948 の形かどうかを次の報告で見分ける）。
+    if (旗) {
+      色者の記録("描画を止める旗の最中にターンが変わった", {
+        turnPlayer,
+        前: prevTurnPlayerForAnnouncement,
+        online開始: suppressGenericRenderForOnlineStart,
+        接触: suppressGenericRenderForContactTackle,
+        ドロー: suppressGenericRenderForDrawFlight,
+      });
+    }
     // ユーザー要望「ターンごとの各プレイヤーのロック枚数を折れ線グラフで」。ターンが
     // 切り替わった＝1ターン終わった時点の全プレイヤーのロック枚数を記録する
     // （getLockedCountは無色を除外済み＝victory.jsと同じ集計）。
@@ -25122,6 +25185,12 @@ subscribe(() => {
     // 0th拡張: ターンが切り替わった瞬間を使う2つの処理。
     // 🔴 オンラインでは**1つのクライアントだけ**が走らせる（二重に効かせない）。新しい手番の
     //   本人を選ぶ（確実に在席している側）。ローカル・CPU戦は1クライアントで全席を見る。
+    // 🔴【#949・続き981】**担当でない端末は、ここを丸ごと通らない。**
+    //   オンラインでは「新しい手番の人の端末だけ」が走らせる決まりなので、その人の端末が
+    //   走らなければ**誰の画面でも色者は発動しない**。#948 を読むには、どの端末が担当だったかが要る。
+    if (isOnlineMode() && turnPlayer !== getSelfSeat()) {
+      色者の記録("この端末は担当ではない", { turnPlayer, selfSeat: getSelfSeat() });
+    }
     if (!isOnlineMode() || turnPlayer === getSelfSeat()) {
       // ① 平和への願い: 「次のあなたのターンの開始時」。
       resolvePeaceWishesAtTurnStart(turnPlayer).catch((err) => console.error("resolvePeaceWishesAtTurnStart failed", err));
