@@ -534,6 +534,10 @@ import { onLangChange, getLang } from "./i18n.js"; // 【続き888】補足の�
 // 【2026-11-13・続き699】新しい見た目（UI v2）の切り替え。読み込んだ時点で body へ
 //   クラスを付けるだけ（admin.js の applyThemeMode と同じ作法）。既定は今までの見た目。
 import "./ui-v2.js";
+// 🔴【続き962】body に「直前に触れたのは指か」の印を付ける（読み込むだけで効く）。
+//   説明の札（.phase-guide-tooltip）は CSS の :hover だけで出しているので、
+//   タップが合成した「にせホバー」を CSS 側から見分けるにはこの印が要る。
+import "./pointer-kind-mark.js";
 import { t } from "./ui-text.js";
 import { isTargetableToken } from "./untargetable-cards.js";
 import {

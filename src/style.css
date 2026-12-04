@@ -4126,6 +4126,25 @@ body.is-phone-device #options-menu-button .icon-action-button-icon-wrap {
   opacity: 1;
   visibility: visible;
 }
+/* 🔴【続き962】**指で押した時は、説明の札を出さない。**
+   ユーザー報告「オプション画面がスマホだとなんか見にくい」を測っていて見つけた——
+   ⚙ を指でタップすると、札（「基本設定・管理者モード・山札一覧などを開きます」）が
+   **画面に貼り付いたまま残っていた**。正体は #889・続き909 と同じ「にせホバー」:
+   ブラウザは pointerup のあとに mouseenter を**合成して**投げるが、指はもう離れて
+   いるので **mouseleave が永久に来ない** ⇒ :hover が立ちっぱなしになる。
+   ⚠ 端末（is-touch-device）ではなく**直前の入力**で見る——マウスも指も使える端末が
+     あるため。印は pointer-kind-mark.js が body に付ける。
+   ⚠ `*:hover` にしてあるのは、札を出すホバーの規則が**5つ**あり（icon-action-button /
+     priority-transfer-label / self-status の3つ）、1つずつ並べると**6つ目を足した日に
+     黙って元に戻る**ため。詳細度は (0,3,1) で、どの規則（どれも (0,2,1)）にも勝つ。
+   ⚠ 将来 JS のクラスで札を出したくなったら、**詳細度を (0,3,1) 以上**にすること
+     （そうしないとこの規則に消される）。
+   ⓘ 指の端末で言葉が読めなくなるわけではない: 押せば何が起きるかはその場で分かるし、
+     案内板のボタンには文字のキャプションが付いている。**出たまま残る方がずっと困る。** */
+body.is-coarse-pointer *:hover .phase-guide-tooltip {
+  opacity: 0;
+  visibility: hidden;
+}
 .icon-action-button-icon-img {
   width: 62%;
   height: 62%;
@@ -19250,6 +19269,32 @@ body.is-phone-device .options-menu-sub-label {
 body.is-phone-device #options-menu-panel {
   transform-origin: top right;
   transform: scale(var(--options-menu-scale-phone, 1));
+}
+
+/* 🔴【続き962】**スマホでは「読みやすい幅の上限」を外す。**
+   ユーザー報告「オプション画面がスマホだとなんか見にくい気がする」。測ったら、
+   設定の列が **321px ＝ 画面(932px)の 34%** しか使っていなかった。
+
+   正体は上の `#options-menu-panel > * { max-width: 42rem }`。PC の横長画面では
+   正しい決まり（長い行は読みにくい）だが、**この上限はステージ(1600px)基準**なので、
+   スマホでは実画面 321px にしかならない。結果、文が
+   「画面の見え方・…・ショートカット**／など**」のように折り返し、詳細設定では
+   **4行に割れたラベルの真ん中にチェックが浮く**形になっていた（報告の見にくさの正体）。
+   ⚠ 2026-09-06 に**行の高さと字**は大きくしたが、**幅には手が入っていなかった**。
+
+   ⇒ スマホの時だけ上限を外す。実測 **321 → 742px**、詳細設定は **1.6画面 → 1.1画面**、
+     折り返しは 0 に。
+   ⚠ 左右の余白も詰める（`clamp(1rem,5vw,5rem)` は PC 向けの大きな余白で、
+     上限を外すと**そこだけが幅を食う**）。
+   ⚠ **PC は1pxも変えていない**（is-phone-device の中だけ）。あちらは 42rem のままが正しい。
+   ⓘ 2列に並べる案も作ったが採らなかった——詳細設定がちょうど1画面に収まる代わりに、
+     **左の列を読み終えて右の列へ飛ぶ**読み順になって見落としやすく、折り返しも戻る。 */
+body.is-phone-device #options-menu-panel {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+body.is-phone-device #options-menu-panel > * {
+  max-width: none;
 }
 
 /* ── マイデッキ編成ページ（my-deck-builder.js）MTGA風 ────────────────────────

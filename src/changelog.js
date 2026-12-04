@@ -54,6 +54,45 @@ export const CHANGELOG = [
   {
     date: "2026-12-04",
     summary: [
+      "スマホのオプション画面が、画面の幅をちゃんと使うようになりました",
+    ],
+    summaryEn: [
+      "The options screen now uses the full width of a phone screen",
+    ],
+    items: [
+      "**スマホでオプション（⚙）を開いた時、設定が画面の真ん中の細い帯に押し込まれていたのを直しました。** いままでは設定の列が**画面の3分の1ほどの幅**しかなく、左右にだだっ広い余白があるのに文が「画面の見え方・…・ショートカット／など」のように折り返していました。とくに詳細設定では、項目の文が4行に割れて、チェックの四角がその真ん中に浮いた状態でした。⇒ 幅いっぱいまで使うようにしたので、**文の折り返しがなくなり**、一度に見える項目も増えて、詳細設定を見るのに必要なスクロールも減りました。ⓘ PCの見え方は1つも変わりません（あちらは長い行が読みにくくなるので、今までの幅のままが正しいためです）。",
+    ],
+    itemsEn: [
+      "On a phone, opening the options screen used to squeeze every setting into a narrow strip down the middle, about a third of the screen wide, with large empty margins on either side. Labels wrapped mid-sentence, and in the advanced settings a single line of text could break across four lines with its checkbox floating in the middle of them. The settings now use the full width, so nothing wraps, more items fit on screen at once, and the advanced settings need less scrolling. Nothing changes on a desktop screen, where the existing narrower column is easier to read.",
+    ],
+    fixes: [
+      "スマホで画面上のアイコンを押すと、そのアイコンの説明が出たまま画面に残ることがあったのを直しました。",
+    ],
+    fixesEn: [
+      "On a phone, tapping an icon could leave its description stuck on the screen.",
+    ],
+    devItems: [
+      "🔴 【続き962】ユーザー報告「オプション画面がスマホだとなんか見にくい気がする！一度確認してみて！」。**測ったら数字で出た**——設定の列が **321px ＝ 画面(932px)の 34%** しか使っていなかった。正体は `#options-menu-panel > * { max-width: 42rem }`。PC の横長画面では正しい決まりだが、**この上限はステージ(1600px)基準**なので、スマホでは実画面 321px にしかならない。⚠ 2026-09-06 に**行の高さと字**は大きくしたが、**幅には一度も手が入っていなかった**。⇒ スマホの時だけ上限を外す（左右の余白も `clamp(1rem,5vw,5rem)` から詰める）。実測 **321 → 742px（画面の80%）**、折り返し **6行 → 0**、詳細設定は **1.6画面 → 1.1画面**。**PC は1pxも変えていない**（対照で 538px のまま）。",
+      "ⓘ 2列に並べる案（詳細設定がちょうど1画面に収まる）も作って並べて見せたが、ユーザー判断で採らなかった——**左の列を読み終えて右の列へ飛ぶ**読み順になって見落としやすく、折り返しも少し戻るため。",
+      "🔴 **にせホバーの3件目**（#889・続き909 の家族）。オプションの ⚙ を**指で押すと、説明の札（.phase-guide-tooltip）が画面に貼り付いたまま残っていた**。ブラウザは pointerup のあとに mouseenter を**合成して**投げるが、指はもう離れているので **mouseleave が永久に来ない** ⇒ CSS の `:hover` が立ちっぱなしになる。⚠ 続き909 の守りは **card-hover-preview.js の中だけ**に在り、**札は CSS の :hover だけで出している別の道**なので届いていなかった。",
+      "⇒ `src/pointer-kind-mark.js`（新・葉）が body に `is-coarse-pointer` の印を付け、CSS がそれを見る。⚠ **端末（is-touch-device）ではなく「直前の入力」で見る**——マウスも指も使える端末があるため。⚠ 既定は mouse ＝**分からないうちは今までどおり出す**。🔴 card-hover-preview.js が自前で持っていた同じ覚えは**この葉へ寄せた**（2か所に置くと片方だけ直して食い違う）。",
+      "⚠ 消す規則は `body.is-coarse-pointer *:hover .phase-guide-tooltip`。札を出すホバーの規則が**5つ**あり（icon-action-button / priority-transfer-label / self-status の3つ）、1つずつ並べると**6つ目を足した日に黙って元へ戻る**ため。詳細度 (0,3,1) でどれ（(0,2,1)）にも勝つ。",
+      "🔴 **実測の数え方を2回間違えた（記録）。** ①「741px 幅の『🔊 音量』が折り返している」と出た ⇒ **行の中の「戻す」ボタン（4rem）の高さを2行目と数えていた**。要素の高さで折り返しを測らない。②文そのものの行数で数え直したら、今度は**崩した時も 0 件**＝0しか出ない検査になった ⇒ **文は class の無い span の中に在った**（直の子しか見ていなかった）。木を全部歩く形にしたら、崩した時だけ **6件**を名指しで出すようになった。",
+      "実測 `scratchpad/_p962.mjs` **OK 17 / NG 0**・例外0・404 0（本物のオプションを**指で押して**開き、**両方向**で測った: 印が付く／札は在るが見えない／列 742px・折り返し0・詳細 1.1画面／**対照: 同じスマホ幅でもマウスで触れば札は出る**／**対照: PC は 538px のまま・ホバーで札も出る**）。🔴 **A/B 2通りとも名指しで落ちた**（幅を戻す→204px・折り返し6件・1.6画面／守りを打ち消す→札が見えたまま）。**指紋で元に戻ったことも照合。**",
+    ],
+    devItemsEn: [
+      "The options column used only 321 of the 932 real pixels on a phone, because the 42rem reading-width cap is measured against the 1600px stage. The cap is now lifted on phones only, taking the column to 742px, removing all six wrapped lines and cutting the advanced settings from 1.6 screens to 1.1. Desktop is untouched at 538px.",
+      "A two-column variant that fit the advanced settings into exactly one screen was rendered and rejected: the reading order jumps from the bottom of the left column to the top of the right one, which is easy to miss.",
+      "Third instance of the synthesized-hover bug. Tapping the gear left its tooltip stuck on screen, because a tap synthesizes mouseenter but never delivers mouseleave. The earlier guard lived inside the card preview module only, while the tooltip is shown purely by a CSS :hover rule.",
+      "A new leaf module marks the body according to the last pointer type rather than the device, since some machines have both a mouse and a touchscreen, and defaults to mouse so nothing is hidden while the answer is unknown. The duplicate copy of this state inside the card preview module now reads from the new leaf.",
+      "The suppressing rule targets any hovered ancestor rather than naming the five rules that reveal a tooltip, so adding a sixth cannot silently restore the bug.",
+      "Two measurement mistakes, both mine: counting element height treated a 4rem button inside a row as a second line, and counting only direct child text nodes found nothing at all because the label text sits inside an unclassed span.",
+      "Probe: 17 checks, no failures, measured in both directions on a real touch tap, with controls for mouse hover and for desktop. Both halves were broken and restored under A/B, each failing by name, with file fingerprints verified afterwards.",
+    ],
+  },
+  {
+    date: "2026-12-04",
+    summary: [
       "自動送り・割り込みのオンオフのボタンを描き直しました",
       "カード一覧で、札を押すと沈むようになりました",
     ],

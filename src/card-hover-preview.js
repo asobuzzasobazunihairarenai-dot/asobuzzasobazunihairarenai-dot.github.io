@@ -25,6 +25,7 @@
 import { showCardFace } from "./card-face-display.js";
 import { getCardImagePath } from "./cards-data.js";
 import { onBlockingBackdropOpen } from "./ui-helpers.js"; // 【#889・続き909】覆いが開いたら片付ける
+import { 直前は指か } from "./pointer-kind-mark.js"; // 【続き962】直前が指かどうかの唯一の出どころ
 
 const LONG_PRESS_MS = 380;
 
@@ -34,16 +35,9 @@ const LONG_PRESS_MS = 380;
 //   ⇒ 拡大が出たまま貼り付き、その上に詳細モーダルが開く（報告の写真そのもの）。
 //   ⇒ **直前に触れたのが指／ペンなら、ホバーでは出さない**（長押しの道だけ残す）。
 //   ⚠ 端末ではなく**直前の入力**で見る——マウスも指も使える端末があるため。
-let 直前のポインタ = "mouse";
-if (typeof document !== "undefined") {
-  document.addEventListener(
-    "pointerdown",
-    (e) => {
-      直前のポインタ = e.pointerType || "mouse";
-    },
-    true
-  );
-}
+// 🔴【続き962】ここに自前で持っていた覚えは **pointer-kind-mark.js へ移した**——
+//   同じ事実（直前が指か）をオプションの説明の札でも使うことになったため。
+//   2か所に置くと片方だけ直して食い違う。
 
 let previewEl = null;
 let 長押しタイマー = null;
@@ -97,7 +91,7 @@ export function attachCardHoverPreview(el, cardId) {
 
   // ── マウス ──
   el.addEventListener("mouseenter", (e) => {
-    if (直前のポインタ !== "mouse") return; // 【#889】タップが合成した「にせホバー」では出さない
+    if (直前は指か()) return; // 【#889】タップが合成した「にせホバー」では出さない
     showCardHoverPreview(札(), e.clientX, e.clientY);
   });
   el.addEventListener("mousemove", (e) => {
