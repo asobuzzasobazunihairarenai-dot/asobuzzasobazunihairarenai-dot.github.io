@@ -53,6 +53,33 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    summary: [
+      "スマホで小さすぎた所を大きくしました（パックの数・ショップの色の丸・カテゴリー・所持セヴル）",
+    ],
+    summaryEn: [
+      "Several things that were far too small on a phone are now readable",
+    ],
+    items: [
+      "**スマホで小さすぎた4か所を大きくしました。** ご報告「パックの数のバッチが小さすぎる」「スマホだと色変更して狙った色を見てみることが困難です！ボタンが小さすぎて笑」「左のメニューとか、右上のセヴルとかの表示も、小さすぎるかも！」。測ってみると、どれも**指や目には小さすぎる大きさ**でした——パックの数の丸は10px・ショップの色の丸は8px・左のカテゴリーの字は**6.5px**・所持セヴルの字は**7.6px**。⇒ それぞれ**倍前後**に。色の丸は 8px → **17px**、カテゴリーの字は 6.5px → **13.6px** で高さも指で押せる大きさに、所持セヴルの字は 7.6px → **16px** です。⚠ 色の丸だけは**いちばん狭い商品の札に7個収まる上限**で決めています（これ以上大きくすると札からはみ出します）。ⓘ **パソコンの見え方は1pxも変わりません。**",
+    ],
+    itemsEn: [
+      "Four things that were far too small on a phone are now a sensible size. Measured, the pack count badge was ten pixels across, the colour dots in the shop eight, the category labels six and a half, and the balance seven and a half. Each is now roughly double: the dots are seventeen pixels, the category labels thirteen and a half with a tappable height, and the balance sixteen. The dots are capped by what fits seven across the narrowest card, so they cannot grow further without rearranging the card. Nothing changes on a computer.",
+    ],
+    devItems: [
+      "🔴 【#929 #930 #931・続き970】3件とも**同じ家族**（#453・#569・#822・続き908・953・964・969）——rem で書いた大きさに画面全体の縮み（--stage-scale、スマホ横で 0.478）が掛かるので、実画面では半分以下になる。⇒ **倍率で割って打ち消す**。**PC は1pxも変えない**（規則は is-phone-device の中だけ・実測で対照も取った）。",
+      "🔴 **直す前に測った**（スマホ横 932x430・実画面）: パックの数のバッジ 10x10（字 6.1px）／色の丸 8x8／左のタブ 81x18（字 6.5px）／所持セヴル 142x17（字 7.6px）／達成率 字 5.9px。**「なんとなく小さい」が数字になった。**",
+      "🔴 **色の丸は「入る上限」から決めた。** いちばん狭い札の行は実画面 137px で、そこに7個入れる必要がある ⇒ 17px × 7 ＋ 2px × 6 ＝ 131px。**これ以上大きくすると狭い札からはみ出す**ので、もっと大きくしたいなら行を2段に折り返す作りへ変える（札の高さが変わる＝別の判断）。⚠ 左のタブも、7つ縦に並ぶので 44px まで上げると画面の高さを超える ⇒ 36px で折り合いを付けた。**大きくする直しは、収まらなくなるのが本当の危険**（#741・続き848 の家族）なので、実測で「はみ出し0」「画面が横に巻けない」まで見ている。",
+      "🔴 ⚠ **差し込みで元の規則を壊しかけた。** バッジのスマホ用の規則を足す時、`}` を挟む位置を間違えて、**元の規則の続き（pointer-events / box-shadow）をスマホ用の方へ押し込んで**いた＝PC のバッジから影と「指を食べない」設定が落ちる所だった。⇒ 行として直し、**git の差分で「消えた行 0」**を確かめた（＝元の規則を1行も壊していない）。",
+    ],
+    devItemsEn: [
+      "All three reports are the same family: sizes written in rem are multiplied by the stage scale, which is under a half on a phone, so they render at less than half their intended size. Dividing by that scale restores them, and the rules are scoped to phones so the desktop is untouched, which a control confirms.",
+      "Everything was measured first, turning a vague sense of smallness into numbers: a ten pixel badge, eight pixel dots, six and a half pixel category text.",
+      "The dot size is set by what fits: seven across the narrowest card leaves room for seventeen pixels each. Growing further would need the row to wrap, which changes the card height. The category list is capped the same way by the screen height. Growing things is dangerous precisely because they stop fitting, so the probe checks for overflow and horizontal scrolling.",
+      "An insertion mistake nearly broke the original badge rule by pushing two of its properties into the phone override. It was repaired line by line and the diff confirms no original line was removed.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     fixes: [
       "ショップで値段の数字が出ないことがあったのを直しました",
     ],

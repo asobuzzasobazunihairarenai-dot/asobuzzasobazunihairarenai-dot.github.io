@@ -8892,6 +8892,51 @@ body.is-phone-device .shop-item-buy {
   min-height: calc(2.75rem / var(--stage-scale, 1));
 }
 
+/* 🔴【#929 #930 #931・続き970】スマホで小さすぎた所をまとめて直す。
+   ユーザー報告「パックの数のバッチが小さすぎる気がする」「スマホだと色変更して狙った色を
+   見てみることが困難です！ボタンが小さすぎて笑」「スマホだと左のメニューとか、右上の
+   セヴルとかの表示も、小さすぎるかも！」。
+
+   🔴 **直す前に測った**（スマホ横 932x430・実画面の px）:
+     ・パックの数のバッジ 10x10（字 6.1px）
+     ・色の丸 8x8
+     ・左のタブ 81x18（**字 6.5px**）
+     ・所持セヴル 142x17（**字 7.6px**）／達成率 字 5.9px
+   どれも rem で書いてあるのに、画面全体の縮み（--stage-scale 0.478）が掛かるため
+   ＝#453・#569・#822・続き908・953・964・969 とまったく同じ家族。
+   ⇒ **倍率で割って打ち消す。PC は1pxも変えない**（この節は is-phone-device の中だけ）。 */
+
+/* ② 色の丸（押すもの）。🔴 **入る上限から決めた**——いちばん狭い札の行は実画面 137px で、
+   そこに7個入れる必要がある。17px × 7 ＋ 2px × 6 ＝ 131px なのでちょうど収まる。
+   ⚠ これ以上大きくすると**狭い札からはみ出す**。もっと大きくしたいなら、行を2段に
+     折り返す（flex-wrap）作りに変える必要がある＝札の高さが変わるので別の判断。 */
+body.is-phone-device .shop-item-color-swatches {
+  gap: calc(0.12rem / var(--stage-scale, 1));
+}
+body.is-phone-device .shop-item-color-swatch {
+  width: calc(1.05rem / var(--stage-scale, 1));
+  height: calc(1.05rem / var(--stage-scale, 1));
+  border-width: calc(0.1rem / var(--stage-scale, 1));
+}
+
+/* ③ 左のカテゴリー（押すもの）。⚠ 7つ縦に並ぶので、44px まで上げると画面の高さを
+   超えて巻きが出る。読める字と押せる高さの折り合いで 36px にした。 */
+body.is-phone-device .shop-tab {
+  font-size: calc(0.8rem / var(--stage-scale, 1));
+  padding: calc(0.3rem / var(--stage-scale, 1)) calc(0.6rem / var(--stage-scale, 1));
+  min-height: calc(2.25rem / var(--stage-scale, 1));
+  display: flex;
+  align-items: center;
+}
+
+/* ④ 右上の所持セヴルと達成率（読むもの）。 */
+body.is-phone-device #shop-panel-balance {
+  font-size: calc(1rem / var(--stage-scale, 1));
+}
+body.is-phone-device #shop-panel-completion {
+  font-size: calc(0.78rem / var(--stage-scale, 1));
+}
+
 /* カード開発モード（card-dev-mode.js、ユーザー要望「管理者モードを潜っていくのは
    大変なので、オプションの直下に専用のモードとして追加してほしい」への対応）。
    ユーザー要望「毎回開くのが面倒。位置・サイズをエクスプローラーみたいに動かせるように」
@@ -30958,6 +31003,9 @@ body.theme-light #player-pick-modal.is-peeking,
 /* 🔴【#751・続き815】「パックを開ける」タイルの、開けていないパックの枚数。
    ⚠ 色は決め打ちしてよい（自分の地を持つ丸）が、明暗どちらでも読めるよう濃い赤に白字。
    ⚠ 位置は他のバッジ（NEW 等）と重ならない右下。 */
+/* 🔴【#929・続き970】ユーザー報告「パックの数のバッチが小さすぎる気がする」。
+   実測でスマホでは **10x10px・字 6.1px** しかなかった（rem に画面全体の縮みが掛かるため
+   ＝#453 の家族）。⇒ スマホだけ倍率で割って打ち消す（下の is-phone-device の規則）。 */
 .home-screen-tile-count-badge {
   position: absolute;
   right: 0.3rem;
@@ -30977,6 +31025,14 @@ body.theme-light #player-pick-modal.is-peeking,
   justify-content: center;
   pointer-events: none;
   box-shadow: 0 0.1rem 0.35rem rgba(0, 0, 0, 0.4);
+}
+body.is-phone-device .home-screen-tile-count-badge {
+  min-width: calc(1.25rem / var(--stage-scale, 1));
+  height: calc(1.25rem / var(--stage-scale, 1));
+  font-size: calc(0.72rem / var(--stage-scale, 1));
+  border-width: calc(0.12rem / var(--stage-scale, 1));
+  right: calc(0.3rem / var(--stage-scale, 1));
+  bottom: calc(0.3rem / var(--stage-scale, 1));
 }
 
 /* 🔴【#793・続き818】HUERISE の燃える演出:【覆いを、フィルタに頼らない層でも確保する】

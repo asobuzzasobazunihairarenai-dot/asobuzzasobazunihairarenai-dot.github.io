@@ -1575,6 +1575,14 @@ body.ui-v2.shop-open #shop-panel {
     "rail grid";
   column-gap: 1.2rem;
 }
+/* 🔴【#931・続き970】スマホでは**左の列を広げる**。
+   分類の字を 6.5px → 12.8px に上げたら（rem に画面全体の縮みが掛かっていた分の
+   打ち消し）、12rem の列に名前が入らず**「駒スキ…」「マイデ…」と切れた**（撮って発見）。
+   ⚠ **PC は 12rem のまま**（PC では元から収まっている）。
+   ⚠ 広げたぶん商品の並びが狭くなるので、実測で**札からはみ出していないこと**も見る。 */
+body.is-phone-device.ui-v2.shop-open #shop-panel {
+  grid-template-columns: 17rem minmax(0, 1fr);
+}
 
 /* ② 上の帯: 左に戻る・**中央に見出し**・右にかけらと達成率。 */
 body.ui-v2 #shop-panel-header {
