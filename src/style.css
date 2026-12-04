@@ -8918,6 +8918,19 @@ body.is-phone-device .shop-item-color-swatch {
   height: calc(1.05rem / var(--stage-scale, 1));
   border-width: calc(0.1rem / var(--stage-scale, 1));
 }
+/* 🔴【#930・続き971】ユーザー指摘「色変更ボタンを大きくしたことで、キューブの絵が
+   見切れちゃってます」。**そのとおりだった**——A/B で小さい札の絵の枠が
+   **47px → 39px** に痩せ、絵が上1px・下2px はみ出して切られていた。
+   ⚠ 絵（.shop-cube）は **4.8rem 固定で縮まない**ので、枠が痩せると必ず切れる。
+   ⇒ **丸は大きいまま、削った分（実画面で約9px）を札の中の余白から返す。**
+     ・札の中の間隔 0.7rem → 0.45rem（3か所 ＝ 約6px）
+     ・札の内側の余白 0.9rem → 0.7rem（上下 ＝ 約3px）
+   ⚠ 丸を小さく戻すのは本末転倒（#930 は『押せない』という報告）。
+   ⚠ **PC は1pxも変えない**（この規則は is-phone-device の中だけ）。 */
+body.is-phone-device .shop-item-card {
+  gap: 0.45rem;
+  padding: 0.7rem;
+}
 
 /* ③ 左のカテゴリー（押すもの）。⚠ 7つ縦に並ぶので、44px まで上げると画面の高さを
    超えて巻きが出る。読める字と押せる高さの折り合いで 36px にした。 */

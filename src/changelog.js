@@ -53,6 +53,25 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    fixes: [
+      "ショップで商品の絵が少し切れていたのを直しました",
+    ],
+    fixesEn: [
+      "Fixed shop artwork being slightly cut off",
+    ],
+    devItems: [
+      "🔴 【#930・続き971】ユーザー指摘「色変更ボタンを大きくしたことで、キューブの絵が見切れちゃってます」——**そのとおりだった。** 続き970 で色の丸を 8px → 17px にしたぶん（+9px）が、**そのまま絵の枠から削られて**いた。A/B で確定: 小さい札の絵の枠が **47px → 39px** に痩せ、絵が上1px・下2px はみ出して `overflow: hidden` に切られていた（大きい札は余裕があるので 0/0 のまま）。",
+      "⚠ 正体は **`.shop-cube` が 4.8rem 固定で縮まない**こと——枠が痩せると必ず切れる（`object-fit: contain` の画像と違って、縮んで収まってはくれない）。⇒ **丸は大きいまま、削った分を札の中の余白から返した**（間隔 0.7rem → 0.45rem・内側の余白 0.9rem → 0.7rem、合わせて実画面で約9px）。⚠ 丸を小さく戻すのは本末転倒（#930 は「押せない」という報告）。⚠ 札そのものを高くするのは並びの高さが変わるので最後の手段。⚠ **PC は1pxも変えない。**",
+      "🔴 **教訓: 「大きくした」の次は「何が狭くなったか」を測る。** 続き970 の実測は「はみ出し0」「字が切れていない」までは見たが、**別の要素が押し出されていないか**は見ていなかった。入れ物の大きさが決まっている所では、**足した分はどこかから必ず引かれている。**",
+    ],
+    devItemsEn: [
+      "The user pointed out that enlarging the colour buttons cropped the cube artwork, and they were right. An A/B shows the thumbnail area shrank from forty-seven to thirty-nine pixels on the narrow cards, exactly the nine pixels the dots had gained, and the cube overflowed by one pixel above and two below into a hidden overflow. The wide cards had room to spare and were unaffected.",
+      "The cube is a fixed size and does not scale down the way a contained image would, so a thinner frame always clips it. The dots keep their new size and the nine pixels come back from the card's own padding and gaps instead. Shrinking the dots again would undo the point of the original report, and making the cards taller would change the row height, so both were left alone. The desktop is untouched.",
+      "The lesson recorded: after making something bigger, measure what got smaller. The previous round checked for overflow and clipped text but not for other elements being squeezed, and in a fixed-size container whatever you add is always taken from somewhere.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     summary: [
       "スマホで小さすぎた所を大きくしました（パックの数・ショップの色の丸・カテゴリー・所持セヴル）",
     ],
