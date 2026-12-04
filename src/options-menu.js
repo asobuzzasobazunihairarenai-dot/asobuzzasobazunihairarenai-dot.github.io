@@ -96,7 +96,10 @@ import {
   setRankedNotifyWindow,
 } from "./ranked-notify.js";
 import { getOptionArea } from "./option-area.js";
-import { getState, requestAutoProcessingToggle, nextTurn } from "./state.js";
+import { getState, requestAutoProcessingToggle } from "./state.js";
+// 🔴【続き964】「🚨 動かなくなった時（緊急）」。作る所は emergency-controls.js の1つだけ
+//   （不具合報告の中にも同じものを出すので、ここに書くと片方だけ直して食い違う）。
+import { shouldShowEmergencyControls, buildEmergencyControls, emergencyPhaseLabel } from "./emergency-controls.js";
 import { getFinalLockApprovalOrder } from "./board-layout.js";
 import { isBoard3dEnabled, setBoard3dEnabledSetting } from "./board-3d-setting.js";
 
@@ -1301,6 +1304,26 @@ export function initOptionsMenu() {
           }
         )
       );
+      // 🚨【続き964】動かなくなった時（緊急）。ユーザー要望「緊急ターン終了の隣に、緊急
+      //   フェイズ終了も足す？」「これらはわかりやすい場所にあったほうがいいかも」。
+      //   🔴 **対局中で、かつ自動処理がONの時だけ**出す（shouldShowEmergencyControls）。
+      //     自動処理OFFではフェイズの仕組みそのものが動いておらず、ふだんの「ターン終了」
+      //     ボタンが画面に在るので逃げ道は要らない。
+      //   ⚠ 2026-09-06 の決まり「基本設定の1画面目は7つ」をこの時だけ8つにする——
+      //     対局中にしか出ず、折りたたんであるので1行しか増えない。**止まって困っている人が
+      //     2タップで辿り着ける**ことの方が大事（それまでは詳細設定の奥で3〜4タップ）。
+      if (shouldShowEmergencyControls()) {
+        const 緊急の見出し = emergencyPhaseLabel();
+        panel.appendChild(
+          buildCollapsibleSection(
+            緊急の見出し ? t("emg.secWithPhase", { p: 緊急の見出し }) : t("emg.sec"),
+            (content) => {
+              content.appendChild(buildEmergencyControls());
+            },
+            { icon: "🚨" }
+          )
+        );
+      }
     }
     // 「山札一覧」だけは対局中によく開くため基本設定ビューに残す。
     if (!detailMode) {
@@ -1669,32 +1692,13 @@ export function initOptionsMenu() {
             管理者へ寄せる(dragRestrictRow); // 【続き963】元から管理者だけの行なので、一緒に寄せる
           }
 
-          // ユーザー要望（続き74）「自動処理モード時は手札シャッフル/1枚ドロー/公開
-          // ドロー/ターン終了を非表示にしてください。緊急のバグ発生時用としてオプ
-          // ションの基本設定の中に『緊急ターン終了』ボタンを新設してください」。
-          // 自動処理モードが自動でターンを終了してくれない不具合が起きた場合の
-          // 最後の逃げ道として、通常のターン終了ボタン（自分の手番/優先権チェックで
-          // 無効化され得る）を経由せず、state.jsのnextTurn()を直接叩く——「通常の
-          // チェックが壊れている状況」への対処が目的のため、あえてそのチェックを
-          // 迂回する。誤操作防止に確認ダイアログを挟む。通常のターン終了ボタンが
-          // 表示されている間（自動処理OFF）は不要なので、自動処理ONの間だけ出す。
-          if (isAutoProcessingEnabled()) {
-            const emergencyBtn = document.createElement("button");
-            emergencyBtn.type = "button";
-            emergencyBtn.textContent = t("opt.emergencyEndTurn");
-            emergencyBtn.style.cssText =
-              "margin-top: 0.6rem; padding: 0.4rem 0.8rem; background: rgba(220, 38, 38, 0.15); " +
-              "border: 1px solid rgba(220, 38, 38, 0.5); border-radius: 0.3rem; color: #fca5a5; " +
-              "cursor: pointer; font-size: 0.8rem; width: 100%; box-sizing: border-box;";
-            emergencyBtn.title =
-              t("opt.emergencyEndTurnTip");
-            emergencyBtn.addEventListener("click", () => {
-              if (confirm(t("opt.emergencyEndTurnConfirm"))) {
-                nextTurn();
-              }
-            });
-            content.appendChild(emergencyBtn);
-          }
+          // 🔴【続き964】**緊急ターン終了はここから基本設定の1画面目へ移した。**
+          //   ユーザー要望「これらはわかりやすい場所にあったほうがいいかも」。
+          //   元の要望（続き74）も「オプションの**基本設定**の中に新設してください」だったが、
+          //   続き299 で自動処理の節ごと詳細設定へ移った時に、一緒に奥へ入ってしまっていた
+          //   （止まって困っている人が、タブを選んで辿り着くまで3〜4タップかかる形）。
+          //   いまは「🚨 動かなくなった時（緊急）」として基本設定に在り、緊急フェイズ終了と
+          //   並んでいる。作る所は emergency-controls.js（不具合報告の中にも同じものを出す）。
 
         },
         {

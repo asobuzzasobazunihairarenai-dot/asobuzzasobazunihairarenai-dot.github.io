@@ -1496,6 +1496,46 @@ export function forceEndCurrentPhase() {
   advancePhase();
 }
 
+// 🔴【続き964】オプションの「🚨 動かなくなった時」用。**ふだんの門を全部迂回して**次のフェイズへ進める。
+//   ⚠ すぐ上の forceEndCurrentPhase（カード効果の「このフェイズを終了する。」）とは**別物**。
+//     あちらは enterPhase を通るので、演出・お知らせ・手札効果の最中は**待たされる**
+//     （phaseDisplayBusy）。緊急用は**その待ちそのものが原因で止まっている時**に押されるので、
+//     待たずに即座に切り替える＝ enterPhase__inner を直に呼ぶ。
+//   ⚠ 進めるのは**自分（駆動対象席）のフェイズだけ**。スキップボタンを押したのと同じ範囲で、
+//     相手の進行には触らない。
+//   戻り値（呼ぶ側が文言を選ぶのに使う。**何も起きなかった時に黙らない**ため）:
+//     "advanced" 進めた ／ "flushed" 予約されたまま待たされていた切り替えを即座に流した
+//     "last" ムーブ＝最後のフェイズなので、ここから先はターン終了 ／ "none" フェイズが始まっていない
+export function emergencyAdvancePhase() {
+  // ① 次のフェイズの開始が**予約されたまま**待たされている（#926 の形）なら、それを流す。
+  //    この時に advancePhase() を呼んでも、currentPhase は前のフェイズのままなので
+  //    同じ予約をもう一度入れるだけ＝また待たされる。だから予約の方を先に片付ける。
+  if (pendingEnterPhase) {
+    const next = pendingEnterPhase;
+    pendingEnterPhase = null;
+    enterPhaseDeferStartedAt = 0;
+    if (enterPhaseRetryTimer) {
+      clearTimeout(enterPhaseRetryTimer);
+      enterPhaseRetryTimer = null;
+    }
+    logAction("diag-emergency-phase", { kind: "flush", phase: next.phase, player: next.player, blocker: describeCenterBlocker?.() ?? null });
+    enterPhase__inner(next.phase, next.player);
+    return "flushed";
+  }
+  const idx = PHASES.indexOf(currentPhase);
+  if (idx === -1) {
+    logAction("diag-emergency-phase", { kind: "none", currentPhase });
+    return "none";
+  }
+  if (idx === PHASES.length - 1) {
+    logAction("diag-emergency-phase", { kind: "last", currentPhase });
+    return "last";
+  }
+  logAction("diag-emergency-phase", { kind: "advance", from: currentPhase, to: PHASES[idx + 1], blocker: describeCenterBlocker?.() ?? null });
+  enterPhase__inner(PHASES[idx + 1], getAutoDriveSeat());
+  return "advanced";
+}
+
 function clearPhase() {
   lockAdvanceGraceUntil = 0;
   if (currentPhase === null) return;

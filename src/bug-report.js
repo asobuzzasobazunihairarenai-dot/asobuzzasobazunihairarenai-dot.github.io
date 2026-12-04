@@ -32,6 +32,9 @@ import { isFlightAnimationDisabled, isArrivalEffectDisabled, isContinuousGlowDis
 import { isAutoPhaseSkipEnabled } from "./auto-phase-skip-setting.js";
 import { getLang } from "./i18n.js";
 import { isAutoProcessingEnabled } from "./card-effect-engine.js";
+// 🔴【続き964】「🚨 動かなくなった時（緊急）」。オプションの基本設定と**同じものを**出す
+//   （作る所は emergency-controls.js の1つだけ。ここに書き写すと片方だけ直して食い違う）。
+import { shouldShowEmergencyControls, buildEmergencyControls } from "./emergency-controls.js";
 import { isCellConfirmEnabled } from "./cell-confirm.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 import { buildCardFace } from "./card-renderer.js";
@@ -843,6 +846,22 @@ export function openBugReportModal() {
   screenHint.className = "bug-report-attach-hint";
   screenHint.textContent = t("bug.screenSnapHint");
 
+  // --- 🚨 進まなくなっていませんか？（続き964・ユーザー要望）--------------------
+  // 報告を書きに来る人の多くは「止まって困っている人」なので、ここで逃げ道を知らせる。
+  // ⚠ **畳んである**（summary を押さないとボタンは出てこない）。ふだんの確認をあえて
+  //   迂回するボタンなので、報告を書いている最中にうっかり当たらないようにする。
+  // ⚠ 押しても**この報告モーダルは閉じない**＝書いた文は残る。直ってから、そのまま
+  //   送ってもらえるのがいちばん良い（何が起きたのかはこちらが知りたい）。
+  let 緊急の案内 = null;
+  if (shouldShowEmergencyControls()) {
+    緊急の案内 = document.createElement("details");
+    緊急の案内.className = "bug-report-emergency";
+    const sum = document.createElement("summary");
+    sum.textContent = t("emg.bugNotice");
+    緊急の案内.appendChild(sum);
+    緊急の案内.appendChild(buildEmergencyControls());
+  }
+
   const actions = document.createElement("div");
   actions.className = "bug-report-actions";
 
@@ -976,6 +995,7 @@ export function openBugReportModal() {
   modalEl.appendChild(createModalCloseX(close));
   modalEl.appendChild(title);
   modalEl.appendChild(desc);
+  if (緊急の案内) modalEl.appendChild(緊急の案内); // 【続き964】本文より先＝止まっている人が最初に見る所
   modalEl.appendChild(textarea);
   modalEl.appendChild(attachWrap);
   modalEl.appendChild(screenWrap);

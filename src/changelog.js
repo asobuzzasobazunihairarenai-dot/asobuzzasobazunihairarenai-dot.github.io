@@ -54,6 +54,53 @@ export const CHANGELOG = [
   {
     date: "2026-12-04",
     summary: [
+      "進まなくなった時の「緊急ボタン」を、オプションのすぐ目に入る所に置きました",
+      "「緊急フェイズ終了」を新しく足しました（ターン終了の隣）",
+      "不具合報告の画面にも、その緊急ボタンへの案内を出しました",
+    ],
+    summaryEn: [
+      "The emergency buttons for when the game stops are now in plain sight in the options",
+      "Added an emergency end-phase button next to the emergency end-turn one",
+      "The bug report screen now points you at those emergency buttons",
+    ],
+    items: [
+      "**止まってしまった時の逃げ道を、オプションを開いてすぐの所に出しました。** ⚙オプション →「🚨 動かなくなった時（緊急）」です。これまでは詳細設定の奥（タブを選んだ先）にあり、困っている時に辿り着くまで何度も押す必要がありました。見出しには**いま何フェイズか**も出るので、押す前に今の状況が分かります。⚠ 出るのは**対局中で、カード効果の自動処理がONの時だけ**です（自動処理がOFFの時は、ふだんの「ターン終了」ボタンが画面に出ているので要りません）。",
+      "**「🚨 緊急フェイズ終了」を足しました。** これまでは「ターンごと終わらせる」しかなく、ロックやハンドのフェイズで止まった時も、そのターンを丸ごと捨てるしかありませんでした。これなら**今のフェイズだけ**を終えて次へ進めます。演出やカードの処理の終わりを待たずに切り替えるので、**その待ちで止まっている時にこそ効きます**。ⓘ ムーブフェイズ（最後のフェイズ）で押した時は、「緊急ターン終了を押してください」と画面でご案内します。",
+      "**不具合報告の画面にも案内を出しました。** 報告を書きに来るのは、たいてい止まって困っている時です。報告の入力欄のすぐ上に「🚨 進まなくなった時はこちら（緊急）」が出て、開くと同じボタンが並びます。**押しても報告の画面は閉じません**ので、書きかけの文はそのまま残ります（直った後に、何が起きたか送っていただけるととても助かります）。",
+    ],
+    itemsEn: [
+      "The way out of a game that has stopped now sits right where the options open, under a clearly marked emergency heading, instead of being buried several taps deep in the advanced settings. The heading also tells you which phase you are in, so you can see the situation before pressing anything. It only appears during a match while automatic card handling is on; with that off, the ordinary end-turn button is on screen anyway.",
+      "A new emergency end-phase button sits next to the emergency end-turn one. Until now the only way out was to throw away the whole turn, even when only the lock or hand phase had stuck. This ends just the current phase and moves on, without waiting for animations or card effects to finish, which is exactly the wait that tends to cause the freeze. Pressing it during the Move phase, which is the last one, tells you to use the end-turn button instead.",
+      "The bug report screen points at the same buttons, just above where you type. People usually come to report something when they are already stuck. Pressing a button there does not close the report, so anything you have written stays — and a report about what happened is still very welcome afterwards.",
+    ],
+    devItems: [
+      "🔴 【続き964】ユーザー要望3つ（「緊急ターン終了の隣に、緊急フェイズ終了も足す？」「これらはわかりやすい場所にあったほうがいいかも」「不具合報告ボタン押した時に、こんな緊急用のボタンもあるよ的な案内があってもいいのかな？」）。**出す所が2つある**（オプションの基本設定／不具合報告の中）ので、作る所を `src/emergency-controls.js`（新・葉）の1つに集めた——呼ぶ側に書くと片方だけ直して食い違う（#477 の家族）。",
+      "🔴 **緊急フェイズ終了は `enterPhase__inner` を直に呼ぶ**（`emergencyAdvancePhase`）。既にある `forceEndCurrentPhase`（カード効果の「このフェイズを終了する。」）は `enterPhase` を通るので、**演出・お知らせ・手札効果の最中は予約されたまま待たされる**（phaseDisplayBusy）。緊急用は**その待ちそのものが原因で止まっている時**に押されるので、待たずに切り替える。⚠ 予約が残っていたら**まずそれを流す**（`pendingEnterPhase`）——そうしないと currentPhase が前のままなので、同じ予約をもう一度入れて また待たされるだけになる。",
+      "🔴 **戻り値で文言を選ぶ**（advanced / flushed / last / none）。ムーブ（最後のフェイズ）と「フェイズが始まっていない」は**押しても画面が変わらない**ので、黙っていると壊れて見える。次に押すものを名指しする（#729 の家族）。",
+      "⚠ 出すかどうかの判定は `shouldShowEmergencyControls()` の1つだけ（自動処理ON＋`getState().turnPlayer` が在る）。🔴 **`getCurrentPhase()` では判定しない**——フェイズが null のまま止まっているのが、まさに逃げ道が要る場面。そこで隠したら逃げ道が無くなる。",
+      "⚠ 置き場所は**基本設定の1画面目**（2026-09-06 の「1画面目は7つ」をこの時だけ8つにする）。対局中にしか出ず畳んであるので1行しか増えない。**止まって困っている人が2タップで辿り着ける**方が大事（それまでは詳細設定の奥で3〜4タップ）。ⓘ 続き74 の元の要望も「オプションの**基本設定**の中に新設してください」だったが、続き299 で自動処理の節ごと詳細設定へ移った時に一緒に奥へ入っていた。",
+      "🔴 **実測でスマホの字と当たり判定が小さすぎた**（ボタン 12.2px・高さ 31.5px・説明 9.6px・報告の見出し 10.3px）。#453・#569・#822・続き908・953 と同じ家族——rem に `--stage-scale`（スマホ横 0.478）が掛かるため。⇒ 倍率で割って打ち消し、**字 16px・高さ 44.8px** に（PC は1pxも変えていない）。⚠ まわりのオプションの行より少し大きくなるが、それでよい（探して押す緊急のボタンなので #453 の 44px を優先）。",
+      "🔴 **撮って2つ直した。** ①報告の中の見出しが**2行に折り返して「（緊急用のボタンがあり／ます）」と割れていた** ⇒ 畳んである時はこの1行が案内そのものなので、1行に収まる長さへ（実測 45.6px → 22.8px・文の矩形 1つ）。②明暗2テーマ（教訓15）——薄い赤 #fca5a5 はライトのアイボリー地で消えるので、ライト用の濃い赤を足した（移す前のインライン決め打ちはそこが読みにくかった）。",
+      "実測 `scratchpad/_p964.mjs` **OK 42 / NG 0**・例外0・404 0（本物の2人CPU戦で、本物のボタンを押した。🔴 **この回の肝**: 処理中（handEffectBusy）にして `forceEndCurrentPhase()` を呼ぶと**予約されたまま待たされる**ことを対照で見せ、そのうえで緊急なら**即座に流れる**ことを見た。ほかに 見出しに今のフェイズが添う／1つ進む／ムーブでは名指し／ターンが移る／報告の中では畳んである・押しても閉じない・書いた文が残る／**対照: 対局していなければ出さない・詳細設定からは消えた**）。`_p964b.mjs` **OK 15 / NG 0**（スマホの大きさ）。",
+      "🔴 **A/B**（`scratchpad/_ab964.mjs`）: 配る側で `enterPhase__inner` を `enterPhase` に戻す（＝続き964 の前の姿）と、まったく同じ場面で **予約:true / lock → 押す → 予約:true / lock**＝**進まない**（報告 #926 の形が再現）。直した版の同じ場面は `_p964.mjs` の実測で **予約:true / lock → 押す → 予約:false / hand**。⚠ A/B の台は**2回に分かれた**——この端末はメモリが細く、A側の回だけCPU戦が相手の手番で止まって台が立たなかった。崩す差し替えは**配る側だけ**で、リポジトリのファイルは1バイトも触らず指紋で照合した。",
+      "⚠ 実測の測り方で4つつまずいた（記録）: ①🔴 **測っている間もCPU戦は進む**（続き919）——「自分の手番でフェイズが在る」のを待っても次の行では手番がCへ移っていた ⇒ **同じ evaluate の中で** handEffectBusy を立てて止める。②畳んだ `<details>` の中身は **getClientRects では矩形が在る**（Chromium）⇒ `checkVisibility()`。③`見る()` に「条件」と JSON を渡していた（期待値が文字列になって必ず落ちる）＝4件。④`evaluate(() => import(..).then(..))` が「promise was garbage collected」で落ちる回がある ⇒ async/await で明示的に返す形へ。",
+    ],
+    devItemsEn: [
+      "Three user requests: add an emergency end-phase button beside the end-turn one, put them somewhere easy to find, and mention them on the bug report screen. Since they now appear in two places, the controls are built by one new leaf module rather than written out at each call site.",
+      "The emergency end-phase call enters the next phase directly instead of going through the gate that waits for animations, notices and card effects — that wait is itself the usual cause of the freeze. A transition that is already queued is flushed first, because otherwise the current phase is still the old one and the same queued transition is simply re-entered.",
+      "The call returns which of four things happened so the caller can pick the wording. The last phase, and the case where no phase has started, change nothing on screen, so staying silent would look broken; the message names the button to press instead.",
+      "One predicate decides whether the controls appear: automatic handling on, and a match in progress. It deliberately does not look at the current phase, because a phase stuck at none is exactly when the way out is needed.",
+      "They live on the first page of the options, which takes that page from seven entries to eight during a match only, collapsed to a single line. Two taps to reach them beats the three or four it used to take. The original request years ago had asked for the basic settings too; the button had drifted into the advanced ones along with its section.",
+      "Measurement showed the phone sizes were far too small, the same family of bug as several earlier ones: rem sizes are multiplied by the stage scale. Dividing by it brings the text to 16px and the touch target to about 45px on a phone, with the desktop untouched.",
+      "Two things only the screenshots caught: the notice heading in the bug report wrapped onto two lines and split mid-parenthesis, and the pale red text was unreadable on the light theme, which the inline style it replaced had also been.",
+      "Probes: 42 checks and 15 checks, no failures, driven through the real buttons in a real two-player CPU match, with both directions and controls throughout. An A/B that restores the old behaviour reproduces the original stall.",
+      "An A/B that routes the emergency call back through the ordinary gate reproduces the stall exactly: the queued transition stays queued and the phase does not change, where the fixed version moves on. The two halves had to run separately because this machine ran out of memory on one of them; the broken version was only ever served, never written to the repository, and the files were verified unchanged afterwards.",
+      "Four measurement mistakes are recorded, including that the CPU match keeps playing while you measure, and that the contents of a closed details element still report rectangles.",
+    ],
+  },
+  {
+    date: "2026-12-04",
+    summary: [
       "詳細設定から、開発・検証用の項目が並ばなくなりました",
     ],
     summaryEn: [
