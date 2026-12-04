@@ -13053,6 +13053,21 @@ body.is-phone-device .so7-emergency-btn {
   border-radius: calc(0.4rem / var(--stage-scale, 1));
   min-height: calc(2.8rem / var(--stage-scale, 1));
 }
+/* 🔴【続き965】**開いている間だけ**、下の本文入力欄との間を広げる（押し間違い防止）。
+   ユーザー要望「不具合報告画面では誤タップ防止で…」。実測すると最後のボタンの下端から
+   入力欄の上端まで **PC 39px・スマホ 40px**（実画面）しかなく、指1本ぶんぎりぎりだった。
+   ⚠ **畳んである姿は1pxも変えない**——ふだん目にするのはそちらで、そこにはまだ押せる
+     ボタンが無い（当たっても折りたたみが開くだけ）。広げるのは危ない物が出ている間だけ。
+   ⚠ 広げるのは margin（枠の外）。padding にすると赤い箱が伸びて、
+     「間を空けた」ではなく「箱が大きくなった」ように見える。
+   ⚠ スマホは --stage-scale で割る（この節の他の規則と同じ理由）。詳細度は
+     body.is-phone-device .bug-report-emergency（0,2,1）より強い（0,3,1）必要がある。 */
+.bug-report-emergency[open] {
+  margin-bottom: 1.8rem;
+}
+body.is-phone-device .bug-report-emergency[open] {
+  margin-bottom: calc(1.75rem / var(--stage-scale, 1));
+}
 .hand-effect-option-picker-peek-btn:hover {
   background: rgba(51, 65, 85, 1);
 }

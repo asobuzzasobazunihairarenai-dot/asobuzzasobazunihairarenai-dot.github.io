@@ -53,6 +53,25 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    devItems: [
+      "🔴 【続き965】ユーザーの確認「不具合報告画面では誤タップ防止で、畳んでおきませんか？で、本当にいいですか？の念押しもいれよう！」——**2つとも続き964 で既に入っていた**。そう見えなかったのは**こちらが送った絵のせい**で、測るために折りたたみを開いた後の姿を撮っていた。⇒ 素の状態を測り直して撮り直した（`scratchpad/_p965b.mjs` **OK 15 / NG 0**: 開いた直後は畳んである・ボタンは1つも見えていない・説明も見えていない・入力欄は見えている／🔴 **念押しで「いいえ」を押した時に本当に何も起きない**ことまで両方向で見た＝結果の行は空のまま・手番も動かない・**対照: 「はい」なら効く**）。**教訓: 絵を送る時は、こちらが測るために触った後の姿になっていないか確かめる。**",
+      "🔴 そのうえで**すき間だけ足した**（これが唯一のコード変更）。足す前に測ったら、最後のボタンの下端から本文入力欄の上端まで **PC 39px・スマホ 40px**（実画面）しかなく、指1本ぶんぎりぎりだった ⇒ **PC 52px・スマホ 60px** へ。⚠ 広げるのは **`[open]` の時だけ**——畳んである姿（ふだん目にするもの）は1pxも変えない。そこにはまだ押せるボタンが無く、当たっても折りたたみが開くだけなので、広げる意味が無い。⚠ margin（枠の外）で広げる。padding にすると赤い箱が伸びて「間を空けた」ではなく「箱が大きくなった」に見える。⚠ スマホは --stage-scale で割る（この節の他の規則と同じ理由）。",
+      "⚠ **オプションの側には足していない。** あちらで下に在るのは他の設定の行なので、押し間違えても何も起きない（危ないのは**入力欄と隣り合っている報告の中**だけ）。",
+      "実測 `scratchpad/_p965c.mjs` **OK 24 / NG 0**・例外0・404 0（PC とスマホ横の両方で、**両方向**＝開いた時だけ下の余白が広がる↔**対照: 畳んだ姿の余白は手を付ける前の値（PC 12.8px・スマホ 16px）のまま**／ボタンが2つ見えている↔畳んでいる時は0／入力欄も送信も出ている／横にはみ出していない）。`_p965d.mjs` **OK 6 / NG 0**（🔴 **弱かった行を測り直した**——`checkVisibility()` は**画面の外へスクロールした要素でも true** を返すので「送信ボタンが見えている」は『届く』の証明になっていなかった ⇒ **いちばん下まで巻いた所で矩形が画面の中に在り、しかもそこが最前面＝本当に押せる**まで見た。巻ける量は PC 0px・スマホ 458px）。",
+      "🔴 **A/B**（`scratchpad/_ab965.mjs`）: 配る側で足した2つの規則**だけ**を抜いて配ると、まったく同じ場面で **60px → 40px**（＝続き965 の前の狭さ）に戻る。崩した版を配った回数も数えている（0 なら差し替えが当たっていない＝0しか出ない検査になる）。リポジトリのファイルは1バイトも触らず**指紋で照合**した。",
+      "⚠ 測り方で3つつまずいた（記録）: ①🔴 **識別子を数字で始めて構文エラー**（`404達`）——このリポジトリで**8回目**。**識別子は英数字か日本語の語だけ。** ②畳んだ行の高さの期待値（25/30px）を**勘で書いて2件落ちた**。実測の 30px は続き965 前の測定と一致＝変わっていなかった ⇒ 勘の px をやめ、**手を付けていない CSS の値そのもの**（PC 12.8px・スマホ 16px）で「畳んだ姿は変わっていない」を測る形へ。③スマホの狙い 55px に 53px で届かなかった（本物の指摘）⇒ 1.3rem → 1.75rem。",
+    ],
+    devItemsEn: [
+      "The user asked for the emergency block in the bug report to be collapsed and to confirm before acting. Both were already in place; the screenshot sent earlier had been taken after the probe opened the block, which is what made it look otherwise. Re-measured and re-shot the untouched state, including that answering no to each confirmation really does nothing, with a control that yes still works.",
+      "The one actual change is spacing. Before it, the gap from the last button to the text box was 39px on desktop and 40px on a phone, about one fingertip. It is now 52px and 60px. The extra space applies only while the block is open: the collapsed state, which is what people normally see, is untouched, and has no pressable button in it anyway. The space is margin rather than padding so the red box does not grow, and the phone value divides by the stage scale like the rest of this section.",
+      "The options side was left alone: what sits below it there is other settings rows, where a mis-tap does nothing. Only the bug report has the block directly above a text field.",
+      "Probes: 24 checks and 6 checks, no failures, across desktop and phone, in both directions and with controls. One earlier assertion was reworked because checkVisibility returns true for elements scrolled out of view, so it never proved the submit button was reachable; it now scrolls to the bottom and confirms the button is on screen and topmost.",
+      "An A/B that serves the stylesheet with only the two new rules removed returns the gap to its former 40px, and counts how many times the altered file was served so the test cannot silently pass.",
+      "Three measurement mistakes are recorded, including an identifier beginning with a digit for the eighth time in this repository, and two expected pixel values written from guesswork rather than from the stylesheet.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     summary: [
       "進まなくなった時の「緊急ボタン」を、オプションのすぐ目に入る所に置きました",
       "「緊急フェイズ終了」を新しく足しました（ターン終了の隣）",
