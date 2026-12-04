@@ -749,6 +749,14 @@ export function openBugReportModal() {
   desc.className = "bug-report-desc";
   desc.textContent = t("bug.desc");
 
+  // 🔄【続き968】ユーザー要望「不具合報告画面を横向きで開いている時に縦にもできるよ的な
+  //   ことを教えてあげたい！」。続き967 で縦向きを許したが、**黙っていては誰も気づかない。**
+  //   ⚠ **出し分けは CSS に任せる**（指で押す端末が横向きの時だけ）。ここで判定すると、
+  //     開いたまま回した時に古いまま残る——向きは変わり続けるので、作る時の値で決めない。
+  const rotateHint = document.createElement("div");
+  rotateHint.className = "bug-report-rotate-hint";
+  rotateHint.textContent = t("bug.rotateHint");
+
   const textarea = document.createElement("textarea");
   textarea.className = "bug-report-textarea";
   textarea.placeholder = t("bug.placeholder");
@@ -1003,6 +1011,14 @@ export function openBugReportModal() {
   modalEl.appendChild(title);
   modalEl.appendChild(desc);
   if (緊急の案内) modalEl.appendChild(緊急の案内); // 【続き964】本文より先＝止まっている人が最初に見る所
+  modalEl.appendChild(rotateHint); // 【続き968】入力欄のすぐ上＝これから打つ所の手前で教える
+  // 🔴【続き968】**打ち始めたら案内を消す。** 実測で、案内（実画面34px）を足すと横向きで
+  //   「送信する」が画面の下へ押し出された（A/B: 案内なしなら画面の中・ありだと外）。
+  //   案内は**書く前の助言**なので、書き始めたら引っ込めて送信ボタンに場所を譲る。
+  //   ⚠ 縮めるのは案内であって**入力欄ではない**（入力欄を縮めたら目的と逆になる）。
+  textarea.addEventListener("input", () => {
+    modalEl?.classList.toggle("has-text", textarea.value.length > 0);
+  });
   modalEl.appendChild(textarea);
   modalEl.appendChild(attachWrap);
   modalEl.appendChild(screenWrap);

@@ -13194,6 +13194,52 @@ body.so7-report-portrait #bug-report-modal .modal-close-x {
   height: calc(2.6rem / var(--stage-scale, 1));
   font-size: calc(1.1rem / var(--stage-scale, 1));
 }
+
+/* 📱【続き968】横向きで報告を書いている時に「**縦にもできる**」と教える1行。
+   ユーザー要望「不具合報告画面を横向きで開いている時に縦にもできるよ的なことを
+   教えてあげたい！」——続き967 で縦向きを許したが、**黙っていては誰も気づかない。**
+
+   🔴 **出し分けは CSS に任せる**（JS で判定すると、開いたまま回した時に古いまま残る）。
+     ・既定は出さない（PC・デスクトップでは縦にする意味が無い）
+     ・指で押す端末（覆いとまったく同じメディアクエリ）で、**いま横長の時だけ**出す
+   🔴 向きは `body.is-landscape-ok`（**寸法で見て0.5秒ごとに付け直す**印）で見る。
+     メディアクエリの `(orientation: landscape)` は、iOS のホーム画面アプリで
+     **古い判定のまま更新されない**ことがある（#909・続き936 の実害）。
+   ⚠ 縦にしたら消える（`so7-report-portrait` が付く＝もう用が済んでいる）。
+   ⚠ **明暗2テーマある**（教訓15）ので、両方に色を書く。 */
+.bug-report-rotate-hint {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  body.is-landscape-ok .bug-report-rotate-hint {
+    display: block;
+    font-size: calc(0.85rem / var(--stage-scale, 1));
+    line-height: 1.5;
+    margin: 0 0 calc(0.45rem / var(--stage-scale, 1));
+    padding: calc(0.4rem / var(--stage-scale, 1)) calc(0.6rem / var(--stage-scale, 1));
+    border-radius: calc(0.4rem / var(--stage-scale, 1));
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    color: #fcd34d;
+  }
+  body.theme-light.is-landscape-ok .bug-report-rotate-hint {
+    background: rgba(180, 130, 20, 0.12);
+    border-color: rgba(146, 64, 14, 0.4);
+    color: #92400e;
+  }
+  /* 縦にしたら用が済むので消す。 */
+  body.so7-report-portrait .bug-report-rotate-hint {
+    display: none;
+  }
+}
+/* 🔴 打ち始めたら消す（bug-report.js が has-text を付け外しする）。
+   実測で、案内（実画面34px）を足すと横向きで「送信する」が画面の下へ押し出された
+   ——A/B で、案内なしなら画面の中・ありだと外。案内は**書く前の助言**なので、
+   書き始めたら引っ込めて送信ボタンに場所を譲る。
+   ⚠ id を含むので詳細度 (1,2,1) ＝ 上の (0,2,1) に勝つ。!important は要らない。 */
+#bug-report-modal.has-text .bug-report-rotate-hint {
+  display: none;
+}
 .hand-effect-option-picker-peek-btn:hover {
   background: rgba(51, 65, 85, 1);
 }

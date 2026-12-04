@@ -54,6 +54,35 @@ export const CHANGELOG = [
   {
     date: "2026-12-04",
     summary: [
+      "不具合報告を横向きで書いている時に、縦向きにもできるとご案内するようにしました",
+    ],
+    summaryEn: [
+      "The bug report now tells you that you can turn your phone upright",
+    ],
+    items: [
+      "**不具合報告を横向きで開いた時、入力欄のすぐ上に「📱 縦向きにすると、もっと大きく書けます。」とご案内が出るようになりました。** ご要望「不具合報告画面を横向きで開いている時に縦にもできるよ的なことを教えてあげたい！」そのままです。前回（同じ日）に縦向きで書けるようにしましたが、**黙っていては気づけない**ので添えました。⚠ **書き始めると引っ込みます**——書いている途中はご案内より「送信する」ボタンの方が大事なので、場所を譲ります（全部消すとまた出ます）。ⓘ 縦向きにした時と、パソコンでは出ません（どちらも案内する意味が無いため）。",
+    ],
+    itemsEn: [
+      "Opening a bug report in landscape on a phone now shows a short line just above the text box telling you that turning the phone upright gives you more room to write. The upright mode arrived earlier the same day, and nobody would find it unannounced. The line steps aside as soon as you start typing, since from then on the send button matters more, and it returns if you clear what you wrote. It does not appear once you are already upright, or on a computer, where it would mean nothing.",
+    ],
+    devItems: [
+      "🔴 【続き968】ユーザー要望「不具合報告画面を横向きで開いている時に縦にもできるよ的なことを教えてあげたい！」（続き967 で縦向きを許した直後）。⚠ **出し分けは CSS に任せる**——JS で「いま横向きか」を見て作ると、**開いたまま回した時に古いまま残る**。向きは変わり続けるので、作る瞬間の値で決めない。",
+      "🔴 向きは `body.is-landscape-ok`（**寸法で見て0.5秒ごとに付け直す**印）で見る。メディアクエリの `(orientation: landscape)` は iOS のホーム画面アプリで**古い判定のまま更新されない**ことがある（#909・続き936 の実害）。出す条件は「横向きにしてください」の覆いと**まったく同じメディアクエリ**（hover:none かつ pointer:coarse）にそろえた。",
+      "🔴🔴 **実測が本物の指摘を1件出した**: 案内（実画面34px）を足したら、**横向きで「送信する」が画面の下へ押し出された**。🔴 A/B で「案内のせいか」を確かめた（案内を消した版だと送信は画面の中・足すと外。元から21px巻ける状態が107pxになっていた）。⚠ **文を3行から1行に縮めても、まだ押し出されたまま**だった（A/B はその状態で測っている）＝縮めるだけでは足りない。⇒ **打ち始めたら案内を消す**（`has-text`）ことで直った。案内は**書く前の助言**なので、書き始めたら送信ボタンに場所を譲る。🔴 ⚠ 縮めるのは**案内であって入力欄ではない**——入力欄を縮めたら続き967 の目的と逆になる。ⓘ 文から「書き終えたら横向きに戻してください」を落としたのは、閉じれば「横向きにしてください」が出る＝**アプリ自身が同じことを言う**ため。",
+      "⚠ `#bug-report-modal.has-text .bug-report-rotate-hint` は詳細度 (1,2,1) なので、上の `body.is-landscape-ok …`(0,2,1) に**順番に関係なく勝つ**（!important は要らない）。⚠ 明暗2テーマの両方に色を書いた（教訓15）。",
+      "実測 `scratchpad/_p968c.mjs`（本物のキーボードで打った。**どの行も両方向**＝開いた直後は出る↔**打つと消えて送信ボタンが画面の中に戻る**↔**全部消すとまた出る**／**対照: 縦では出さない・PC では出さない**／英語でも出て日本語が混ざらない／明暗で文字色が違う）。🔴 撮って確かめた。",
+    ],
+    devItemsEn: [
+      "The hint for the upright mode added the day before. Whether it shows is decided entirely in CSS: deciding it in JavaScript when the modal is built would leave a stale answer if the phone is rotated while the report is open.",
+      "Orientation is read from the class the app refreshes from real dimensions twice a second, not from the orientation media query, which iOS home-screen apps can leave stale. The condition otherwise matches the rotate prompt exactly.",
+      "Measurement caught a real regression: the hint, 34 real pixels tall over two lines, pushed the send button below the fold in landscape. An A/B against a version with the hint hidden confirmed the hint was the cause. The text was cut to one line and the hint now steps aside as soon as there is text in the box; the text box itself was not shrunk, which would have defeated the purpose.",
+      "The hiding rule outranks the showing rule on specificity alone, so no important flag is needed, and both themes get their own colour.",
+      "The probe types on a real keyboard and checks both directions throughout, with controls for portrait, desktop and English.",
+    ],
+  },
+  {
+    date: "2026-12-04",
+    summary: [
       "不具合報告を書く間だけ、スマホを縦向きにできるようになりました",
     ],
     summaryEn: [
