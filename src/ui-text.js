@@ -486,6 +486,11 @@ const UI = {
 
     // --- ショップ（shop.js / shop-content.js） ---
     "shop.title": "ショップ",
+    "shop.cat.box": "📦 カードの箱",
+    "shop.item.boxOld0th": "0th EDITION（旧0th）の箱",
+    "shop.item.box1st": "1st EDITION の箱",
+    "shop.ribbon.comingSoon": "近日公開",
+    "shop.comingSoonNote": "準備中",
     "shop.cat.pieceSkin": "🎲 駒スキン",
     "shop.cat.cardBack": "🂠 カード裏面",
     "shop.cat.playmat": "🟩 プレイマット",
@@ -3190,6 +3195,11 @@ const UI = {
 
     // --- Shop ---
     "shop.title": "Shop",
+    "shop.cat.box": "📦 Card boxes",
+    "shop.item.boxOld0th": "0th EDITION box",
+    "shop.item.box1st": "1st EDITION box",
+    "shop.ribbon.comingSoon": "COMING SOON",
+    "shop.comingSoonNote": "Coming soon",
     "shop.cat.pieceSkin": "🎲 Piece skins",
     "shop.cat.cardBack": "🂠 Card backs",
     "shop.cat.playmat": "🟩 Playmats",

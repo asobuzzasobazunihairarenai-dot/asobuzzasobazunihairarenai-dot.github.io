@@ -53,6 +53,33 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-04",
+    summary: [
+      "ショップに「カードの箱」の棚が増えました（まだ買えません）",
+    ],
+    summaryEn: [
+      "A Card boxes shelf has appeared in the shop (not on sale yet)",
+    ],
+    items: [
+      "ショップに新しい棚「カードの箱」が増えました。**0th EDITION（旧0th）の箱**と**1st EDITION の箱**の2つが並びます。⚠ **いまはまだ買えません**——中身を準備している最中なので、黒い箱の天面に「？」が載った姿で「近日公開」と出るだけです。値段もまだ決まっていないので出していません。買えるようになったら、またこのお知らせでお伝えします。",
+    ],
+    itemsEn: [
+      "A new Card boxes shelf has appeared in the shop, holding the 0th EDITION box and the 1st EDITION box. They are not on sale yet: while they are being prepared they show as a black box with a question mark on the lid, marked coming soon, and no price is shown because none has been set. You will hear here when they go on sale.",
+    ],
+    devItems: [
+      "🔴 【続き977】ユーザー指示「**箱の販売行こうか！ショップに並べよう！でも、カミングスーンとかにして、まだ、変えない状態にしておこうか！箱の絵と黒のベタ塗りのマスキングに天面にはハテナマークとか表示しとく？**」。記録（続き744・続き860）どおり **旧0th と 1st＝箱／0th拡張＝パック**。続き974 で 1st をパックから外したので、**箱が唯一の入手経路**になる。",
+      "🔴 【続き977】**新しい描き方は1つも足していない。** `buildDeckBox3d` は**絵の組**も受け取れる（続き835）ので、`{ edge: 黒 }` だけ渡せば**真っ黒な箱**が既存の作りのまま出る。⚠ `filter: brightness(0)` で黒くするのは**禁じ手**——箱は preserve-3d なので filter は枝ごと2Dに潰す（教訓1。このリポジトリで2回踏んでいる）。ハテナは**蓋の面そのものの子**にした（箱の外に置くと一緒に回らない）。",
+      "🔴 【続き977】**達成率の母数から外した**（`comingSoon` の品は数えない）。数えると**買う道が無いので永久に 100% にならず**、達成率そのものが壊れる。母数は 66 のまま。あわせて**買うボタンは作らない**（#729 の家族＝押せない約束を残さない）——代わりに押せない「準備中」の1行を置き、リボンは「持っている／無料」とは**違う色**にした（取り違えないように）。",
+      "🔴🔴 【続き977】**実測の 404 の数え上げが、こちらが入れた不具合を1件捕まえた。** 絵の無い品では `item.imagePath` が undefined のまま `url(\"undefined\")` を背景に書いていて、ブラウザが **`/undefined` を取りに行って 404**（2件）。⇒ **絵がある時だけ書く**形へ。⚠ **OK 15 / NG 0 でも 404 は出ていた**——数え上げを入れていなければ、合格の顔のまま公開していた。",
+    ],
+    devItemsEn: [
+      "The user asked for the card boxes to be listed in the shop but not yet purchasable, shown as box art with black masking and a question mark on the lid. The records confirm the old 0th and 1st editions are sold as boxes while the 0th expansion is sold as packs, and since the first edition was removed from packs, the box is now its only route.",
+      "No new drawing code was added: the existing box builder already accepts a set of face images, so passing only an edge colour yields a plain black box. Darkening it with a CSS filter would have been wrong, because a filter flattens the whole 3D subtree. The question mark is a child of the lid face itself so that it turns with the box.",
+      "Coming-soon items are excluded from the completion denominator, because counting an item with no way to buy it would make the percentage impossible to complete. No buy button is drawn at all, only a non-clickable \"preparing\" line, and the ribbon uses a different colour from owned and free so the two cannot be confused.",
+      "The probe's 404 counter caught a defect I had just introduced: items without artwork were still having an undefined image URL written into the card background, which the browser then tried to fetch. It is now written only when artwork exists. Every assertion passed while those 404s were happening, so without the counter this would have shipped looking green.",
+    ],
+  },
+  {
+    date: "2026-12-04",
     fixes: [
       "ランク戦で相手を待っている間のボタンが小さくて押しづらかったのを直しました",
       "用語の説明がスマホで小さすぎたのを直しました",

@@ -19,6 +19,16 @@ import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 // label は多言語化のため labelKey（ui-text.js のキー）で持ち、表示側（shop.js）が t() で解決する。
 export const SHOP_CATEGORIES = [
+  // 🔴【続き977】カードセットの**箱**。ユーザー指示「箱の販売行こうか！ショップに並べよう！
+  //   でも、カミングスーンとかにして、まだ、変えない状態にしておこうか！」
+  //   ⓘ 記録（続き744・続き860）どおり **旧0th と 1st＝箱／0th拡張＝パック**。
+  //     続き974 で 1st をパックから外したので、**箱が唯一の入手経路**になる。
+  //   ⚠ `comingSoon: true` の品は**買えない**（shop.js が値段のボタンを作らない）。
+  //     値段もまだ決めない——決まっていない数字を出す方が不親切。
+  { key: "box", labelKey: "shop.cat.box", items: [
+    { itemKey: "box-old0th", labelKey: "shop.item.boxOld0th", cost: null, comingSoon: true, cardSet: "old0th" },
+    { itemKey: "box-1st", labelKey: "shop.item.box1st", cost: null, comingSoon: true, cardSet: "1st" },
+  ] },
   { key: "piece-skin", labelKey: "shop.cat.pieceSkin", items: getSkinShopItems() },
   { key: "card-back", labelKey: "shop.cat.cardBack", items: getCardBackShopItems() },
   { key: "playmat", labelKey: "shop.cat.playmat", items: getPlaymatShopItems() },
@@ -54,6 +64,9 @@ export function getShopCompletionStats() {
   let total = 0;
   for (const category of SHOP_CATEGORIES) {
     for (const item of category.items) {
+      // 🔴【続き977】**まだ売っていない品は数えない。** 数えると何をしても 100% に
+      //   ならず、達成率そのものが壊れる（買う道が無いので永久に埋まらない）。
+      if (item.comingSoon) continue;
       total++;
       if (item.cost === 0 || isItemUnlocked(item.itemKey)) owned++;
     }

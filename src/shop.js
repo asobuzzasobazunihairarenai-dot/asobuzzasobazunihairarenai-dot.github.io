@@ -16,6 +16,9 @@
 import { getCachedUser, getMyCurrencyBalance, isItemUnlocked, purchaseItem } from "./online.js";
 import { refreshCurrencyDisplay } from "./currency-display.js";
 import { SHOP_CATEGORIES, getShopCompletionStats } from "./shop-content.js";
+// 🔴【続き977】箱の絵は**既にある描き方**を使う（新しく作らない）。
+//   ⚠ deck-box-3d.js は何も import しない葉なので、輪にならない。
+import { buildDeckBox3d } from "./deck-box-3d.js";
 import { t } from "./ui-text.js";
 import { onLangChange } from "./i18n.js";
 // 【続き732】通貨アイコン（セヴル）を文の中へ差し込む共通部品。
@@ -121,7 +124,12 @@ function buildItemCard(item) {
   // カード背面に敷く（下端はマスクで薄くして文字を読みやすく）。CSSは .shop-item-bg 参照。
   const bg = document.createElement("div");
   bg.className = "shop-item-bg";
-  bg.style.backgroundImage = `url("${item.imagePath}")`;
+  // 🔴【続き977】**絵の無い品では url("undefined") を書かない。**
+  //   まだ売っていない箱には imagePath が無いので、そのまま書くとブラウザが
+  //   `/undefined` を取りに行って 404 になる（実測の 404 の数え上げが捕まえた）。
+  if (item.imagePath) {
+    bg.style.backgroundImage = `url("${item.imagePath}")`;
+  }
   card.appendChild(bg);
   // 【続き497】ペット商品だけは背面の飾りを水彩画の1枚絵にする（ユーザー要望）。
   // background-image は読み込みの失敗を教えてくれないので、先に Image で確かめてから
@@ -140,7 +148,27 @@ function buildItemCard(item) {
   const isPieceSkin = item.previewColors && typeof item.variant === "number";
   let img = null;
   let cubeFaces = null; // 駒スキンのキューブ3面（色スウォッチで差し替えるため保持）
-  if (item.itemKey === "mydeck-extra-slots") {
+  if (item.comingSoon) {
+    // 🔴【続き977】ユーザー案「**箱の絵と黒のベタ塗りのマスキングに天面にはハテナマーク**」。
+    //   ⇒ `buildDeckBox3d` は**絵の組**も受け取れる（続き835）ので、`{ edge: 黒 }` だけ渡すと
+    //     **真っ黒な箱**が既存の作りのまま出る＝新しい描き方を1つも足さない。
+    //   ⚠ `filter: brightness(0)` で黒くするのは**禁じ手**——箱は preserve-3d なので
+    //     filter は枝ごと2Dに潰す（教訓1。このリポジトリで2回踏んでいる）。
+    thumb.classList.add("shop-thumb-comingsoon");
+    const box = buildDeckBox3d({ edge: "#0d0b09" }, { size: 110 });
+    if (box) {
+      // 天面（蓋）にハテナを載せる。⚠ 面そのものに足す（箱の外に置くと一緒に回らない）。
+      const lid = box.querySelector(".deck-box-face.is-front");
+      if (lid) {
+        const q = document.createElement("span");
+        q.className = "shop-comingsoon-q";
+        q.textContent = "?";
+        q.setAttribute("aria-hidden", "true");
+        lid.appendChild(q);
+      }
+      thumb.appendChild(box);
+    }
+  } else if (item.itemKey === "mydeck-extra-slots") {
     // マイデッキ枠(+2): 箱風のミニ画像を2つ並べる（ユーザー要望2026-08-12）。
     thumb.classList.add("shop-thumb-slotboxes");
     for (let i = 0; i < 2; i++) {
@@ -175,14 +203,21 @@ function buildItemCard(item) {
     if (item.sprite) attachPetPlayground(thumb, img, item.sprite);
   }
 
-  const owned = item.cost === 0 || isItemUnlocked(item.itemKey);
+  // 🔴【続き977】まだ売っていない品は**買えない**。
+  //   ⚠ `isItemUnlocked` を通さない——値段も決まっていないので「持っている/いない」の
+  //     話そのものが当てはまらない。リボンだけ「近日公開」にして、下段は作らない。
+  const owned = item.comingSoon ? false : (item.cost === 0 || isItemUnlocked(item.itemKey));
   // ユーザー要望「ショップのビジュアルはMTGA(Magic: The Gathering Arena)ストアの感じを
   // 目指したい。一つ一つの商品を目立たせてかっこよく並べたい」への対応。所持状況は
   // 画像の隅にリボン風バッジで見せ（MTGAの「SALE」等のリボンと同じ発想）、下段の
   // ボタンは価格だけに専念させる。
   const ribbon = document.createElement("span");
   ribbon.className = "shop-item-ribbon";
-  if (owned) {
+  if (item.comingSoon) {
+    ribbon.classList.add("is-comingsoon");
+    ribbon.textContent = t("shop.ribbon.comingSoon");
+    thumb.appendChild(ribbon);
+  } else if (owned) {
     ribbon.classList.add(item.cost === 0 ? "is-free" : "is-owned");
     ribbon.textContent = item.cost === 0 ? t("shop.ribbon.free") : t("shop.ribbon.owned");
     thumb.appendChild(ribbon);
@@ -238,7 +273,14 @@ function buildItemCard(item) {
 
   const footer = document.createElement("div");
   footer.className = "shop-item-card-footer";
-  if (owned) {
+  if (item.comingSoon) {
+    // 🔴【続き977】まだ売っていない品は**押せるボタンを作らない**（押せない約束を
+    //   残さない＝#729 の家族）。値段も決まっていないので、1行だけ静かに置く。
+    const 準備 = document.createElement("div");
+    準備.className = "shop-item-comingsoon-note";
+    準備.textContent = t("shop.comingSoonNote");
+    footer.appendChild(準備);
+  } else if (owned) {
     // 🔴【#914・続き937】ユーザー報告「**ショップアイテムの金額がみえないです！！！**」。
     //   それまでは「リボンで伝えているから下段は空ける」としていたが、**持っている物の
     //   値段が丸ごと消える**ので、全部そろっている列（送ってもらった絵では駒スキン）では

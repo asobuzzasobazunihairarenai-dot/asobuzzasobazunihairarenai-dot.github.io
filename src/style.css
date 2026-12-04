@@ -8892,6 +8892,65 @@ body.is-phone-device .shop-item-buy {
   min-height: calc(2.75rem / var(--stage-scale, 1));
 }
 
+/* 📦【続き977】カードの箱（まだ売っていない品）。ユーザー指示「カミングスーンとかにして、
+   まだ、変えない状態にしておこうか！**箱の絵と黒のベタ塗りのマスキングに天面には
+   ハテナマーク**とか表示しとく？」。
+   🔴 黒くするのに `filter` は使わない——箱は preserve-3d なので、filter は枝ごと2Dに潰す
+     （教訓1。このリポジトリで2回踏んでいる）。⇒ `buildDeckBox3d` に**絵の無い組**
+     （`{ edge: 黒 }`）を渡して、最初から真っ黒な箱として組んでいる（shop.js 参照）。 */
+.shop-thumb-comingsoon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 天面（蓋）のハテナ。⚠ **面そのものの子**なので、箱と一緒に回る。 */
+.shop-comingsoon-q {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: sans-serif;
+  font-size: 3.2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(251, 191, 36, 0.85);
+  text-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+/* 「近日公開」のリボン。⚠ 持っている/無料とは**違う色**にする（取り違えないように）。 */
+.shop-item-ribbon.is-comingsoon {
+  background: linear-gradient(160deg, #475569, #1e293b);
+  color: #e2e8f0;
+  border-color: rgba(226, 232, 240, 0.45);
+}
+/* 下段の1行。⚠ **押せるボタンにしない**（買えないので＝押せない約束を残さない＝#729 の家族）。 */
+.shop-item-comingsoon-note {
+  width: 100%;
+  text-align: center;
+  padding: 0.5rem 0.7rem;
+  border: 1px dashed currentColor;
+  border-radius: 0.5rem;
+  opacity: 0.5;
+  font-family: sans-serif;
+  font-size: 0.9rem;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+/* スマホでは他の下段と同じ大きさにそろえる（#453 の家族）。 */
+body.is-phone-device .shop-item-comingsoon-note {
+  font-size: calc(0.95rem / var(--stage-scale, 1));
+  min-height: calc(2.75rem / var(--stage-scale, 1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body.is-phone-device .shop-comingsoon-q {
+  font-size: calc(2.2rem / var(--stage-scale, 1));
+}
+
 /* 🔴【#929 #930 #931・続き970】スマホで小さすぎた所をまとめて直す。
    ユーザー報告「パックの数のバッチが小さすぎる気がする」「スマホだと色変更して狙った色を
    見てみることが困難です！ボタンが小さすぎて笑」「スマホだと左のメニューとか、右上の
