@@ -54,6 +54,29 @@ export const CHANGELOG = [
   {
     date: "2026-12-04",
     fixes: [
+      "パックから 1st EDITION のカードが出ていたのを直しました（1st EDITION は箱で手に入ります）",
+    ],
+    fixesEn: [
+      "Packs no longer contain 1st EDITION cards (those come by the box)",
+    ],
+    devItems: [
+      "🔴🔴 【#935・続き974】ユーザー指摘「**1st EDITION のカードは箱単位で購入できるようにするんじゃなかったっけ？ 1st EDITION はパックではなく箱です。なのでパックから出てくるのは間違っています。**」——**続き973 のこちらの判断が誤りだった。** あの回は、コードのコメント（「パックに入り得る札＝まだアプリで公開していない 0th拡張と 1st EDITION」）を**設計の正として読み**、**表示の方を中身に合わせて**しまった。正しいのは逆で、**中身から 1st を外す**。🔴 **教訓: コードのコメントは「その時そう考えた」記録であって、いまの設計ではない。** 「◯◯のはずなのに」という報告に対して、コードの意図を根拠に『設計どおり』と結論づけたのが間違いで、**その『はず』の出どころ（人の決定）を確かめるべきだった。**",
+      "⇒ 直したのは3か所＋SQL: ①`getPackPool()` を **0th拡張の33種だけ**に ②`supabase_setup_so7.sql` の `so7_pack_pool()` から 1st の19行を外す ③`tools/check-card-packs.mjs` の期待も 33種へ。ⓘ **ワイルドカードの交換（`so7_redeem_wildcard`）も同じ表を見ている**ので、①②で「ワイルドカードで 1st を取る」道も同時に塞がった。ⓘ 袋に刷る版の名は続き973 で**中身から決める**形にしてあるので、**何もしなくても「0th EXPANSION」だけ**に変わった。",
+      "🔴 **`持ち物として数える札か()` からは外していない。** 外すと「最初から全員が持っている札」と同じ扱いになり、**持っていないのに 7/7 と出る**（続き779 がまさにその事故を書いている）。箱で手に入れたら数える必要があるので、1st は**パックからは外し、持ち物としては数える**。実測でそこまで見た。",
+      "実測 `scratchpad/_p974.mjs` **OK 9 / NG 0**・例外0（パックに 1st が1枚も無い・0th拡張33種だけ／**対照: 1st の札そのものは消していない（19種）**／**対照: コレクションには今までどおり 1st も並ぶ（78種）**／🔴 **持っている 1st は1枚と数える・持っていない 1st は 0枚（7/7 に化けていない）**／袋の版の名が「0th EXPANSION」だけ）。",
+      "⚠ 実測の台で2つ間違えた（記録）: ①🔴 **識別子を数字で始めた**（`1枚持つ`）＝このリポジトリで**9回目**。②持ち物の通信の口の名前を取り違えた（`fetchCollection` ではなく **`getCollection`**）ので「持っている札が0枚」と嘘の NG が出た。⚠ あわせてコレクションに並ぶ数の期待値も勘で書いていた（正しくは **リメイク19＋0th拡張33＋1st19＋志炎7＝78**）。",
+    ],
+    devItemsEn: [
+      "The user corrected the previous round: first-edition cards are sold by the box, so finding them in packs is wrong. The earlier conclusion had treated a code comment as the authoritative design and changed the label to match the contents; the correct move was the opposite. A comment records what someone thought at the time, not what the design is now, and a report saying something is not as it should be deserves checking where that expectation came from.",
+      "First-edition cards are removed from the pack pool in the client, in the SQL function, and in the checker that compares them. Because wildcard redemption reads the same table, that route is closed too, and the edition printed on the pack follows automatically since it is now derived from the contents.",
+      "They are deliberately still counted as collectible, because dropping them there would make unowned cards read as fully owned, a trap recorded earlier. Nine checks pass with controls confirming the cards themselves still exist, still appear in the collection, and count correctly whether owned or not.",
+      "The collection total was also an expectation written from guesswork rather than from the sets, and is now stated as the sum of the four of them.",
+      "Two harness mistakes are recorded, including an identifier starting with a digit for the ninth time and a wrong transport function name that produced a false failure.",
+    ],
+  },
+  {
+    date: "2026-12-04",
+    fixes: [
       "パックに刷ってある版の名が中身と合っていなかったのを直しました",
       "段位に挑む画面の見出しが上のアイコン列に隠れていたのを直しました",
       "パスワードの表示切り替えの絵を、他のボタンと同じ線画にそろえました",

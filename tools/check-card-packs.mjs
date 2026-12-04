@@ -33,7 +33,9 @@ if (頭 < 0) {
   const 行 = [...本文.matchAll(/\('([a-z0-9-]+)'(?:::text)?,\s*(true|false)(?:::boolean)?\)/g)];
   const サーバー = new Map(行.map((m) => [m[1], m[2] === "true"]));
   const 手元 = new Map(
-    [...EX0_NORMAL_CARDS, ...FIRST_ED_NORMAL_CARDS].map((c) => [c.id, !!c.only])
+    // 🔴【#935・続き974】**1st EDITION はパックに入れない**（箱単位で売るため）。
+    //   ここを戻すと、パックから 1st が出る状態に黙って戻る。
+    [...EX0_NORMAL_CARDS].map((c) => [c.id, !!c.only])
   );
   for (const [id, only] of 手元) {
     if (!サーバー.has(id)) NG(`so7_pack_pool() に ${id} が無い（手元には在る）`);

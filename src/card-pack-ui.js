@@ -57,12 +57,19 @@ import { openPackCeremony } from "./pack-opening.js";
 import { buildPackBag } from "./pack-bag.js";
 import { t } from "./ui-text.js";
 
-// パックに入り得る札＝**まだアプリで公開していない**0th拡張と 1st EDITION の通常カード。
+// パックから出る札＝**0th拡張の33種だけ**。
+// 🔴【#935・続き974】ユーザー指摘「**1st EDITION はパックではなく箱です。なので
+//   パックから出てくるのは間違っています**」。1st EDITION は**箱単位で売る**ので、
+//   パックからもワイルドカードからも出してはいけない。
+//   ⚠ 続き973 で私は**コードのコメントを設計の正として読み**（「まだ公開していない
+//     0th拡張と 1st EDITION」）、**表示の方を中身に合わせて**しまった。逆だった。
+//     **コメントは「その時そう考えた」記録であって、いまの設計ではない。**
 // ⓘ リメイクの33種は最初から全員が上限まで持っている（標準の山札そのもの）ので入れない。
-// パックから出る札（＝持ち物として数える札）。0th拡張と 1st EDITION の通常カード。
 // ⚠ サーバー（so7_pack_pool）と同じ顔ぶれでなければならない。tools/check-card-packs.mjs が照合する。
+//   ⓘ ワイルドカードの交換（so7_redeem_wildcard）も**同じ表**を見ているので、
+//     ここから外せば「ワイルドカードで 1st を取る」道も同時に塞がる。
 export function getPackPool() {
-  return [...EX0_NORMAL_CARDS, ...FIRST_ED_NORMAL_CARDS];
+  return [...EX0_NORMAL_CARDS];
 }
 
 // 🔴【#691・続き740】**コレクションに出す**顔ぶれ。ユーザー要望
@@ -84,7 +91,12 @@ export function getCollectionPool() {
 //   持ち物として数える札なので、パックの顔ぶれだけで判ると**持っていないのに 7/7 と出る**
 //   （下の 377 行目で `COPY_MAX` に落ちるため）。**パックに入るか**と**持ち物か**は別の問い。
 function 持ち物として数える札か(id) {
-  return getPackPool().some((d) => d.id === id) || CF_NORMAL_CARDS.some((d) => d.id === id);
+  // 🔴【#935・続き974】**1st EDITION はパックから外したが、ここからは外さない。**
+  //   外すと「最初から全員が持っている札」と同じ扱いになり、**持っていないのに 7/7**
+  //   と出る（続き779 がまさにその事故を書いている）。箱で手に入れたら数える必要がある。
+  return getPackPool().some((d) => d.id === id)
+    || FIRST_ED_NORMAL_CARDS.some((d) => d.id === id)
+    || CF_NORMAL_CARDS.some((d) => d.id === id);
 }
 
 // 🔴【続き780】**まだ持っていない限定報酬の札は「？」で伏せて並べる**

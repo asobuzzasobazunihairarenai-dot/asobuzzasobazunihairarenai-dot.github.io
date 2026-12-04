@@ -3563,7 +3563,11 @@ alter table so7_user_currency add column if not exists weekly_start date;
 alter table so7_user_currency add column if not exists weekly_wins int not null default 0;
 alter table so7_user_currency add column if not exists weekly_claimed int not null default 0;
 
--- ── パックに入り得る札（0th拡張33種＋1st EDITION 19種＝52種）──────────────
+-- ── パックに入り得る札（**0th拡張の33種だけ**）──────────────────────────
+-- 🔴【#935・続き974】ユーザー指摘「1st EDITION はパックではなく**箱**です。なので
+--   パックから出てくるのは間違っています」⇒ 1st の19種をここから外した。
+--   ⓘ ワイルドカードの交換（so7_redeem_wildcard）も**この表**を見ているので、
+--     外したことで「ワイルドカードで 1st を取る」道も同時に塞がる。
 -- 🔴 src/cards-data-ex0.js / src/cards-data-1st.js の**写し**。手で書かず
 --   scratchpad の生成スクリプトが吐いたもの。**tools/check-card-packs.mjs が毎回照合する**
 --   （ズレたら赤くなる。続き671 の「まぜる」の写しと同じ守り方）。
@@ -3607,26 +3611,7 @@ as $$
     ('ex0-white-dragon', true),
     ('ex0-black-bad-burger', false),
     ('ex0-black-vood-contract', true),
-    ('ex0-red-crimson-fist', false),
-    ('1st-red-poor-march', false),
-    ('1st-red-unrest', false),
-    ('1st-orange-conglomerate', false),
-    ('1st-orange-festival', false),
-    ('1st-yellow-privilege', false),
-    ('1st-yellow-lock-change', false),
-    ('1st-green-largesse', false),
-    ('1st-green-bubble', false),
-    ('1st-blue-robbery', false),
-    ('1st-blue-poor-heart', false),
-    ('1st-pink-overeating', false),
-    ('1st-pink-growth', false),
-    ('1st-purple-slum', false),
-    ('1st-purple-bribe', false),
-    ('1st-white-airship', false),
-    ('1st-white-whim', false),
-    ('1st-white-revolution', false),
-    ('1st-black-depression', false),
-    ('1st-black-great-order', false)
+    ('ex0-red-crimson-fist', false)
   ) as t(card_id, is_only);
 $$;
 grant execute on function so7_pack_pool() to authenticated;
