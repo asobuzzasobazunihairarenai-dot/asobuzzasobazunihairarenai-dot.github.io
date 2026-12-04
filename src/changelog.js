@@ -53,6 +53,31 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-05",
+    summary: [
+      "紫の志炎者の【志炎】が、２マスから３マスになりました",
+    ],
+    summaryEn: [
+      "The purple Shien-sha's Shien effect now moves 3 spaces instead of 2",
+    ],
+    items: [
+      "**紫の志炎者（ファヴィラ）の【志炎】が「２マス先に一気に強制移動」から「３マス先に一気に強制移動」になりました。** 到達効果の方（相手が紫のカードを捨てた時に起きる方）も同じく３マスです。ⓘ ふだんの手札効果（１マス強制移動）は変わりません。ⓘ 志炎者は7枚とも「小さい版／大きい版」の組になっていますが、紫だけ １→２ と差がいちばん小さかったので、赤（１→３）・黄（１→４）とそろえました。",
+    ],
+    itemsEn: [
+      "The purple Shien-sha, Favilla, now forces a move of 3 spaces in one leap for its Shien effect instead of 2, and its arrival effect matches. Its ordinary hand effect, a forced move of 1 space, is unchanged. All seven Shien-sha cards pair a small and a large version of the same effect, and purple had the narrowest gap of the seven, so it now lines up with red and yellow.",
+    ],
+    devItems: [
+      "🔴 【続き982・ユーザー判断】紫の志炎者の【志炎】を **2マス → 3マス**。**直す所は5つ**で、1つでも抜けると文と動きが食い違う: ①日本語のカード文（到達） ②日本語のカード文（手札の【志炎】） ③英語のカード文（両方） ④選択肢の文言（ja/en） ⑤実際の動き（`card-effects.js` の **2か所**＝到達と【志炎】）。⚠ 鍵の名前も `cef.opt.cfShienForcedMove2` → `…3` へ直した（名前が古いまま残ると次に読む人が取り違える＝続き803 の教訓）。鍵を読むのは card-effects.js の1か所だけ。",
+      "🔴 【続き982】**黄の志炎者の変更（「任意の４マスをオープン」→「自分の足元に山札から2枚表向きで置く」）は入れていない。** 理由は2つ: ①志炎者7枚は**例外なく「同じことの小さい版／大きい版」**の組（1マス→4マス・1枚→3枚・隣1枚→隣全部…）で、黄だけ小（1マスをオープン）と大（足元に2枚置く）が**別の種類**になると、遊ぶ人が「【志炎】を待つ価値があるか」を見比べられなくなる。②**そのための動詞がまだ無い**（`PLACE_DECK_CARDS_IN_CHOSEN_CELLS` は別々のマスへ1枚ずつ、`PLACE_DECK_CARDS_ON_ADJACENT` は隣。「自分の足元へN枚」は新しく要る）。⇒ **小さい版も一緒に変える案**（小「山札から1枚、自分の足元に表向きで置く」／【志炎】「2枚」）を出して判断待ち。",
+      "🔴 【続き982】⚠ **志炎者はクラファン限定カード＝現物がある。** 効果文を変えると印刷物と食い違うので、アートディレクターへの報告控えに1行足した（入稿がどこまで進んでいるかはこちらでは分からない）。",
+    ],
+    devItemsEn: [
+      "The purple Shien-sha was changed from two spaces to three in five places, since the text, the English text, the option label, and both effect entries all have to agree; the label key was renamed too so the old number does not mislead the next reader.",
+      "The proposed change to the yellow card was not made: all seven of these cards pair a small and a large version of the same effect, and replacing the large yellow option with a different kind of effect would make the two options impossible to compare, and the verb needed to place cards on your own space does not exist yet. An alternative that changes both options together has been offered instead.",
+      "These are physical crowdfunding cards, so the wording change has been recorded for the art director.",
+    ],
+  },
+  {
+    date: "2026-12-05",
     fixes: [
       "ターンが変わる瞬間に演出が重なると、ターン終了時の効果が起きないことがあったのを直しました",
     ],

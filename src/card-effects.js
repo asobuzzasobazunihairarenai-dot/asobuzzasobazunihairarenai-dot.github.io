@@ -2621,19 +2621,21 @@ export const CARD_EFFECTS = {
       actions: [
         { verb: VERBS.OPPONENTS_MAY_DISCARD_COLOR_AND_DRAW, draw: 2 },
         // 🔴 「１人以上がそうしたなら」＝**捨てた人が1人も居なければ起きない**。
-        { verb: VERBS.FORCED_MOVE, count: 2, atOnce: true , stopIfPreviousFailed: true },
+        // 🔴【続き982】ユーザー判断で **2マス → 3マス**（小さい版が1マスなので、1→3 の差が
+        //   赤（1→3）・黄（1→4）とそろう。それまで紫だけ 1→2 で、7枚でいちばん差が小さかった）。
+        { verb: VERBS.FORCED_MOVE, count: 3, atOnce: true , stopIfPreviousFailed: true },
       ],
     },
     handEffectOptions: [
       { id: "cf-purple-favilla-plain", labelKey: "cef.opt.cfForcedMove1", actions: [{ verb: VERBS.FORCED_MOVE, count: 1 }] },
       {
         id: "cf-purple-favilla-shien",
-        labelKey: "cef.opt.cfShienForcedMove2",
+        labelKey: "cef.opt.cfShienForcedMove3",
         // 🔴 【志炎】の窓でしか宣言できない（相手が同色の手札効果を使った直後）。
         usableAnytime: true,
         usableAnytimeLabelKey: "cef.shienWindow",
         requiresOpponentSameColorHandEffect: true,
-        actions: [{ verb: VERBS.FORCED_MOVE, count: 2, atOnce: true }],
+        actions: [{ verb: VERBS.FORCED_MOVE, count: 3, atOnce: true }],
       },
     ],
   },
