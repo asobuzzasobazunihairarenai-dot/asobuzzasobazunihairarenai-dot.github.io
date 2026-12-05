@@ -5517,7 +5517,21 @@ async function runAction(action, ctx, helpers) {
           (tk) => tk.kind === "card" && tk.location.player === p && (tk.location.zone === "hand" || tk.location.zone === "publicDraw")
         );
         if (手札.length === 0) continue;
-        const 置いた = await helpers.delegateToPlayer?.(p, "place-hand-card-at-cell", { row, col, faceUp: true, optional: true });
+        // 🔴🔴【#965・続き1000】**置いた札で到達を起こさない。**
+        //   報告「白塔の直下に置くたび到達拡大が出る」。置いた札は下の moveAndSync で
+        //   **塔の下**に入るが、置く瞬間だけ**その札が一番上**になるので、駒が立っている
+        //   マスでは「**駒の下に表向きのカードが入った＝到達**」と見なされ、置いた札の
+        //   到達効果が始まっていた（到達の拡大カードが出る）。札の文は「これの**直下**に
+        //   置いて」なので、**一番上になったことは一度も無い**＝到達は起きてはいけない。
+        //   🔴 起こしていたのは**中継（remote-move-animator.js の差分検知）**なので、
+        //     見えるのは**他の人の画面**だった（置いた本人の画面では起きない）。
+        //   ⚠ main.js 側は第4引数（到達を得ない移動の印）で抑える＝印は state に乗って
+        //     全員へ届く。中継のカードの側がその印を読んでいなかったのも直した。
+        //   ⚠ ピュアバーガー（もう1つの呼び出し元）には渡さない——あちらは文が
+        //     「そのマスの**１番上**に置く」なので、露出到達が起きるのが正しい。
+        //   ⓘ 塔が壊れた時に下から出てくる札の到達は、今までどおり起きる
+        //     （続き990 で確かめた連鎖。ここで抑えるのは「置いた瞬間」だけ）。
+        const 置いた = await helpers.delegateToPlayer?.(p, "place-hand-card-at-cell", { row, col, faceUp: true, optional: true, underTop: true });
         if (!置いた) continue;
         // 塔を一番上へ戻す＝さっき置いた札が「直下」に入る。
         const いま = getState().tokens.find((x) => x.id === ctx.cardTokenId);

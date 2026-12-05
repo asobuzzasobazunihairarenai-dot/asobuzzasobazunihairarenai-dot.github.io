@@ -5450,7 +5450,19 @@ async function runPlaceHandCardAtCellTask(player, taskArg) {
     //   手札→マスの移動は state の既定が裏向きなので、そのまま飛ばすと裏で飛んで後からめくれる。
     //   ⇒ `landFaceUp` を渡す（#468 で用意されている印。めくる演出も出ない）。
     //   引数は (tokenId, location, 音, 到達を抑える, 露出到達を待つ, 露出到達を飛ばす, 見た目)。
-    await moveAndSyncForEffect(token.id, { zone: "cell", row, col }, undefined, undefined, undefined, undefined, { landFaceUp: true });
+    // 🔴🔴【#965・続き1000】`underTop`（白塔＝「これの**直下**に置いて」）なら
+    //   **「到達効果を得ない移動」の印**（第4引数＝arrivalSuppressed）を立てる。
+    //   報告「白塔の直下に置くたび到達拡大が出る」。置いた札は塔の**下**に入るのに、
+    //   置く瞬間だけ**その札が一番上**になるので、駒が立っているマスでは
+    //   「駒の下に表向きのカードが入った＝到達」と見なされ、**到達の拡大カードが出ていた**。
+    //   札の文は「これの**直下**に置いて」なので、**一番上になったことは一度も無い**
+    //   ＝到達は起きてはいけない。
+    //   🔴 起こしていたのは**中継（remote-move-animator.js の差分検知）**なので、
+    //     抑えるには**印が他の端末まで届く形**でなければならない（この印は state に乗って
+    //     全員へ同期される＝続き59・60 で駒のために作られた仕組みをそのまま使う）。
+    //   ⚠ 印が無い呼び出し（ピュアバーガー＝「そのマスの１番上に置く」）は**今までどおり**
+    //     到達を起こす。見分けるのは「上に置くのか、下に入るのか」。
+    await moveAndSyncForEffect(token.id, { zone: "cell", row, col }, undefined, !!taskArg?.underTop, undefined, undefined, { landFaceUp: true });
     const 置 = getState().tokens.find((tk) => tk.id === token.id);
     if (置 && !置.faceUp) await flipToFaceUpForEffect(token.id); // 保険（landFaceUp が効かなかった時）
     return true;

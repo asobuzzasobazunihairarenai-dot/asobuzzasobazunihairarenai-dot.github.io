@@ -7484,6 +7484,10 @@ export const CASES = [
       // 🔴 本体: 下→上 の並びが「置いた札 → 塔」＝塔が一番上に戻っている。
       { kind: "cellStackOrder", row: 3, col: 3, cards: ["red-jump-pad", "new-white-tower"] },
       { kind: "handCount", player: "A", n: 3 },   // 手札1枚 ＋ 2枚ドロー
+      // 🔴【#965・続き1000】**置く側へ「直下に入る札だ」と伝わっているか。**
+      //   伝わらないと、置く瞬間だけその札が一番上になって露出到達が起き、
+      //   **到達の拡大カードが毎回出る**（報告「直下に置くたび到達拡大が出る」）。
+      { kind: "called", name: "delegateToPlayerArg", arg: '{"row":3,"col":3,"faceUp":true,"optional":true,"underTop":true}' },
     ],
   },
   {

@@ -360,7 +360,17 @@ function triggerEffectsFor(item) {
   } else if (token.kind === "card") {
     // #165: flip由来（パーティ/試練の儀式/マスチェンジ等の「到達効果を得ない」移動が裏向きカードを
     // オープンした差分）の時は、そのマスの駒がarrivalSuppressedなら到達を起こさない（第5引数=true）。
-    helpers.maybeTriggerCardArrivalForCard?.(token.location, token.cardId, token.faceUp, true, item.kind === "flip");
+    // 🔴🔴【#965・続き1000】**カードの側でも arrivalSuppressed を読む。**
+    //   報告「白塔の直下に置くたび到達拡大が出る」の正体がこれだった。
+    //   「到達効果を得ない移動」の印は続き59 から在るのに、**駒の側（すぐ上の分岐）だけが
+    //   読んでいて、カードの側は一度も読んでいなかった** ⇒ 塔の直下へ入れた札や、
+    //   塔自身の積み直しが、**他の人の画面では「駒の下にカードが入った＝到達」**として
+    //   起き直していた（印を立てている本人の画面では起きないので、見つけにくかった）。
+    //   ⚠ カードにこの印が立つのは**白塔の2か所だけ**（engine で数えた）＝ふつうの配置・
+    //     ドラッグは今までどおり到達する。⚠ めくり(flip)の差分でも同じ札なので印は残る
+    //     （FLIP_TOKEN は札の他の欄をそのまま持ち越す）。
+    if (!token.arrivalSuppressed)
+      helpers.maybeTriggerCardArrivalForCard?.(token.location, token.cardId, token.faceUp, true, item.kind === "flip");
     // 他プレイヤーがカードを動かした結果、移動元のマス/ロックスロットで駒の下に別のカードが
     // 新しく露出した場合も「到達」として再現する（main.jsのonDragEndと同じ考え方）。
     // 移動元と移動先が同じマスの場合（重なりの中で並び替えただけ等）は対象外にする。
