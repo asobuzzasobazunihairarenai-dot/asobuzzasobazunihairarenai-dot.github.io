@@ -16807,7 +16807,8 @@ function applyNormalFit() {
   const applyScale = (s) => {
     // 【続き547】カメラ演出（アグレッシブモード）の寄りも同じ式に乗せる。材料を覚えておき、
     // カメラだけ動く時は測り直さずに writeTableTransform() で文字列だけ書き換える。
-    lastCameraFit = { tilt, flatOffsetX, flatOffsetY, flat, scale: s };
+    // ⚠ origin は空（ふつうのフィットは要素の中心が基準）。盤面拡大だけが基準点を持つ。
+    lastCameraFit = { tilt, flatOffsetX, flatOffsetY, flat, scale: s, origin: "" };
     writeTableTransform();
   };
   applyScale(scale);
@@ -16919,18 +16920,28 @@ function fitBoardLayerToBudget(table, 書く, 望む倍率, tilt, flat) {
   return k;
 }
 let lastCameraFit = null;
+// 🔴【#943・続き1005】予算のための追加の縮小（fitBoardLayerToBudget の返り）を覚えておく。
+//   盤面拡大はドラッグ中のゴーストの大きさ（currentTableScale）にこれを掛けていたので、
+//   書く所をここ1つへまとめた後も同じ値が要る。
+let lastBudgetShrink = 1;
 function writeTableTransform(override) {
   const table = document.getElementById("game-table");
   if (!table || !lastCameraFit) return;
-  const { tilt, flatOffsetX, flatOffsetY, flat, scale } = lastCameraFit;
+  // 🔴【#943・続き1005】origin（拡大の基準点）と extraX/extraY（盤面拡大のレベルごとの
+  //   ずらし）も材料に含める。既定は空＝ふつうのフィットでは今までと同じ文字列になる。
+  const { tilt, flatOffsetX, flatOffsetY, flat, scale, origin = "", extraX = "", extraY = "" } = lastCameraFit;
   const c = override || getCinematicCamera();
   // 傾きは元の値（例 "42deg"）に足す。文字列のまま足せないので数値に直してから組み直す。
   const tiltDeg = (parseFloat(tilt) || 0) + (c.tilt || 0);
+  // 🔴【#943・続き1005】**基準点もここで書く。** 持たせていなかったので、盤面拡大の最中に
+  //   カメラが動くと拡大そのものが消えていた（applyBoardZoomFit の説明を参照）。
+  table.style.transformOrigin = origin;
+  const 追加 = extraX || extraY ? ` translate(${extraX || "0rem"}, ${extraY || "0rem"})` : "";
   // 🔴【続き978】k は「予算に収めるための追加の縮小」（1 ＝ 縮めていない）。
   //   ⚠ **アグレッシブのカメラ演出もここを通る**ので、寄っている間も守られる。
   const 書く = (k) => {
     table.style.transform = tableTransform(
-      `translate(calc(${manualPanX + c.panX}rem + ${flatOffsetX}), calc(var(--camera-offset-y) + ${manualPanY + c.panY}rem + ${flatOffsetY}))`,
+      `translate(calc(${manualPanX + c.panX}rem + ${flatOffsetX}), calc(var(--camera-offset-y) + ${manualPanY + c.panY}rem + ${flatOffsetY}))${追加}`,
       `${tiltDeg}deg`,
       scale * c.zoom * k,
       flat,
@@ -16938,7 +16949,7 @@ function writeTableTransform(override) {
     );
   };
   書く(1);
-  fitBoardLayerToBudget(table, 書く, scale * c.zoom, tiltDeg, flat);
+  lastBudgetShrink = fitBoardLayerToBudget(table, 書く, scale * c.zoom, tiltDeg, flat);
   // 【2026-10-18】**書いた瞬間**を board-3d へ知らせる（ユーザー報告「マットだけ動いて、
   // 少し後に駒がジャンプする」を実機で測るため）。DOM はここで動くので、ここから
   // 「WebGLがその変形で描き終える」までがズレの長さになる。記録に出すだけで、描き方は変えない。
@@ -17577,17 +17588,29 @@ function applyBoardZoomFit(level) {
   // 拡大時のtranslateOriginや倍率計算には影響させない）。2D表示専用のパン
   // （--table-flat-offset-x/y、実質的な「カメラ視点位置」）も同様にここへ足す。
   // 🔴【続き978】盤面拡大もここで予算に収める（実測で拡大2は 180MB・指で広げると更に伸びる）。
-  const 書く = (k) => {
-    table.style.transform = tableTransform(
-      `translate(calc(${manualPanX}rem + ${flatOffsetX}), calc(var(--camera-offset-y) + ${manualPanY}rem + ${flatOffsetY})) translate(${offsetX}, ${offsetY})`,
-      tilt,
-      scale * k,
-      flat,
-    );
+  // 🔴🔴【#943・続き1005】**書く所を writeTableTransform に1つへまとめる。**
+  //   報告「盤面拡大してる時、アグレッシブのカメラワークが変になる」の正体はここだった。
+  //   カメラ演出が通る道（writeTableTransform）は**直近のフィットの材料＝lastCameraFit**を
+  //   見て書くのに、**盤面拡大はその材料を一度も残していなかった**。だからカメラが動いた
+  //   瞬間に「拡大していない時の倍率・ずらし」で書き直され＝**拡大が丸ごと消え**、
+  //   カメラが原点へ戻ると（writeTableTransform → fitTableToViewport で）また拡大に戻る
+  //   ＝寄るたびに盤面が跳ねて見えていた。しかも基準点（transformOrigin）だけは拡大の
+  //   ものが残るので、縮む向きまでおかしかった。
+  //   ⇒ 材料をここでも残し、**カメラの寄りは拡大の上に乗る**形にする。
+  //   ⚠ カメラが原点に居る間（zoom=1・pan=0・yaw=0・tilt=0）は**今までと同じ文字列**。
+  //   ⚠ 予算の縮小（続き978）も writeTableTransform の中で同じように掛かる。
+  lastCameraFit = {
+    tilt,
+    flatOffsetX,
+    flatOffsetY,
+    flat,
+    scale,
+    origin: `50% ${originYPercent}%`,
+    extraX: offsetX,
+    extraY: offsetY,
   };
-  書く(1);
-  const 縮めた = fitBoardLayerToBudget(table, 書く, scale, tilt, flat);
-  currentTableScale = scale * 縮めた;
+  writeTableTransform();
+  currentTableScale = scale * lastBudgetShrink;
 }
 
 // 0=通常, 1=盤面拡大, 2=もっと拡大。ボタンを押すたびに0→1→2→0…と巡回する。
