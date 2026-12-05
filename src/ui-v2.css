@@ -2167,17 +2167,22 @@ body.ui-v2 .profile-v2 {
   position: relative;
   left: calc(-1 * var(--profile-grid-shift, 0px));
   display: grid;
-  grid-template-columns: 23rem minmax(0, 1fr);
+  /* 🔴【#955・続き1008】左の列は**上から下まで1枚の人物札**（紹介画面ふう）。
+     ⇒ 行の間を 0 にして4枚を継ぐ（枠は下で上下に分け合う）。右の2枚だけは
+       今までどおり離したいので、戦績の札に下の余白を持たせて戻す。 */
+  --profile-person-col: 25rem;
+  grid-template-columns: minmax(0, var(--profile-person-col)) minmax(0, 1fr);
   grid-template-rows: auto auto auto 1fr;
   grid-template-areas:
     "ava   stats"
     "name  stats"
     "rank  cos"
     "fri   cos";
-  gap: 1rem 1.3rem;
+  column-gap: 1.5rem;
+  row-gap: 0;
   align-items: start;
   width: 100%;
-  max-width: 74rem;
+  max-width: 100rem;
   margin: 0 auto;
   box-sizing: border-box;
 }
@@ -2226,6 +2231,33 @@ body.ui-v2 .profile-v2 > [data-layout-key="avatar"]::before {
 body.ui-v2 .profile-v2 > [data-layout-key="avatar"] {
   padding-top: 1.5rem;
 }
+/* 🔴【#955・続き1008】左の4枚を**1枚の人物札**に継ぐ。
+   ユーザー報告「マイページの右（丸で囲んだ所）が空いている／アバターのまわりが隙間だらけ」
+   ＋ユーザーが選んだ案「**紹介画面ふうの大きな人物札**。アバターを大きく、ペットをその中に
+   重ねる。空いたぶん右の戦績・着せ替えを広げる」。
+   ⚠ **札を1つにまとめる入れ物は作らない**（中身は描き直すたびに innerHTML で作り直される＝
+     入れ物を足すと焼き込み座標の仕組みとぶつかる）。**枠を上下で分け合う**だけで1枚に見せる。
+   ⚠ 影は**いちばん下の札だけ**が持つ（継ぎ目に影が出ると、1枚に見えない）。 */
+body.ui-v2 .profile-v2 > [data-layout-key="avatar"],
+body.ui-v2 .profile-v2 > [data-layout-key="name"],
+body.ui-v2 .profile-v2 > [data-layout-key="ranked-rank"] {
+  border-bottom: none;
+  box-shadow: none;
+}
+/* いちばん下（フレンド）は、着せ替えの札と同じく下端まで伸ばす＝人物札の丈がそろう。 */
+body.ui-v2 .profile-v2 > [data-layout-key="friends"] {
+  align-self: stretch;
+}
+/* 人物の絵（6rem は my-page.js のインラインなので、ここは !important でないと勝てない）。 */
+body.ui-v2 .profile-v2 > [data-layout-key="avatar"] .my-page-avatar-img {
+  width: 12rem !important;
+  height: 12rem !important;
+}
+/* 行の間を 0 にしたぶん、右の2枚（戦績／着せ替え）の間だけ戻す。 */
+body.ui-v2 .profile-v2 > [data-layout-key="stats"] {
+  margin-bottom: 1.1rem;
+}
+
 /* 戦績と着せ替えの見出しは明朝＋字間（試作の 17px/.12em）。 */
 body.ui-v2 .profile-v2 > [data-layout-key="stats"] > *:first-child,
 body.ui-v2 .profile-v2 > [data-layout-key="cosmetics"] > *:first-child {
@@ -2241,13 +2273,20 @@ body.ui-v2 .profile-v2 > [data-layout-key="cosmetics"] > *:first-child {
 body.ui-v2 .profile-v2 > [data-layout-key="avatar-bg"] {
   display: none;
 }
+/* 🔴【#955・続き1008】ペットは**人物札の中の右下**へ（ユーザーが選んだ案）。
+   ⚠ 札の**上**に乗せる（z-index 2）。明るいテーマの札は地が不透明なので、
+     裏に回すと見えなくなる。⚠ 押せないまま（pointer-events: none）。
+   ⚠ 右端は**左の列の右端**に合わせる（left に列の幅を入れて、自分の幅ぶん戻す）。
+   ⚠ 濃さは 0.24・1.15倍——これ以上大きいと段位の字に重なる（実測して決めた）。 */
 body.ui-v2 .profile-v2 > [data-layout-key="pet-bg"] {
   position: absolute;
-  right: -2rem;
-  bottom: -1rem;
-  z-index: 0;
-  opacity: 0.22;
-  transform: scale(2);
+  left: var(--profile-person-col);
+  right: auto;
+  top: auto;
+  bottom: 0.3rem;
+  z-index: 2;
+  opacity: 0.24;
+  transform: translateX(-100%) scale(1.15);
   transform-origin: 100% 100%;
   pointer-events: none;
 }
@@ -2361,6 +2400,16 @@ body.ui-v2 .options-v2-body > details.options-menu-details {
      見た目は3列、仕組みは「2列＋右の飾り」。
    ⚠ 焼き込み座標（PROFILE_LAYOUT）も管理者の調整用の変数も**壊していない**。
      v2 の時だけ上書きしているので、?ui=0 では今までどおりの位置に戻る。 */
+/* 🔴【#955・続き1008】**カードの幅**。76rem は profile-layout-editor.js が
+   **インラインで**入れているので、ここは !important でないと勝てない。
+   ⚠ 広げないと右の札がメインデッキの列まで届かない（報告の「丸の所」が空いたまま）。
+   ⚠ レイアウト編集モード（管理者）には当てない——あちらは 960px の作業台。
+   🔴 **vw は使わない。** このアプリは body ごと --stage-scale で縮むので、vw（実画面）と
+     rem（ステージの物差し）を混ぜると**スマホで札が半分の幅になる**（#825・#453 の家族）。
+     ステージは 1600px = 100rem なので、ここは素の rem で書く。 */
+body.ui-v2:not(.profile-layout-edit) #profile-page-card {
+  max-width: 94rem !important;
+}
 /* 中身は縦の真ん中へ（上に寄せると下半分が空いて、作りかけに見える）。 */
 body.ui-v2 #profile-page-card {
   /* 🔴【#757・続き816】既定は今までどおり 21rem。描いた後に profile-page.js が
