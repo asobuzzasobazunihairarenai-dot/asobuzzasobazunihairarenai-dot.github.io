@@ -246,6 +246,17 @@ const SHOT_MAX_DIMENSION = 1600;
 const SHOT_WEBP_QUALITY = 0.82;
 const SHOT_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 
+// 🔴【#972・#974・続き997】**描いたら、元の大きさの板をその場で手放す。**
+//
+//   報告「縦向きで不具合報告すると落ちることが多い」「CPU対戦中に縦向きで不具合報告して
+//   いたら落ちました」。スマホのスクショは元の大きさで展開されるので、例えば 1179x2556 なら
+//   1179×2556×4 ＝ **約12MB**（#223 の家族＝「幅×高さ×4バイト」）。以前はそれを
+//   **縮小先の canvas（約4.7MB）と WebP の書き出しが終わるまで抱えたまま**だった
+//   ＝いちばん苦しい瞬間に3つ同時。対局中の盤面に重なると、余力の少ない端末では落ち得る。
+//   ⇒ ①描き終わったら元の板を手放す ②書き出したら canvas も手放す。
+//   ⚠ **出来上がる絵は1ピクセルも変わらない**（長辺1600・WebP・画質0.82のまま）。
+//   ⚠ これで必ず直るとは言えない（こちらでは落ちるところを再現できていない）。
+//     あわせて crash-blackbox.js の方で**落ちた記録が届く**ようにした＝次は証拠から読める。
 async function fileToShotBlob(file) {
   const objectUrl = URL.createObjectURL(file);
   let img;
@@ -267,9 +278,18 @@ async function fileToShotBlob(file) {
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", SHOT_WEBP_QUALITY));
-  if (!blob) throw new Error(t("bug.attachFailedInline"));
-  return blob;
+  // 🔴 ここで元の大きさの板を手放す（下の書き出しの間、抱えたままにしない）。
+  try { img.src = ""; } catch (err) { /* 手放せなくても致命的ではない */ }
+  img = null;
+  try {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", SHOT_WEBP_QUALITY));
+    if (!blob) throw new Error(t("bug.attachFailedInline"));
+    return blob;
+  } finally {
+    // 🔴 縮小先も手放す（報告を送り終えるまで抱えたままにしない）。例外で抜けても通る。
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 // #194 の切り分け用（2026-09-01）。カード面（buildCardFace）を画面外に1枚描いて、

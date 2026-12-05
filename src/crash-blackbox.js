@@ -54,7 +54,15 @@ const KEY = "so7-blackbox-v1";
 const HEARTBEAT_MS = 5000;
 // 「さっきまで動いていた」とみなす猶予。これより前の記録なら、単に前回きちんと閉じて時間が
 // 経ってから開き直しただけの可能性が高いので不審扱いしない。
-const RECENT_MS = 90000;
+// 🔴🔴【#972・#974・続き997】**90秒では短すぎた。**
+//   「落ちた → アプリを開き直す → 不具合報告を書いて送る」という**報告そのものの流れ**に、
+//   90秒はまったく足りない（起動が実測7.7秒、そこから文章を書く）。しかも iOS は裏に
+//   回ったタブの時計を止めるので、最後の心拍が**落ちるずっと前**になることがある。
+//   ⇒ #972・#974 はどちらも `bootReport: null`＝**落ちた記録が1行も届かなかった。**
+//   ⚠ 窓を広げると「対局中に自分で読み込み直した」も疑いに入るが、`navType`（reload か）と
+//     下の `prevWasHidden`（裏に回っていたか）で**読んで見分けられる**。
+//     記録が無いと**何も分からない**ので、取りこぼすより混ざる方を選ぶ。
+const RECENT_MS = 600000;
 
 let ctx = { inGame: false, mode: "title" }; // setBlackboxContextで更新（現在どの画面/対局か）
 let peakHeapMB = 0;
@@ -667,6 +675,11 @@ function init() {
       prevBackdropCount: prev.backdropCount ?? null,
       prevPromotedCount: prev.promotedCount ?? null,
       prevLastError: prev.lastError ?? null, // 直前の未捕捉エラー（あれば）
+      // 🔴【#972・#974・続き997】**裏に回ったまま捨てられたのか、見えている最中に落ちたのか。**
+      //   前者なら iOS のタブ破棄（打つ手はメモリを減らすこと）、後者ならその場の負荷。
+      //   この1行が無いと、窓を広げたぶん混ざった「自分で読み込み直した」と見分けられない。
+      prevWasHidden: prev.wasHidden ?? null,
+      prevSecsHidden: typeof prev.hiddenAt === "number" ? Math.round((now - prev.hiddenAt) / 1000) : null,
     };
   }
   // 今回セッションの記録を開始（cleanExit=falseで初期化）。
@@ -691,6 +704,20 @@ function init() {
     window.addEventListener("unhandledrejection", (e) => persistError(`REJECTION: ${e?.reason?.message ?? e?.reason ?? ""}`));
     // 心拍。動いている間ずっと最終活動時刻＋ピークメモリを更新し続ける。
     setInterval(() => writeRecord(), HEARTBEAT_MS);
+    // 🔴🔴【#972・#974・続き997】**裏に回る瞬間にも書く。**
+    //   iOS は裏に回ったタブの時計を止め、しばらくすると**そのまま捨てる**（続き975 の
+    //   「畳んで久々に開くと真っ黒」も同じ家族）。心拍は止まるので、最後の記録は
+    //   「裏に回る前の5秒以内」ではなく**もっと古いもの**になり得る。
+    //   ⚠ 写真を選ぶ画面（不具合報告に絵を添える時）でも裏に回るので、まさに #972 の場面。
+    //   ⚠ `cleanExit` は**触らない**（意図的な再読み込みは markCleanExit が別に立てる）。
+    const 裏に回った = () => {
+      try { writeRecord({ hiddenAt: Date.now(), wasHidden: true }); } catch { /* ignore */ }
+    };
+    window.addEventListener("pagehide", 裏に回った);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") 裏に回った();
+      else { try { writeRecord({ wasHidden: false }); } catch { /* ignore */ } }
+    });
   } catch {
     /* ignore */
   }
