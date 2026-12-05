@@ -53,6 +53,19 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-05",
+    devItems: [
+      "🔴🔴 【#942・続き986】「色者の演出中なのにCPUのターンになってロックとか進めてた」。**穴は見つけたが、直しは入れていない（戻した）。** 見つけたのは、自動で先へ進める `reconcilePhaseAutomation()` の早期リターンが**ゲート侵攻の行列／最後のロックの承認待ち／到達の処理中**の3つだけで、**中央の見せ場（続き950 で入れた「自分から名乗る」印）が入っていない**こと。⇒ 印を見る形＋**12秒の上限**（止まったまま戻らないのがいちばん怖い＝#926・続き981 の家族）で塞いでみた。🔴 **ところが実測で止まらなかった**——見せ場を出したまま本物の自動進行を25回回したら、フェイズが **hand → move へ進んだ**。⇒ **先へ進む道が他にもある**（自動送り等）。**証明できていない変更は入れない**ので戻した。次は「どの道から進んだか」を特定するところから。",
+      "🔴 【続き986】**最初の実測の対照が空だった**（見せ場が無くても進まない＝台が turn 1・phase null のまま）。これでは何を測っても分からない ⇒ **手番とフェイズが立つまで待つ**前提を足して測り直したら、上の「止まっていない」が見えた。**教訓（再）: 対照が動かない台で測らない。** ⓘ 直前の #951 の実測でも同じ理由で待ちを 35秒 → 70秒 に伸ばしている。",
+      "🔴 【続き986】ショップのレイアウト案を**本物の画面にCSSを当てて**4枚撮り、ユーザーへ送った（0＝いま／A＝値段を小さな丸薬に／B2＝値段を絵の左上へ／C＝横に流す）。⚠ **C は CSS だけでは成立しない**（大きい札が列を壊し、右が切れる）＝作り直しが要る。⚠ B は最初**値段が品名に重なった**ので左上へ移して撮り直した（手描きではなく本物の画面で撮ると、こういう取りこぼしがその場で分かる）。",
+    ],
+    devItemsEn: [
+      "The report about the CPU advancing during the shikija show: the gap was found (the automation loop's early returns do not include the centre-busy marker) and a capped guard was tried, but measurement showed the phase still advanced from hand to move while the show was up, so something else advances it too. The unproven change was reverted rather than shipped.",
+      "The first measurement had an empty control because the harness was sitting at turn one with no phase, so nothing moved either way; adding a wait for a real turn and phase revealed that the guard was not working.",
+      "Four shop layout options were captured from the real screen and sent to the user. The horizontal-scroll option cannot be done with styling alone, and the price badge in one option had to be moved because it covered the item name.",
+    ],
+  },
+  {
+    date: "2026-12-05",
     fixes: [
       "黄の志炎者で足元に置いたカードの到達効果が起きていなかったのを直しました",
       "カードの効果を処理している間、スキップボタンが消えてしまっていたのを直しました（押せない理由が出るようになりました）",
