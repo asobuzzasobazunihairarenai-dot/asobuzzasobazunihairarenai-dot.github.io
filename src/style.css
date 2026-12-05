@@ -7753,33 +7753,54 @@ body.is-phone-device #admin-panel {
   color: #e2e8f0;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
+/* 🔴【#953・続き1002】中身は **em**（箱の font-size に乗る）。
+   こうしておくと、下の「ステージの縮みを打ち消す」1行で**箱ごと**大きくなる
+   ——6か所に同じ割り算を書かない（#477 の家族を作らない）。
+   ⚠ PC では箱の font-size が 1rem のままなので、**見た目は1pxも変わらない**。 */
 .daily-bonus-modal-title {
   font-weight: bold;
-  font-size: 1.1rem;
+  font-size: 1.1em;
   color: #fbbf24;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.5em;
 }
 .daily-bonus-modal-amount {
-  font-size: 2rem;
+  font-size: 2em;
   font-weight: 800;
   color: #fde68a;
-  margin: 0.3rem 0 0.5rem;
+  margin: 0.15em 0 0.25em;
 }
 .daily-bonus-modal-note {
-  font-size: 0.8rem;
+  font-size: 0.8em;
   color: #cbd5e1;
   line-height: 1.6;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25em;
 }
 .daily-bonus-modal-ok {
-  padding: 0.5rem 1.6rem;
+  padding: 0.5em 1.6em;
   border: none;
-  border-radius: 0.4rem;
+  border-radius: 0.4em;
   background: #f59e0b;
   color: #201400;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.95em;
   cursor: pointer;
+}
+/* 🔴🔴【#953・続き1002】**指で押す端末では、ステージの縮みを打ち消す。**
+   報告「ログインボーナスのモーダルがスマホだと小さい気がします！」。
+   実測（スマホ横向き 932x430）: 箱は **168x110px ＝幅18%・高さ26%**、題の字は
+   実質 **8.4px**（17.6px × ステージ倍率 0.478）。
+   🔴 正体は**このアプリが body ごと縮むこと**（--stage-scale）。rem で書いた大きさが
+     実画面ではさらに倍率ぶん小さくなる＝続き888・#825・#453 とまったく同じ罠。
+   ⇒ 倍率で割って打ち消し、ついでに**ひとまわり大きく**する（22rem→26rem・字 1.1倍）。
+   ⚠ --stage-scale が 1 の PC は**1pxも変わらない**。
+   ⚠ 縦向きの実機では「端末を横向きにしてください」の覆いが出るので、そもそも見えない
+     （ユーザー確認済み 2026-12-05）＝直すべきは**横向き**の方。 */
+body.is-phone-device #daily-bonus-modal,
+body.is-tablet-device #daily-bonus-modal {
+  width: calc(min(26rem, 90vw) / var(--stage-scale, 1));
+  padding: calc(1.5rem / var(--stage-scale, 1)) calc(1.3rem / var(--stage-scale, 1)) calc(1.3rem / var(--stage-scale, 1));
+  border-radius: calc(0.8rem / var(--stage-scale, 1));
+  font-size: calc(1.1rem / var(--stage-scale, 1));
 }
 /* AFK時のCPU代行（ユーザー要望2026-08-08）。自席が代行中の間、画面下中央に「復帰する」バナーを出す。 */
 #afk-cpu-banner {

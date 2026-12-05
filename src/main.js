@@ -10667,7 +10667,24 @@ function requestPlayerChoiceForEffect(candidates, hint, options = {}) {
     if (人が選ぶ) {
       for (const entry of entries) entry.el?.classList.add("card-effect-target-avatar");
       // 🔴【続き870】駒タップの形では**駒も光らせる**（押せる物が盤面に在ることを示す）。
-      if (駒だけで足りる) setEffectTargetPieces([...駒たち.keys()]);
+      if (駒だけで足りる) {
+        setEffectTargetPieces([...駒たち.keys()]);
+        // 【#963・続き1002】要望「**プレイヤー選択で駒を選ぶとき、駒を選んでください的な
+        //   モーダル案内があってもいいかも！**」。
+        //   ⚠ ここは #779 #780・続き814 で「**モーダルを出さない**」と決めた道
+        //     （見たい盤面をモーダルが隠すのが報告そのものだった）。ぶつからないよう、
+        //     **すぐ自分で消える中央のお知らせ**を1回出すだけにする——駒の光と案内バーは
+        //     そのままなので、消えた後も「何をすればいいか」は画面に残る。
+        //   ⚠ 投げっぱなし（await しない）。お知らせの順番待ちで**選択を遅らせない**。
+        //   ⚠ broadcast する `announceEffectNotice` は使わない——これは**選ぶ人への指示**
+        //     なので、相手の画面に出す意味が無い（出すと「誰が選ぶのか」が紛れる）。
+        //   ⚠ 第1引数は cardId ではなく null（カード名の行を出さず本文だけ＝あちらの既定）。
+        try {
+          void showEffectReasonModal(null, t("ce.pickPieceNotice"), { dial: null })?.catch?.(() => {});
+        } catch (e) {
+          /* 案内が出なくても選べる（光と案内バーが残る）ので、進行は止めない */
+        }
+      }
       // 【#461】アバターのハイライトに加えて、名前を並べたモーダルからも選べるようにする。
       if (!駒だけで足りる) {
         modal = buildPlayerPickModal(entries, hint, (player) => {

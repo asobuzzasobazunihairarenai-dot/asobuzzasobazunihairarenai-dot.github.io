@@ -1295,6 +1295,8 @@ const UI = {
     "ce.confirmDiscardOrder": "この{n}マスでいいですか？（選んだ順に捨てます）",
     // 【#461】相手を選ぶモーダルの見出し（効果側が案内文を渡さなかった時だけ使う）。
     "ce.pickPlayerTitle": "相手を選んでください",
+    // 【#963・続き1002】駒をタップして相手を選ぶ時の、1回だけ出る中央のお知らせ。
+    "ce.pickPieceNotice": "光っている駒をタップして相手を選んでください",
     // 【#437】CPU戦の細かい設定を畳むボタンと、既定と違う時の1行。
     "home.matchChoice.detailsOpen": "⚙ 詳細を設定する",
     "home.matchChoice.detailsClose": "⚙ 詳細を閉じる",
@@ -3996,6 +3998,7 @@ const UI = {
     "ce.confirmPlaceOrder": "Place on these {n} squares in this order? (cards come off the top of the deck in turn)",
     "ce.confirmDiscardOrder": "Discard from these {n} squares? (in the order you picked)",
     "ce.pickPlayerTitle": "Choose a player",
+    "ce.pickPieceNotice": "Tap one of the glowing pieces to choose a player",
     "home.matchChoice.detailsOpen": "⚙ Set up the details",
     "home.matchChoice.detailsClose": "⚙ Close the details",
     "home.matchChoice.detailsChanged": "Note: these are not the recommended settings (open ⚙ to check)",
