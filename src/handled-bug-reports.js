@@ -812,6 +812,9 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
        //   発動している。🔴 報告が送られたのは **13:21:46＝壊した2秒後・入れ替えより前**で、
        //   まだ起きていなかった。白塔1枚の処理に **2分20秒**かかっていたのが本当の問題
        //   （4人に1枚ずつ置いてもらう待ち＋入れ子の到達）。上の裁定で動きは正しいと確定。
+  971, // 「リムさんがムーブフェイズで動けなくなったみたい」。#964（うしゃるこさん）と**同じ原因**
+       //   ＝ゲート侵攻の告知を飛ばすと、手札を奪われた側が「儀式が終わるのを待つ」で最大2分
+       //   止まり、その間フェイズの自動進行も丸ごと止まる（続き996 で直した）。
   969, // 「フレンドリーマッチでノワール使えなかった」。**そのとおりだった**——続き992 で
        //   聞く所をデッキ選択フェイズに置いたが、**あのフェイズは「マイデッキ」がONの
        //   部屋でしか走らない**ので、OFF の部屋には聞く機会が無かった。⇒ 問いを
@@ -836,6 +839,13 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-05（続き996）──────────────────────────────────────
+  964: {
+    ja:
+      "直しました。**ゲート侵攻で手札を奪われた時、画面が動かなくなっていました。** 原因は、**奪った側が侵攻の告知を「スキップ」で飛ばしていた**ことです。あの告知のあとには「相手の手札を1枚ずつめくって奪う」演出があり、奪われた側のアプリは**その演出が終わるまで待つ**ようにできています。ところが飛ばされると演出そのものが始まらないので、**終わりの合図が永久に届かず**、あなたの画面は最大2分のあいだ何も映らないまま待ち続け、**その間フェイズも進まなくなっていました**（しかも両者の画面は別々の速さで進むので、あなたの方が先に待ちに入っていました）。⇒ ①**相手が告知を飛ばした時は、すぐに待ちを解く**ようにしました。②どんな形で演出が終わっても**合図を必ず1回送る**ようにしました。③それでも合図が届かない時は、**45秒で先へ進む**ようにしました（以前は2分）。④万一これ以外の理由で侵攻の演出が片付かなくても、**対局が止まったままにならない**ようにしました。ご報告ありがとうございました！",
+    en:
+      "Fixed. Your screen stopped updating after you lost cards to a gate invasion, and the cause was that the attacking player had skipped the invasion announcements. Those announcements are followed by the ritual where the attacker flips your cards one at a time, and your app is built to wait until that ritual finishes. When the announcements are skipped the ritual never starts, so the finished signal never arrives: your screen waited with nothing to show for up to two minutes, and the phase could not advance during that time. The two screens also advance at their own pace, which is why you reached the waiting point first. Now, skipping the announcements releases the other player immediately; the attacker always sends the finished signal exactly once however the ritual ends; if no signal arrives the wait gives up after 45 seconds instead of two minutes; and even if the invasion sequence fails to clear for some other reason, the match no longer stays frozen. Thank you for the report!",
+  },
   // ── 2026-12-05（続き989）──────────────────────────────────────
   958: {
     ja:

@@ -206,7 +206,7 @@ import {
   getStagedPiece,
   isEternalStagedHidden,
 } from "./gate-invasion-stage.js";
-import { enqueueGateInvasionSteps, isGateInvasionQueueActive, registerOnGateInvasionQueueDrained, reapplyGateInvasionModal, registerGateInvasionModalEternalAnim, registerGateInvasionModalStealAnim, registerGateInvasionModalEternalPreHide, registerGateInvasionModalGateBreak, forceCloseGateInvasionModal } from "./gate-invasion-modal.js";
+import { enqueueGateInvasionSteps, isGateInvasionQueueActive, registerOnGateInvasionQueueDrained, reapplyGateInvasionModal, registerGateInvasionModalEternalAnim, registerGateInvasionModalStealAnim, registerGateInvasionModalStealSkipped, registerGateInvasionModalEternalPreHide, registerGateInvasionModalGateBreak, forceCloseGateInvasionModal } from "./gate-invasion-modal.js";
 import { checkForVictory, wouldCompleteLockWithNewIndex, getLockedCount, resetVictoryTracking, hasAnyoneWon, isColorSlotStillFilled } from "./victory.js";
 // 【2026-10-29・ユーザー案】勝利演出の脈動の間だけキューブへ寄る。寄せる計算は下の
 // focusCameraOnElement（画角・手動ズーム・2D表示と合流する所）にしか無いので、登録で渡す。
@@ -14773,11 +14773,31 @@ async function playEternalAcquisitionAnim__inner(attacker, cardId, cardDef, onDo
 // オンラインではサーバーが先に無作為抽選＆移動済みのため、結果は既に確定している——本演出は
 // 純粋な見た目のみ（奪う枚数・カードは変えない）。安全のため、何があっても必ずonDone()を呼ぶ
 // （呼ばないとゲート侵攻モーダルのキューが詰まる）。
+// 🔴【#971・#964・続き996】奪われる側の2段の待ち（上の説明参照）。
+const 始まりを待つms = 45000;  // 儀式が始まった印が来ない＝攻撃側が告知を飛ばした等
+const 儀式を待つms = 120000;   // 始まってからの上限（攻撃側の放置は90秒で自動めくりになる）
 async function playGateInvasionStealRitual(info, onDone) {
   let finished = false;
+  // 🔴🔴【#971・#964・続き996】**攻撃側は、どの道から抜けても必ず「終わった」合図を送る。**
+  //   奪われる側はこの合図が来るまで自分の列を止めて待つ（下の defender の節）。
+  //   以前は合図を送る所が2つ（フォールバック・儀式完了）だけで、**例外・保険の時間切れ・
+  //   告知を飛ばした時**には送られず、相手が2分固まっていた。1か所にまとめて1回だけ送る。
+  let 合図を送った = false;
+  const 終了合図 = (理由, ids) => {
+    if (合図を送った) return;
+    合図を送った = true;
+    try {
+      logAction("diag-gate-invasion-steal-end", { 理由, defender: info?.defender ?? null, count: (ids || []).length });
+      broadcastRitualPickEnded({ targetPlayer: info?.defender ?? null, pickedTokenIds: ids || [] });
+    } catch (err) {
+      console.error("gate invasion steal end broadcast failed", err);
+    }
+  };
   const finish = () => {
     if (finished) return;
     finished = true;
+    // ⚠ 送れるのは攻撃側本人だけ（奪われる側・観戦者が送ると、相手の待ちを勝手に解く）。
+    if (getSelfSeat() === (info?.attacker ?? null)) 終了合図("finish", []);
     try {
       onDone();
     } catch (e) {
@@ -14795,13 +14815,45 @@ async function playGateInvasionStealRitual(info, onDone) {
       if (self === defender) {
         // 奪われる側は、攻撃側からのbroadcastでopenRitualPickWatch（表向き＋ホバー）が開く。
         // その儀式が終わって watch が閉じるまで待ってから次の処理へ進める（即finish()すると
-        // こちら側のキューだけ先走ってしまうユーザー報告への対応）。watchが開かない/閉じない
-        // ネットワーク異常時は safetyTimer（30秒）で必ず進む。
+        // こちら側のキューだけ先走ってしまうユーザー報告への対応）。
+        //
+        // 🔴🔴【#971・#964・続き996】**待ち方を2段に分けた。**
+        //   以前は「何があっても2分」の目隠しの待ちで、攻撃側が告知を飛ばして儀式を
+        //   一度も始めなかった場合（#971）、**画面に何も出ないまま2分**止まっていた
+        //   （しかもその間 isGateInvasionQueueActive() が真＝フェイズの自動進行も止まる）。
+        //   ⇒ ①**儀式が始まった印（watch が開く）が来ないなら 45秒で諦める**
+        //     ⚠ 短くし過ぎてはいけない——両者の列は別々に進むので、こちらが先に奪取の段へ
+        //       着くことがある（#971 では相手は3段＝約10秒うしろに居た）。✕連打で更に開く。
+        //   ⇒ ②**開いたなら、そこから従来どおり2分**（人が1枚ずつめくる儀式は長い。
+        //     攻撃側の放置は90秒の abandonTimer で自動めくりになるので、必ず終わる）。
+        //   ⚠ どちらで諦めたかを**名前で残す**（次の報告で推測しないため）。
         clearTimeout(safetyTimer);
+        let 待ち終わり = false;
+        const 待ち始め = Date.now();
+        let 儀式が開いた = 0;
+        let 見張り = null;
         await new Promise((resolve) => {
           gateInvasionStealWatchResolve = resolve;
-          setTimeout(resolve, 120000);
+          const 諦める = (理由) => {
+            if (待ち終わり) return;
+            logAction("diag-steal-watch-timeout", {
+              理由,
+              attacker,
+              defender,
+              waited: Date.now() - 待ち始め,
+              開いた: !!儀式が開いた,
+            });
+            resolve();
+          };
+          見張り = setInterval(() => {
+            if (待ち終わり) return;
+            if (!儀式が開いた && ritualPickWatchModal) 儀式が開いた = Date.now();
+            const 限界 = 儀式が開いた ? 儀式が開いた + 儀式を待つms : 待ち始め + 始まりを待つms;
+            if (Date.now() > 限界) 諦める(儀式が開いた ? "儀式が終わらない" : "儀式が始まらない");
+          }, 1000);
         });
+        待ち終わり = true;
+        if (見張り) clearInterval(見張り);
         gateInvasionStealWatchResolve = null;
         finish();
       } else {
@@ -14815,7 +14867,7 @@ async function playGateInvasionStealRitual(info, onDone) {
     if (isFlightAnimationDisabled() || isArrivalEffectDisabled() || stolenTokens.length === 0) {
       clearTimeout(safetyTimer);
       // 儀式をやらない（フォールバック）時は、奪われる側が待ち続けないよう終了合図だけは送る。
-      broadcastRitualPickEnded({ targetPlayer: defender, pickedTokenIds: [] });
+      終了合図("フォールバック", []);
       playGateInvasionStealAnim(attacker, defender, count, finish);
       return;
     }
@@ -14950,7 +15002,7 @@ async function playGateInvasionStealRitual(info, onDone) {
 
     title.textContent = t("game.ritual.tookIt");
     // 奪われる側の実況に「これらが奪われた」を反映して閉じさせる。
-    broadcastRitualPickEnded({ targetPlayer: defender, pickedTokenIds: stolenTokens.map((t) => t.id) });
+    終了合図("儀式完了", stolenTokens.map((t) => t.id));
     await wait(700);
 
     // 奪ったカードを攻撃側の手札へ飛ばしてからモーダルを閉じる。
@@ -24667,6 +24719,22 @@ registerReturnHomeAnimHelper(playGateReturnHomeEffect);
 // それを“めくって公開する”）、奪われる側はbroadcastでライブ実況（表向き＋ホバー）を見る、
 // 観戦者は飛翔演出。演出無効設定・素材不足時は飛翔だけにフォールバックする。
 registerGateInvasionModalStealAnim(playGateInvasionStealRitual);
+// 🔴🔴【#971・#964・続き996】**ゲート侵攻の告知を飛ばして「奪取」の段を捨てた時、
+//   奪われる側を待たせたままにしない。** 攻撃側本人の端末だけが合図を送れる。
+registerGateInvasionModalStealSkipped((stealAnim, via) => {
+  try {
+    const attacker = stealAnim?.attacker ?? null;
+    const defender = stealAnim?.defender ?? null;
+    if (!attacker || !defender) return;
+    if (getSelfSeat() !== attacker) return;
+    logAction("diag-gate-invasion-steal-skip-release", { via: via || "?", attacker, defender });
+    // ⚠ pickedTokenIds は空（めくっていないので見せる札が無い）。奪われる側は watch を
+    //   閉じて次へ進むだけ——盤面の結果はサーバーで既に確定しているので齟齬は出ない。
+    broadcastRitualPickEnded({ targetPlayer: defender, pickedTokenIds: [] });
+  } catch (err) {
+    console.error("gate invasion steal skip release failed", err);
+  }
+});
 // ユーザー報告「エターナル演出の前にエターナルがロックされて見えてしまい、演出直前に急に消える」。
 // ゲート侵攻のステップをキューに積んだ時点で、獲得予定エターナル1枚の描画を先に抑制しておく
 // （数秒後の演出が回ってくるまでロックエリアに見えてしまうのを防ぐ）。演出（着地）で復帰する。

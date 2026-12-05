@@ -43,6 +43,35 @@ export function registerGateInvasionModalReturnHomeAnim(fn) {
 export function registerGateInvasionModalStealAnim(fn) {
   stealAnimHelper = fn;
 }
+// 🔴🔴【#971・#964・続き996】**飛ばした段の中に「手札を奪う」段があったら、相手を解き放つ。**
+//
+//   報告 #971「リムさんがムーブフェイズで動けなくなったみたい」／#964「画面が更新されない」。
+//   本番ログで形が確定した: 攻撃側(D)が **残り3段の所でスキップを押し**（diag-gate-invasion-skipped）、
+//   その3段の中に**奪取の段**が入っていた。⇒ 攻撃側の端末では儀式が一度も始まらないので、
+//   **終了の合図（ritual_pick_ended）が永久に送られない**。
+//   一方、奪われる側(A)の端末は**自分の列を先に進めて**奪取の段に着いていて、
+//   「儀式が終わるまで待つ」の中で**2分**止まる。その間 isGateInvasionQueueActive() が真なので、
+//   フェイズの自動進行も丸ごと止まる＝**自分の手番なのに何も起きない**（報告そのまま）。
+//
+//   ⚠ 列を空にできるのは skipAll（スキップ／✕＝次へではなく「スキップ」／背景）と
+//     forceCloseGateInvasionModal（勝利等の後片付け）だけなので、**その2か所で解き放つ**。
+//   ⚠ 誰が合図を送れるかは**席の話**なので、ここでは判断しない（main.js 側が攻撃側本人か見る）。
+//   ⚠ 既に儀式が始まった段（_stealAnimDone）は、あちらが自分で合図を送るので触らない。
+let stealSkippedHelper = null; // (stealAnim, via) => void
+export function registerGateInvasionModalStealSkipped(fn) {
+  stealSkippedHelper = fn;
+}
+function 飛ばした奪取の待ちを解き放つ(段たち, via) {
+  if (!stealSkippedHelper) return;
+  for (const step of 段たち) {
+    if (!step?.stealAnim || step._stealAnimDone) continue;
+    try {
+      stealSkippedHelper(step.stealAnim, via);
+    } catch (err) {
+      console.error("gate-invasion steal skip release failed", err);
+    }
+  }
+}
 // 獲得予定エターナルの描画を「キューに積んだ時点」で先に隠すための注入
 // （ユーザー報告「演出の前にエターナルがロックされて見えてしまい、演出直前に急に消える」）。
 // オンラインはサーバーが先にロック状態を確定するため、演出が回ってくるまでの数秒間、獲得済み
@@ -247,6 +276,8 @@ function closeCurrent() {
 // 残っているゲート侵攻モーダル（キュー＋表示中の1枚）を強制的に片付ける。勝利等でゲート侵攻の
 // 途中で対局が終了/リセットされ、モーダルが盤面に取り残される事故(#107)の後始末に使う。
 export function forceCloseGateInvasionModal() {
+  // 🔴【#971・続き996】ここでも同じ（勝利等で列を捨てる時）。
+  飛ばした奪取の待ちを解き放つ(queue, "強制終了");
   queue = [];
   closeCurrent();
   clearGateInvasionStage();
@@ -356,6 +387,8 @@ function showStep(step) {
     // どの操作で飛ばしたかを残す（次に『勝手にスキップされた』と報告が来た時、
     // 押されたのか・例外なのかを1行で切り分けられるように）。
     logAction("diag-gate-invasion-skipped", { via: via || "?", 残り: queue.length });
+    // 🔴【#971・続き996】捨てる段の中に「手札を奪う」段があれば、相手を待たせたままにしない。
+    飛ばした奪取の待ちを解き放つ(queue, via || "?");
     queue = [];
     closeCurrent();
     notifyQueueDrained();
