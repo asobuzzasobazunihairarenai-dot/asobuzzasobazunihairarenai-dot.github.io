@@ -1270,12 +1270,31 @@ export function updateSkipButtonVisibility() {
     //     （待っている人が知りたいのは、権利の所在ではなく**何待ちか**）。
     //   ⚠ 自分が選ぶ番の時は出さない（選ぶ画面がもう出ているので重ねて言わない）。
     //   ⚠ 自分の番かどうかに関わらず出す（カードを使った本人も「待っている側」になる）。
+    // 🔴🔴【続き1000】**誰も選んでいないのに処理が続いている間も、理由を1行出す。**
+    //   続き990 の実測で、白塔1枚の処理に **2分20秒**かかり、その間**画面には何も出て
+    //   いなかった**（行列に最大11件が積まれ、5秒ごとに流されては積み直されていた）。
+    //   「○○ が選んでいます…」は**誰かに委任している時だけ**出るので、
+    //   **入れ子の到達が黙々と進んでいる時間**は無言のままだった＝「え？今何の時間？」
+    //   （続き831 でこの行を作った時と同じ訴え）。
+    //   ⚠ **新しい仕組みは作らない。** 出す所（この行）・文（続き985 のスキップボタンと
+    //     同じ「カードの効果を処理中…」）・判定（`isArrivalBusyNow()`＝行列も数える）・
+    //     貼り直す合図（到達の深さが0⇄0でないで変わった時に main.js が
+    //     updateSkipButtonVisibility を呼ぶ＝続き910）は**全部もう在る**。
+    //   ⚠ **自分の番でも相手の番でも出る**（この箱は turnPlayer が居れば出る。
+    //     自分のロック/ハンドで押せる時はこの箱ごと隠れ、代わりにスキップボタンが
+    //     同じ文を出す＝二重に言わない）。
+    //   ⚠ **委任中は委任の方を優先**（「○○ が選んでいます…」の方が具体的）。
+    const 効果の処理中 = !待ちを出す && isArrivalBusyNow();
     const 待ち行 = statusEl.querySelector(".pa-turn-waiting");
     const 本行 = statusEl.querySelector(".pa-turn-main");
     if (待ち行) {
       const 名 = 待ちを出す ? (getPlayerName(待つ相手) || "").trim() : "";
-      待ち行.textContent = !待ちを出す ? "" : 名 ? t("game.turnHint.waitingFor", { name: 名 }) : t("game.turnHint.waitingForOther");
-      待ち行.style.display = 待ちを出す ? "block" : "none";
+      待ち行.textContent = 待ちを出す
+        ? (名 ? t("game.turnHint.waitingFor", { name: 名 }) : t("game.turnHint.waitingForOther"))
+        : 効果の処理中
+          ? t("pa.skipWaiting")
+          : "";
+      待ち行.style.display = 待ちを出す || 効果の処理中 ? "block" : "none";
     }
     if (本行) 本行.textContent = text;
     else statusEl.textContent = text; // 念のため（古い形の箱が残っていた時）
