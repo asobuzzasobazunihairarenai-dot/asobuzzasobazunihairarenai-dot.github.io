@@ -137,7 +137,11 @@ import { maybeShowBugReportIntro, isBugReportIntroHidden } from "./bug-report-in
 import { maybeShowGameStartIntros } from "./game-intros.js";
 // マイデッキ戦: 保存したデッキをアカウント(so7_user_profiles.my_deck)へ反映する注入（下の
 // registerMyDeckPersistence参照）。my-deck.js は cards-data.js のみ依存の葉モジュール。
-import { registerMyDeckPersistence } from "./my-deck.js";
+import { registerMyDeckPersistence, NOIR_FIRST_COLOR } from "./my-deck.js";
+// 🔴【続き992】フレンドリーマッチ（部屋）でもノワールのお試しを聞くため
+//   （報告「フレンドリーマッチでノワールが今使えないです」）。期間の決まりは
+//   noir-trial.js の1か所に在るので、終われば勝手に出なくなる。
+import { shouldOfferNoir, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
 // 【続き728】カードの持ち物・パック。card-packs.js は online.js を import しない葉なので、
 //   ここで通信の束を注入する（registerMyDeckPersistence と同じ作法）。
 import { registerCollectionTransport, refreshCollection, noteProgress } from "./card-packs.js";
@@ -254,7 +258,7 @@ import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundP
 import { openPetPicker, registerPetHelpers, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc, pushMyPetToProfile } from "./pet-skins.js";
 // 【続き495】対戦開始前の紹介に出す段位バッジ（ランク戦のときだけ）。
 import { buildRankBadgeImage, rankName } from "./rank-badge.js";
-import { createModalCloseX, createBackdrop, createOpenGuard } from "./ui-helpers.js";
+import { createModalCloseX, createBackdrop, createOpenGuard, showConfirmModal } from "./ui-helpers.js";
 import {
   getPlayerName,
   getPlayerAvatar,
@@ -24423,15 +24427,56 @@ setTimeout(() => {
 }, 3000);
 // マイデッキ戦F4: 開始時のデッキ選択オーバーレイを出す関数（ホストはonline.jsから直接、
 // 非ホストはdeck_selection_start broadcastで呼ばれる）。選んだ結果を自分の座席へ保存する。
-const showDeckSelect = (deadline) => {
+const showDeckSelect = async (deadline) => {
   if (isDeckSelectOpen()) return;
+  // 🔴🔴【続き992】**フレンドリーマッチ（部屋）でもノワールで遊べるようにした。**
+  //   報告「フレンドリーマッチでノワールが今使えないです」——お試しを聞く所が
+  //   CPU戦（続き883）とフリーマッチ（続き979）の**2か所だけ**で、部屋に繋いでいなかった。
+  //
+  //   🔴 **配る前に伝える**（ランク戦の beginQueue と同じ理屈）。オンラインは
+  //     サーバーが配るので、配られた後に手元を書き換えると**相手と盤面がずれる**。
+  //     ここで書く selected_deck を、サーバーが読んで配る。
+  //   ⓘ サーバーは既に noir を受け付ける（SELECTABLE_FIRST_COLORS）＝**再デプロイ不要**。
+  //
+  //   ⚠ **聞くのは開く前**。選んだ後に聞くと60秒の締め切りをまたぎ、**デッキそのものが
+  //     書かれない**事故になり得る（締め切りを過ぎるとホストは先へ進む）。聞いた後に
+  //     残り時間を数え直すので、カウントダウンは正しいまま。
+  //   ⚠ このフェイズは**「マイデッキ」がONの部屋でだけ走る**（サーバーが selected_deck を
+  //     読むのも myDeckMode が真の時だけ）。OFF の部屋では、そもそもここへ来ない。
+  let 黒で遊ぶ = false;
+  if (shouldOfferNoir()) {
+    const はい = await showConfirmModal(t("noirTrial.bodyRoom", { until: NOIR_TRIAL_UNTIL }), {
+      見出し: t("noirTrial.title"),
+      はい: t("noirTrial.yes"),
+      いいえ: t("noirTrial.no"),
+      // 🔴【#873】外側を押しても閉じない（これから始まる対局の中身を決める問いなので）。
+      覆いで閉じない: true,
+    });
+    // 🔴 選んだことを記録する（お試しの目的が「意見を集めること」なので、不具合報告に
+    //   『この対局はノワールだったか』が残っていないと読み解けない）。CPU戦・ランク戦と同じ印。
+    try { logAction("noir-trial", { chose: !!はい, until: NOIR_TRIAL_UNTIL, where: "room" }); } catch (err) { /* 記録は本筋ではない */ }
+    黒で遊ぶ = !!はい;
+  }
   // deadlineが無い（null/未指定）＝タイマー無しの対局。カウントダウンを出さず、選ぶまで待つ
   // （durationSec 0 で my-deck-select 側がカウントダウン無しモードになる。ユーザー要望2026-08-14）。
   const durationSec = deadline ? Math.max(5, Math.ceil((deadline - Date.now()) / 1000)) : 0;
-  openDeckSelect({ durationSec, onResolved: (r) => writeSelectedDeck(r) });
+  openDeckSelect({
+    durationSec,
+    onResolved: (r) =>
+      // ⚠ **選んだマイデッキそのものは書き換えない**（写しを作る）。書き換えると、
+      //   次にふつうに遊ぶ時まで黒のままになる。
+      // ⚠ 黒の駒には**番号違いの絵が無い**（noir.webp の1枚だけ）ので 0 に固定する
+      //   ——noir-1.webp 等を探して404になる（my-deck.js の注と同じ）。
+      writeSelectedDeck(黒で遊ぶ ? { ...r, firstColor: NOIR_FIRST_COLOR, pieceSkinIndex: 0 } : r),
+  });
 };
-registerDeckSelectHandler(showDeckSelect);
-onDeckSelectionStartEvents((payload) => showDeckSelect(payload?.deadline));
+// 🔴【続き992】ノワールを聞くために async になったので、**約束を落とさない**
+//   （online.js 側は同期の try/catch で呼ぶので、投げると未処理の拒否になる）。
+const 出す = (deadline) => {
+  void showDeckSelect(deadline).catch((err) => console.error("showDeckSelect failed", err));
+};
+registerDeckSelectHandler(出す);
+onDeckSelectionStartEvents((payload) => 出す(payload?.deadline));
 registerPlaymatHelpers({ render });
 registerBackgroundHelpers({ render });
 // 【続き488】対戦開始の合図で「今回のメンバー」を1回だけ出す。引き金は
