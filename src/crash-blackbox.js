@@ -504,6 +504,11 @@ function writeRecord(extra) {
       promotedCount: weight.promotedCount ?? null,
       audioEls: weight.audioEls ?? null,
       rankedWait: weight.rankedWait ?? null,
+      // 🔴【#976・続き1009】不具合報告を書いている最中だったか（bug-report.js が登録する計器）。
+      //   ⚠ この記録は**決まった欄だけ**を書くので、ここに足さないと残らない
+      //     （計器を登録しただけでは記録に出ない＝測って気づいた）。
+      repOpen: weight.rep_open ?? null,
+      repPortrait: weight.rep_portrait ?? null,
       cleanExit,
       ...(extra || {}),
     };
@@ -680,6 +685,12 @@ function init() {
       //   この1行が無いと、窓を広げたぶん混ざった「自分で読み込み直した」と見分けられない。
       prevWasHidden: prev.wasHidden ?? null,
       prevSecsHidden: typeof prev.hiddenAt === "number" ? Math.round((now - prev.hiddenAt) / 1000) : null,
+      // 🔴【#976・続き1009】**不具合報告を書いている最中だったか。**
+      //   #976 は「縦向きで不具合報告すると落ちる」の3件目だが、記録には prevMode "cpu" しか
+      //   無く、**報告画面が開いていたかどうかが読めなかった**。bug-report.js が計器を
+      //   登録する（rep_open / rep_portrait）ので、ここで前回ぶんを持ち越す。
+      prevRepOpen: prev.repOpen ?? null,
+      prevRepPortrait: prev.repPortrait ?? null,
     };
   }
   // 今回セッションの記録を開始（cleanExit=falseで初期化）。

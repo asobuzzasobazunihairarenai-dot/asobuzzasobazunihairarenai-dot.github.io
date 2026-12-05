@@ -20,7 +20,7 @@ import {
 } from "./online.js";
 import { getActionLogText, getCarriedActionLogText } from "./action-log.js";
 import { 報告の縦向きを見直す } from "./report-portrait.js";
-import { getBlackboxSummary } from "./crash-blackbox.js";
+import { getBlackboxSummary, registerBlackboxProbe } from "./crash-blackbox.js";
 import { getPlayerName } from "./player-identity.js";
 import { createBackdrop, createModalCloseX } from "./ui-helpers.js";
 import { APP_VERSION } from "./app-version.js";
@@ -42,7 +42,7 @@ import { buildCardFace } from "./card-renderer.js";
 // 【2026-10-11】「今の画面を伝える」用。盤面の絵をWebGLが実際に何枚描いているかを読む
 // （#369「盤面が真っ白」はこの数字が0かどうかで一発で切り分けられた）。board-3d.js は
 // main.js より下位のモジュールで、ここを import しても循環しない。
-import { getBoard3dStats, probeBoard3dPixels } from "./board-3d.js";
+import { getBoard3dStats, probeBoard3dPixels, setBoard3dSuspended } from "./board-3d.js";
 
 // ---- コンソールログの簡易リングバッファ（起動時にconsoleをフックして直近を保持する） ----
 const CONSOLE_BUFFER_MAX = 300;
@@ -728,6 +728,53 @@ let modalEl = null;
 let backdropEl = null;
 
 let pasteHandler = null; // 報告モーダルが開いている間だけ有効な Ctrl+V 受け取り
+
+// 🔴🔴【#972・#974・#976・続き1009】**報告を書いている間は、盤面の WebGL を畳む。**
+//   報告3件「縦向きで不具合報告すると落ちる」。続き997 で足した記録が #976 で初めて届き、
+//   読める形になった:
+//     secsSincePrev **8** ／ prevWasHidden **null**（＝裏に回っていない＝**見えている最中**）
+//     ／ prevLastError **null**（例外なし）／ prevAllMB **53**・ピーク 75（＝量としては軽い）
+//     ／ prevMode "cpu"・prevInGame true ／ standalone "ios-home"・dpr 3
+//   ＝**量で落ちたのではない。** そして同じ報告の console に、開き直した後の端末で
+//     「WebGL context lost」が**2回**出ていた（title 画面で、である）。
+//   🔴 縦横を変えるたびに**描画バッファが作り直される**（手元の実測: 横 11MB → 縦 4MB →
+//     横 11MB）。iOS で文脈が落ちると board-3d は作り直しに行く（#278 の道）ので、
+//     **文章を打っている間ずっと、覆われて誰も見ていない盤面のために作り直しが走る**。
+//   ⇒ 報告を書いている間は畳む。**見えないものを描かない**だけで、新しい仕組みは作らない
+//     （勝利演出が続き683 から使っている道をそのまま借りる）。
+//   ⚠ 畳むのは**開いた時の画面の記録（gatherScreenSnapshot）を撮った後**。
+//     あれには「WebGLが黒い絵を描いていないか」の画素の計器が入っている（#590/#601/#614）ので、
+//     先に畳むと**その計器が毎回 null になる**。
+//   ⚠ 畳んでいる間は CSS が同じ絵を描く（＝見た目は変わらない。しかも覆いで暗い）。
+//   ⚠ **必ず対で動かす**ので、取りこぼし用の保険タイマーを置く（勝利演出と同じ）。
+let board3d畳んだ = false;
+let board3d保険 = null;
+const BOARD3D_REPORT_MAX_MS = 600000; // 10分（長文を書く人が居るので、演出の3分より長く）
+function 盤面を畳む() {
+  if (board3d畳んだ) return;
+  board3d畳んだ = true;
+  try { setBoard3dSuspended(true); } catch (err) { /* 畳めなくても報告は書ける */ }
+  clearTimeout(board3d保険);
+  board3d保険 = setTimeout(() => 盤面を戻す(), BOARD3D_REPORT_MAX_MS);
+}
+function 盤面を戻す() {
+  clearTimeout(board3d保険);
+  board3d保険 = null;
+  if (!board3d畳んだ) return;
+  board3d畳んだ = false;
+  try { setBoard3dSuspended(false); } catch (err) { /* 戻せなくても CSS描画で見える */ }
+}
+
+// 🔴【#976・続き1009】**次に落ちた時、「報告を書いている最中だったか」を読めるようにする。**
+//   #976 の記録には prevMode "cpu" しか無く、**報告画面が開いていたかどうかが分からなかった**
+//   （報告の文面を信じるしかなかった）。⇒ 心拍（5秒ごと）が拾う計器として登録する。
+//   ⚠ 返すのは数字だけ・走査はしない（crash-blackbox の決まり）。
+//   ⚠ 縦の作りかどうかも一緒に（印は report-portrait.js が1か所で付けている）。
+registerBlackboxProbe("rep", () => ({
+  open: modalEl ? 1 : 0,
+  portrait: document.body.classList.contains("so7-report-portrait") ? 1 : 0,
+}));
+
 function close() {
   if (pasteHandler) { window.removeEventListener("paste", pasteHandler); pasteHandler = null; }
   modalEl?.remove();
@@ -736,6 +783,7 @@ function close() {
   backdropEl = null;
   // 閉じたら元に戻す（縦のままだと「横向きにしてください」に戻る＝それが正しい）。
   報告の縦向きを見直す();
+  盤面を戻す(); // 【#976・続き1009】畳んでいた WebGL を戻す
 }
 
 export function openBugReportModal() {
@@ -745,6 +793,8 @@ export function openBugReportModal() {
   // 出ている画面」しか残らない）。
   const screenAtOpen = gatherScreenSnapshot();
   const openedAt = Date.now();
+  // 🔴【#972・#974・#976・続き1009】記録を撮った**後**に畳む（上の覚え書き）。
+  盤面を畳む();
   // blocksGame:false（続き455）。この背景は「盤面のタップを透かさない」ためだけに要る。
   // 続き455で `.so7-modal-backdrop` を「ゲームの進行を止める印」にも流用したため、
   // **不具合報告を書いている間ずっとフェイズが進まなくなっていた**（実機ログ:
