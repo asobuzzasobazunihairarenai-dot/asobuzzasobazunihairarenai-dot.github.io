@@ -25,7 +25,7 @@ import { openCodexPage } from "./codex-page.js";
 // ユーザー要望「ランキングを実装しましょう」への対応で新設したページ。
 import { openRankingPage } from "./ranking-page.js";
 // ランク戦フェーズ4/6: 現ランクをホームに常時表示（称号バッジ静止版＋七色ゲージ）。
-import { getSelfRank, fetchRankedWaitingCount, leaveRankedQueue, getCurrentUser, isAdminUser } from "./online.js";
+import { getSelfRank, fetchRankedWaitingCount, fetchOpenRoomCount, leaveRankedQueue, getCurrentUser, isAdminUser } from "./online.js";
 // 【#677】キューに残っていたのを自分で外した時だけ1行残す（次の報告で1行で分かるように）。
 import { logAction } from "./action-log.js";
 import { rankName } from "./rank-badge.js";
@@ -221,6 +221,8 @@ const TILES = [
     key: "friendly",
     labelKey: "home.tile.friendly",
     status: "ready",
+    // 【#975】いま募集中の部屋が在れば札を出す（ランク戦の showWaitingCount と同じ仕組み）。
+    showRoomCount: true,
     onOpen: () => openOnlinePanel(),
   },
   {
@@ -1149,6 +1151,16 @@ function buildTile(tile) {
     }
   }
 
+  // 【#975】フレンドリーマッチの札に「◯部屋が募集中」。ランク戦と**同じクラス**を使う
+  // （見た目を2つ持たない）。🔴 だから**どちらの札かは data-tile で見分ける**
+  //   ——クラスだけで querySelector すると先に見つかった方を書き換えてしまう。
+  if (tile.showRoomCount) {
+    const roomBadge = document.createElement("div");
+    roomBadge.className = "home-screen-tile-waiting-badge";
+    roomBadge.style.display = "none";
+    btn.appendChild(roomBadge);
+  }
+
   // 続き162: ランク戦タイルに「今◯人が対戦相手を募集中」を表示（コールドスタート対策）。
   // 既定は非表示。openHomeScreen の待機人数ポーラー(updateRankedWaitingBadge)が更新する。
   if (tile.showWaitingCount) {
@@ -1371,7 +1383,9 @@ async function renderHomeRank(container) {
 let rankedWaitTimer = null;
 async function updateRankedWaitingBadge() {
   if (!overlayEl) return;
-  const badge = overlayEl.querySelector(".home-screen-tile-waiting-badge");
+  // 🔴【#975】札は2つある（ランク戦とフレンドリーマッチ）。**どちらかをクラスだけで
+  //   探すと、DOM で先に在る方を書き換えてしまう**ので data-tile で絞る。
+  const badge = overlayEl.querySelector('[data-tile="ranked"] .home-screen-tile-waiting-badge');
   if (!badge) return;
   const notifyBadge = overlayEl.querySelector(".home-screen-tile-notify-badge");
   const user = await getCurrentUser();
@@ -1415,10 +1429,46 @@ async function updateRankedWaitingBadge() {
     badge.style.display = "none";
   }
 }
+// 【#975】フレンドリーマッチの札。数えるのは**掃除の後に残っている部屋**なので、
+// 「いま誰かが居る部屋」の数になる（fetchOpenRoomCount の注を見よ）。
+// ⚠ 0 の時は**出さない**——「0部屋」と書くと「誰も遊んでいない」と広告することになる。
+async function updateFriendlyRoomBadge() {
+  if (!overlayEl) return;
+  const badge = overlayEl.querySelector('[data-tile="friendly"] .home-screen-tile-waiting-badge');
+  if (!badge) return;
+  const user = await getCurrentUser();
+  if (!user) {
+    badge.style.display = "none"; // 未ログインではビューを読めない（authenticated だけ）
+    return;
+  }
+  let count = 0;
+  try {
+    count = await fetchOpenRoomCount();
+  } catch {
+    return; // 読めなかった時は今の表示のまま（0 と書いて嘘をつかない）
+  }
+  if (!overlayEl) return;
+  if (count >= 1) {
+    badge.textContent = t("home.roomBadge", { count });
+    badge.style.display = "";
+  } else {
+    badge.style.display = "none";
+  }
+}
+
+// 【#975】部屋の数は**1回おき（30秒ごと）**に数える。掃除のRPCを伴うので、
+// ランク戦と同じ15秒で回すと待っているだけの人が倍の書き込みを起こす。
+let 部屋を数える番 = 0;
 function startRankedWaitingPoll() {
   stopRankedWaitingPoll();
   void updateRankedWaitingBadge();
-  rankedWaitTimer = setInterval(() => void updateRankedWaitingBadge(), 15000);
+  部屋を数える番 = 0;
+  void updateFriendlyRoomBadge();
+  rankedWaitTimer = setInterval(() => {
+    void updateRankedWaitingBadge();
+    部屋を数える番 += 1;
+    if (部屋を数える番 % 2 === 0) void updateFriendlyRoomBadge();
+  }, 15000);
 }
 function stopRankedWaitingPoll() {
   if (rankedWaitTimer) {

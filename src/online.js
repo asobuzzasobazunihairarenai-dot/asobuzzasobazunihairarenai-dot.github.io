@@ -1438,8 +1438,16 @@ export async function pollRanked() {
 //   ⚠ 返す数には**自分を含めない**。my_status は「自分がまだキューに残っているか」。
 //   ⚠ SQL（so7_ranked_waiting_count）が未実行の環境では null を返す。呼び出し側は
 //     null なら札を出さない（＝今までより悪くならない）。
+// 🔴🔴【続き1010】ここは **2026-11-15（続き735・#677）から動いていなかった**。
+//   `const client = getClient();` と書いてあったが、**getClient はこのファイルにも
+//   どこにも無い**（import もしていない）⇒ 呼ぶたびに ReferenceError。
+//   呼び元（home-screen.js の updateRankedWaitingBadge）が `catch { return; }` で
+//   飲み込むので**何も起きないまま**、①「◯人が対戦募集中」の札が一度も出ず
+//   ②#677 で足した「ホームに居るのにキューに残っていたら自分で抜ける」も走らなかった。
+//   ⚠ 札が出ないのは「0人だった」と見分けが付かないので、20日間誰も気づかなかった。
+//   **教訓: 存在しない名前の呼び出しは `node --check` も npm run check も素通りする。**
 export async function fetchRankedWaitingCount() {
-  const client = getClient();
+  if (!client) return null;
   const { data, error } = await client.rpc("so7_ranked_waiting_count");
   if (error) {
     console.error("so7_ranked_waiting_count failed (未実行のsupabase_setup_so7.sql追加分がある可能性)", error);
@@ -2269,6 +2277,28 @@ export async function listOpenRooms() {
   return rooms;
 }
 
+// 🔴【#975・続き1010】ホームの「フレンドリーマッチ」の札に出す「いま募集中の部屋の数」。
+//   listOpenRooms と**同じ道**（掃除してから数える）を通る。🔴 **掃除が肝**——so7_games_list は
+//   `status = 'open'` だけで**時間を見ない**ので、掃除をしないと**閉じて放置された部屋が
+//   いつまでも数に入る**（＝誰も居ないのに「募集中」と出る嘘になる）。掃除は last_seen が
+//   90秒 途切れた席を落とすので、**掃除の後に残っている部屋は「いま誰かが居る部屋」**。
+//   ⚠ ランクの部屋は数えない（続き739 で一覧から外す条件が消えたので、ビューには混ざっている）。
+//   ⚠ ビューの読み取りは authenticated にだけ grant されているので、未ログインでは 0 を返す。
+//   ⚠ **自分が入っている部屋は除けない**（ビューに席の持ち主が無い）。アプリを畳んで
+//     ホームへ戻った直後の90秒だけ、自分の部屋が1つ数に入り得る。
+//   ⚠ listOpenRooms は呼ばない——あれは毎回 diag-room-list を**記録に書く**ので、
+//     30秒ごとのポーリングで行動ログが埋まる。
+export async function fetchOpenRoomCount() {
+  if (!client || !cachedUser) return 0;
+  try {
+    await client.rpc("so7_cleanup_stale_rooms");
+  } catch (err) {
+    /* 掃除できなくても数えるだけ（古い部屋が混じり得る） */
+  }
+  const { data, error } = await client.from("so7_games_list").select("id,is_ranked");
+  if (error) return 0;
+  return (data ?? []).filter((r) => !r.is_ranked).length;
+}
 // 観戦できる（進行中の）対局の一覧（supabase_setup_spectate.sqlのso7_games_spectate_list）。
 export async function listSpectatableGames() {
   if (!client) return [];

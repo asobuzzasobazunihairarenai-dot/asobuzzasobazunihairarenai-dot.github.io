@@ -125,6 +125,8 @@ const UI = {
     "home.rankLabel": "あなたのランク",
     "home.rankAboutTitle": "ランク戦について",
     "home.waitingBadge": "🟢 {count}人が対戦募集中！",
+    // 【#975】フレンドリーマッチの札。部屋の数＝いま入れる部屋の数（人数ではない）。
+    "home.roomBadge": "🟢 {count}部屋が募集中！",
     "common.back": "← 戻る",
     "common.ok": "閉じる",
     "common.yes": "はい",
@@ -2870,6 +2872,7 @@ const UI = {
     "home.rankLabel": "Your rank",
     "home.rankAboutTitle": "About ranked play",
     "home.waitingBadge": "🟢 {count} looking for a match!",
+    "home.roomBadge": "🟢 {count} open room(s)!",
     "common.back": "← Back",
     "common.ok": "Close",
     "common.yes": "Yes",
