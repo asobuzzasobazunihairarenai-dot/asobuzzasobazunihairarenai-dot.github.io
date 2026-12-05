@@ -2821,7 +2821,44 @@ async function runAction(action, ctx, helpers) {
       // flushPendingTurnEndDiscards参照（新しいサーバーアクション・状態を増やさず、
       // ターン終了ボタンが実際にnextTurn()を呼ぶ直前に先回りして捨てる方式）。ここでは
       // 「公開ドローする」＋「捨てる予定として覚えておく」だけで完結する。
-      const tokenIds = await helpers.publicDrawReturningTokens(ctx.player, action.count);
+      // 🔴【#970・続き999】**引いた札を中央で大きく見せる。**
+      //   報告「ヴァーディアンでドローされたカードが大きく表示されなかった」。
+      //   ザ・ギャンブル（#95）と禁断の果実／情報開示（#346）は「山にあるうちに中央で
+      //   じらしフリップ → 公開エリアへ」の順に組み替えてあったのに、**ヴァーディアンだけ
+      //   公開エリアへ即描画**のままだった（main.js の playPublicDrawFlight の注が
+      //   「こちらだけ静かだった」と書いているのは飛翔の話で、中央の公開は別に残っていた）。
+      //   ⇒ 同じ `publicDrawThenReveal` に乗せる。
+      //   ⚠ **ギャンブルの演出は足さない**（鼓動・「1枚公開/全部公開」のもったいぶり・紙吹雪）。
+      //     ヴァーディアンには当たり外れが無いので、#766・続き800 で「情報開示」に決めたのと同じ扱い。
+      //   ⚠ 中央に出す見出しも「ギャンブル公開」ではなく**公開ドロー**にする（嘘を出さない）。
+      //   ⚠ `markDiscardAtTurnEnd` は**トークンid**が要るので、公開エリアの前後の差分で拾う
+      //     （禁断の果実と同じやり方）。cardId では「同じ札が2枚あった時にどちらを捨てるか」が
+      //     特定できない。
+      const 公開エリアのid = () =>
+        new Set(
+          getState()
+            .tokens.filter(
+              (x) => x.kind === "card" && x.location.zone === "publicDraw" && x.location.player === ctx.player
+            )
+            .map((x) => x.id)
+        );
+      const 公開前のid = 公開エリアのid();
+      if (helpers.publicDrawThenReveal) {
+        let 公開したcardId = [];
+        helpers.beginPublicDrawDefer?.();
+        try {
+          公開したcardId = await helpers.publicDrawThenReveal(ctx.player, action.count, {
+            label: t("game.label.publicDrawReveal"),
+          });
+        } finally {
+          // 全部のフリップが終わった今、公開エリアにまとめて並べる（描画遅延を解除）。
+          await helpers.endPublicDrawDefer?.(ctx.player, 公開したcardId);
+        }
+      } else {
+        // 古い helpers しか無い呼び出し元向け（従来どおり公開エリアへ即描画）。
+        await helpers.publicDrawReturningTokens(ctx.player, action.count);
+      }
+      const tokenIds = [...公開エリアのid()].filter((id) => !公開前のid.has(id));
       if (tokenIds.length === 0) return false;
       helpers.markDiscardAtTurnEnd?.(ctx.player, tokenIds);
       // お知らせ（ユーザー要望「マンズウッドは公開ドローではない→○○は1枚ドロー」）。

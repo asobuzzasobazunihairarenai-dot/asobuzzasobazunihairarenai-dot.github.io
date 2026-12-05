@@ -170,10 +170,29 @@ function broadcastMyPhase() {
 // 案内板・ターン表示に実際に反映すべきフェイズ（自分の手番なら自分のcurrentPhase、相手の
 // 手番なら中継で受け取ったremotePhase）。
 function getDisplayedPhase() {
-  const turnPlayer = getState().turnPlayer;
+  const st = getState();
+  const turnPlayer = st.turnPlayer;
   if (!turnPlayer) return null;
   if (turnPlayer === getSelfSeat()) return currentPhase;
   if (remotePhase && remotePhase.player === turnPlayer) return remotePhase.phase;
+  // 🔴🔴【#967・続き999】**中継は一度きりなので、再読み込みした後は何も残っていない。**
+  //   報告「落ちて戻ってきたら右下のフェイズ進行のハイライトが出ない」。
+  //   自分の手番で戻ってきた時は上の `currentPhase` が #167 の復元で埋まるが、
+  //   **相手の手番で戻ってきた時は `remotePhase` が null** で、相手が次にフェイズを
+  //   変えるまで（長いと1ターン丸ごと）案内板が無言になる。
+  //   ⇒ 同じ内容が**共有ステートにも在る**（`state.turnPhase`＝手番の人が自分で
+  //     書いている記録。#167 で入れた物）。中継が無い時だけ、そちらで補う。
+  //   ⚠ 生きている中継の方を優先する（上の行）＝こちらは**戻ってきた直後の穴埋め**。
+  //   ⚠ `remotePhase.phase` が null（相手のフェイズが終わった合図）の時は**補わない**
+  //     ——上の行で null を返して消灯するのが正しい。
+  //   ⚠ ロックフェイズは**記録されない**（persistTurnPhase の注＝再開時の既定なので
+  //     書かない）。だから補えるのは hand / move だけ。**無い時に「ロックだろう」と
+  //     決めつけない**——相手が古い版・記録に失敗した時に嘘の案内を出すことになる。
+  //   ⚠ ターン番号が食い違う記録は使わない（前のターンの残り）。
+  const rec = st.turnPhase;
+  if (rec && rec.player === turnPlayer && (rec.turnNumber == null || st.turnNumber == null || rec.turnNumber === st.turnNumber)) {
+    return rec.phase ?? null;
+  }
   return null;
 }
 // 登録はモジュール評価が全て終わってから行う（queueMicrotask）。不具合2026-08-08「更新したら
@@ -1674,6 +1693,21 @@ export function reconcilePhaseAutomation() {
   // render()のたびに呼ばれるこの関数の先頭で、shouldBeActiveの判定に関係なく
   // 毎回呼び直すようにする（軽量なDOM表示切り替えのみのため負荷は無視できる）。
   updateSkipButtonVisibility();
+  // 🔴🔴【#967・続き999】**案内板の発光も、ここで毎回貼り直す。**
+  //   これまで `updatePhaseGuideGlow()` を呼ぶ道は3つだけだった——①自分がフェイズに
+  //   入った時 ②自分のフェイズが終わった時 ③相手のフェイズ変更の中継を受け取った時。
+  //   どれも「**変わった瞬間**」なので、**再読み込みして戻ってきた直後には1つも起きない**
+  //   ＝①の記録から読めるようになっても（上の getDisplayedPhase）、貼り直す合図が無い。
+  //   ⇒ すぐ上の updateSkipButtonVisibility と**まったく同じ理由・同じ形**で、
+  //     shouldBeActive の判定に関係なく毎回呼ぶ（続き76 の判断をそのまま踏襲）。
+  //   ⚠ 中身は class の付け外しと1行の文字だけ（updateTurnHint も textContent と
+  //     display だけ）＝何度呼んでも同じ結果になるので、render 毎でも負荷は無視できる。
+  //   ⚠ 例外で進行を止めない（上の注 190〜200 と同じ理由。見せ隠しは進行と無関係）。
+  try {
+    updatePhaseGuideGlow();
+  } catch (err) {
+    console.error("updatePhaseGuideGlow failed", err);
+  }
   // ユーザー報告#9「エターナル演出が始まると同時くらいに次のターンへ移ってしまう。演出を
   // 最後まで見てから移行すべき」。ゲート侵攻の一連の演出（手札奪取→エターナル獲得→帰還）は
   // gate-invasion-modal.jsのキューで再生され、その間 isGateInvasionQueueActive() が true になる。

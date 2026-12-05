@@ -2431,6 +2431,8 @@ const UI = {
     "game.label.madeDiscard": "捨てさせた",
     "game.label.forcedDiscard": "捨てさせられた",
     "game.label.gambleReveal": "ギャンブル公開",
+    // 🔴【#970・続き999】ヴァーディアン等、当たり外れの無い公開ドローの見出し。
+    "game.label.publicDrawReveal": "公開ドロー",
     "game.label.reveal": "公開",
     "game.ritual.gateSuccess": "🚩 ゲート侵攻成功！",
     "game.ritual.pickStealBtn": "奪う札を選ぶ",
@@ -5103,6 +5105,7 @@ const UI = {
     "game.label.madeDiscard": "Made them discard",
     "game.label.forcedDiscard": "Forced to discard",
     "game.label.gambleReveal": "Gamble reveal",
+    "game.label.publicDrawReveal": "Public draw",
     "game.label.reveal": "Reveal",
     "game.ritual.gateSuccess": "🚩 Gate invasion successful!",
     "game.ritual.pickStealBtn": "Choose cards to take",

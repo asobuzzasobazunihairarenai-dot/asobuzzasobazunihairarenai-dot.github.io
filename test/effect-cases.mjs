@@ -3050,6 +3050,12 @@ export const CASES = [
       { kind: "publicDrawCount", player: "A", n: 2 }, // 2枚を公開ドロー
       { kind: "deckLen", n: 0 },
       { kind: "called", name: "markDiscardAtTurnEnd" }, // ターン終了時に捨てる予定として登録
+      // 🔴【#970・続き999】**引いた札を中央で大きく見せる道を通る**（報告「ヴァーディアンで
+      //   ドローされたカードが大きく表示されなかった」）。publicDrawThenReveal は
+      //   「山にあるうちに中央でじらしフリップ → 公開エリアへ」の順。
+      { kind: "called", name: "publicDrawThenReveal" },
+      // 🔴 対照: 以前の「公開エリアへ即描画」の道は通らない（通ると中央の公開が無い）。
+      { kind: "called", name: "publicDrawReturningTokens", n: 0 },
     ],
   },
   {

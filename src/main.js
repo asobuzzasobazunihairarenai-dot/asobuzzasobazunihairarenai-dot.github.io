@@ -4617,7 +4617,10 @@ async function publicDrawForEffect(player, count) {
 // ここでは「①山から確定（オンラインはサーバー、ローカルはstate）だが公開エリアにはまだ描画しない
 // →②中央じらしフリップで公開→③公開エリアに表向きで描画」の順に組み替える。戻り値は
 // publicDrawForEffect と同じ cardId 配列（呼び出し側の宣言色一致判定はそのまま使える）。
-async function publicDrawThenRevealForEffect(player, count) {
+// 🔴【#970・続き999】見出しは呼び出し側から渡せる（既定は今までどおり「ギャンブル公開」）。
+//   ヴァーディアンは当たり外れの無い公開ドローなので「ギャンブル公開」では嘘になる。
+async function publicDrawThenRevealForEffect(player, count, options) {
+  const 中央の見出し = options?.label ?? t("game.label.gambleReveal");
   const drawnCardIds = [];
   for (let i = 0; i < count; i++) {
     if (isOnlineMode()) {
@@ -4633,7 +4636,7 @@ async function publicDrawThenRevealForEffect(player, count) {
       }
       if (!cardId) break;
       // 公開エリアに出す前に中央フリップで公開（全員に配信）。
-      await revealCenterCardForAll(cardId, t("game.label.gambleReveal"));
+      await revealCenterCardForAll(cardId, 中央の見出し);
       // state を最新化する。defer中は汎用render()が抑制されているので公開エリアにはまだ出ない
       // （最後に endPublicDrawDefer でまとめて描画する）。defer外なら従来どおりこの時点で出る。
       try {
@@ -4647,7 +4650,7 @@ async function publicDrawThenRevealForEffect(player, count) {
       if (pileArray.length === 0) break;
       const cardId = pileArray[pileArray.length - 1];
       // まだ山にあるうちに中央フリップで公開してから、公開エリアへ移す。
-      await revealCenterCardForAll(cardId, t("game.label.gambleReveal"));
+      await revealCenterCardForAll(cardId, 中央の見出し);
       drawFromPile("deck", { zone: "publicDraw", player });
       // defer中は描画しない（最後にまとめて）。defer外なら従来どおり即描画。
       if (!publicDrawDeferActive) render();
