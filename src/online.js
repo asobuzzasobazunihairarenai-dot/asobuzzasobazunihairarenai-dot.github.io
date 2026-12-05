@@ -32,7 +32,7 @@ import { 送れる形に整える } from "./bug-payload.js"; // 🔴【#805・�
 import { stageGateInvasionRender } from "./gate-invasion-stage.js";
 // マイデッキ戦: ログイン時にアカウント保存のデッキを復元する（my-deck.jsはcards-data.jsのみ
 // 依存の葉モジュールなので、online.jsから直接importしても循環参照にならない）。
-import { setMyDeckFromAccount } from "./my-deck.js";
+import { setMyDeckFromAccount, NOIR_FIRST_COLOR } from "./my-deck.js";
 import { setLang, onLangChange } from "./i18n.js";
 import { setLastActionInfo } from "./last-action-info.js";
 // どのカードセット（リメイク / 0th拡張 / まぜる）で山札を組むか。オンラインでは
@@ -377,6 +377,49 @@ export async function writeSelectedDeck(resolved) {
     .eq("game_id", currentGameId)
     .eq("user_id", cachedUser.id);
   if (error) console.error("writeSelectedDeck failed", error);
+}
+
+// 🔴🔴【#969・続き994】**部屋の「ノワールで参加」。**
+//
+//   報告「マイデッキOFFのフレンドリーマッチでノワールが選べない」。続き992 で聞く所を
+//   デッキ選択フェイズ（上の writeSelectedDeck）に置いたが、**あのフェイズは
+//   「マイデッキ」がONの部屋でしか走らない** ⇒ OFF の部屋には聞く機会が無かった。
+//   ⇒ 問いは**部屋の待機画面（ロビー）に1つだけ**置き、その選択をここで覚える。
+//
+//   ⚠ サーバーが読むのは座席行の `selected_deck`。OFF の部屋では他に誰も書かないので
+//     **ここが唯一の伝え道**（ONの部屋では、この後のデッキ選択が同じ行を丸ごと
+//     上書きするので、main.js が黒の印を載せ直す）。
+//   🔴 **前の対局の選択が残り得る**——同じ部屋で「もう一度対戦する」ができる
+//     （gameId は部屋の番号＝#956 の教訓）ので、ロビーを開く時に**サーバーから
+//     読み直して入り切りの見た目に出す**。黙って黒で始まるのがいちばん悪い。
+let 部屋のノワール = false;
+export function getSeatNoirChoice() {
+  return 部屋のノワール;
+}
+export async function writeSeatNoirChoice(on) {
+  部屋のノワール = !!on;
+  if (!currentGameId || !cachedUser) return;
+  // ⚠ 切った時は **null で消す**（空のオブジェクトを置くと、サーバーの
+  //   resolveSelectedDeck が「選んだデッキ」として読んでしまう）。
+  const { error } = await client
+    .from("so7_game_seats")
+    .update({ selected_deck: on ? { firstColor: NOIR_FIRST_COLOR } : null })
+    .eq("game_id", currentGameId)
+    .eq("user_id", cachedUser.id);
+  if (error) console.error("writeSeatNoirChoice failed", error);
+}
+export async function readSeatNoirChoice() {
+  if (!currentGameId || !cachedUser) return 部屋のノワール;
+  const { data, error } = await client
+    .from("so7_game_seats")
+    .select("selected_deck")
+    .eq("game_id", currentGameId)
+    .eq("user_id", cachedUser.id)
+    .maybeSingle();
+  // ⚠ 読めなかった時は**手元の覚えのまま**（嘘の OFF を見せない）。
+  if (error) return 部屋のノワール;
+  部屋のノワール = (data?.selected_deck?.firstColor ?? null) === NOIR_FIRST_COLOR;
+  return 部屋のノワール;
 }
 
 // ユーザー要望「接触では、接触した側(attacker)が裏向きの手札から1枚選ぶようにして

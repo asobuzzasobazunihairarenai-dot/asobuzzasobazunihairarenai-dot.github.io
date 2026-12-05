@@ -141,10 +141,12 @@ import { maybeShowGameStartIntros } from "./game-intros.js";
 // マイデッキ戦: 保存したデッキをアカウント(so7_user_profiles.my_deck)へ反映する注入（下の
 // registerMyDeckPersistence参照）。my-deck.js は cards-data.js のみ依存の葉モジュール。
 import { registerMyDeckPersistence, NOIR_FIRST_COLOR } from "./my-deck.js";
-// 🔴【続き992】フレンドリーマッチ（部屋）でもノワールのお試しを聞くため
-//   （報告「フレンドリーマッチでノワールが今使えないです」）。期間の決まりは
-//   noir-trial.js の1か所に在るので、終われば勝手に出なくなる。
-import { shouldOfferNoir, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
+// 🔴【続き992・#969 で続き994】フレンドリーマッチ（部屋）のノワール。
+//   **聞くのは online-ui.js のロビーの入り切り**（マイデッキOFFの部屋でも選べるように
+//   ＝報告 #969）。ここでは「選ばれていたか」を読んで記録に残すだけなので、
+//   使うのは終わりの日（お試しだったことを記録に残すため）だけ。
+//   期間の決まりは noir-trial.js の1か所に在るので、終われば勝手に出なくなる。
+import { NOIR_TRIAL_UNTIL } from "./noir-trial.js";
 // 【続き728】カードの持ち物・パック。card-packs.js は online.js を import しない葉なので、
 //   ここで通信の束を注入する（registerMyDeckPersistence と同じ作法）。
 import { registerCollectionTransport, refreshCollection, noteProgress } from "./card-packs.js";
@@ -428,6 +430,7 @@ import {
   registerDeckSelectHandler,
   onDeckSelectionStartEvents,
   writeSelectedDeck,
+  getSeatNoirChoice, // 🔴【#969・続き994】部屋のロビーで押した「ノワールで参加」
   broadcastContactApproved,
   onContactApprovedEvents,
   broadcastContactPickResolved,
@@ -24468,24 +24471,18 @@ const showDeckSelect = async (deadline) => {
   //     ここで書く selected_deck を、サーバーが読んで配る。
   //   ⓘ サーバーは既に noir を受け付ける（SELECTABLE_FIRST_COLORS）＝**再デプロイ不要**。
   //
-  //   ⚠ **聞くのは開く前**。選んだ後に聞くと60秒の締め切りをまたぎ、**デッキそのものが
-  //     書かれない**事故になり得る（締め切りを過ぎるとホストは先へ進む）。聞いた後に
-  //     残り時間を数え直すので、カウントダウンは正しいまま。
-  //   ⚠ このフェイズは**「マイデッキ」がONの部屋でだけ走る**（サーバーが selected_deck を
-  //     読むのも myDeckMode が真の時だけ）。OFF の部屋では、そもそもここへ来ない。
-  let 黒で遊ぶ = false;
-  if (shouldOfferNoir()) {
-    const はい = await showConfirmModal(t("noirTrial.bodyRoom", { until: NOIR_TRIAL_UNTIL }), {
-      見出し: t("noirTrial.title"),
-      はい: t("noirTrial.yes"),
-      いいえ: t("noirTrial.no"),
-      // 🔴【#873】外側を押しても閉じない（これから始まる対局の中身を決める問いなので）。
-      覆いで閉じない: true,
-    });
+  // 🔴🔴【#969・続き994】**聞く所はここではなく、部屋の待機画面（ロビー）の
+  //   「ノワールで参加」の入り切り**になった。続き992 はここで聞いていたが、
+  //   **このフェイズは「マイデッキ」がONの部屋でしか走らない**ので、
+  //   OFF の部屋には聞く機会が無かった（報告 #969）。
+  //   ⇒ 同じことを決める入口を2つ持たない（持つと必ず食い違う）。
+  //   ⚠ ここで黒の印を**載せ直す**のは、このフェイズが selected_deck を
+  //     **丸ごと上書きする**ため（ロビーで書いた印がそのままだと消える）。
+  const 黒で遊ぶ = getSeatNoirChoice();
+  if (黒で遊ぶ) {
     // 🔴 選んだことを記録する（お試しの目的が「意見を集めること」なので、不具合報告に
     //   『この対局はノワールだったか』が残っていないと読み解けない）。CPU戦・ランク戦と同じ印。
-    try { logAction("noir-trial", { chose: !!はい, until: NOIR_TRIAL_UNTIL, where: "room" }); } catch (err) { /* 記録は本筋ではない */ }
-    黒で遊ぶ = !!はい;
+    try { logAction("noir-trial", { chose: true, until: NOIR_TRIAL_UNTIL, where: "room" }); } catch (err) { /* 記録は本筋ではない */ }
   }
   // deadlineが無い（null/未指定）＝タイマー無しの対局。カウントダウンを出さず、選ぶまで待つ
   // （durationSec 0 で my-deck-select 側がカウントダウン無しモードになる。ユーザー要望2026-08-14）。

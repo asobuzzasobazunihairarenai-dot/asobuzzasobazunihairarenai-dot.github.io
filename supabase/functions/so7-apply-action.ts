@@ -886,7 +886,10 @@ function reduce(current: GameState, action: any): GameState {
         //     重なるため。#391 でローカル側が同じ理由で取り除いている）
         //   ⚠ 色スロットは**無作為のまま**でよい——ローカルも「普通に配ってから差し替える」
         //     ので、どの色の枠に置かれるかは元から運。
-        const 黒のデッキ = !!action.myDeckMode && firstColor === "noir";
+        // 🔴【#969・続き994】**マイデッキOFFの部屋でも黒で配る**（上で noir だけ拾っている）。
+        //   ⚠ "noir" は COLORS に無いので、下の `COLORS.includes(firstColor)` は通らない
+        //     ＝色スロットは今までどおり無作為に配られ、そこへ first-noir を置く形になる。
+        const 黒のデッキ = firstColor === "noir";
         if (action.myDeckMode && firstColor && COLORS.includes(firstColor)) {
           color = firstColor;
           cardId = `first-${firstColor}`;
@@ -1485,6 +1488,27 @@ Deno.serve(async (req) => {
       // 「マイデッキが無い」状態（ドローしても何も起きない、で無害。マイデッキ.txt）。
       let myDecks: Record<string, string[]> | undefined;
       const firstColorBySeat: Record<string, string> = {};
+      // 🔴🔴【#969・続き994】**ノワールは「マイデッキ戦」の外でも選べる。**
+      //   以前は座席行の selected_deck を読むのが myDeckMode の中だけだったので、
+      //   **マイデッキOFFの部屋では黒を選んでも「いつもの7色」で始まっていた**（報告 #969）。
+      //   ⇒ OFF の部屋でも座席行を読み、**firstColor が "noir" の時だけ**拾う。
+      //   ⚠ デッキ・ペット・裏面は読まない——OFF の部屋の約束（マイデッキは使わない）は変えない。
+      //   ⚠ 駒スキンだけは 0 に戻す（黒の駒には番号違いの絵が無く、noir-1.webp 等で404になる）。
+      if (!action.myDeckMode) {
+        const { data: seatRowsNoir } = await db
+          .from("so7_game_seats")
+          .select("user_id, selected_deck")
+          .eq("game_id", gameId)
+          .in("user_id", assignments.map((a) => a.userId));
+        const noirByUser = new Map((seatRowsNoir ?? []).map((r: any) => [r.user_id as string, r.selected_deck]));
+        for (const a of assignments) {
+          const raw = noirByUser.get(a.userId);
+          if (raw && typeof raw === "object" && (raw as any).firstColor === "noir") {
+            firstColorBySeat[a.seat] = "noir";
+            await db.from("so7_game_seats").update({ piece_skin_index: 0 }).eq("game_id", gameId).eq("user_id", a.userId);
+          }
+        }
+      }
       if (action.myDeckMode) {
         myDecks = {};
         // F4/F5: 各席が「デッキ選択」で書いた selected_deck を読む（座席行はサービスロールで

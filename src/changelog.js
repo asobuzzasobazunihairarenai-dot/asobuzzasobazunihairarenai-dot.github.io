@@ -54,18 +54,23 @@ export const CHANGELOG = [
   {
     date: "2026-12-05",
     summary: [
+      "部屋の待機画面で「ノワールで参加」を選べます（マイデッキを使わない部屋でも）。",
       "フレンドリーマッチでもノワールで遊べます。",
     ],
     summaryEn: [
+      "A Join as Noir switch now sits on the room waiting screen, custom decks or not.",
       "Noir is now available in friendly matches.",
     ],
     items: [
+      "部屋の待機画面（対戦ロビー）に「**ノワールで参加**」の入り切りが付きました。**部屋の全員に出ます**し、始まるまでは何度でも押し直せます。**マイデッキを使わない部屋でも**選べます。ⓘ 前の対戦で選んだままになっている時は、入り切りが**ONのまま**見えるので、そのつもりがなければ押して切ってください（黙って黒で始まることはありません）。⚠ 相手はいつもどおりの7色で遊びます。",
       "お試し中の黒のキューブ「ノワール」を、**フレンドリーマッチ（部屋を作って遊ぶ対戦）でも**使えるようにしました。デッキを選ぶ画面の前に「ノワールで遊ぶ？」とお聞きします。⚠ **部屋の設定で「マイデッキ」をONにしている時だけ**出ます（OFFの部屋では7色が配られる決まりなので、差し替えられません）。⚠ 相手はいつもどおりの7色で遊びます。遊んでみた感想は、画面の上の「不具合報告」（虫のしるし）からお待ちしています。",
     ],
     itemsEn: [
+      "The room waiting screen now has a Join as Noir switch. Everyone in the room sees it, you can change your mind until the match starts, and it works in rooms that do not use custom decks. If a choice from an earlier match is still stored, the switch shows as on so you can turn it off; you will never start as Noir without seeing it. Your opponents play with the usual seven colours.",
       "The Black Cube, Noir, which is currently in testing, can now be used in friendly matches as well. You are asked whether you want to play as Noir just before the deck selection screen. It only appears in rooms where the my-deck setting is on, because rooms without it always deal the usual seven colours. Your opponents play with the usual seven colours, and impressions are welcome through the bug report button at the top of the screen.",
     ],
     fixes: [
+      "マイデッキを使わない部屋では、ノワールを選ぶ方法がありませんでした。",
       "オンラインの対戦で、志炎者の到達効果が相手が同じ色のカードを持っていても毎回不発になっていました。",
       "オンラインの対戦で、強欲なパレットの「宣言色の1枚を渡す」が選べず、必ず3枚捨てになっていました。",
       "同じ部屋で「もう一度対戦する」と、自分の番が来てもフェイズが始まらなくなることがありました。",
@@ -77,6 +82,7 @@ export const CHANGELOG = [
       "割り込みを使うか選んでいる間に、ゲームが先へ進んでしまうことがありました。",
     ],
     fixesEn: [
+      "In rooms that do not use custom decks there was no way to choose Noir.",
       "Online, a shienja arrival always fizzled even when an opponent held a card of the matching colour.",
       "Online, the Greedy Palette never offered the option to hand over a card, forcing three discards instead.",
       "Playing again in the same room could leave the phase from never starting when your turn came.",
@@ -88,6 +94,12 @@ export const CHANGELOG = [
       "The game could move on while you were still deciding whether to use an interrupt.",
     ],
     devItems: [
+      "🔴🔴 【#969・続き994・ユーザー報告】「**フレンドリーマッチでノワール使えなかった**」。続き992 の直しは**半分だけだった**——聞く所をデッキ選択フェイズ（`showDeckSelect`）に置いたが、**あのフェイズは「マイデッキ」がONの部屋でしか走らない**（`runDeckSelectionPhase`）。⇒ **OFF の部屋には聞く機会が1つも無かった。** 🔴 直し方は「もう1か所で聞く」ではなく**入口を1つにまとめる**: 問いを**部屋の待機画面（ロビー）の「ノワールで参加」の入り切り**へ移し、`showDeckSelect` からは問いを外して**その選択を読むだけ**にした（同じことを決める入口が2つあると必ず食い違う＝続き743 と同じ理屈）。⚠ 部屋の決まり（タイマー・白黒・ブースト・マイデッキ）は**部屋主だけ**のものだが、ノワールは**自分の色の話**なので一人ずつ決める＝`buildLobbyOptionRows`（部屋主だけ）ではなく別の節として**全員に出す**。⚠ 出すのはお試しの期間内だけ（`shouldOfferNoir`＝noir-trial.js の1行が終われば勝手に消える）。",
+      "🔴 【#969・続き994】**伝え方は「配る前に言う」のまま**（オンラインはサーバーが配るので、配られた後に手元を書き換えると相手と盤面がずれる）。入り切りを押すと自分の座席行へ `selected_deck = { firstColor: \"noir\" }` を書き（`writeSeatNoirChoice`）、切ると **null で消す**——空のオブジェクトを置くと、サーバーの `resolveSelectedDeck` が「選んだデッキ」として読んでしまう。マイデッキONの部屋では、この後のデッキ選択が同じ行を**丸ごと上書きする**ので、`showDeckSelect` が黒の印（`firstColor` と `pieceSkinIndex: 0`）を**載せ直す**。⚠ 黒の駒には番号違いの絵が無いので駒スキンは 0 に固定（`noir-1.webp` を探して404になる）。ⓘ もう誰も使わなくなった文面 `noirTrial.bodyRoom`（続き992 で新設）は ja/en とも外した。",
+      "🔴🔴 【#969・続き994・要再デプロイ】**サーバーも直した。** `so7-apply-action.ts` は座席行の `selected_deck` を **`if (action.myDeckMode)` の中でしか読んでいなかった**ので、マイデッキOFFの部屋では黒を選んでも**いつもの7色**で始まる。⇒ OFF の部屋でも座席行を読み、**`firstColor === \"noir\"` だけ**を拾う（デッキ・ペット・裏面は読まない＝OFF の部屋の約束は変えない。駒スキンだけ 0 に戻す）。あわせて `const 黒のデッキ = !!action.myDeckMode && firstColor === \"noir\"` から **myDeckMode の条件を外した**。⚠ \"noir\" は COLORS に無いので `COLORS.includes(firstColor)` は通らない＝色スロットは今までどおり無作為に配られ、そこへ `first-noir` を `placed: true` で置く形（ローカルの APPLY_SEAT_NOIR と同じ）。",
+      "🔴 【#969・続き994】**前の対局の選択が残り得る**ことに守りを置いた。同じ部屋で「もう一度対戦する」ができる（**gameId は部屋の番号**＝#956 の教訓）ので、座席行に書いた `{firstColor:\"noir\"}` は次の対局にも残る。⇒ ロビーを開く時に**サーバーから読み直して入り切りの見た目に出す**（`readSeatNoirChoice`）。**黙って黒で始まるのがいちばん悪い**ので、残っていれば ON のまま見せて押し直せるようにした。⚠ 読めなかった時は手元の覚えのまま（嘘の OFF を見せない）。",
+      "🔴 【続き994】実測（`scratchpad/_p994.mjs` **OK 25** / NG 0・例外0）。**本物のロビー（`openLobbyModal`）を開き、本物の `writeSeatNoirChoice` が座席行へ何を書くかを通信で捕まえた**（配る側で window への口を1行足すだけ＝指紋で online.js / online-ui.js / main.js の無傷を全ての版で照合）。🔴🔴 **本番には1バイトも行かない**——接続先を「誰も聴いていないローカルのポート」へ差し替えてから（`supabase-endpoint.js` の開発用の上書きは localhost でだけ効く）その宛先を全部掴む形にしたので、取りこぼしても行き先は自分のPCの空きポート。測ったこと: 部屋主でなくても入り切りが出る／押すと `{firstColor:\"noir\"}` を1回書く／もう一度押すと null で消す／🔴 **前の対局の選択が残っていれば ON で出る**／デッキ選択は**問いを出さずに**その選択を使い、黒なら印を載せ直し駒スキン0・デッキそのものは触らない／字が切れていない（横も縦も）。🔴 **A/B**: 続き992 の姿（ロビーに入り切りが無い）に戻すと**マイデッキOFFの部屋では選ぶ手段が1つも無い**＝報告 #969 の形が再現。🔴 **対照**: お試しの期間外では出さない。",
+      "⚠ 【続き994・道具のミス】置換スクリプトで**印が0件**になって止まった。正体は**このリポジトリの src が CRLF** なのに、印を `\\n` のまま書いていたこと（`改行` に合わせる書き方を毎回していたのに、今回だけ落ちていた）。⚠ さらに実測の台で**オブジェクトの鍵に空白**を入れて構文エラー（`座席の selected_deck`）、**期待値そのものが間違い**（④で「残っていた選択」を読ませた後に覚えを戻さずに⑤を測り、noir のままなのを NG と数えた＝直し方は台の前提の方）。⚠ `node -e` の入れ子で**またエスケープを壊した**（作業ルールどおり Edit で書き直した）。",
       "🔴🔴 【#952・#957・続き993・ユーザー報告】「**志炎者の到達効果が、相手が同色のカードを持ってるのに毎回不発になります**」。**正体はオンラインの可視性だった。** `so7_game_tokens_visible`（supabase_setup_so7.sql:1118）は**手札の `card_id` を持ち主以外には NULL** で返す。到達効果は**到達した人の端末**で走るので、相手の手札は**枚数しか分からない**——にもかかわらず `getHandTokens(p).filter(cardMatchesColor(tk.cardId, 色))` で絞っていたため、`cardMatchesColor(null, 色)` が必ず false ＝**候補0件＝毎回「出せる札が無い」と判定して聞かずに不発**。🔴 **続き990 で「相手も誰も持っていなかった＝仕様どおり」と結論づけたのは誤りだった**——計器の `diag-shien-skip { 手札の枚数:2, 色が合った:0 }` は「**持っていなかった**」ではなく「**見えていなかった**」を意味していた。⇒ **中身が見えない時（`手札.some((tk) => !tk.cardId)`）は絞らずに聞き、候補を渡さず（null）相手の端末で同じ判定で絞る**（`runMayDiscardColorDrawTask`）。⚠ アナログ版でも全員に聞く（持っていない人も「出しません」と言う）ので原作に近い形になった。⚠ 返事は**その人の手札に実在する触れる札か**を検算する（中身が見えない時は色までは確かめられない＝見えないものは確かめられない）。⚠ 色の判定は engine の `cardMatchesColor` を **export して import** した（書き写すと、なないろの欠片の例外が片方だけ欠ける＝#878・続き895 で3か所破れた）。",
       "🔴🔴 【続き993・同じ原因の2枚目】**旧0th 強欲なパレット（手札）も同じ理由で壊れていた。** 「相手全員は①宣言色の1枚をあなたに渡す ②自分の手札を3枚捨てる のどちらかを得る」のうち、engine が `candidates: 同色.map(id)` を渡すので、**オンラインでは同色が必ず0件** ⇒ 相手の端末で「渡す」の選択肢が出ず、**必ず3枚捨てになっていた**（選べたはずの道が黙って消える＝#729 の家族）。志炎者と違って**聞きはする**ので不発にはならず、気づきにくい形だった。⇒ 同じ直し（中身が見えない時は candidates を渡さず、相手の端末で絞る）。🔴 **engine 全体を見直して、相手の手札の「中身」で絞っている所はこの2つだけ**だと確かめた（他は全部「枚数」＝画面に見えている公開情報か、自分の手札）。",
       "🔴 【続き993】**検査が私の新しい行を偽で落とした（そして網は弱めなかった）。** `check-color-match.mjs` の②は「`cardMatchesColor` の行 → 10行の内に `continue` → その前に `delegateToPlayer` が無い」で「相手の手札の中身で聞くのをやめている所」を見分けるので、**聞いた後の検算**を見分けられない。⇒ 検査に例外を足すのではなく、**検算を既に色で絞ってある `候補` に対して行う**形に書き換えた（元のコードもそうしていた）。網はそのまま、偽の警告だけ消えた。",
@@ -112,6 +124,12 @@ export const CHANGELOG = [
       "🔴 【続き988】#951 のお礼の文面を**訂正した**（続き987 でこちらの読みが不正確だと分かった分）。「到達効果が3〜4件たまって順番待ちになっていた」と書いていたが、行列の中身は**その方自身の試練の儀式が生んだ内部の確認**で、関係ない効果が溜まっていたように読める言い方だった。⚠ **まだ本人に出していないかもしれない文**なので、間違ったままにしない。",
     ],
     devItemsEn: [
+      "The report that Noir could not be used in a friendly match was correct, and the earlier fix only covered half the cases: the question was asked during the deck-selection phase, which only runs in rooms where custom decks are turned on, so rooms without them had no way to ask at all. Rather than adding a second place to ask, the question moved to a single Join as Noir toggle on the room waiting screen, shown to everyone in the room, and the deck-selection phase now only reads that choice.",
+      "The choice is still sent before the server deals: the toggle writes the seat row, and turning it off clears that row rather than leaving an empty object behind, which the server would otherwise read as a chosen deck. In rooms with custom decks the later deck selection overwrites the same row, so the black marker and the fixed piece skin are reapplied there. The now-unused room prompt text was removed in both languages.",
+      "The server needed a change too and must be redeployed: it only read the seat row inside the custom-deck branch, so a room without custom decks ignored the choice and dealt the usual seven colours. It now reads the seat row in that case as well and picks up only the Noir colour, leaving decks, pets and card backs untouched.",
+      "Because the same room can be reused for a rematch, a stored Noir choice can outlive the match it was made for. The lobby therefore reads the stored value back and shows the toggle already on, so nobody starts as Noir without seeing it first; if the value cannot be read, the local memory is shown rather than a misleading off.",
+      "Measured against the real lobby and the real seat write, with the connection pointed at a dead local port so nothing could reach production: the toggle appears for non-hosts, writes Noir once when pressed and clears it when pressed again, shows a stored choice as on, and the deck selection asks nothing while still applying the marker. Reverting to the previous shape reproduces the report exactly, and outside the trial period the toggle does not appear.",
+      "Tooling notes: a patch script failed to match because this repository stores src files with CRLF line endings while the search text used plain newlines; a test harness broke on an identifier containing a space; and one assertion was simply wrong, expecting a cleared choice after the test itself had just stored one.",
       "The report that a shienja arrival always fizzles even when an opponent holds a matching card was correct, and the cause was online visibility: the database view returns a hand card id as NULL to everyone except its owner, so on the device running the arrival effect the opponents hands are only a count. The effect nevertheless filtered those hands by colour, so the filter matched nothing and every opponent was treated as having no playable card and was never asked. The earlier conclusion that this was by design was wrong: the instrument reading \"two cards in hand, none red\" meant the contents were invisible, not absent. Now, when the contents cannot be seen, the engine asks anyway and sends no candidate list, and the opponent device filters its own hand with the same shared colour check, which is also how the physical game works. The answer is still validated against that player's hand.",
       "The same cause had broken the old black Greedy Palette hand effect: it passed a colour-filtered candidate list that online was always empty, so the option to hand over a card of the declared colour never appeared and every opponent was forced to discard three cards instead. It has the same fix. A sweep of the engine confirmed these were the only two places that filter another player's hand by its contents; everything else uses hand counts, which are public.",
       "The colour-matching checker flagged the new validation line as if it were a place that skips asking, because it cannot distinguish a check made after asking. Rather than adding an exception to the checker, the validation was rewritten to test against the already-filtered candidate list, so the safety net stays exactly as strict.",

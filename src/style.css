@@ -6589,6 +6589,16 @@ body.spotlight-mode #spotlight-overlay {
 }
 /* ロビーの開始オプションを「大きいアイコンをクリックでオン/オフ」に（ユーザー要望2026-08-10）。
    ON＝点灯（色つき枠＋発光、フル表示）／OFF＝グレーアウト（減光＋グレースケール）でひと目で分かる。 */
+/* 🔴【#969・続き994】ロビーの「ノワールで参加」。説明の1行。
+   ⚠ **文字色は指定しない**——このアプリは明暗2テーマあり、決め打ちすると
+      片方で読めなくなる（CSS の教訓14）。濃さだけ落とす。 */
+.lobby-noir-hint {
+  font-size: 0.62rem;
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0.78;
+  margin: -0.3rem 0 0.6rem;
+}
 .lobby-icon-toggle-row {
   display: flex;
   justify-content: center;

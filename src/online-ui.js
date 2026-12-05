@@ -38,11 +38,16 @@ import {
   isAdminUser,
   listStackOffers,
   resolveRoomDeckChoice,
+  getSeatNoirChoice, // 🔴【#969・続き994】この席の「ノワールで参加」
+  writeSeatNoirChoice,
+  readSeatNoirChoice,
 } from "./online.js";
 // 【続き743】この対局の山札（公式の箱／みんなのマイ山札／おまかせ）。
 import { buildDeckChoiceSummary, closeDeckChooser } from "./deck-choice-ui.js";
 import { setIcon } from "./ui-icons.js"; // 【#939・続き973】パスワードの目を線画に
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
+// 🔴【#969・続き994】お試しの期間と終わりの日は noir-trial.js の1か所だけ（終われば勝手に消える）。
+import { shouldOfferNoir, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
 // 【2026-11-10】部屋ごとのカードセット（管理者だけ選べる）。card-set.js は何も import しない葉。
 import { getCardSet, CARD_SETS, isCardSetPublished } from "./card-set.js";
 import { isLobbyPseudoCpuToggleVisible } from "./cpu-battle-state.js";
@@ -366,6 +371,70 @@ function 山札選びを片付ける() {
   lobbyDeckChoiceGameId = null;
 }
 
+// 🔴🔴【#969・続き994】**「ノワールで参加」の入り切り。部屋の全員に出す。**
+//
+//   報告「マイデッキOFFのフレンドリーマッチでノワールが選べない」。続き992 は
+//   デッキ選択フェイズで聞いていたが、**あのフェイズは「マイデッキ」がONの部屋でしか
+//   走らない**ので、OFF の部屋には聞く機会が無かった。⇒ 問いをここへ移し、**1か所**にした。
+//
+//   ⚠ 部屋の決まり（タイマー・白黒・ブースト・マイデッキ）は**部屋主だけ**のものだが、
+//     ノワールは**自分の色の話**なので一人ずつ決める（だから buildLobbyOptionRows とは別）。
+//   ⚠ 出すのはお試しの期間内だけ（noir-trial.js の1行が終われば勝手に消える）。
+//   🔴 初期値は**サーバーに残っている選択**を読み直して出す——同じ部屋で連戦できる
+//     （gameId は部屋の番号＝#956 の教訓）ので前の対局の選択が残り得る。
+//     **黙って黒で始まるのがいちばん悪い**ので、残っていれば ON のまま見せる。
+//   ⚠ ロビーは入室・退室のたびに作り直されるので、押した値は online.js 側（モジュール
+//     スコープ）が覚える＝再描画をまたいで保つ（pendingRoom* と同じ理屈）。
+function ノワールの節() {
+  if (!shouldOfferNoir()) return null;
+  const wrap = document.createElement("div");
+  wrap.className = "lobby-icon-toggle-row lobby-noir-row";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "lobby-icon-toggle";
+  const img = document.createElement("img");
+  img.className = "lobby-icon-toggle-img";
+  img.src = "assets/icons/color-card-black.svg";
+  img.alt = "";
+  const cap = document.createElement("span");
+  cap.className = "lobby-icon-toggle-label";
+  cap.textContent = t("oui.noirJoin");
+  const state = document.createElement("span");
+  state.className = "lobby-icon-toggle-state";
+  btn.append(img, cap, state);
+  let on = getSeatNoirChoice();
+  const 塗る = () => {
+    btn.classList.toggle("is-on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    state.textContent = on ? "ON" : "OFF";
+  };
+  塗る();
+  let 押した = false;
+  btn.addEventListener("click", () => {
+    押した = true; // 🔴 下の読み直しが、押した直後に上書きしないように
+    on = !on;
+    塗る();
+    void writeSeatNoirChoice(on).catch((err) => console.error("writeSeatNoirChoice failed", err));
+  });
+  // サーバーに残っている選択で塗り直す（押していなければ、これが見える初期値になる）。
+  void readSeatNoirChoice()
+    .then((残り) => {
+      if (押した || !btn.isConnected) return;
+      on = !!残り;
+      塗る();
+    })
+    .catch(() => {});
+  wrap.appendChild(btn);
+  const hint = document.createElement("div");
+  // ⚠ 文字色は決め打ちしない（明暗2テーマ＝CSS の教訓14）。
+  hint.className = "lobby-noir-hint";
+  hint.textContent = t("oui.noirJoinHint", { until: NOIR_TRIAL_UNTIL });
+  const box = document.createElement("div");
+  box.appendChild(wrap);
+  box.appendChild(hint);
+  return box;
+}
+
 function buildLobbyOptionRows() {
   const wrap = document.createElement("div");
   wrap.className = "online-lobby-options";
@@ -454,6 +523,10 @@ async function renderLobbyModal() {
   // 何が候補に挙がっているかは全員が見られる＝ユーザー要望）。
   // ⚠ 使い回すので、ここでは append するだけ（作り直さない＝箱の回転が消えない）。
   card.appendChild(山札選びの節(gameId).el);
+
+  // 🔴【#969・続き994】「ノワールで参加」は**部屋主でなくても出す**（自分の色の話）。
+  const 黒の節 = ノワールの節();
+  if (黒の節) card.appendChild(黒の節);
 
   if (info.amIHost) {
     card.appendChild(buildLobbyOptionRows());
