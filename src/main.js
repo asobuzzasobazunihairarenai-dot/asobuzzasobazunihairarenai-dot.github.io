@@ -5017,7 +5017,18 @@ async function runPartyOptionTask(player) {
   const options = [
     { id: "move", label: t("game.party.move"), usable: moveCandidates.length > 0 },
     { id: "pickup", label: t("game.party.pickup"), usable: boardCardCells.length > 0 },
-    { id: "move-opponent", label: t("game.party.moveOpponent"), usable: opponentMoveTargets.length > 0 },
+    {
+      id: "move-opponent",
+      label: t("game.party.moveOpponent"),
+      usable: opponentMoveTargets.length > 0,
+      // 🔴【#945・続き1006】CPU の判断のために「**実際に動かせる相手の席**」を渡す。
+      //   報告「パーティの効果選択で私を移動させればゲート侵攻を防げたのにしてこなかった」。
+      //   ⚠ cpu-brain 側に「1マス動けるか」の条件を**書き写さない**——本物の候補
+      //     （getMoveCandidates の結果）からそのまま作る。写すと必ず片方が古くなる
+      //     （#902・続き921 で同じ戒めを書いている）。
+      //   ⚠ 人が選ぶ時は一切使われない（CPU の自動解決だけが読む）。
+      movableSeats: opponentMoveTargets.map((x) => x.piece.player),
+    },
   ];
   if (!options.some((o) => o.usable)) return false;
   const chosen = await pickOptionForEffect("pink-party", options);
@@ -5085,13 +5096,21 @@ async function runPartyOptionTask(player) {
       : await requestCellChoiceForEffect(
           opponentMoveTargets.map((x) => x.cell),
           t("game.pick.opponentToMove"),
-          { pickTarget: "piece" }
+          // 🔴【#945・続き1006】用途を渡す。渡さないと CPU は既定＝**「拾う/乗る」用の
+          //   判断**で選ぶので、「自分のゲートに乗っている相手」ではなく無関係な相手を
+          //   動かしてしまう（#340 でまったく同じ取り違えをしている）。
+          { pickTarget: "piece", purpose: "opponent-to-move" }
         );
   if (!相手のマス) return false;
   const 相手 = opponentMoveTargets.find((x) => x.cell.row === 相手のマス.row && x.cell.col === 相手のマス.col);
   if (!相手) return false;
   const 行き先 =
-    相手.dests.length === 1 ? 相手.dests[0] : await requestCellChoiceForEffect(相手.dests, t("game.pick.moveOpponentTo"));
+    相手.dests.length === 1
+      ? 相手.dests[0]
+      : // 🔴【#945・続き1006】ここも用途を渡す。既定の判断は「**相手ゲートに乗れる候補を
+        //   最優先**」なので、渡さないと**動かした相手をゲートの上に押し込む**（＝相手に
+        //   ゲート侵攻をプレゼントする）ことがある。押しやる時は逆の考え方が要る。
+        await requestCellChoiceForEffect(相手.dests, t("game.pick.moveOpponentTo"), { purpose: "move-opponent-dest" });
   if (!行き先) return false;
   // 第4引数 true ＝ arrivalSuppressed を立てる。自分が動く選択肢とまったく同じ理由で必要
   // （remote-move-animator.js は駒の位置の差分だけを見て「到達した」と判断し、この印を見て

@@ -711,6 +711,19 @@ export function dropAvoidedOptions(cardId, usableCandidates) {
   return kept.length > 0 ? kept : list;
 }
 
+// 🔴【#945・続き1006】自分のゲートに相手が乗っていて、**その相手を実際に動かせる**か。
+//   ⚠ 「動かせるか」は main.js が**本物の候補から**渡す席の一覧（opt.movableSeats）で見る
+//     ——「1マス先にカードがあって駒がいない」の数え方をここに写すと必ずズレる。
+//   ⚠ 距離の物差しは 自ゲートへの距離（#902・続き921 と同じ式。ここ1つだけ）。
+function 自ゲートの侵入者を動かせる(state, driveSeat, opt) {
+  const 席たち = opt?.movableSeats;
+  if (!Array.isArray(席たち) || 席たち.length === 0) return false;
+  const myGate = ownGateCell(driveSeat);
+  if (!myGate) return false;
+  const 駒 = 相手の駒たち(state, driveSeat);
+  return 席たち.some((p) => p && p !== driveSeat && 自ゲートへの距離(myGate, 駒, p) === 0);
+}
+
 export function chooseEffectOption(cardId, usableCandidates, driveSeat) {
   if (!usableCandidates || usableCandidates.length === 0) return null;
   const rankMap = OPTION_RANK[cardId];
@@ -728,6 +741,20 @@ export function chooseEffectOption(cardId, usableCandidates, driveSeat) {
     // ・選べる罠の「自ゲートへ強制移動」は、今まさに相手ゲートに乗って侵攻できる状況なら避ける
     //   （自ゲートへ戻ると侵攻が消える）。手札半分捨て等の方がマシ。
     if (cardId === "blue-choosable-trap" && opt.id === "forced-move-to-own-gate" && isOnActiveOpponentGate(state, driveSeat)) r = -1;
+    // 🔴🔴【#945・続き1006】報告「パーティの効果選択で私を移動させればゲート侵攻を
+    //   防げたのにしてこなかった」。**そのとおりだった**——3択の評価は
+    //   「拾う(3) ＞ 1マス移動(2) ＞ 相手を動かす(1)」の固定で、**自分のゲートに
+    //   乗られていても1ミリも変わらなかった**（#902・続き921 で直したのは「誰を狙うか」
+    //   の方で、「どの選択肢を選ぶか」はそのままだった）。
+    //   ⇒ **自分のゲートに乗られていて、その相手を実際に動かせる時だけ**、拾うより上へ。
+    //     1マスどかせば、このターンの終わりの侵攻が消える（ゲート侵攻は「ターン終了」が
+    //     押された瞬間に手番の人に限らず判定される＝gate-invasion.js）。
+    //   ⚠ **乗られている時だけ**にする。距離1・2で動かしても、押しやる先がゲートの隣とは
+    //     限らないので守りにならないし、下手をすると**ゲートの上に押し込む**。
+    //   ⚠ 「自分が今まさに相手ゲートに乗れる」時（下の move の 5）の方は**上に置いたまま**
+    //     ——攻め込む方を優先する（ユーザー要望2026-08-08「ゲート侵攻に重きを」）。
+    //     防ぐと何も起きないが、撃ち合えば互いにエターナルを得る＝攻めの方が前へ進む。
+    if (cardId === "pink-party" && opt.id === "move-opponent" && 自ゲートの侵入者を動かせる(state, driveSeat, opt)) r = 4;
     // 🔴【#615・2026-11-13】報告「CPUが笛で笛を手札に加えた。次自分が進む予定の場所を
     //   オープンのがいい気がするけど」。#610 で入れた「取る＞オープン」は**取れるものが
     //   他に在る前提**で、**取れるのが笛そのものしか無い時**は意味が薄い
@@ -800,6 +827,47 @@ function opponentsLastNeededColors(state, seat) {
 // 大歓迎だが、「そのマスのカードを全部捨てる（＝壊す）」では要る色を壊すのは自滅で、相手ゲートの
 // カードを壊すと自分の侵攻の足場まで消える。purpose を受け取って選び方を切り替える。
 // purpose: "destroy"（ワイナウエア）／それ以外は従来どおり「拾う・オープンする」前提。
+// 🔴【#945・続き1006】パーティの「相手1人を1マス移動させる」で、**どの相手をどかすか**。
+//   ⚠ 物差しは **chooseTargetPlayer と同じ**（#902・続き921 で「自ゲートに乗っている相手が
+//     いちばん上」と決めた判断）。ここに書き写すと必ず片方が古くなる。
+function 動かす相手のマス(candidates, driveSeat, state) {
+  const 席ごとのマス = new Map();
+  for (const c of candidates || []) {
+    if (!c || c.row == null || c.col == null) continue;
+    const 駒 = state.tokens.find(
+      (t) => t.kind === "piece" && t.location.zone === "cell" && t.location.row === c.row && t.location.col === c.col
+    );
+    if (駒?.player && 駒.player !== driveSeat && !席ごとのマス.has(駒.player)) 席ごとのマス.set(駒.player, c);
+  }
+  if (席ごとのマス.size === 0) return null;
+  const 選んだ席 = chooseTargetPlayer([...席ごとのマス.keys()], driveSeat);
+  return 選んだ席 ? 席ごとのマス.get(選んだ席) ?? null : null;
+}
+
+// 🔴【#945・続き1006】**どこへ押しやるか。** 考え方は2つだけ。
+//   ① **どのゲートにも乗せない**（自分のゲートは言うまでもないが、別の相手のゲートへ
+//      押し込むのも損＝押された相手がターン終了時に侵攻して得をする。移動の採点
+//      （scoreMove）の「その相手が別の相手のゲートに乗るのも、こちらにとって損」と同じ判断）。
+//   ② 残った中では**自分のゲートから遠いマス**へ（また戻ってこられるまでの手数を稼ぐ）。
+//   ⚠ ①で全部外れる時は候補を減らさない（効果を不発にしない＝dropAvoidedCells と同じ作法）。
+function 押しやる先(candidates, driveSeat, state, rand) {
+  const list = (candidates || []).filter((c) => c && c.row != null && c.col != null);
+  if (list.length === 0) return null;
+  const ゲート = [...activeOpponentGateCells(state, driveSeat)];
+  const 自ゲート = ownGateCell(driveSeat);
+  if (自ゲート) ゲート.push(自ゲート);
+  const ゲートを除いた = list.filter((c) => !ゲート.some((g) => g.row === c.row && g.col === c.col));
+  const 候補 = ゲートを除いた.length > 0 ? ゲートを除いた : list;
+  if (!自ゲート) return rand(候補);
+  let 最遠 = -Infinity;
+  const 採点 = 候補.map((c) => {
+    const d = Math.abs(c.row - 自ゲート.row) + Math.abs(c.col - 自ゲート.col);
+    if (d > 最遠) 最遠 = d;
+    return { c, d };
+  });
+  return rand(採点.filter((x) => x.d >= 最遠).map((x) => x.c));
+}
+
 export function chooseEffectCell(candidates, driveSeat, purpose, cardId) {
   if (!candidates || candidates.length === 0) return null;
   const state = getState();
@@ -807,6 +875,11 @@ export function chooseEffectCell(candidates, driveSeat, purpose, cardId) {
   if (purpose === "destroy") return chooseCellToDestroy(candidates, driveSeat, state, rand);
   if (purpose === "place") return chooseCellToPlace(candidates, driveSeat, state, rand, cardId);
   if (purpose === "move") return chooseMoveDestinationCell(candidates, driveSeat) ?? rand(candidates);
+  // 🔴【#945・続き1006】パーティの「相手1人を1マス移動させる」専用の2つ。
+  //   既定の判断（下の優先1〜6）は**自分が拾う/乗るため**のものなので、
+  //   「誰をどかすか」「どこへ押しやるか」には**正反対のことを言う**（#340 と同じ罠）。
+  if (purpose === "opponent-to-move") return 動かす相手のマス(candidates, driveSeat, state) ?? rand(candidates);
+  if (purpose === "move-opponent-dest") return 押しやる先(candidates, driveSeat, state, rand);
   // 優先1: 相手ゲートに乗れる候補（ゲート侵攻セットアップ）。
   const gates = activeOpponentGateCells(state, driveSeat);
   const gateCandidates = candidates.filter((c) => gates.some((g) => g.row === c.row && g.col === c.col));
