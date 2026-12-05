@@ -623,6 +623,28 @@ function isLockSlotOccupied(player, color) {
       !t.placed
   );
 }
+// 🔴🔴【#958・続き989】**ハンドフェイズを自動で飛ばす理由**を1か所に。
+//   返り値は "empty" / "reactive" / "unusable"（飛ばす理由）か null（飛ばさない）。
+//
+// ⚠ **これを作った理由**: 同じ判断が**3か所に書き写されて**いて、
+//   **ボタンを隠す側（willAutoSkip）だけ下の2つの門が落ちていた**。
+//   ⇒ ロック済みのファースト/エターナルが使える時、「自動で飛ぶから」とボタンを隠すのに
+//     **実際には飛ばない**＝**フェイズを終える手段が無くなる**（報告 #958・#951）。
+//   #865・続き892 のコメント自身が「自動スキップが実際に使っているのと同じ関数に聞く
+//   （条件を写すと必ずズレる）」と書いていたのに、写していた。
+// 🔴 **ここを増やす時は、呼ぶ側を1つも直さなくて済む形か確かめること。**
+function ハンドの自動スキップの理由(player) {
+  // ロック済みのファースト/エターナルはハンドフェイズで使えるので、手札が空でも飛ばさない
+  // （ユーザー指摘、hasUsableLockedFirstOrEternal 参照）。
+  if (hasUsableLockedFirstOrEternal(player)) return null;
+  // #174: 公開ドローした直後は自動で閉じない。
+  if (isHandAutoSkipSuppressedByPublicDraw(player)) return null;
+  if (handIsEmpty(player)) return "empty";
+  if (handHasOnlyReactiveOnlyCards(player)) return "reactive";
+  if (handHasNoUsableCards(player)) return "unusable";
+  return null;
+}
+
 // 1枚のカードがロックフェイズで実際にロックできるか（hasLockableCard/ハイライトの両方が
 // 使う共通の判定）。ユーザー要望「ロックフェイズでロックできるカードが光りますが、
 // クリックで自動でロックされるようにもしてください」への対応で、main.jsのクリック
@@ -1126,9 +1148,9 @@ export function updateSkipButtonVisibility() {
     const p = phaseOwner ?? getSelfSeat();
     if (!p) return false;
     if (currentPhase === "lock") return !hasLockableCard(p) && !canDrawFromMyDeck(p);
-    if (currentPhase === "hand") {
-      return handIsEmpty(p) || handHasOnlyReactiveOnlyCards(p) || handHasNoUsableCards(p);
-    }
+    // 🔴【#958・続き989】**自動スキップが実際に使っているのと同じ関数に聞く。**
+    //   ここに条件を写していたせいで、門が2つ落ちて「隠すのに飛ばない」が起きていた。
+    if (currentPhase === "hand") return ハンドの自動スキップの理由(p) !== null;
     return false;
   })();
   // 🔴【#951・続き985】**処理中は、消さずに『処理中』で出して押せなくする。**
@@ -1436,8 +1458,10 @@ function enterPhase__inner(phase, player) {
     // ハンドフェイズの自動スキップは、ロック済みのファースト/エターナルが使える場合は
     // 行わない（手札が空/使えなくてもロック済みのF/Eをハンドフェイズで使えるため。
     // ユーザー指摘、hasUsableLockedFirstOrEternal参照）。
-    if (phase === "hand" && !hasUsableLockedFirstOrEternal(player) && !isHandAutoSkipSuppressedByPublicDraw(player)) {
-      if (handIsEmpty(player)) {
+    // 🔴【#958・続き989】判断は ハンドの自動スキップの理由() の1か所だけ。
+    const 自動スキップの理由 = phase === "hand" ? ハンドの自動スキップの理由(player) : null;
+    if (自動スキップの理由) {
+      if (自動スキップの理由 === "empty") {
         // 【2026-09-07】文字のモーダルが出るだけで、**手札エリア自体には何も起きて
         // いなかった**。空になった自分の手札エリアを一度だけ淡く光らせて、「ここが
         // 空だから飛ばされた」を目で分かるようにする（0.9秒で消える見た目だけの印）。
@@ -1454,23 +1478,21 @@ function enterPhase__inner(phase, player) {
             /* 見た目だけなので失敗しても進行には影響しない */
           }
         }
-        if (isMine) showPhaseSkipModal(t("phaseautomation.L824"));
-        advancePhaseAfterSkip();
-        return;
       }
-      if (handHasOnlyReactiveOnlyCards(player)) {
-        if (isMine) showPhaseSkipModal(t("phaseautomation.L829"));
-        advancePhaseAfterSkip();
-        return;
+      // 理由ごとの文言（反応時専用だけの時は専用文言、それ以外の「使えない」は一般的な文言）。
+      if (isMine) {
+        showPhaseSkipModal(
+          t(
+            自動スキップの理由 === "empty"
+              ? "phaseautomation.L824"
+              : 自動スキップの理由 === "reactive"
+                ? "phaseautomation.L829"
+                : "phaseautomation.L837",
+          ),
+        );
       }
-      // 手札はあるが、どれも今は使えない（追色コスト不足・ザ・ギャンブルで捨てる手札が
-      // 無い等）場合も自動スキップする。反応時専用だけの場合は上で専用文言を出している
-      // ため、ここはそれ以外の「使えない」ケース向けの一般的な文言にする。
-      if (handHasNoUsableCards(player)) {
-        if (isMine) showPhaseSkipModal(t("phaseautomation.L837"));
-        advancePhaseAfterSkip();
-        return;
-      }
+      advancePhaseAfterSkip();
+      return;
     }
   }
 
@@ -1799,15 +1821,11 @@ export function reconcilePhaseAutomation() {
     // のみ持っていて使えるカードがないのにムーブフェイズへ自動で移行しなかった」への
     // 対応で、反応時専用カードだけが残った場合（handHasOnlyReactiveOnlyCards）も
     // 同様に自動で進める。
-    if (
-      isAutoPhaseSkipEnabled() &&
-      !handEffectBusy &&
-      !skipTransitionPending &&
-      !hasUsableLockedFirstOrEternal(player) &&
-      !isHandAutoSkipSuppressedByPublicDraw(player) && // #174: 公開ドローした直後は自動で閉じない
-      (handIsEmpty(player) || handHasNoUsableCards(player))
-    )
+    // 🔴【#958・続き989】ここも同じ関数に聞く。⚠ 以前はここだけ
+    //   handHasOnlyReactiveOnlyCards が落ちていて、上のコメントの意図と食い違っていた。
+    if (isAutoPhaseSkipEnabled() && !handEffectBusy && !skipTransitionPending && ハンドの自動スキップの理由(player)) {
       advancePhase();
+    }
     return;
   }
   if (currentPhase === "move") {

@@ -799,6 +799,13 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-05（続き989）──────────────────────────────────────
+  958: {
+    ja:
+      "直しました。**ロックエリアに置いてあるファースト／エターナルのカードが使える状態の時に、スキップのボタンが消えていました。** アプリには「手札に使えるものが何も無いハンドフェイズは自動で飛ばす」という決まりがあり、その時はボタンも隠します。ところが**ロックエリアのファースト／エターナルは手札が空でもハンドフェイズに使える**ので、本当は自動で飛びません。つまり**「自動で飛ぶから」と言ってボタンを隠したのに飛ばない**——フェイズを終える手段が無くなっていました（緊急フェイズ終了を押していただいた記録が残っていました。すみません）。⇒ 隠すかどうかの判断を、**自動で飛ばす側とまったく同じ1か所**に聞くようにしました。これで「隠れたのに飛ばない」は起きません。ご報告ありがとうございました！",
+    en:
+      "Fixed. The skip button was disappearing when you had a First or Eternal card in your lock area that was still usable. The app skips a hand phase automatically when nothing in your hand can be used, and it hides the button in that case — but a First or Eternal card in the lock area can still be played during the hand phase, so the phase does not actually get skipped. The button was hidden on a promise that was never kept, leaving you no way to end the phase; the log shows you had to use the emergency phase-end button, and we are sorry about that. The decision to hide the button now asks exactly the same single piece of logic that performs the automatic skip, so hidden-but-not-skipped cannot happen again. Thank you for the report!",
+  },
   // ── 2026-12-05（続き988）──────────────────────────────────────
   956: {
     ja:
