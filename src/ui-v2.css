@@ -1615,8 +1615,17 @@ body.ui-v2 #shop-panel-header-info {
   margin-left: 0;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  /* 🔴【#940・続き984】所持セヴルの箱と達成率の箱の隙間。コインを直して
+     所持セヴルが1行になったぶん箱が広がり、**隣とぴったり接して1つの文に見えた**
+     （撮って気づいた。数字では落ちなかった）。
+     ⚠ 0.5rem だと実画面で 4px（スマホ）/ 6px（PC）しかない。 */
+  gap: 0.9rem;
   text-align: left;
+}
+/* ⚠ スマホは画面全体の縮み（--stage-scale）が掛かるので、倍率で割って実画面でそろえる
+   （#453 の家族。PC は上の 0.9rem のまま）。 */
+body.ui-v2.is-phone-device #shop-panel-header-info {
+  gap: calc(0.9rem / var(--stage-scale, 1));
 }
 body.ui-v2 #shop-panel-balance,
 body.ui-v2 #shop-panel-completion {

@@ -53,6 +53,27 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-05",
+    fixes: [
+      "ショップの「所持セヴル」が三段に割れていたのを直しました",
+      "ショップの買うボタンの下が切れて、金額が中央からずれて見えていたのを直しました",
+    ],
+    fixesEn: [
+      "Fixed the shop balance being split across three lines",
+      "Fixed the bottom of shop buy buttons being clipped, which made the price look off-centre",
+    ],
+    devItems: [
+      "🔴🔴 【#941・続き984】「上の所持セヴルが三段がきなのはこだわり？」。**正体はコインの画像が `display: block` だったこと。** 出どころは**Tailwind の preflight**（CDN で読んでいる `img { display: block }`）で、リポジトリ側の `img` 規則は display を触っていない。⇒ 文の途中にブロック要素が入るので「所持セヴル:／コイン／2435」と**行が割れる**。🔴 **折り返しではない**ので `white-space: nowrap` では止まらない——実測で **nowrap !important を当てても3段のまま**、箱の幅を 244px に広げても3段のままだった。⇒ `.so7-coin-icon` に `display: inline-block` を**1行**。下に `vertical-align: -0.15em` が既に書いてあることが、**元から inline のつもりだった**証拠。ⓘ **#681（2026-11-15）で一度「直した」ことになっていた**が、あの時足したのは nowrap で、**原因は別だった**。続き732 の「通貨アイコンを入れたボタンが2行に割れて縦長」も同じ原因（あの時は flex で回避）。**3回目でようやく根に当たった。**",
+      "🔴 【#940・続き984】「名札がなんか変だよ！笑 金額が中央に来てない笑」。実測で**買うボタンが札から 2px（実画面）だけ下へはみ出し**、札が `overflow: hidden` なので**下端が切れて**いた（スマホ 14枚中 12枚。**PC は 0件**）。切れたぶん数字が下に寄って見えるのが「中央に来てない」。🔴 **原因はこちらの続き969**（買うボタンを実画面 44px にした＝#453 の基準）。続き971 で札の余白から 9px 返したが**まだ 2px 足りなかった** ⇒ 続き971 と同じ手で間隔から返した（0.45rem → 0.2rem）。⚠ ボタンを小さくするのは本末転倒（#930 は「押せない」という報告）。",
+      "🔴🔴 【続き984】**撮って新しい問題を1つ見つけた**——コインを直して所持セヴルが1行になったぶん箱が広がり、隣の「コレクション達成率」と**ぴったり接して1つの文に見えた**（数字では1件も落ちなかった）。🔴 そして最初その隙間を `style.css` に書いたら**効かなかった**。正体は **`src/ui-v2.css`（2つ目のスタイルシート）**に `body.ui-v2 #shop-panel-header-info { gap: 0.5rem }` が在り、詳細度 (0,2,1) ＋ 後から読まれるので `#shop-panel-header-info`(0,1,0) が負ける。⇒ 効かない規則は**取り除き**（効かないつまみを残さない＝続き960）、ui-v2.css の方を直した（0.9rem／スマホは倍率で割る）。**教訓: ショップまわりの見た目は style.css だけでなく ui-v2.css も見る。**",
+    ],
+    devItemsEn: [
+      "The three-line balance was caused by the coin image being a block element, which comes from the Tailwind preflight reset rather than this project's own rule. A block element inside a sentence splits the line, so no amount of nowrap could help; measurement confirmed that even an important nowrap and a much wider box still gave three lines. One line of CSS making the coin inline-block fixes it, and the vertical-align already written beside it shows that inline was always the intent. An earlier report was closed by adding nowrap, which treated a symptom, so this is the third time the same cause has surfaced.",
+      "The clipped buy button was my own regression: raising the button to a forty-four pixel touch target left it two pixels taller than the card, which clips its own content, affecting twelve of fourteen cards on a phone and none on desktop. The space was reclaimed from the card's internal spacing rather than by shrinking the button.",
+      "A screenshot revealed a new problem the numbers did not catch: with the balance now on one line, its box touched the completion box beside it. The first attempt to add spacing had no effect because the shop header is styled by a second stylesheet whose selector is more specific; the dead rule was removed and the fix applied where it actually takes effect.",
+    ],
+  },
+  {
+    date: "2026-12-05",
     summary: [
       "黄の志炎者が「カードをオープンする」から「自分の足元にカードを置く」に変わりました",
     ],

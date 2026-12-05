@@ -8995,7 +8995,12 @@ body.is-phone-device .shop-item-color-swatch {
    ⚠ 丸を小さく戻すのは本末転倒（#930 は『押せない』という報告）。
    ⚠ **PC は1pxも変えない**（この規則は is-phone-device の中だけ）。 */
 body.is-phone-device .shop-item-card {
-  gap: 0.45rem;
+  /* 🔴【#940・続き984】0.45rem だと、買うボタン（実画面 44px＝#453）が札から
+     **2px だけ下へはみ出し**、札の overflow: hidden で**下端が切れて**いた
+     （実測: スマホ 14枚中 12枚。PC は 0件）。切れたぶん数字が下に寄って見えるのが
+     報告の「金額が中央に来てない」。⇒ 続き971 と同じ手で、間隔からもう少し返す。
+     ⚠ ボタンを小さくするのは本末転倒（#930 は『押せない』という報告）。 */
+  gap: 0.2rem;
   padding: 0.7rem;
 }
 
@@ -28464,6 +28469,15 @@ body.is-tablet-device .card-pack-diag {
    ⚠ 大きさは**その場の字に合わせる**（1em）。固定の rem にすると、スマホ用に字を
    上げた所で絵だけ取り残される（#453・#569 と同じ形）。 */
 .so7-coin-icon {
+  /* 🔴🔴【#940 #941・続き984】**ここが肝。** Tailwind の preflight が
+     `img { display: block }` を当てるので、これを書かないと**文の途中に
+     ブロック要素が入って行が割れる**（「所持セヴル:／コイン／2435」の3段書き・
+     買うボタンの中で数字が下へ落ちる）。
+     ⚠ **折り返しではない**ので `white-space: nowrap` では止まらない
+       （#681 で nowrap を足したが、原因は別だった。実測で nowrap !important でも3段のまま）。
+     ⚠ 続き732 の「通貨アイコンを入れたボタンが2行に割れて縦長」も同じ原因。
+     ⓘ 下の `vertical-align` は inline でなければ意味が無い＝元から inline のつもりだった。 */
+  display: inline-block;
   width: 1.05em;
   height: 1.05em;
   object-fit: contain;
