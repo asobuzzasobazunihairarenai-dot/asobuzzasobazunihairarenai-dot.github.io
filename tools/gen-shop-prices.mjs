@@ -44,12 +44,29 @@ try {
   const page = await br.newPage();
   await page.goto("http://127.0.0.1:" + 港 + "/index.html", { waitUntil: "load" });
   await page.waitForTimeout(1500);
-  商品 = await page.evaluate(async () => {
+  const 集めた = await page.evaluate(async () => {
     const m = await import("/src/shop-content.js");
     const out = [];
-    for (const c of m.SHOP_CATEGORIES) for (const it of c.items) out.push({ key: it.itemKey, cost: it.cost });
-    return out;
+    const 近日 = [];
+    for (const c of m.SHOP_CATEGORIES)
+      for (const it of c.items) {
+        // 🔴【続き995】**「準備中」の品は値段を持たない**（続き977 で足した箱＝`cost: null`）。
+        //   買うボタン自体を作らない（shop.js）ので、サーバーの表に行が無いのが**正しい**
+        //   ——行が無ければ `so7_purchase_item` は買わせない。
+        //   ⚠ 売り出す時は `comingSoon` を外して値段を入れる ⇒ **その瞬間からここが見張る**。
+        if (it.comingSoon) {
+          近日.push(it.itemKey);
+          continue;
+        }
+        out.push({ key: it.itemKey, cost: it.cost });
+      }
+    return { out, 近日 };
   });
+  商品 = 集めた.out;
+  if (集めた.近日.length > 0) {
+    // ⚠ **黙って外さない**（外した物が見えないと、値段を入れ忘れた品がここに隠れる）。
+    console.log("ⓘ 準備中（値段を持たない）ので外した品: " + 集めた.近日.join(", "));
+  }
   await br.close();
 } catch (e) {
   転んだ = e && e.message ? e.message : String(e);
