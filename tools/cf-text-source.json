@@ -12,7 +12,8 @@
     "印刷の行": {
       "arrival": [
         "相手全員は、自分の手札から赤のカードを",
-        "１枚捨て、２枚ドローしてもよい。",
+        "１枚捨ててもよい。",
+        "捨てたなら２枚ドローする。",
         "１人以上がそうしたなら、",
         "任意の３マスのカードをすべて捨てる。"
       ],
@@ -26,7 +27,7 @@
       "flavor": "火はもう、誰の許しも待たない。",
       "basic": "",
       "titleRuby": "あか　ま　しえんしゃ",
-      "arrival": "相手全員は、自分の手札から赤のカードを１枚捨て、２枚ドローしてもよい。１人以上がそうしたなら、任意の３マスのカードをすべて捨てる。",
+      "arrival": "相手全員は、自分の手札から赤のカードを１枚捨ててもよい。捨てたなら２枚ドローする。１人以上がそうしたなら、任意の３マスのカードをすべて捨てる。",
       "hand": "以下の効果のうち１つ得る。\n・任意の１マスのカードをすべて捨てる。\n・【志炎】任意の３マスのカードをすべて捨てる。"
     },
     "notes": [
@@ -41,7 +42,7 @@
     ],
     "en文": {
       "flavor": "Fire no longer waits for anyone's permission.",
-      "arrival": "Each opponent may discard 1 red card from their hand and draw 2. If at least 1 of them did so, discard all cards on any 3 spaces.",
+      "arrival": "Each opponent may discard 1 red card from their hand; if they do, they draw 2. If at least 1 of them did so, discard all cards on any 3 spaces.",
       "hand": "Gain one of the following effects:\n・Discard all cards on any 1 space.\n・【Shien】Discard all cards on any 3 spaces."
     }
   },
@@ -58,7 +59,8 @@
     "印刷の行": {
       "arrival": [
         "相手全員は、自分の手札から橙のカードを",
-        "１枚捨て、２枚ドローしてもよい。",
+        "１枚捨ててもよい。",
+        "捨てたなら２枚ドローする。",
         "１人以上がそうしたなら、あなたの隣の",
         "カードをすべてあなたの手札に加える。"
       ],
@@ -73,7 +75,7 @@
       "flavor": "抱えた実が熱いのは、まだ燃えているからだ。",
       "basic": "",
       "titleRuby": "だいだい　ま　しえんしゃ",
-      "arrival": "相手全員は、自分の手札から橙のカードを１枚捨て、２枚ドローしてもよい。１人以上がそうしたなら、あなたの隣のカードをすべてあなたの手札に加える。",
+      "arrival": "相手全員は、自分の手札から橙のカードを１枚捨ててもよい。捨てたなら２枚ドローする。１人以上がそうしたなら、あなたの隣のカードをすべてあなたの手札に加える。",
       "hand": "以下の効果のうち１つ得る。\n・あなたの隣の１枚をあなたの手札に加える。\n・【志炎】あなたの隣のカードをすべてあなたの手札に加える。"
     },
     "notes": [
@@ -88,7 +90,7 @@
     ],
     "en文": {
       "flavor": "The fruit in his arms is hot because it is still burning.",
-      "arrival": "Each opponent may discard 1 orange card from their hand and draw 2. If at least 1 of them did so, add all cards adjacent to you to your hand.",
+      "arrival": "Each opponent may discard 1 orange card from their hand; if they do, they draw 2. If at least 1 of them did so, add all cards adjacent to you to your hand.",
       "hand": "Gain one of the following effects:\n・Add 1 card adjacent to you to your hand.\n・【Shien】Add all cards adjacent to you to your hand."
     }
   },
@@ -105,23 +107,25 @@
     "印刷の行": {
       "arrival": [
         "相手全員は、自分の手札から黄のカードを",
-        "１枚捨て、２枚ドローしてもよい。",
+        "１枚捨ててもよい。",
+        "捨てたなら２枚ドローする。",
         "１人以上がそうしたなら、",
-        "任意の４マスのカードをオープンする。"
+        "自分の足元に、山札からカードを",
+        "　２枚表向きで置く。"
       ],
       "hand": [
         "以下の効果のうち１つ得る。",
-        "・任意の１マスのカードをオープンする。",
-        "・【志炎】任意の４マスのカードを",
-        "　オープンする。"
+        "・自分の足元に、山札からカードを１枚表向きで置く。",
+        "・【志炎】自分の足元に、山札から",
+        "　カードを２枚表向きで置く。"
       ]
     },
     "文": {
       "flavor": "はじまりはいつも、小さく、まばゆい。",
       "basic": "",
       "titleRuby": "き　ま　しえんしゃ",
-      "arrival": "相手全員は、自分の手札から黄のカードを１枚捨て、２枚ドローしてもよい。１人以上がそうしたなら、任意の４マスのカードをオープンする。",
-      "hand": "以下の効果のうち１つ得る。\n・任意の１マスのカードをオープンする。\n・【志炎】任意の４マスのカードをオープンする。"
+      "arrival": "相手全員は、自分の手札から黄のカードを１枚捨ててもよい。捨てたなら２枚ドローする。１人以上がそうしたなら、自分の足元に、山札からカードを２枚表向きで置く。",
+      "hand": "以下の効果のうち１つ得る。\n・自分の足元に、山札からカードを１枚表向きで置く。\n・【志炎】自分の足元に、山札からカードを２枚表向きで置く。"
     },
     "notes": [
       "🔴 2026-11-21: **0thリメイクの限定カード**。旧0thの「黄の志炎を待つ者」と**題名が同じで紛らわしい**ので、ユーザー判断で「黄を待つ志炎者　-スキンティラ-」に改名した。**旧0thの札とは別物。**",
@@ -135,8 +139,8 @@
     ],
     "en文": {
       "flavor": "The beginning is always small, and dazzling.",
-      "arrival": "Each opponent may discard 1 yellow card from their hand and draw 2. If at least 1 of them did so, flip the cards on any 4 spaces face-up.",
-      "hand": "Gain one of the following effects:\n・Flip the card on any 1 space face-up.\n・【Shien】Flip the cards on any 4 spaces face-up."
+      "arrival": "Each opponent may discard 1 yellow card from their hand; if they do, they draw 2. If at least 1 of them did so, place 2 cards from the deck face up on your own space.",
+      "hand": "Gain one of the following effects:\n・Place 1 card from the deck face up on your own space.\n・【Shien】Place 2 cards from the deck face up on your own space."
     }
   },
   {
@@ -152,7 +156,8 @@
     "印刷の行": {
       "arrival": [
         "相手全員は、自分の手札から緑のカードを",
-        "１枚捨て、２枚ドローしてもよい。",
+        "１枚捨ててもよい。",
+        "捨てたなら２枚ドローする。",
         "１人以上がそうしたなら、任意の２マスの",
         "裏向きのカードを、裏向きのまま別のマスに置く。"
       ],
@@ -168,7 +173,7 @@
       "flavor": "灰の下で、まだ何かが動いている。",
       "basic": "",
       "titleRuby": "みどり　ま　しえんしゃ",
-      "arrival": "相手全員は、自分の手札から緑のカードを１枚捨て、２枚ドローしてもよい。１人以上がそうしたなら、任意の２マスの裏向きのカードを、裏向きのまま別のマスに置く。",
+      "arrival": "相手全員は、自分の手札から緑のカードを１枚捨ててもよい。捨てたなら２枚ドローする。１人以上がそうしたなら、任意の２マスの裏向きのカードを、裏向きのまま別のマスに置く。",
       "hand": "以下の効果のうち１つ得る。\n・任意の１マスの裏向きのカードを、裏向きのまま別のマスに置く。\n・【志炎】任意の２マスの裏向きのカードを、裏向きのまま別のマスに置く。"
     },
     "notes": [
@@ -183,7 +188,7 @@
     ],
     "en文": {
       "flavor": "Under the ash, something is still moving.",
-      "arrival": "Each opponent may discard 1 green card from their hand and draw 2. If at least 1 of them did so, move the face-down cards on any 2 spaces to other spaces, keeping them face-down.",
+      "arrival": "Each opponent may discard 1 green card from their hand; if they do, they draw 2. If at least 1 of them did so, move the face-down cards on any 2 spaces to other spaces, keeping them face-down.",
       "hand": "Gain one of the following effects:\n・Move the face-down card on any 1 space to another space, keeping it face-down.\n・【Shien】Move the face-down cards on any 2 spaces to other spaces, keeping them face-down."
     }
   },
@@ -200,7 +205,8 @@
     "印刷の行": {
       "arrival": [
         "相手全員は、自分の手札から青のカードを",
-        "１枚捨て、２枚ドローしてもよい。",
+        "１枚捨ててもよい。",
+        "捨てたなら２枚ドローする。",
         "１人以上がそうしたなら、相手全員は",
         "自分の手札が２枚になるように捨てる。"
       ],
@@ -215,7 +221,7 @@
       "flavor": "一本の燭が照らせるのは、手の届く範囲だけだ。",
       "basic": "",
       "titleRuby": "あお　ま　しえんしゃ",
-      "arrival": "相手全員は、自分の手札から青のカードを１枚捨て、２枚ドローしてもよい。１人以上がそうしたなら、相手全員は自分の手札が２枚になるように捨てる。",
+      "arrival": "相手全員は、自分の手札から青のカードを１枚捨ててもよい。捨てたなら２枚ドローする。１人以上がそうしたなら、相手全員は自分の手札が２枚になるように捨てる。",
       "hand": "以下の効果のうち１つ得る。\n・相手全員は自分の手札を１枚捨てる。\n・【志炎】相手全員は自分の手札が２枚になるように捨てる。"
     },
     "notes": [
@@ -230,7 +236,7 @@
     ],
     "en文": {
       "flavor": "A single candle lights only what is within reach.",
-      "arrival": "Each opponent may discard 1 blue card from their hand and draw 2. If at least 1 of them did so, each opponent discards down to 2 cards in hand.",
+      "arrival": "Each opponent may discard 1 blue card from their hand; if they do, they draw 2. If at least 1 of them did so, each opponent discards down to 2 cards in hand.",
       "hand": "Gain one of the following effects:\n・Each opponent discards 1 card from their hand.\n・【Shien】Each opponent discards down to 2 cards in hand."
     }
   },
@@ -247,7 +253,8 @@
     "印刷の行": {
       "arrival": [
         "相手全員は、自分の手札から桃のカードを",
-        "１枚捨て、２枚ドローしてもよい。",
+        "１枚捨ててもよい。",
+        "捨てたなら２枚ドローする。",
         "１人以上がそうしたなら、３枚ドロー。"
       ],
       "hand": [
@@ -260,7 +267,7 @@
       "flavor": "編むたびに、炎は少しだけ大きくなる。",
       "basic": "",
       "titleRuby": "もも　ま　しえんしゃ",
-      "arrival": "相手全員は、自分の手札から桃のカードを１枚捨て、２枚ドローしてもよい。１人以上がそうしたなら、３枚ドロー。",
+      "arrival": "相手全員は、自分の手札から桃のカードを１枚捨ててもよい。捨てたなら２枚ドローする。１人以上がそうしたなら、３枚ドロー。",
       "hand": "以下の効果のうち１つ得る。\n・１枚ドロー。\n・【志炎】３枚ドロー。"
     },
     "notes": [
@@ -275,7 +282,7 @@
     ],
     "en文": {
       "flavor": "With every weave, the flame grows a little larger.",
-      "arrival": "Each opponent may discard 1 pink card from their hand and draw 2. If at least 1 of them did so, draw 3 cards.",
+      "arrival": "Each opponent may discard 1 pink card from their hand; if they do, they draw 2. If at least 1 of them did so, draw 3 cards.",
       "hand": "Gain one of the following effects:\n・Draw 1 card.\n・【Shien】Draw 3 cards."
     }
   },
@@ -292,22 +299,23 @@
     "印刷の行": {
       "arrival": [
         "相手全員は、自分の手札から紫のカードを",
-        "１枚捨て、２枚ドローしてもよい。",
+        "１枚捨ててもよい。",
+        "捨てたなら２枚ドローする。",
         "１人以上がそうしたなら、",
-        "２マス先に一気に強制移動する。"
+        "３マス先に一気に強制移動する。"
       ],
       "hand": [
         "以下の効果のうち１つ得る。",
         "・１マス強制移動する。",
-        "・【志炎】２マス先に一気に強制移動する。"
+        "・【志炎】３マス先に一気に強制移動する。"
       ]
     },
     "文": {
       "flavor": "灰になってようやく、火は土へ還る。",
       "basic": "",
       "titleRuby": "むらさき　ま　しえんしゃ",
-      "arrival": "相手全員は、自分の手札から紫のカードを１枚捨て、２枚ドローしてもよい。１人以上がそうしたなら、２マス先に一気に強制移動する。",
-      "hand": "以下の効果のうち１つ得る。\n・１マス強制移動する。\n・【志炎】２マス先に一気に強制移動する。"
+      "arrival": "相手全員は、自分の手札から紫のカードを１枚捨ててもよい。捨てたなら２枚ドローする。１人以上がそうしたなら、３マス先に一気に強制移動する。",
+      "hand": "以下の効果のうち１つ得る。\n・１マス強制移動する。\n・【志炎】３マス先に一気に強制移動する。"
     },
     "notes": [
       "🔴 2026-11-21: **0thリメイクの限定カード**。旧0thの「紫の志炎を待つ者」と**題名が同じで紛らわしい**ので、ユーザー判断で「紫を待つ志炎者　-ファウィラ-」に改名した。**旧0thの札とは別物。**",
@@ -321,8 +329,8 @@
     ],
     "en文": {
       "flavor": "Only once it becomes ash does the fire return to the earth.",
-      "arrival": "Each opponent may discard 1 purple card from their hand and draw 2. If at least 1 of them did so, you are forced to move 2 spaces in one leap.",
-      "hand": "Gain one of the following effects:\n・You are forced to move 1 space.\n・【Shien】You are forced to move 2 spaces in one leap."
+      "arrival": "Each opponent may discard 1 purple card from their hand; if they do, they draw 2. If at least 1 of them did so, you are forced to move 3 spaces in one leap.",
+      "hand": "Gain one of the following effects:\n・You are forced to move 1 space.\n・【Shien】You are forced to move 3 spaces in one leap."
     }
   }
 ]

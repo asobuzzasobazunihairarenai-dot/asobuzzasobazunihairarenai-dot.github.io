@@ -52,6 +52,8 @@ jobs:
         run: node tools/check-color-match.mjs
       - name: カード文の英語がそろっているか
         run: node tools/check-card-text-en.mjs
+      - name: 志炎者の文の正（cf-text-source.json）とアプリの文が一致しているか
+        run: node tools/check-cf-text-source.mjs
       - name: カードの補足に開発用の記法が混ざっていないか
         run: node tools/check-card-notes.mjs
       - name: 表向きで置く札を裏向きで飛ばしていないか
