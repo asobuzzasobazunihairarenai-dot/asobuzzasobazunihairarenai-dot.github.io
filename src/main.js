@@ -180,6 +180,9 @@ import {
   isNoticeQueueBusy,
   isPhaseAnnounceVisible,
   waitForNoticeSlot,
+  // 🔴【続き991】いつでも使える手札効果（志炎）の割り込みの窓に「中央を占めている」と
+  //   名乗らせるため（ユーザー要望「割り込みが出てる時はゲームが進まないように」）。
+  markCenterBusy,
 } from "./anim-gate.js";
 // 【#266】お知らせを待たせた時間を行動ログへ残す（ユーザー要望「表示タイミングをログに出るように」）。
 // anim-gate.js は import を一切持たない葉モジュールなので、記録する手段をここから差し込む。
@@ -5638,9 +5641,44 @@ async function resolveShikijaAtTurnEnd(endedPlayer) {
   // 🔴【続き882】**色者は2枚になった**ので、決め打ちをやめて表（shikija-dial.js）から探す。
   //   ⚠ 「他の色者カードが新たに場に出たときは、これを裏向きにする」＝**表向きは常に1枚**。
   //     その裏向きにする所は flipShikijaRivals()（下）。ここは1枚しか見つからない前提でよい。
-  const token = getState().tokens.find(
+  // 🔴🔴【#960・続き991・ユーザー裁定】**マスの一番上でなければ働かない。**
+  //   裁定「**一番上でなければだめです。盤面で見えていなけばダメ。**」
+  //   報告「色者の上にカードがあって色者が隠れてたのに色者が動いた」はそのとおりで、
+  //   それまで向き（faceUp）とゾーンだけを見ていて、**上に載っている札を見ていなかった**。
+  //   ⚠ 重なり順は tokens 配列の順だけで決まる（後ろほど上＝#18 の MOVE_TOKEN）。
+  const 一番上の札か = (tk) => {
+    const 同じマス = getState().tokens.filter(
+      (x) =>
+        x.kind === "card" &&
+        x.location.zone === "cell" &&
+        x.location.row === tk.location.row &&
+        x.location.col === tk.location.col
+    );
+    return 同じマス[同じマス.length - 1]?.id === tk.id;
+  };
+  const 表の色者 = getState().tokens.find(
     (tk) => tk.kind === "card" && hasShikijaDial(tk.cardId) && tk.faceUp && tk.location.zone === "cell"
   );
+  const token = 表の色者 && 一番上の札か(表の色者) ? 表の色者 : null;
+  // 🔴 **「隠れていた」を別の理由として残す。** 「色者が場に無い」に混ぜると、
+  //   次に報告が来た時にまた見分けられない（#948 でまさにそれを踏んだ）。
+  if (表の色者 && !token) {
+    const 同じマス = getState().tokens.filter(
+      (x) =>
+        x.kind === "card" &&
+        x.location.zone === "cell" &&
+        x.location.row === 表の色者.location.row &&
+        x.location.col === 表の色者.location.col
+    );
+    色者の記録("上に札が載っていて隠れている", {
+      endedPlayer,
+      cardId: 表の色者.cardId,
+      マス: { row: 表の色者.location.row, col: 表の色者.location.col },
+      同じマスの枚数: 同じマス.length,
+      上に何枚: Math.max(0, 同じマス.length - 1 - 同じマス.findIndex((x) => x.id === 表の色者.id)),
+    });
+    return;
+  }
   if (!token) {
     // 🔴 **「場に無い」の中身まで残す。** 裏向きなのか・マスの上に無いのか・そもそも1枚も
     //   出ていないのかで、原因がまったく違う（#948 を読むのに要る）。
@@ -11475,6 +11513,16 @@ function showAnytimeInterruptModal(player, tokens) {
   closeAnytimeInterruptModal();
   const modal = document.createElement("div");
   modal.id = "anytime-interrupt-modal";
+  // 🔴🔴【#491・#500・続き991・ユーザー要望】**この窓が出ている間はゲームを進めない。**
+  //   要望「志炎者の手札効果の割り込みが出てる時は、ゲームが進まないようにするのはどう？？」
+  //   ——報告 #491・#500「割り込むか悩んでいる間にCPUのフェイズが進んでしまった」と同じ。
+  //   ⇒ 続き988 で入れた「**中央を占めていると名乗る**」印を付けるだけでよい。これで
+  //     ・自動で先へ進める所（reconcilePhaseAutomation の門／12秒の上限つき）
+  //     ・お知らせの行列（この窓の上に知らせが座らない）
+  //     の両方が自動でこの窓を待つ。**新しい仕組みは足さない**（#477 の家族を作らない）。
+  //   ⚠ 窓は ANYTIME_INTERRUPT_MODAL_DURATION_MS（6秒）で閉じるので上限には当たらない。
+  //   ⚠ 閉じる時は要素ごと remove するので、印も一緒に消える（外し忘れが無い）。
+  markCenterBusy(modal);
 
   const title = document.createElement("div");
   title.className = "contact-approval-title";
