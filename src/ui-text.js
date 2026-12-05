@@ -1430,6 +1430,7 @@ const UI = {
     "ce.swapped": "{a}と{b}は駒の位置を入れ替えました。",
     // 【#659】入れ替えは「移動」ではないので、入れ替え先の裏向きのカードは開かない＝到達効果も起きない。
     "ce.swapFaceDownNoArrival": "入れ替え先のカードは裏向きのままです。入れ替えは移動ではないため、カードは開かず到達効果も起きません。",
+    "ce.cfShienSelfNotTarget": "この効果の対象は相手だけです（あなた自身は捨てません）。",
     "ce.fewestDraw": "{name}は１番少なくロックしているので１枚ドローします。",
     "ce.lowestWealthDraw": "{name}は財力が１番小さいので{n}枚ドローします。",
     "ce.swappedHands": "{a}と{b}は手札を1枚ずつ交換しました。",
@@ -4113,6 +4114,7 @@ const UI = {
     "ce.feStackPickNext": "Choose the next square to stack (squares you pick earlier end up lower in the pile, later picks end up on top)",
     "ce.swapped": "{a} and {b} swapped places.",
     "ce.swapFaceDownNoArrival": "The card you swapped onto stays face down. Swapping is not a move, so the card is not turned over and no arrival effect happens.",
+    "ce.cfShienSelfNotTarget": "This effect only targets your opponents — you do not discard for it yourself.",
     "ce.fewestDraw": "{name} has locked the fewest, so they draw 1 card.",
     "ce.lowestWealthDraw": "{name} has the lowest Wealth, so they draw {n} card(s).",
     "ce.swappedHands": "{a} and {b} each swapped one card from their hand.",

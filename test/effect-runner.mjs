@@ -12,7 +12,7 @@ import * as dok from "../src/deck-order-known.js";
 // 【#659・続き750】軽い通知（announceEffectNotice）を**鍵の名前で**記録する。
 //   文そのものを記録すると、台本が日本語に縛られる（言語を切り替えると落ちる）。
 //   ⇒ 知っている鍵だけ引き当てて、見つからなければ "other"。足したい時はここへ鍵を1つ書く。
-const 既知の通知キー = ["ce.swapFaceDownNoArrival", "ce.L958", "ce.L1364"];
+const 既知の通知キー = ["ce.swapFaceDownNoArrival", "ce.L958", "ce.L1364", "ce.cfShienSelfNotTarget"];
 const 通知の鍵 = (text) => 既知の通知キー.find((k) => uiT(k) === text) || "other";
 
 // 1ケース分を実行して最終 state 等を返す（アサーションは effect-cases.js の checkExpect が行う）。

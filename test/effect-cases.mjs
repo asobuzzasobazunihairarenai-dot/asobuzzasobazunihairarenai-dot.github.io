@@ -1096,7 +1096,7 @@ export const CASES = [
     ],
   },
   {
-    name: "志炎者 黄 スキンティラ(到達): 相手が同色を捨てたので、任意の４マスのカードをオープンする（在る分だけ＝善処の原則）",
+    name: "志炎者 黄 スキンティラ(到達): 🔴【続き983】相手が同色を捨てたので、足元に山札から2枚を表向きで置く",
     kind: "arrival",
     cardId: "cf-yellow-scintilla",
     state: {
@@ -1110,18 +1110,24 @@ export const CASES = [
         { id: "t1", kind: "card", cardId: "green-growing-trees", faceUp: false, location: { zone: "cell", row: 1, col: 1 } },
         { id: "t2", kind: "card", cardId: "green-growing-trees", faceUp: false, location: { zone: "cell", row: 1, col: 2 } },
       ],
-      piles: { deck: ["red-jump-pad", "red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
+      // 山札6枚: Bが2枚ドロー → 足元へ2枚置く → 残り2枚
+      piles: { deck: ["red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
     },
     ctx: { player: "A", cardId: "cf-yellow-scintilla", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
-    picks: { delegate: [{ tokenId: "bsame" }], location: [{ row: 1, col: 1 }, { row: 1, col: 2 }, "skip"] },
+    picks: { delegate: [{ tokenId: "bsame" }] },
     expect: [
       // 🔴 相手（B）本人に「捨てるか」を聞いている
       { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 1 },
       // 同色の札だけが捨てられ、違う色は残る
       { kind: "tokenGone", id: "bsame" },
       { kind: "tokenZone", id: "bother", zone: "hand" },
-      { kind: "tokenFaceUp", id: "t1" },
-      { kind: "tokenFaceUp", id: "t2" },
+      // 🔴【続き983】足元（3,3）に山札から2枚が**表向きで**置かれた（6 - Bの2ドロー - 2 = 2）
+      { kind: "cardAtCell", row: 3, col: 3, faceUp: true },
+      { kind: "deckLen", n: 2 },
+      // 🔴 **対照**: もう「任意のマスをオープン」ではないので、離れたマスの裏向きは裏のまま
+      //   （ここが表になっていたら古い効果が残っている）
+      { kind: "tokenFaceDown", id: "t1" },
+      { kind: "tokenFaceDown", id: "t2" },
     ],
   },
   {
@@ -1323,6 +1329,73 @@ export const CASES = [
     ],
   },
   {
+    name: "志炎者 赤(到達): 🔴【#952・#957】同じ色の手札を持っている本人に「あなたは対象外です」と一言出す",
+    kind: "arrival",
+    cardId: "cf-red-ignis",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "cf-red-ignis", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+        { id: "amine", kind: "card", cardId: "red-jump-pad", faceUp: false, location: { zone: "hand", player: "A" } },
+        { id: "bsame", kind: "card", cardId: "red-jump-pad", faceUp: false, location: { zone: "hand", player: "B" } },
+      ],
+      piles: { deck: ["red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "cf-red-ignis", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { delegate: [null] },
+    expect: [
+      { kind: "called", name: "notice", arg: "ce.cfShienSelfNotTarget", n: 1 },
+      // 🔴 一言を出しても、効果そのものは今までどおり（相手には聞く・本人の札は捨てない）
+      { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 1 },
+      { kind: "tokenZone", id: "amine", zone: "hand" },
+    ],
+  },
+  {
+    name: "志炎者 赤(到達): 🔴【#957】なないろの欠片を持っている本人にも一言出す（欠片はすべての色）",
+    kind: "arrival",
+    cardId: "cf-red-ignis",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "cf-red-ignis", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+        { id: "ashard", kind: "card", cardId: "rainbow-shard", faceUp: false, location: { zone: "hand", player: "A" } },
+        { id: "bother", kind: "card", cardId: "white-awakening", faceUp: false, location: { zone: "hand", player: "B" } },
+      ],
+      piles: { deck: ["red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "cf-red-ignis", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: {},
+    expect: [
+      { kind: "called", name: "notice", arg: "ce.cfShienSelfNotTarget", n: 1 },
+      // 🔴 報告 #957 そのものの形（相手は出せず不発）。それでも本人の欠片は捨てない。
+      { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 0 },
+      { kind: "tokenZone", id: "ashard", zone: "hand" },
+    ],
+  },
+  {
+    name: "志炎者 赤(到達): 🔴 対照＝本人が赤を持っていなければ一言は出さない（毎回出すとうるさい）",
+    kind: "arrival",
+    cardId: "cf-red-ignis",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "cf-red-ignis", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+        { id: "aother", kind: "card", cardId: "white-awakening", faceUp: false, location: { zone: "hand", player: "A" } },
+        { id: "bsame", kind: "card", cardId: "red-jump-pad", faceUp: false, location: { zone: "hand", player: "B" } },
+      ],
+      piles: { deck: ["red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "cf-red-ignis", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { delegate: [null] },
+    expect: [
+      { kind: "called", name: "notice", arg: "ce.cfShienSelfNotTarget", n: 0 },
+      { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 1 },
+    ],
+  },
+  {
     name: "志炎者 赤 イグニス(手札・ふつうの方): 任意の１マスのカードをすべて捨てる",
     kind: "hand",
     cardId: "cf-red-ignis",
@@ -1363,7 +1436,7 @@ export const CASES = [
     ],
   },
   {
-    name: "志炎者 黄 スキンティラ(手札・ふつうの方): 任意の１マスのカードをオープンする",
+    name: "志炎者 黄 スキンティラ(手札・ふつうの方): 🔴【続き983】足元に山札から1枚を表向きで置く",
     kind: "hand",
     cardId: "cf-yellow-scintilla",
     state: {
@@ -1376,10 +1449,14 @@ export const CASES = [
       piles: { deck: ["red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
     },
     ctx: { player: "A", cardId: "cf-yellow-scintilla", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
-    picks: { option: ["cf-yellow-scintilla-plain"], location: [{ row: 1, col: 1 }] },
+    picks: { option: ["cf-yellow-scintilla-plain"] },
     expect: [
       { kind: "tokenGone", id: "self" }, // 手札効果は発動時にこのカード自身を捨てる（記載が無ければ＝資料）
-      { kind: "tokenFaceUp", id: "t1" },
+      // 🔴【続き983】足元（3,3）へ山札から1枚を表向きで（2 - 1 = 1）
+      { kind: "cardAtCell", row: 3, col: 3, faceUp: true },
+      { kind: "deckLen", n: 1 },
+      // 🔴 **対照**: 離れたマスの裏向きは裏のまま（古い「オープンする」が残っていない）
+      { kind: "tokenFaceDown", id: "t1" },
     ],
   },
   {

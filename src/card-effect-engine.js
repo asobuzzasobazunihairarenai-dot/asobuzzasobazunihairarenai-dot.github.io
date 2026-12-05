@@ -2578,6 +2578,20 @@ async function runAction(action, ctx, helpers) {
       const 色 = action.color ?? getCardDefinition(ctx.cardId)?.color ?? null;
       if (!色) return false;
       const 引く枚数 = action.draw ?? 2;
+      // 🔴🔴【#952・#957・続き990】**「あなたは対象外です」を一言。**
+      //   報告が2回来た（#952 紫のファビラ・#957 赤のイグニス）。どちらも
+      //   **到達した本人が「自分の手札を捨てますか」を聞かれなかった**という訴えで、
+      //   カード文「**相手全員は**〜」のとおり**仕様どおり**。ただし
+      //   **遊ぶ人には分からない**（#729 の家族＝正しいのに壊れて見える）。
+      //   ⚠ 判定は**自分の手札だけ**を見るので、相手の手札は1文字も漏れない
+      //     （#893・続き921 の「不発の間」を台無しにしない）。
+      //   ⚠ 出すのは**聞きに行く前**＝迷いが生まれる瞬間。非ブロックの軽い通知。
+      //   ⚠ 同じ色を持っていない時は出さない（志炎者7枚で毎回出るとうるさい）。
+      if (
+        getHandTokens(ctx.player).some((tk) => cardMatchesColor(tk.cardId, 色) && isTargetableToken(tk))
+      ) {
+        await helpers.announceEffectNotice?.(ctx.cardId, t("ce.cfShienSelfNotTarget"));
+      }
       let 捨てた人 = 0;
       for (const p of rotatedActivePlayersFrom(ctx.player)) {
         if (p === ctx.player) continue;
@@ -4050,13 +4064,31 @@ async function runAction(action, ctx, helpers) {
       const ここ = ctx.pieceLocation;
       if (!ここ || ここ.zone !== "cell") return false;
       const 枚数 = action.count ?? 1;
+      const マス = { zone: "cell", row: ここ.row, col: ここ.col };
+      const そのマスの枚数 = () =>
+        getState().tokens.filter(
+          (tk) => tk.kind === "card" && tk.location.zone === "cell" && tk.location.row === ここ.row && tk.location.col === ここ.col
+        ).length;
       let 置いた = 0;
       for (let i = 0; i < 枚数; i++) {
-        const 置いた札 = await helpers.placeFromDeckReveal?.({ zone: "cell", row: ここ.row, col: ここ.col });
-        if (!置いた札) break; // 山札が尽きた
+        // 🔴🔴【続き990】**「置けたか」は盤面を見て決める。**
+        //   placeFromDeckReveal が返すのは**中身（cardId）**で、成否ではない。
+        //   オンラインでサーバーが中身を返せない時は**札は置かれたのに null** が返るので、
+        //   返り値で判定すると2枚目を置かずに止まる（今日の台本がこれを捕まえた）。
+        const 前の枚数 = そのマスの枚数();
+        await helpers.placeFromDeckReveal?.(マス);
+        if (そのマスの枚数() <= 前の枚数) break; // 山札も捨て場も尽きた（善処の原則）
         置いた++;
+        // 🔴🔴【続き990】**表向きにする。** カード文は「**表向きで**置く」だが、
+        //   placeFromDeckReveal は**試練の儀式専用で「裏向きのまま」置く**ヘルパー
+        //   （あちらは中央のじらしフリップのために後で別にめくる）。ここでめくらないと、
+        //   文と動きが食い違ったまま**到達も起きない**（裏向きには到達しない）。
+        const 一番上 = getState().tokens.filter(
+          (tk) => tk.kind === "card" && tk.location.zone === "cell" && tk.location.row === ここ.row && tk.location.col === ここ.col
+        ).slice(-1)[0];
+        if (一番上 && !一番上.faceUp) await helpers.flipCard?.(一番上.id);
         // 🔴【続き985】置いた先には**自分の駒が立っている**＝到達が起きる。1枚ずつ順に。
-        await helpers.triggerArrivalAtIfFaceUp?.({ zone: "cell", row: ここ.row, col: ここ.col }, ctx.player);
+        await helpers.triggerArrivalAtIfFaceUp?.(マス, ctx.player);
       }
       return 置いた > 0;
     }

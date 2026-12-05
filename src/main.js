@@ -5679,11 +5679,26 @@ async function resolveShikijaAtTurnEnd(endedPlayer) {
   const 捨色カード = 捨て場[捨て場.length - 1];
   // 🔴 ここまで来たら**必ず発動する**。何色が出たかを1行で残す
   //   （既にある logAction("shikija") は『お知らせの文』なので、色では探せない）。
+  // 🔴【#960・続き990】**色者の上に札が載っていたかを残す。**
+  //   報告「色者の上にカードがあって色者が隠れてたのに色者が動いた」を読もうとしたが、
+  //   いまの記録には**その欄が無く、確かめられなかった**。隠れていた色者が働くべきかは
+  //   ルールの判断（ユーザー待ち）なので、**まず分かるようにする**。
+  const 同じマスの札 = getState().tokens.filter(
+    (tk) =>
+      tk.kind === "card" &&
+      tk.location.zone === "cell" &&
+      tk.location.row === token.location.row &&
+      tk.location.col === token.location.col
+  );
   色者の記録("発動", {
     endedPlayer,
     cardId: token.cardId,
     捨色: 捨色カード,
     色: getCardDefinition(捨色カード)?.color ?? null,
+    マス: { row: token.location.row, col: token.location.col },
+    同じマスの枚数: 同じマスの札.length,
+    上に何枚: Math.max(0, 同じマスの札.length - 1 - 同じマスの札.findIndex((tk) => tk.id === token.id)),
+    一番上か: 同じマスの札[同じマスの札.length - 1]?.id === token.id,
   });
   render();
   const color = getCardDefinition(捨色カード)?.color ?? null;
