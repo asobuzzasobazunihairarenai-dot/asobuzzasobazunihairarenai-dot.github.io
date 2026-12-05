@@ -1689,7 +1689,11 @@ function countFaceDownCardsAtCell(row, col) {
 //   **どの色にも一致しなかった**。同じ取り違えは card-effect-engine.js:4104 のコメントでも
 //   注意されていた所（宣言色の判定で先に踏んでいる）。
 //   教訓: **色を突き合わせる所を足したら、必ず欠片の例外を書く。**
-function cardMatchesColor(cardId, color) {
+// 🔴【続き993】**export する。** オンラインで相手の手札の中身が見えない時は、
+//   相手の端末が自分の手札を同じ判定で絞る必要がある（main.js の
+//   `runMayDiscardColorDrawTask`）。⚠ **書き写さない**——判定が2か所に分かれると
+//   なないろの欠片の例外が片方だけ欠ける（#878・続き895 で3か所破れた）。
+export function cardMatchesColor(cardId, color) {
   if (!cardId || !color) return false;
   if (cardId === "rainbow-shard") return true; // ★これはすべての色である
   return getCardDefinition(cardId)?.color === color;
@@ -2595,13 +2599,23 @@ async function runAction(action, ctx, helpers) {
       let 捨てた人 = 0;
       for (const p of rotatedActivePlayersFrom(ctx.player)) {
         if (p === ctx.player) continue;
+        const 手札 = getHandTokens(p);
+        // 🔴🔴【#952・#957・続き993】**ここで相手の手札を色で絞れないことがある。**
+        //   `so7_game_tokens_visible` は手札の `card_id` を**持ち主以外には NULL** で返すので、
+        //   オンラインでは到達した人の端末に**相手の手札の枚数しか見えない**。
+        //   にもかかわらず色で絞っていたため、**相手が同色を持っていても候補0件＝毎回不発**
+        //   だった（報告2回。#957 のログも「手札の枚数:2／色が合った:0」）。
+        //   ⇒ **中身が見えない時は絞らずに聞く。** 相手の端末は自分の手札が見えるので、
+        //     あちらで同じ判定で絞る（main.js の `runMayDiscardColorDrawTask`）。
+        //   ⚠ アナログ版でも全員に聞く（持っていない人も「出しません」と言う）ので、
+        //     こちらの方が原作に近い。
+        //   ⚠ 続き990 で「仕様どおり」と結論づけたのは**誤り**だった。
+        const 絞れない = 手札.some((tk) => !tk.cardId);
         // ⚠ ファースト／エターナル等「他のカードの効果の対象にならない」札は出せない。
         // 🔴【#878・続き895】**なないろの欠片は「★これはすべての色である」ので出せる。**
         //   色を直に比べると拾えず、欠片しか持っていない人は「出せる札が無い」と見なされて
         //   聞かれないまま不発になっていた（報告どおり）。判定は cardMatchesColor に任せる。
-        const 候補 = getHandTokens(p).filter(
-          (tk) => cardMatchesColor(tk.cardId, 色) && isTargetableToken(tk)
-        );
+        const 候補 = 手札.filter((tk) => cardMatchesColor(tk.cardId, 色) && isTargetableToken(tk));
         // 🔴🔴【#893・続き921・ユーザー裁定】**ここが「不発の間」が要る唯一の所。**
         //   出せる札が無い人には聞かない（善処の原則）——ところがそれは
         //   **相手の手札の中身を見て決めている**ので、聞かずに飛ばすと
@@ -2613,19 +2627,34 @@ async function runAction(action, ctx, helpers) {
         //     『払えません』と言うので同じだけ漏れる）なので、間は置かない。
         //   🔴 **同じ形の札を足す時は、ここと同じように印を立てること**
         //     （`tools/check-color-match.mjs` が見張っている）。
-        if (候補.length === 0) {
+        // 🔴 飛ばすのは**中身が見えていて、本当に出せる札が無い**時だけ
+        //   （見えていないのに飛ばすのが、報告の不具合そのもの）。
+        if (候補.length === 0 && !絞れない) {
           色者の候補ゼロを記録(ctx.cardId, 色, p); // 🔴【#952・続き983】なぜ聞かなかったかを残す
           ctx.隠し手札で聞かなかった = true;
           continue;
         }
         const 返事 = await helpers.delegateToPlayer?.(p, "may-discard-color-draw", {
-          candidates: 候補.map((tk) => tk.id),
+          // 🔴 中身が見えない時は候補を渡さない（null）。**空の配列を渡すと**、あちらで
+          //   「出せる札が無い」と判定されて同じ不発になる。
+          candidates: 絞れない ? null : 候補.map((tk) => tk.id),
           color: 色,
           draw: 引く枚数,
           cardId: ctx.cardId,
           forPlayer: p,
         });
-        const 選んだ = 返事 && 返事.tokenId ? 候補.find((tk) => tk.id === 返事.tokenId) : null;
+        // 🔴 返事の検算（#581・続き751 と同じ考え方）。**その人の手札に実在する、触れる札**か。
+        //   ⚠ 待っている間に手札が動くことがあるので、**今の状態から**引き直す。
+        //   ⚠ 中身が見えない時は色までは確かめられない（見えないものは確かめられない）。
+        //     あちらの端末が同じ判定で絞っている。⇒ 色の検算は、既に色で絞ってある
+        //     `候補` に対して行う（ここで cardMatchesColor を呼ばない。呼ぶと
+        //     `check-color-match.mjs` の②が「聞かずに飛ばす所」と読んで落ちる
+        //     ——あの検査は「聞いた後の検算」を見分けられないので、こちらを合わせる）。
+        const 返事の札 = 返事 && 返事.tokenId ? getHandTokens(p).find((tk) => tk.id === 返事.tokenId) ?? null : null;
+        const 選んだ =
+          返事の札 && isTargetableToken(返事の札) && (絞れない || 候補.some((tk) => tk.id === 返事の札.id))
+            ? 返事の札
+            : null;
         if (!選んだ) continue; // 「しない」を選んだ（または選べなかった）
         await helpers.discardAndSync(選んだ.id);
         if (引く枚数 > 0) await helpers.drawCards(p, 引く枚数);
@@ -5634,15 +5663,30 @@ async function runAction(action, ctx, helpers) {
         if (p === ctx.player) continue; // 「相手全員」
         const 手札 = 捨てられる手札(p);
         if (手札.length === 0) continue; // 何も起きない（善処の原則）
+        // 🔴🔴【続き993】**志炎者と同じ落とし穴。** オンラインでは `so7_game_tokens_visible` が
+        //   手札の card_id を持ち主以外に NULL で返すので、ここで色では絞れない
+        //   ⇒ 同色が**必ず0件**になり、相手の端末では「渡す」が出ず**必ず3枚捨て**になっていた。
+        //   ⇒ 中身が見えない時は候補を渡さず（null）、**相手の端末で同じ判定で絞る**。
+        const 絞れない = 手札.some((tk) => !tk.cardId);
         // 🔴【#878 の家族・続き895】欠片は★すべての色なので「宣言色の１枚」として出せる。
         const 同色 = 手札.filter((tk) => cardMatchesColor(tk.cardId, 色));
         const 返事 = await helpers.delegateToPlayer?.(p, "greedy-palette", {
           color: 色,
-          candidates: 同色.map((tk) => tk.id),
+          candidates: 絞れない ? null : 同色.map((tk) => tk.id),
           discardCount: action.discardCount ?? 3,
         });
         // 返事が「渡す札の id」なら渡す。そうでなければ（届かない・時間切れ・本人が選んだ）捨てる。
-        const 渡す = 返事 && 同色.some((tk) => tk.id === 返事) ? 返事 : null;
+        // 🔴 検算は**その人の手札に実在する、触れる札か**。中身が見えない時は色までは
+        //   確かめられない（あちらの端末が同じ判定で絞っている）。
+        const 渡す = 返事
+          ? 絞れない
+            ? 捨てられる手札(p).some((tk) => tk.id === 返事)
+              ? 返事
+              : null
+            : 同色.some((tk) => tk.id === 返事)
+              ? 返事
+              : null
+          : null;
         if (渡す) {
           await helpers.moveAndSync(渡す, { zone: "hand", player: ctx.player });
           何かした = true;

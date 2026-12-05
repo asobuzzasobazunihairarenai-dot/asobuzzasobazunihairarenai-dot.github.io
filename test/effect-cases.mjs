@@ -1286,6 +1286,102 @@ export const CASES = [
       { kind: "pieceAt", player: "A", row: 3, col: 5 },
     ],
   },
+  // 🔴🔴【続き993】**同じ原因の2枚目**: 強欲なパレット（手札）の後半。
+  //   オンラインでは同色が必ず0件になり、相手の端末で「渡す」が出ず**必ず3枚捨て**だった。
+  {
+    name: "旧0th 強欲なパレット(手札): 🔴 相手の手札の中身が見えない（cardId=null）時も、渡す道が残る",
+    kind: "hand",
+    cardId: "0th-black-greedy-palette",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "0th-black-greedy-palette", faceUp: false, location: { zone: "hand", player: "A" } },
+        // 🔴 マスクされた相手の手札（枚数は分かるが中身は分からない）
+        { id: "bmask1", kind: "card", cardId: null, faceUp: false, location: { zone: "hand", player: "B" } },
+        { id: "bmask2", kind: "card", cardId: null, faceUp: false, location: { zone: "hand", player: "B" } },
+        { id: "bmask3", kind: "card", cardId: null, faceUp: false, location: { zone: "hand", player: "B" } },
+        { id: "bmask4", kind: "card", cardId: null, faceUp: false, location: { zone: "hand", player: "B" } },
+      ],
+      piles: { deck: ["red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "0th-black-greedy-palette", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { colors: [["red"]], delegate: ["bmask1"] },
+    expect: [
+      { kind: "called", name: "delegateToPlayer", arg: "greedy-palette", n: 1 },
+      // 🔴 本人が選んだ1枚が**使った人（A）の手札へ渡る**
+      //   （直す前は検算に落ちて、代わりに B の手札が3枚捨てられていた）
+      { kind: "tokenZone", id: "bmask1", zone: "hand", player: "A" },
+      // 🔴 残りは B の手札に在る（＝3枚捨てになっていない）
+      { kind: "tokenZone", id: "bmask2", zone: "hand", player: "B" },
+      { kind: "tokenZone", id: "bmask3", zone: "hand", player: "B" },
+      { kind: "tokenZone", id: "bmask4", zone: "hand", player: "B" },
+    ],
+  },
+
+  // 🔴🔴【#952・#957・続き993】**オンラインでは相手の手札の中身（cardId）が見えない。**
+  //   `so7_game_tokens_visible` が持ち主以外に `card_id` を NULL で返すので、到達した人の
+  //   端末では**相手の手札の色が1枚も一致せず**、「出せる札が無い」と判定されて**毎回不発**だった。
+  //   ⇒ 中身が見えない時は**絞らずに聞く**（相手の端末は自分の手札が見えるので、そこで絞る）。
+  //   ⚠ この台本の B の手札は **cardId: null**（＝オンラインでマスクされた姿そのもの）。
+  {
+    name: "志炎者 赤 イグニス(到達): 🔴 オンラインで相手の手札の中身が見えない（cardId=null）時も、本人に聞く",
+    kind: "arrival",
+    cardId: "cf-red-ignis",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "pieceB", kind: "piece", player: "B", location: { zone: "cell", row: 0, col: 0 } },
+        { id: "self", kind: "card", cardId: "cf-red-ignis", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+        // 🔴 マスクされた相手の手札（中身は分からないが、枚数は分かる）
+        { id: "bmasked1", kind: "card", cardId: null, faceUp: false, location: { zone: "hand", player: "B" } },
+        { id: "bmasked2", kind: "card", cardId: null, faceUp: false, location: { zone: "hand", player: "B" } },
+        { id: "t1", kind: "card", cardId: "green-growing-trees", faceUp: true, location: { zone: "cell", row: 1, col: 1 } },
+        { id: "t2", kind: "card", cardId: "green-growing-trees", faceUp: false, location: { zone: "cell", row: 1, col: 2 } },
+        { id: "t3", kind: "card", cardId: "green-growing-trees", faceUp: true, location: { zone: "cell", row: 1, col: 3 } },
+      ],
+      piles: { deck: ["red-jump-pad", "red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "cf-red-ignis", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { delegate: [{ tokenId: "bmasked1" }], location: [{ row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 }] },
+    expect: [
+      // 🔴 **聞いている**（ここが報告の核心。直す前は1回も聞かずに不発だった）
+      { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 1 },
+      // 本人が選んだ札が捨てられ、後半（３マス捨てる）も起きる
+      { kind: "tokenGone", id: "bmasked1" },
+      { kind: "tokenZone", id: "bmasked2", zone: "hand" },
+      { kind: "tokenGone", id: "t1" },
+      { kind: "tokenGone", id: "t2" },
+      { kind: "tokenGone", id: "t3" },
+    ],
+  },
+  // ⚠ 対照: **中身が見えていて、本当に同色が無い**時は、今までどおり聞かない（善処の原則＋#893 の印）。
+  {
+    name: "志炎者 赤 イグニス(到達): ⚠ 対照 中身が見えていて同色が無ければ、今までどおり聞かない",
+    kind: "arrival",
+    cardId: "cf-red-ignis",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "pieceB", kind: "piece", player: "B", location: { zone: "cell", row: 0, col: 0 } },
+        { id: "self", kind: "card", cardId: "cf-red-ignis", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+        { id: "bother", kind: "card", cardId: "white-awakening", faceUp: false, location: { zone: "hand", player: "B" } },
+        { id: "t1", kind: "card", cardId: "green-growing-trees", faceUp: true, location: { zone: "cell", row: 1, col: 1 } },
+      ],
+      piles: { deck: ["red-jump-pad", "red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "cf-red-ignis", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: {},
+    expect: [
+      { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 0 },
+      { kind: "tokenZone", id: "bother", zone: "hand" },
+      // 後半（３マス捨てる）も起きない
+      { kind: "tokenZone", id: "t1", zone: "cell" },
+    ],
+  },
+
   {
     name: "志炎者 赤(到達): 誰も捨てなかったので、３マスを捨てる効果は起きない（「１人以上がそうしたなら」）",
     kind: "arrival",

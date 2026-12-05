@@ -85,6 +85,9 @@ import {
   getInterruptWindowKind, // #527/#529: 行動ログに「どの宣言の窓か」を残す
   // 0th拡張（我忘れの白き龍の【色者】）: カードの向き（誰が表向きにしたか）。
   getCardOrientationSeat,
+  // 🔴【#952・#957・続き993】志炎者の到達で、**自分の手札**を同じ判定で絞るため
+  //   （オンラインでは engine 側から相手の手札の中身が見えない）。⚠ 書き写さない。
+  cardMatchesColor,
 } from "./card-effect-engine.js";
 import {
   reconcilePhaseAutomation,
@@ -5142,8 +5145,23 @@ async function runDelegatedArrivalTask(player, taskType, taskArg) {
 // ⚠ 候補は engine が色で絞って渡してくる。ここでは**渡された中から選ぶだけ**
 //   （色の判定を2か所に書くとズレる）。
 async function runMayDiscardColorDrawTask(player, taskArg) {
-  const ids = Array.isArray(taskArg?.candidates) ? taskArg.candidates : [];
-  const 候補 = getState().tokens.filter((t) => ids.includes(t.id));
+  // 🔴🔴【#952・#957・続き993】**候補が渡されない（null）＝engine 側からは中身が見えない。**
+  //   オンラインでは `so7_game_tokens_visible` が手札の card_id を持ち主以外に NULL で返すので、
+  //   到達した人の端末では相手の手札を色で絞れない（絞ると必ず0件＝毎回不発）。
+  //   **自分の手札は自分の端末では見える**ので、ここで同じ判定で絞る。
+  //   ⚠ 色の判定は engine の `cardMatchesColor` を import して使う（書き写すと、なないろの
+  //     欠片の例外が片方だけ欠ける＝#878・続き895 で3か所破れた）。
+  const ids = Array.isArray(taskArg?.candidates) ? taskArg.candidates : null;
+  const 候補 = ids
+    ? getState().tokens.filter((t2) => ids.includes(t2.id))
+    : getState().tokens.filter(
+        (t2) =>
+          t2.kind === "card" &&
+          t2.location.zone === "hand" &&
+          t2.location.player === player &&
+          cardMatchesColor(t2.cardId, taskArg?.color) &&
+          isTargetableToken(t2)
+      );
   if (候補.length === 0) return null; // 出せる札が無い（善処の原則）
   const 色名 = t("game.color." + taskArg.color);
   const 色 = 色名 && 色名 !== "game.color." + taskArg.color ? 色名 : String(taskArg.color ?? "");
@@ -5189,8 +5207,20 @@ async function runMayDiscardColorDrawTask(player, taskArg) {
 //     （状態を動かす所を1つにしておかないと、オンラインで二重に走る）。
 //   ⚠ 候補は engine が色で絞って渡してくる（色の判定を2か所に書くとズレる）。
 async function runGreedyPaletteTask(player, taskArg) {
-  const ids = Array.isArray(taskArg?.candidates) ? taskArg.candidates : [];
-  const 候補 = getState().tokens.filter((t2) => ids.includes(t2.id));
+  // 🔴🔴【続き993】**候補が渡されない（null）＝engine 側からは中身が見えない**（オンラインの
+  //   相手の手札）。志炎者と同じ形なので、**自分の手札から同じ判定で絞る**
+  //   （絞らないと「渡す」の道が消えて、必ず3枚捨てになる）。
+  const ids = Array.isArray(taskArg?.candidates) ? taskArg.candidates : null;
+  const 候補 = ids
+    ? getState().tokens.filter((t2) => ids.includes(t2.id))
+    : getState().tokens.filter(
+        (t2) =>
+          t2.kind === "card" &&
+          t2.location.zone === "hand" &&
+          t2.location.player === player &&
+          cardMatchesColor(t2.cardId, taskArg?.color) &&
+          isTargetableToken(t2)
+      );
   const 色名 = t("game.color." + taskArg.color);
   const 色 = 色名 && 色名 !== "game.color." + taskArg.color ? 色名 : String(taskArg.color ?? "");
   const 枚 = taskArg?.discardCount ?? 3;
