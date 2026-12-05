@@ -814,6 +814,14 @@ alter table so7_user_currency add column if not exists last_daily_bonus_date dat
 --   ⚠ 既に在る人は 0 から始まる＝**次に受け取った時に 1 になる**（嘘の数字を出さない）。
 alter table so7_user_currency add column if not exists daily_bonus_streak int not null default 0;
 
+-- 🔴🔴【続き1004】**古い署名を先に消す。** 2026-12-05 に実害が出た: 本番には
+--   引数を持たない古い版（so7_claim_daily_login_bonus()、20固定）が残っていて、
+--   下の p_amount つきを作った瞬間に**同じ名前の関数が2つ**になり、PostgREST が
+--   「どちらを呼べばいいか選べない」（PGRST203）で**ログインボーナスが誰ももらえなく**なった。
+--   ⚠ create or replace は**引数が違えば別物として増える**（置き換えてくれない）。
+--   ⚠ 消しても困らない: 中身は下の新しい方と同じ（20コイン・1日1回）＋連続日数。
+drop function if exists so7_claim_daily_login_bonus();
+
 create or replace function so7_claim_daily_login_bonus(p_amount int default 20)
 returns int
 language plpgsql
@@ -875,6 +883,9 @@ grant execute on function so7_get_daily_bonus_streak() to authenticated;
 -- 専用のため、本人（auth.uid()）の残高にそのまま加算するだけの独立関数にする。
 -- クライアント側(online.js awardCpuWinCurrency → victory.js)は「人間が勝った時」だけ
 -- 呼ぶ（CPUが勝った時は呼ばない）。未ログインならそもそもclientが無く呼ばれない。
+-- 🔴【続き1004】同じ地雷（上の説明参照）。本番には so7_award_cpu_win() が残っている。
+drop function if exists so7_award_cpu_win();
+
 create or replace function so7_award_cpu_win(p_amount int default 20)
 returns int
 language plpgsql

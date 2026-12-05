@@ -1241,7 +1241,11 @@ export async function awardMatchCurrency(winnerSeat) {
 // 受け取っていれば0が返る（RPC自体が1日1回に制限するため、呼び出し側は気軽に呼んでよい）。
 export async function claimDailyLoginBonus() {
   if (!client || !cachedUser) return 0;
-  const { data, error } = await client.rpc("so7_claim_daily_login_bonus");
+  // 🔴🔴【続き1004】**引数を明示して呼ぶ。** 本番には引数を持たない古い版が残っており、
+  //   引数なしで呼ぶと「どちらの関数か選べない」（PGRST203）で**ボーナスが丸ごと失敗する**。
+  //   p_amount を書けば名前が1つに絞れるので、古い版が残っていても通る。
+  //   ⚠ 古い版を消した後も、この呼び方のままで正しく通る（既定値と同じ 20 を渡している）。
+  const { data, error } = await client.rpc("so7_claim_daily_login_bonus", { p_amount: 20 });
   if (error) {
     console.error("so7_claim_daily_login_bonus failed (未実行のsupabase_setup_so7.sql追加分がある可能性)", error);
     return 0;

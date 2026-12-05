@@ -90,6 +90,7 @@ export const CHANGELOG = [
       "The Black Cube, Noir, which is currently in testing, can now be used in friendly matches as well. You are asked whether you want to play as Noir just before the deck selection screen. It only appears in rooms where the my-deck setting is on, because rooms without it always deal the usual seven colours. Your opponents play with the usual seven colours, and impressions are welcome through the bug report button at the top of the screen.",
     ],
     fixes: [
+      "ログインボーナスが受け取れなくなっていたのを直しました。",
       "ログインボーナスのお知らせが、スマホだととても小さく出ていました。",
       "白塔の下にカードを置くたびに、置いたカードの到達効果が起きてしまっていました。",
       "右下の「◯◯のターンです」が、明るい盤面の上で読みにくくなっていました。",
@@ -110,6 +111,7 @@ export const CHANGELOG = [
       "割り込みを使うか選んでいる間に、ゲームが先へ進んでしまうことがありました。",
     ],
     fixesEn: [
+      "Fixed the daily login bonus failing to be claimed.",
       "The daily login bonus dialog was tiny on phones.",
       "Placing a card under the White Tower fired that card's arrival effect every time.",
       "The \"it is X's turn\" panel at the bottom right was hard to read against the bright board.",
@@ -130,6 +132,7 @@ export const CHANGELOG = [
       "The game could move on while you were still deciding whether to use an interrupt.",
     ],
     devItems: [
+      "🔴🔴 【続き1004・自分で壊した】**本番のログインボーナスを十数分止めてしまった。** 続き1003 の SQL を本番へ流した直後、anon で叩いて確かめたら **PGRST203「Could not choose the best candidate function between: so7_claim_daily_login_bonus(), so7_claim_daily_login_bonus(p_amount => integer)」**＝**誰もボーナスを受け取れない**状態だった。🔴 正体: **本番には引数を持たない古い版が残っていた**（20固定・連続日数なし。pg_get_functiondef で中身を読み出して控えを取った）。`create or replace` は**引数が違えば別物として増える**ので、ファイルの `(p_amount int default 20)` を作った瞬間に**同じ名前が2つ**になった。⇒ ①ファイルに **`drop function if exists so7_claim_daily_login_bonus();` を作る前に足した**（全文を流せば直る形）②アプリは **`{ p_amount: 20 }` を明示して呼ぶ**（名前が1つに絞れるので、古い版が残っていても通る。消した後も同じ呼び方で正しい）。実測（本番・anon）: 引数なし=**PGRST203**／`p_amount` 明示=**not_authenticated**（＝関数が選ばれて走った）／新設の `so7_get_daily_bonus_streak`=**0 を返す**（正常）。🔴 **同じ地雷が `so7_award_cpu_win` にも在った**（本番は 0引数版だけ・ファイルは p_amount つき）＝**全文を流した時に初めて壊れる**はずだった。そちらにも同じ drop を足した。🔴 **教訓: 本番へ SQL を流したら、流した関数を実際に叩いて確かめる**（「Success. No rows returned」は**動くこと**を意味しない。本番と手元の食い違いは、流した後にしか見えない）。",
       "🔴 【#953・続き1003・ユーザー選択】演出を3つとも入れた（「コインが降る＋音」「連続ログイン日数を見せる」「押して開ける形にする」）。⚠ **新しい絵は1枚も足していない**——降るコインは既にあるセヴルのアイコン（CURRENCY_ICON）の使い回しで、**同じ src なので展開は1回ぶん**（#223 の家族を作らない）。⚠ **canvas は使わない**（全画面の canvas は1枚で約23MB ＝#441・#607 で実機が落ちている）＝全部 DOM＋CSS。⚠ 降らせるのは**モーダルの中だけ**（画面いっぱいに降らせると後ろのタップ判定に被る＝教訓3 の家族）。⚠ 大きさは **em** で書いた＝続き1002 の「ステージの縮みの打ち消し」が**そのまま効く**。⚠ 明るいテーマの文字色も置いた（教訓15。象牙色のままだと明るい地でほぼ読めない）。⚠ 音は**専用の音源が無い**ので `victoryColor` を流用した（私は音を聴けないので、合わなければ名前の差し替えだけで直る）。🔴 **連続日数はサーバーで数える**: `so7_user_currency` に `daily_bonus_streak` 列を足し、受け取りの時に「昨日もらっていれば +1、そうでなければ 1」で更新する。🔴🔴 **`so7_claim_daily_login_bonus` の返り値（int）は変えていない**——あれを変えると**利用者の端末のキャッシュに生きている古い版でボーナスが丸ごと出なくなる**（続き423 の教訓）⇒ 読むだけの `so7_get_daily_bonus_streak()` を別に足した。⚠ サーバーにまだ無い端末では 0 が返り、**連続日数の行だけ出ない**（今までどおりの見え方に落ちる）。実測（`scratchpad/_p953b.mjs` **OK 25** / NG 0・例外0。本物の `showDailyBonusToast` に聞いた＝配る側で window への口を1行＋音の控え1行＋連続日数を5で返す形。**指紋で4ファイルの無傷を両方の版で照合**）: 開ける前は金額も連続日数もコインも音も無い → 押すと金額・連続（5日・スタンプ7個中5個・あと2日）・コイン14枚・音・数え上げが0→20で止まる・箱の幅は45%のまま。🔴 **A/B**: 続き1002 の姿に戻すと**コインも音も連続日数も出ず、金額が最初から見えている**＝前の姿が再現。",
       "🔴 【#973・続き1003・ユーザー裁定】「旧0th」→「**元祖0th**」。報告「旧はなんか可哀想なかんじする。元祖とか？」。🔴 **同じ時に「0th拡張」も「元祖0th拡張」へ**——あれは**旧版の拡張**なので、リメイクの拡張が出た時に名前がぶつかる（報告の心配そのもの）。⚠ 変えたのは**画面に出る文だけ**（`ui-text.js` の7件＋4件、`card-set.js` の表示名4件）。セットのid（`old0th` / `ex0`）・品物のキー（`box-old0th`）・コードのコメントは**1文字も触っていない**（DBとサーバーの約束なので）。⚠ 「0thリメイク」は**この回では変えない**——「リメイクという言葉を付けなくなる」のは予定の話で、先に古い方の名前を分けておけば**後からいつでも「0th」に縮められる**。⚠ 候補のうち「初代」「初版」は採らなかった（**1st EDITION が別に在る**ので「初＝1st？」と取り違える）。",
       "⚠ 【続き1003】**この回は `supabase_setup_so7.sql` に追記がある**（連続ログイン日数の列と、読むだけの関数）。ユーザーが Supabase のダッシュボードの SQL Editor で**全文を貼って実行**する必要がある（`node tools/check-sql-rerun.mjs` で全文の再実行が安全なことは確かめてある）。**流すまでは連続日数の行だけ出ない**＝それ以外は今までどおり動く。",
@@ -187,6 +190,7 @@ export const CHANGELOG = [
       "🔴 【続き988】#951 のお礼の文面を**訂正した**（続き987 でこちらの読みが不正確だと分かった分）。「到達効果が3〜4件たまって順番待ちになっていた」と書いていたが、行列の中身は**その方自身の試練の儀式が生んだ内部の確認**で、関係ない効果が溜まっていたように読める言い方だった。⚠ **まだ本人に出していないかもしれない文**なので、間違ったままにしない。",
     ],
     devItemsEn: [
+      "Running the previous release's SQL on production briefly broke the daily login bonus: production still had an old argument-less so7_claim_daily_login_bonus(), so creating the file's (p_amount int default 20) version produced two overloads and PostgREST returned PGRST203 for every call. Fixed by pinning the RPC call to { p_amount: 20 } (unambiguous, and still correct once the old one is removed) and by adding drop function if exists ...() ahead of the create in the SQL file. The same latent trap existed for so7_award_cpu_win and got the same treatment. Lesson: after running SQL on production, actually call the function - \"Success. No rows returned\" does not mean it works.",
       "#953: all three presentation options were added (coin rain with sound, login streak, tap-to-open). No new art: the falling coins reuse the existing currency icon, so it decodes once. No canvas (a full-screen canvas costs ~23MB and has crashed real devices). The coins fall inside the modal only. Sizes are in em so the stage-scale cancellation from the previous change still applies. Light-theme colours added. The sound is borrowed from the victory ladder because there is no coin sound asset yet. The streak is counted server-side in a new daily_bonus_streak column; the existing claim function still returns an int (changing it would break cached older clients), and a separate read-only function returns the streak. Measured with the real modal: OK 25 / NG 0, with an A/B that reproduces the previous silent version.",
       "#973: \"Old 0th\" renamed to \"Original 0th\" and \"0th Expansion\" to \"Original 0th Expansion\" (it is the OLD edition's expansion, so a future remake expansion would collide). Display strings only - set ids, shop item keys and code comments are untouched. \"0th Remake\" is left alone for now so it can simply become \"0th\" later.",
       "This release adds SQL to supabase_setup_so7.sql (the streak column and a read-only function). It must be run by hand in the Supabase SQL editor; until then only the streak line is missing.",
