@@ -2134,16 +2134,41 @@ async function getOpenRoomMemberCount(gameId) {
   }
 }
 
-export async function joinRoom(gameId, passwordAttempt) {
+// 🔴🔴【#966・続き998】**自分の席が既に在る時は数えない。**
+//
+//   報告「ランクマッチで対戦開始まで押せるけど、対局に失敗する」。正体はこの満席の守りで、
+//   **4人のランク戦でだけ**起きていた。経緯:
+//     ・2026-09-21（#355）ここに満席の守りを足した。当時 `so7_games_list` は
+//       `and not g.is_ranked` でランクの部屋を**一覧から外していた**ので、
+//       ランクでは行が見つからず（count が null）＝**この守りは当たらなかった。**
+//     ・2026-11-16（続き739・#682）合言葉フレンドランク戦の入口を一覧へ移すため、
+//       その `not is_ranked` を**外した**。⇒ ランクの部屋も一覧に出るようになり、
+//       **この守りが黙ってランク戦にも効き始めた。**
+//   ランクの席は `so7_ranked_create_game` が**対局を作る時に全員ぶん先に作る**ので、
+//   4人のランク戦では自分が入る前から `member_count` が **4**。
+//   ⇒ 4 >= MAX_SEATS(4) で `room_full` を投げ、`enterRankedGame` の catch が
+//     「対局への入場に失敗しました」を出して終わる（報告の文面そのまま）。
+//   🔴 しかも `startGame`（BOOTSTRAP）は `joinRoom` の**後**なので、**誰も入れない
+//     ＝誰も開始しない＝部屋は status='open' のまま**で、何度やっても同じ所で落ちる。
+//
+//   ⇒ **自分の席が既に在ると分かっている呼び方では数えない**（`seatAlreadyMine`）。
+//   ⚠ **一覧や部屋コードから入る道の守りは1行も変えない**——#355（5人目が席を
+//     もらえないまま盤面を見る）はそのまま防ぐ。
+//   ⚠ **「ランクの部屋なら数えない」にしてはいけない。** 合言葉フレンドランク戦は
+//     **一覧から人が入ってくる部屋**なので、そこで数えるのをやめると #355 が戻る。
+//     見分ける鍵は「ランクかどうか」ではなく「**自分の席が既に在るか**」。
+export async function joinRoom(gameId, passwordAttempt, options) {
   return withLog("部屋に参加", async () => {
     const user = await getCurrentUser();
     if (!user) throw new Error(t("on.err.signIn"));
 
-    const memberCount = await getOpenRoomMemberCount(gameId);
-    if (memberCount !== null && memberCount >= MAX_SEATS) {
-      const full = new Error(t("on.err.roomFull", { n: MAX_SEATS }));
-      full.code = ROOM_FULL_ERROR;
-      throw full;
+    if (!options?.seatAlreadyMine) {
+      const memberCount = await getOpenRoomMemberCount(gameId);
+      if (memberCount !== null && memberCount >= MAX_SEATS) {
+        const full = new Error(t("on.err.roomFull", { n: MAX_SEATS }));
+        full.code = ROOM_FULL_ERROR;
+        throw full;
+      }
     }
 
     const { error } = await client.rpc("so7_join_room", {

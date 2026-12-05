@@ -749,7 +749,11 @@ async function enterRankedGame(gameId, opponents) {
     await captureRankedPreMatchRank();
     // 席は so7_ranked_ready がサーバー側で作成済み → so7_join_room は即return、
     // subscribeToGame が online mode/transport/hydrate/heartbeat を立てる。
-    await joinRoom(gameId);
+    // 🔴【#966・続き998】**席は既にこちらのもの**だと伝える（上の `so7_ranked_ready` が
+    //   サーバー側で全員ぶん作っている）。伝えないと、4人のランク戦では自分を含めた4席が
+    //   「満席」と数えられて入場が弾かれる＝報告「対局に失敗する」。詳しい経緯は
+    //   online.js の joinRoom の注に書いた。
+    await joinRoom(gameId, null, { seatAlreadyMine: true });
     // 二重BOOTSTRAP防止: 参加者全員のuser_idのうちアルファベット順で最も先の1人だけが開始を
     // トリガーする（2〜4人共通。maybeTriggerRematchと同じ考え方）。他の人は誰かのBOOTSTRAPの
     // hydrateで盤面が出る。
