@@ -104,15 +104,15 @@ export function onCardSetChange(fn) {
 // 画面に出す名前（ui-text を import しないで済むように、呼ぶ側が訳す前提の素の文字列）。
 export const CARD_SET_LABEL_JA = {
   [CARD_SETS.REMAKE]: "リメイク（33種）",
-  [CARD_SETS.EX0]: "0th拡張（33種）",
+  [CARD_SETS.EX0]: "元祖0th拡張（33種）",
   [CARD_SETS.FIRST_ED]: "1st EDITION（19種）",
-  [CARD_SETS.OLD_0TH]: "旧0th EDITION（19種）",
+  [CARD_SETS.OLD_0TH]: "元祖0th EDITION（19種）",
   [CARD_SETS.MIXED]: "まぜる（全部）",
 };
 export const CARD_SET_LABEL_EN = {
   [CARD_SETS.REMAKE]: "Remake (33 cards)",
-  [CARD_SETS.EX0]: "0th Expansion (33 cards)",
+  [CARD_SETS.EX0]: "Original 0th Expansion (33 cards)",
   [CARD_SETS.FIRST_ED]: "1st EDITION (19 cards)",
-  [CARD_SETS.OLD_0TH]: "Old 0th EDITION (19 cards)",
+  [CARD_SETS.OLD_0TH]: "Original 0th EDITION (19 cards)",
   [CARD_SETS.MIXED]: "Mixed (all)",
 };

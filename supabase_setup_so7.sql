@@ -810,6 +810,9 @@ grant execute on function so7_award_match_currency(text, int, text, int) to auth
 -- （online.jsのclaimDailyLoginBonus参照、ログイン直後に自動で呼ぶ）。既に本日分を
 -- 受け取り済みなら何もせず0を返す（エラーにはしない）。
 alter table so7_user_currency add column if not exists last_daily_bonus_date date;
+-- 【#953・続き1003】連続ログイン日数（ユーザー選択「連続ログイン日数を見せる」）。
+--   ⚠ 既に在る人は 0 から始まる＝**次に受け取った時に 1 になる**（嘘の数字を出さない）。
+alter table so7_user_currency add column if not exists daily_bonus_streak int not null default 0;
 
 create or replace function so7_claim_daily_login_bonus(p_amount int default 20)
 returns int
@@ -820,6 +823,7 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_last date;
+  v_streak int;
 begin
   if v_uid is null then
     raise exception 'not_authenticated';
@@ -828,17 +832,42 @@ begin
   if v_last is not null and v_last = current_date then
     return 0;
   end if;
-  insert into so7_user_currency (user_id, balance, last_daily_bonus_date, updated_at)
-  values (v_uid, p_amount, current_date, now())
+  -- 【#953・続き1003】連続ログイン日数。**昨日もらっていれば +1、そうでなければ 1 に戻す。**
+  --   ⚠ 返り値は今までどおり **int（もらえた額）のまま**。連続日数は別の読むだけの
+  --     関数（so7_get_daily_bonus_streak）で取る——ここの返り値の形を変えると、
+  --     利用者の端末のキャッシュに生きている**古い版のアプリでボーナスが出なくなる**。
+  --   ⚠ 1日1回しかここへ来ない（上の current_date の門）ので、二重に数えることはない。
+  v_streak := case when v_last is not null and v_last = current_date - 1
+                then coalesce((select daily_bonus_streak from so7_user_currency where user_id = v_uid), 0) + 1
+                else 1 end;
+  insert into so7_user_currency (user_id, balance, last_daily_bonus_date, daily_bonus_streak, updated_at)
+  values (v_uid, p_amount, current_date, v_streak, now())
   on conflict (user_id) do update
     set balance = so7_user_currency.balance + p_amount,
         last_daily_bonus_date = current_date,
+        daily_bonus_streak = v_streak,
         updated_at = now();
   return p_amount;
 end;
 $$;
 revoke execute on function so7_claim_daily_login_bonus(int) from public;
 grant execute on function so7_claim_daily_login_bonus(int) to authenticated;
+
+-- 【#953・続き1003】連続ログイン日数を**読むだけ**の関数（画面に出すため）。
+--   ⚠ 受け取りの関数と分けた理由: あちらの返り値（int）を変えると、利用者の端末の
+--     キャッシュに生きている古い版のアプリでボーナスが出なくなる（続き423 の教訓）。
+--   ⚠ 自分のぶんだけ（auth.uid()）。他人の連続日数は読めない。
+--   ⚠ 行がまだ無い人・古い行の人は 0 を返す（画面はその時は何も出さない）。
+create or replace function so7_get_daily_bonus_streak()
+returns int
+language sql
+security definer
+set search_path = public, extensions
+as $$
+  select coalesce((select daily_bonus_streak from so7_user_currency where user_id = auth.uid()), 0);
+$$;
+revoke execute on function so7_get_daily_bonus_streak() from public;
+grant execute on function so7_get_daily_bonus_streak() to authenticated;
 
 -- ユーザー要望「CPU戦（1人用）で勝利したらお金ももらえるようにしてあげたい」。
 -- ユーザー確定方針: 勝つたびに毎回20コイン（1日の上限なし）。オンライン対戦の

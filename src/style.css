@@ -7785,6 +7785,135 @@ body.is-phone-device #admin-panel {
   font-size: 0.95em;
   cursor: pointer;
 }
+/* ── 🔴【#953・続き1003】押して開ける所・降るコイン・連続ログインのスタンプ ──
+   ユーザー選択（2026-12-05）: 「コインが降る＋音」「連続ログイン日数を見せる」
+   「押して開ける形にする」の3つとも。
+   ⚠ **canvas は使わない**（全画面の canvas は1枚で約23MB ＝#441・#607 で実機が落ちている）。
+   ⚠ 降るコインは**この箱の中だけ**（画面いっぱいに降らせると後ろのタップ判定に被る＝教訓3）。
+   ⚠ 大きさは **em**（箱の font-size に乗る）＝続き1002 の「縮みの打ち消し」が**そのまま効く**。
+   ⚠ 文字色は決め打ちしない（教訓15）。既存の .daily-bonus-modal-* と同じ色を使う。 */
+.daily-bonus-modal-lid {
+  display: block;
+  margin: 0.2em auto 0.6em;
+  padding: 0.5em 1em;
+  border: none;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 35%, rgba(253, 230, 138, 0.22), rgba(245, 158, 11, 0.1) 60%, transparent 70%);
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.18s ease, opacity 0.32s ease;
+}
+.daily-bonus-modal-lid:hover {
+  transform: scale(1.04);
+}
+.daily-bonus-modal-lid-coin {
+  display: block;
+  width: 4.2em;
+  height: 4.2em;
+  margin: 0 auto 0.3em;
+  animation: daily-bonus-lid-bob 1.9s ease-in-out infinite;
+}
+.daily-bonus-modal-lid-text {
+  display: block;
+  font-size: 0.85em;
+  opacity: 0.9;
+}
+/* 開けた瞬間: コインが弾けて消える（押した所から始まる感じを残す）。 */
+.daily-bonus-modal-lid.is-open {
+  transform: scale(1.5);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes daily-bonus-lid-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.25em);
+  }
+}
+/* 金額が止まった時の一撃（数え上げの終わり）。 */
+.daily-bonus-modal-amount.is-landed {
+  animation: daily-bonus-amount-pop 0.42s ease-out;
+}
+@keyframes daily-bonus-amount-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* 降るコイン。箱の中だけに降らせるので、親（#daily-bonus-modal）は position 済み。 */
+.daily-bonus-modal-rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.daily-bonus-modal-rain img {
+  position: absolute;
+  top: -2em;
+  width: 1.3em;
+  height: 1.3em;
+  animation-name: daily-bonus-coin-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes daily-bonus-coin-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  /* 🔴 実測: ここが無いと 12%→100% で延々と薄れ、明るいテーマの象牙の地では
+     ほとんど見えなかった（scratchpad/_953-rain.png）。消えるのは終わりぎわだけにする。 */
+  78% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift, 0), 18em) rotate(var(--rot, 360deg));
+    opacity: 0;
+  }
+}
+/* 連続ログイン日数とスタンプ。 */
+.daily-bonus-modal-streak {
+  margin: 0.1em 0 0.6em;
+}
+.daily-bonus-modal-streak-line {
+  font-size: 0.95em;
+  font-weight: 700;
+  color: #fde68a;
+}
+.daily-bonus-modal-stamps {
+  display: flex;
+  justify-content: center;
+  gap: 0.3em;
+  margin: 0.35em 0 0.2em;
+}
+.daily-bonus-modal-stamps i {
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 50%;
+  border: 0.1em solid rgba(253, 230, 138, 0.45);
+}
+.daily-bonus-modal-stamps i.is-on {
+  background: #f59e0b;
+  border-color: #fde68a;
+  box-shadow: 0 0 0.35em rgba(245, 158, 11, 0.8);
+}
+.daily-bonus-modal-streak-next {
+  font-size: 0.72em;
+  opacity: 0.75;
+}
+
 /* 🔴🔴【#953・続き1002】**指で押す端末では、ステージの縮みを打ち消す。**
    報告「ログインボーナスのモーダルがスマホだと小さい気がします！」。
    実測（スマホ横向き 932x430）: 箱は **168x110px ＝幅18%・高さ26%**、題の字は
@@ -8240,6 +8369,19 @@ body.theme-light .daily-bonus-modal-amount {
 }
 body.theme-light .daily-bonus-modal-note {
   color: #6b5f47;
+}
+/* 🔴【#953・続き1003・教訓15】**明るいテーマに文字色を置き忘れない。**
+   既定の象牙色（#fde68a）のままだと、明るいテーマの地（#fffdf7）でほぼ読めない。 */
+body.theme-light .daily-bonus-modal-streak-line {
+  color: #a9740a;
+}
+body.theme-light .daily-bonus-modal-stamps i {
+  border-color: rgba(176, 141, 63, 0.5);
+}
+body.theme-light .daily-bonus-modal-stamps i.is-on {
+  background: #d4940c;
+  border-color: #a9740a;
+  box-shadow: 0 0 0.35em rgba(176, 141, 63, 0.55);
 }
 #daily-bonus-toast {
   position: fixed;

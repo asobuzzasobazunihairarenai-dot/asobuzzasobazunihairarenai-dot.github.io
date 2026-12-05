@@ -1249,6 +1249,22 @@ export async function claimDailyLoginBonus() {
   return data ?? 0;
 }
 
+// 【#953・続き1003】連続ログイン日数（ログインボーナスの画面に出す）。
+//   ⚠ **受け取りの関数とは分けてある。** あちらの返り値（int）を変えると、利用者の
+//     端末のキャッシュに生きている古い版のアプリで**ボーナスが丸ごと出なくなる**
+//     （続き423 の教訓）。こちらは読むだけなので、足しても何も壊れない。
+//   ⚠ サーバーにこの関数がまだ無い端末（SQL を流す前）では error になるので **0 を返す**
+//     ＝画面は何も出さない（今までどおりの見え方に落ちる）。
+export async function getDailyBonusStreak() {
+  if (!client || !cachedUser) return 0;
+  const { data, error } = await client.rpc("so7_get_daily_bonus_streak");
+  if (error) {
+    console.error("so7_get_daily_bonus_streak failed (未実行のsupabase_setup_so7.sql追加分がある可能性)", error);
+    return 0;
+  }
+  return data ?? 0;
+}
+
 // ユーザー要望「CPU戦で勝利したらお金ももらえるように」。ユーザー確定方針: 毎回20コイン
 // （上限なし）。victory.js が「人間がCPU戦で勝った時」だけ呼ぶ。未ログイン時は残高の
 // 概念が無い（アカウント紐付けのため）ので0を返し、呼び出し側は演出を出さない。

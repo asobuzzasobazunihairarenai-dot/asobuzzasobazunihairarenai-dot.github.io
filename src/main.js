@@ -263,7 +263,7 @@ import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundP
 import { openPetPicker, registerPetHelpers, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc, pushMyPetToProfile } from "./pet-skins.js";
 // 【続き495】対戦開始前の紹介に出す段位バッジ（ランク戦のときだけ）。
 import { buildRankBadgeImage, rankName } from "./rank-badge.js";
-import { createModalCloseX, createBackdrop, createOpenGuard, showConfirmModal } from "./ui-helpers.js";
+import { createModalCloseX, createBackdrop, createOpenGuard, showConfirmModal, CURRENCY_ICON } from "./ui-helpers.js"; // CURRENCY_ICON は #953・続き1003（降るコイン）
 import {
   getPlayerName,
   getPlayerAvatar,
@@ -494,6 +494,7 @@ import {
   isItemUnlocked,
   openShop,
   claimDailyLoginBonus,
+  getDailyBonusStreak, // 【#953・続き1003】連続ログイン日数（画面に出すだけ）
   isAdminUser,
   adminGrantCurrency,
   getAdminStats,
@@ -25656,7 +25657,18 @@ function showDailyBonusToast(amount) {
   // ユーザー要望「ログインでお金がもらえる時はモーダルで」。1日1回のログインボーナスを
   // 中央モーダルで知らせる（背景/×クリックで閉じる）。
   // 【#447・2026-10-31】開いている間に言語が変わったら貼り直す（下の説明参照）。
+  //
+  // 🔴【#953・続き1003】**押して開ける形＋コインが降る＋連続ログイン日数**（ユーザー選択）。
+  //   報告「ログインボーナスのモーダル、スマホだと小さい気がします！**もっとワクワクする
+  //   演出があるといいかも！**」⇒ 大きさは続き1002 で直した。この回は演出の方で、
+  //   ユーザーが3つとも選んだ（コインが降る＋音／連続ログイン日数／押して開ける形）。
+  //   ⚠ **お金はもう入っている**（claimDailyLoginBonus はこのモーダルより前に終わっている）。
+  //     ここでやっているのは**見せ方だけ**なので、開けずに閉じても1枚も損しない。
+  //   ⚠ 新しい絵は1枚も足していない（降るコインは既にある通貨アイコン1枚の使い回し＝
+  //     同じ src なので**展開は1回ぶん**。#223 の家族を作らない）。
+  //   ⚠ canvas は使わない（全画面の canvas は1枚で約23MB ＝#441・#607 で実機が落ちている）。
   let offLang = null;
+  let 数えるタイマー = null;
   const close = () => {
     if (offLang) {
       try {
@@ -25666,6 +25678,9 @@ function showDailyBonusToast(amount) {
       }
       offLang = null;
     }
+    // ⚠ 数え上げの途中で閉じられてもタイマーを残さない（閉じた後に動く物を作らない）。
+    clearInterval(数えるタイマー);
+    数えるタイマー = null;
     backdrop.remove();
     modal.remove();
   };
@@ -25675,24 +25690,142 @@ function showDailyBonusToast(amount) {
   const title = document.createElement("div");
   title.className = "daily-bonus-modal-title";
   title.textContent = t("game.loginBonus.title");
+
+  // 🔴 押して開ける所（大きなコイン）。開ける前は金額を見せない＝開ける楽しみを残す。
+  const 蓋 = document.createElement("button");
+  蓋.className = "daily-bonus-modal-lid";
+  蓋.type = "button";
+  const 蓋のコイン = document.createElement("img");
+  蓋のコイン.className = "daily-bonus-modal-lid-coin";
+  蓋のコイン.src = CURRENCY_ICON;
+  蓋のコイン.alt = "";
+  const 蓋の文 = document.createElement("span");
+  蓋の文.className = "daily-bonus-modal-lid-text";
+  蓋の文.textContent = t("game.loginBonus.open");
+  蓋.appendChild(蓋のコイン);
+  蓋.appendChild(蓋の文);
+
   const amountEl = document.createElement("div");
   amountEl.className = "daily-bonus-modal-amount";
   // 🔴【#844 #846・続き871】絵文字ではなく本物のセヴルアイコン＋金額（総点検）。
   setTextWithCoin(amountEl, t("game.loginBonus.amount", { n: amount }));
+  amountEl.style.display = "none"; // 開けるまで隠す
+
+  // 連続ログイン日数（サーバーから遅れて届くので、届いたら足す形にする）。
+  const 連続 = document.createElement("div");
+  連続.className = "daily-bonus-modal-streak";
+  連続.style.display = "none";
+
   const note = document.createElement("div");
   note.className = "daily-bonus-modal-note";
   note.textContent = t("game.loginBonus.body");
   const okBtn = document.createElement("button");
   okBtn.className = "daily-bonus-modal-ok";
   okBtn.textContent = t("game.loginBonus.claim");
-  okBtn.addEventListener("click", close);
   modal.appendChild(createModalCloseX(close));
   modal.appendChild(title);
+  modal.appendChild(蓋);
   modal.appendChild(amountEl);
+  modal.appendChild(連続);
   modal.appendChild(note);
   modal.appendChild(okBtn);
   document.body.appendChild(backdrop);
   document.body.appendChild(modal);
+
+  // ── 連続ログイン日数を読む（開ける前でも後でもよい）────────────────────────
+  //   ⚠ **待たない**（通信を待つ間モーダルが空っぽになるのを避ける）。
+  //   ⚠ 0（まだ数えていない人・SQL を流す前の端末）なら**何も出さない**＝嘘を出さない。
+  let 連続日数 = 0;
+  // ⚠ 開けたかどうかは**連続日数を貼る所より前**に宣言する（あちらが読むので、
+  //   後ろで宣言すると通信が速かった時に初期化前の読み取りになる）。
+  let 開けた = false;
+  const 連続を貼る = () => {
+    if (連続日数 <= 0) return;
+    連続.textContent = "";
+    const 行 = document.createElement("div");
+    行.className = "daily-bonus-modal-streak-line";
+    行.textContent = t("game.loginBonus.streak", { n: 連続日数 });
+    連続.appendChild(行);
+    // 7日ぶんのスタンプ（1周したら押し直す＝「あと何日で節目か」が目で分かる）。
+    const 並び = document.createElement("div");
+    並び.className = "daily-bonus-modal-stamps";
+    const 位置 = ((連続日数 - 1) % 7) + 1;
+    for (let i = 1; i <= 7; i++) {
+      const 丸 = document.createElement("i");
+      if (i <= 位置) 丸.className = "is-on";
+      並び.appendChild(丸);
+    }
+    連続.appendChild(並び);
+    if (位置 < 7) {
+      const 次 = document.createElement("div");
+      次.className = "daily-bonus-modal-streak-next";
+      次.textContent = t("game.loginBonus.streakNext", { n: 7 - 位置 });
+      連続.appendChild(次);
+    }
+    if (開けた) 連続.style.display = "block";
+  };
+  getDailyBonusStreak()
+    .then((n) => {
+      連続日数 = Number(n) || 0;
+      連続を貼る();
+    })
+    .catch(() => {
+      /* 読めなくてもボーナスの表示は壊さない（連続日数だけ出ない） */
+    });
+
+  // ── 開ける ──────────────────────────────────────────────────────────────
+  const 開ける = () => {
+    if (開けた) return;
+    開けた = true;
+    蓋.classList.add("is-open");
+    // ⚠ 蓋そのものは**消さずに畳む**（消すとモーダルの高さが跳ねて、押した指の下で
+    //   「とじる」が動く）。
+    setTimeout(() => {
+      蓋.style.display = "none";
+    }, 420);
+    amountEl.style.display = "block";
+    連続.style.display = 連続日数 > 0 ? "block" : "none";
+    okBtn.textContent = t("game.loginBonus.close");
+    // 🔴 音。⚠ **専用の音源は無い**ので、勝利の段の1本目（短い確認音）を流用している。
+    //   私は音を聴けないので、合わなければここの名前を差し替えてほしい（続き1003）。
+    playSound("victoryColor");
+    // コインが降る。⚠ 要素は**この箱の中だけ**（画面いっぱいに降らせると、
+    //   後ろの盤面のタップ判定に被る＝教訓3 の家族）。
+    const 雨 = document.createElement("div");
+    雨.className = "daily-bonus-modal-rain";
+    for (let i = 0; i < 14; i++) {
+      const c = document.createElement("img");
+      c.src = CURRENCY_ICON; // 同じ src ＝展開は1回ぶん
+      c.alt = "";
+      c.style.left = Math.random() * 100 + "%";
+      c.style.animationDelay = Math.random() * 0.5 + "s";
+      c.style.animationDuration = 1.1 + Math.random() * 0.9 + "s";
+      c.style.setProperty("--drift", (Math.random() * 2 - 1) * 60 + "px");
+      c.style.setProperty("--rot", Math.random() * 720 - 360 + "deg");
+      雨.appendChild(c);
+    }
+    modal.appendChild(雨);
+    setTimeout(() => 雨.remove(), 2400);
+    // 金額の数え上げ（0 → もらえた額）。⚠ 小さい額でも必ず最後は正しい数で止める。
+    let 今 = 0;
+    const 歩 = Math.max(1, Math.ceil(amount / 12));
+    clearInterval(数えるタイマー);
+    数えるタイマー = setInterval(() => {
+      今 = Math.min(amount, 今 + 歩);
+      setTextWithCoin(amountEl, t("game.loginBonus.amount", { n: 今 }));
+      if (今 >= amount) {
+        clearInterval(数えるタイマー);
+        数えるタイマー = null;
+        amountEl.classList.add("is-landed");
+      }
+    }, 55);
+  };
+  蓋.addEventListener("click", 開ける);
+  okBtn.addEventListener("click", () => {
+    // ⚠ 1つのボタンで「開ける」と「とじる」を兼ねる（押す所を増やさない）。
+    if (!開けた) 開ける();
+    else close();
+  });
 
   // 🔴 【#447】**このモーダルは「ログインした瞬間」に出るが、表示言語をアカウントから
   // 復元する処理（online.js の fetchMyLang → setLang）は別の問い合わせの後ろで
@@ -25705,7 +25838,11 @@ function showDailyBonusToast(amount) {
     try {
       title.textContent = t("game.loginBonus.title");
       note.textContent = t("game.loginBonus.body");
-      okBtn.textContent = t("game.loginBonus.claim");
+      okBtn.textContent = t(開けた ? "game.loginBonus.close" : "game.loginBonus.claim");
+      蓋の文.textContent = t("game.loginBonus.open");
+      // 金額と連続日数も貼り直す（#953 で足した分。数え上げの途中なら最後の値で固定）。
+      if (開けた && !数えるタイマー) setTextWithCoin(amountEl, t("game.loginBonus.amount", { n: amount }));
+      連続を貼る();
     } catch (e) {
       /* 貼り直しの失敗でモーダルを壊さない */
     }
