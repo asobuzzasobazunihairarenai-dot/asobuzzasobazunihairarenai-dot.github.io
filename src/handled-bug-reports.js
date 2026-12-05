@@ -789,6 +789,13 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-05（続き985）──────────────────────────────────────
+  951: {
+    ja:
+      "直しました。ログを追うと、あなたのハンドフェイズのあいだ、**カードの到達効果が3〜4件たまって順番待ちになっていました**（直前の手札効果の処理が終わるのを待っていたためです）。アプリには「効果の処理が終わるまでフェイズを進めさせない」という決まりがあり、その間スキップボタンを**隠して**いました。待ち時間が10秒ほどあったので、ボタンが消えたように見えたはずです。これからは**消さずに「カードの効果を処理中…」と出して、押せない状態で見えたまま**にします。押せない理由が分かるので、「出てこない」と悩まずに済むはずです。ご報告ありがとうございました！",
+    en:
+      "Fixed. Following the log, during your hand phase three to four card arrival effects had piled up and were waiting their turn, because the hand effect before them was still resolving. The app deliberately stops you advancing the phase while effects are resolving, and it did that by hiding the skip button, which in your case meant it vanished for about ten seconds. From now on the button stays on screen and says that a card effect is resolving, greyed out instead of disappearing, so you can see why it cannot be pressed. Thank you for the report!",
+  },
   // ── 2026-12-05（続き980）──────────────────────────────────────
   950: {
     ja:

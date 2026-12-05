@@ -4033,10 +4033,18 @@ async function runAction(action, ctx, helpers) {
       await helpers.endTurn(ctx.player);
       return true;
     }
-    // 🔴【続き983】黄の志炎者: **自分の足元に、山札から N 枚表向きで置く**。
-    //   ⚠ **置くだけ＝到達効果は起こさない**（試練の儀式の「表向きで置く→移動（到達効果無し）」
-    //     と同じ扱い。「置く」は「到達」ではない）。起こす形にするなら、ここで
-    //     helpers.triggerArrivalAtIfFaceUp を呼べばよい。
+    // 🔴【続き983・続き985 で訂正】黄の志炎者: **自分の足元に、山札から N 枚表向きで置く**。
+    //   🔴🔴 **置いた先に自分の駒が立っているので、到達効果が起きる。**
+    //     続き983 では「置くだけ＝到達は起こさない」と書いたが、**それは誤りだった**
+    //     （ユーザー指摘「到達効果は駒が表向きのカードに乗った瞬間起きます」）。
+    //     ・この上の `FLIP_UP_TO_N_WITHIN_RANGE` に「オープンした所に駒が立っていたら
+    //       到達が起きる。**1枚ずつ順に**起こす（裁定どおり）」と書いてある。
+    //     ・#559 で確定した読み＝「**既に表向きなら到達する**」。
+    //     ・報告 #926 も「足元にジャンプ台を置いたら、その後で到達効果が発動した」。
+    //   ⚠ こちらが引いた**試練の儀式の前例は、あのカードの印字そのもの**
+    //     （「到達効果は得ない」とカードに書いてある）で、**一般則ではない**。
+    //   ⚠ 1枚置くごとに**順に**起こす（上の裁定と同じ）。重ねて置くので、2枚目の到達は
+    //     2枚目の札に対して起きる。
     //   ⚠ 山札が尽きたら途中で止める（善処の原則）。1枚も置けなければ false。
     case VERBS.PLACE_DECK_CARDS_AT_SELF_FACE_UP: {
       const ここ = ctx.pieceLocation;
@@ -4047,6 +4055,8 @@ async function runAction(action, ctx, helpers) {
         const 置いた札 = await helpers.placeFromDeckReveal?.({ zone: "cell", row: ここ.row, col: ここ.col });
         if (!置いた札) break; // 山札が尽きた
         置いた++;
+        // 🔴【続き985】置いた先には**自分の駒が立っている**＝到達が起きる。1枚ずつ順に。
+        await helpers.triggerArrivalAtIfFaceUp?.({ zone: "cell", row: ここ.row, col: ここ.col }, ctx.player);
       }
       return 置いた > 0;
     }

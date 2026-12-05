@@ -54,6 +54,27 @@ export const CHANGELOG = [
   {
     date: "2026-12-05",
     fixes: [
+      "黄の志炎者で足元に置いたカードの到達効果が起きていなかったのを直しました",
+      "カードの効果を処理している間、スキップボタンが消えてしまっていたのを直しました（押せない理由が出るようになりました）",
+    ],
+    fixesEn: [
+      "Fixed arrival effects not firing for cards the yellow Shien-sha places on your own space",
+      "Fixed the skip button disappearing while a card effect was resolving; it now stays and says why it cannot be pressed",
+    ],
+    devItems: [
+      "🔴🔴 【続き985・訂正】**続き983 でこちらが入れた「置いたカードの到達効果は起こさない」は誤りだった。** ユーザー指摘「そんな決まりありましたっけ？**到達効果は駒が表向きのカードに乗った瞬間起きます**。例えばすでにジャンプ台を自分の足元においても到達効果は発動する仕様のはずです。確認して！」。⇒ コードで確かめたら**そのとおり**だった: ①すぐ上の `FLIP_UP_TO_N_WITHIN_RANGE` に「**オープンした所に駒が立っていたら到達が起きる。1枚ずつ順に**（裁定どおり）」と書いてあり `triggerArrivalAtIfFaceUp` を呼んでいる ②#559 で確定した読み＝「**既に表向きなら到達する**」 ③報告 #926 も「足元にジャンプ台を置いたら、その後で到達効果が発動した」。🔴 **こちらが引いた「試練の儀式の前例」は、あのカードの印字そのもの**（「到達効果は得ない」とカードに書いてある）で、**一般則ではなかった**——例外を一般則として引用したのが誤り。⇒ 1枚置くごとに順に到達を起こす形へ直した。",
+      "🔴🔴 【#951・続き985】「スキップボタンが出てこなくなりました」（うしゃるこさん）。**まず席を読み違えていたのを訂正**——ログの見出しは「**うしゃるこ（A／報告者）**」で、うしゃるこさんが **A席**、ユーザーが **C席**だった（続き982・983 では逆に読んでいた。相手のログも1本に混ざるので `self` で分けて読むこと）。A の分だけ見ると、T16 の**ハンドフェイズ**でずっと `diag-arrival-flush-wait { 理由: \"hand-effect\", 件数: 3 → 4 }`＝**到達効果が3〜4件も行列で待たされていた**（02:32:03 → 流れたのは 02:32:13）。⇒ 続き951 で入れた「**行列に居る間もスキップを隠す**」が効いて、**その10秒あまりボタンが丸ごと消えた**。",
+      "🔴 【#951・続き985】**隠すこと自体は #926 のユーザー要望どおり**（到達が終わるまで進ませない）。悪いのは**黙って消えること**（#729 の家族）。⇒ **消さずに「カードの効果を処理中…」で出して、押せなくする**（薄くして指の形も変える）。実測 OK 12: ふだんは押せる↔処理中は消えずに押せない・文が変わる・印が付く・薄くなる↔終わると元に戻る。",
+    ],
+    devItemsEn: [
+      "The claim made yesterday that placing a card does not trigger its arrival effect was wrong, as the user pointed out. The code says the opposite in several places, including an explicit ruling beside the flip verb and an earlier decision that a card already face up does trigger arrival. The precedent I cited belongs to one specific card whose printed text says it grants no arrival, so it was never a general rule. Each placed card now triggers its arrival in turn.",
+      "For the missing skip button: I had the seats the wrong way round, since both players' logs arrive in one file and must be split by the seat marker. Reading the reporter's own section shows three to four arrival effects queued behind a busy hand effect for about ten seconds during their hand phase, and the rule added a few days ago hides the skip button while anything is queued.",
+      "Hiding it was the behaviour the user asked for, so the button now stays visible, says that a card effect is resolving, and is disabled and dimmed instead of vanishing.",
+    ],
+  },
+  {
+    date: "2026-12-05",
+    fixes: [
       "ショップの「所持セヴル」が三段に割れていたのを直しました",
       "ショップの買うボタンの下が切れて、金額が中央からずれて見えていたのを直しました",
     ],

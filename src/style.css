@@ -12183,6 +12183,14 @@ body.reduce-glow .turn-announce-label.is-self {
   0%, 100% { transform: translate(var(--phase-skip-button-offset-x, 0rem), var(--phase-skip-button-offset-y, 0rem)) scale(1); }
   50% { transform: translate(var(--phase-skip-button-offset-x, 0rem), var(--phase-skip-button-offset-y, 0rem)) scale(1.06); }
 }
+/* 🔴【#951・続き985】カードの効果を処理している間は、**消さずに押せなくする**。
+   消えると「ボタンが出てこない」という報告になる（#729 の家族）。
+   ⚠ 押せないことが**形**でも分かるように、色味を落として指の形も変える。 */
+#phase-automation-skip-button.is-waiting {
+  cursor: default;
+  opacity: 0.72;
+  filter: grayscale(0.5);
+}
 #phase-automation-skip-button:hover {
   filter: brightness(1.1);
 }

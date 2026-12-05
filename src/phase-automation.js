@@ -1131,15 +1131,25 @@ export function updateSkipButtonVisibility() {
     }
     return false;
   })();
-  const showSkip =
+  // 🔴【#951・続き985】**処理中は、消さずに『処理中』で出して押せなくする。**
+  //   続き951 で「到達の行列に居る間も隠す」ようにしたら、ハンドフェイズで到達が
+  //   3〜4件待たされている間（実測で10秒あまり）**ボタンが丸ごと消えた**
+  //   ——報告「スキップボタンが出てこなくなりました」。
+  //   ⚠ 押せなくするのは今までどおり（#926 のユーザー要望＝到達が終わるまで進ませない）。
+  //     悪いのは**黙って消えること**なので、**理由が見える形**に変えるだけ。
+  const 処理中を除けば出せる =
     (currentPhase === "lock" || currentPhase === "hand") &&
     !willAutoSkip &&
     !isPseudoCpuTarget(phaseOwner) &&
     !approvalPending &&
-    !busyResolving &&
     !lockPhaseDone &&
     !isPhaseTransitionPending();
-  btn.style.display = showSkip ? "block" : "none";
+  const showSkip = 処理中を除けば出せる && !busyResolving;
+  const 処理中で待たせる = 処理中を除けば出せる && busyResolving;
+  btn.style.display = showSkip || 処理中で待たせる ? "block" : "none";
+  btn.disabled = 処理中で待たせる;
+  btn.classList.toggle("is-waiting", 処理中で待たせる);
+  if (処理中で待たせる) btn.textContent = t("pa.skipWaiting");
   const state = getState();
   // マイデッキ戦: 自分のロックフェイズで、マイデッキに残りがあれば「マイデッキ (残枚数)」
   // ボタンを出す（ロックする代わりに1枚引ける）。オンライン専用。残枚数はサーバーの
