@@ -51,7 +51,7 @@ import { logAction } from "./action-log.js";
 import { isAutoPhaseSkipEnabled, onAutoPhaseSkipChange } from "./auto-phase-skip-setting.js";
 import { isCpuBattleActive } from "./cpu-battle-state.js";
 // 【#266】盤面の演出・中央のお知らせが出ている間はフェイズを進めない（下記 reconcile 参照）。
-import { isBoardAnimationPlaying, isNoticeQueueBusy, isPhaseAnnounceVisible, describeCenterBlocker } from "./anim-gate.js";
+import { isBoardAnimationPlaying, isNoticeQueueBusy, isPhaseAnnounceVisible, describeCenterBlocker, isCenterBusyNow } from "./anim-gate.js";
 
 // フェイズ自動進行が「今どの席を対象に動くか」。通常は自分の席（getSelfSeat）。ただしローカルの
 // CPU戦では、自分(A)だけでなくCPU(C)の番も自動で流したいので、その時だけ「今のターン
@@ -1593,6 +1593,36 @@ function scheduleReconcileRetry() {
   }, 200);
 }
 
+// 🔴🔴【#942/#954・続き988】**中央の見せ場（色者など）が出ている間は、自動で先へ進めない。**
+//   報告「色者演出途中にCPUのターンになっちゃってます」（#954＝#942 の2回目）。
+//   #954 のログ: 見せ場が出た **1.9秒後**に CPU がロックを始めていた。
+//   待ちが解けたのは時間切れではなく、盤の演出もお知らせの行列も空になったから
+//   ——**色者の見せ場はそのどちらでもない。**
+// ⚠ 印は続き950 の「占めている物が自分から名乗る」仕組みをそのまま使う
+//   （新しい見せ場を足しても、印を付けるだけでここにも効く＝#477 の家族を作らない）。
+// 🔴 ⚠ **上限つき。** 見せ場が閉じないと止まったまま戻らなくなる（#926・続き981 の家族）
+//   ので、超えたら諦めて進み、**何がふさいでいたのかを名前で残す。**
+const 中央で待つ上限ms = 12000;
+let 中央が塞がり始めた = 0;
+function 中央の見せ場で待つか() {
+  if (!isCenterBusyNow()) {
+    中央が塞がり始めた = 0;
+    return false;
+  }
+  const 今 = Date.now();
+  if (!中央が塞がり始めた) 中央が塞がり始めた = 今;
+  const 待った = 今 - 中央が塞がり始めた;
+  if (待った > 中央で待つ上限ms) {
+    中央が塞がり始めた = 0;
+    logAction("diag-center-wait-timeout", { waited: 待った, blocker: describeCenterBlocker() });
+    return false;
+  }
+  return true;
+}
+
+// 🔴【#956・続き988】同じ理由を何度も書かないための覚え（下の diag-automation-idle）。
+let 前に残した自動処理の止まり理由 = null;
+
 export function reconcilePhaseAutomation() {
   // 続き76の修正: 以前はupdateSkipButtonVisibility()（スキップボタン/「自分の
   // ターンです」表示の更新）がclearPhase()の中、それも「currentPhaseが既に
@@ -1623,6 +1653,12 @@ export function reconcilePhaseAutomation() {
   //   updateSkipButtonVisibility を呼んでいる所と同じ4か所）。render のたびにも走るので、
   //   **待ち続けることはない**。
   if (isArrivalBusyNow()) return;
+  // 🔴🔴【#942/#954・続き988】色者などの見せ場が中央に出ている間は進めない（上の箱）。
+  // ⚠ clearPhase() はせず**待つだけ**（上の3つと同じ形。表示のちらつきを避ける）。
+  if (中央の見せ場で待つか()) {
+    scheduleReconcileRetry();
+    return;
+  }
   // ローカルCPU戦ではCPU(C)の番も駆動対象にする（それ以外は自分の席）。
   const player = getAutoDriveSeat();
   // ユーザー報告（続き86）「勝利後、まだ盤面のタイマーが止まらず自動処理が継続
@@ -1632,9 +1668,30 @@ export function reconcilePhaseAutomation() {
   // 観戦者は読み取り専用（座席を持たず操作もしない）ため、フェイズ自動処理は一切走らせない。
   const shouldBeActive = !hasAnyoneWon() && !isSpectatingGame() && isAutoProcessingEnabled() && getState().turnPlayer === player;
   if (!shouldBeActive) {
+    // 🔴【#956・続き988】**止まった理由を残す。** ここが false になる道は4つあり、
+    //   **どれも画面には何も出ない**。#956 は「決着済み」が連戦に持ち越されて
+    //   **49秒フェイズが始まらなかった**のに、ログに手がかりが1行も無かった。
+    // ⚠ **自分の手番なのに動かない時だけ**書く（相手の手番で止まっているのは当たり前）。
+    // ⚠ 理由が変わった時だけ書く（この関数は render のたびに呼ばれる）。
+    if (getState().turnPlayer === player) {
+      const 理由 = hasAnyoneWon()
+        ? "決着済み"
+        : isSpectatingGame()
+          ? "観戦"
+          : !isAutoProcessingEnabled()
+            ? "自動処理オフ"
+            : "不明";
+      if (理由 !== 前に残した自動処理の止まり理由) {
+        前に残した自動処理の止まり理由 = 理由;
+        logAction("diag-automation-idle", { 理由, turn: getState().turnNumber, player });
+      }
+    } else {
+      前に残した自動処理の止まり理由 = null;
+    }
     clearPhase();
     return;
   }
+  前に残した自動処理の止まり理由 = null;
   // 不具合#19: ローカルCPU戦ではA/C両方の席を駆動するため shouldBeActive が常にtrueになり、
   // 「相手の番の間にshouldBeActive=falseでclearPhaseされる」という通常のターン境界リセットが
   // 起きない。その結果、前のターンのcurrentPhase（例:"move"＋moveActionTaken）が残ったまま

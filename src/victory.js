@@ -60,7 +60,35 @@ let announcedPlayers = new Set();
 //   持ち時間も自動処理も**再開**し、放置敗北の見張りまで動き出して
 //   **決着済みのランク対局に放置敗北を申告する**（#807 の実機ログがまさにこれ）。
 //   ⚠ 覚えるのは**どの対局か**も一緒に（連戦では忘れてよい＝新しい対局はふつうに始まる）。
-let 決着した = null; // { gameId, winner }
+//   🔴🔴【#956・続き988】**gameId は「部屋の番号」で、対局ごとには変わらない。**
+//     だから「もう一度対戦する」で同じ部屋で連戦すると、下の2か所が
+//     **「同じ対局の決着」と取り違えて勝者を覚え直し**、hasAnyoneWon() が true のまま＝
+//     **自動処理が一切動かず、フェイズが始まらない**（報告 #956「もう一度対戦するにしたら
+//     フェイズが進行しなくなりました」）。⚠ 再読み込みした人だけ直るのはそのため
+//     ——#956 のログでは、相手は再読み込みしていて動き、報告者だけ49秒止まっていた。
+//   ⇒ **盤の駒のidも一緒に覚える**（下の 盤の駒のid）。
+let 決着した = null; // { gameId, winner, 駒のid }
+
+// その対局の指紋。**新しい対局（BOOTSTRAP_GAME）は駒のidを crypto.randomUUID で
+// 作り直す**ので、同じ対局なら一致し、連戦では必ず変わる。
+// ⚠ 読めない時（まだ取り込み前・盤が空）は null を返し、**呼ぶ側は「同じ対局」に倒す**
+//   ——分からない時に決着を消すと #807（決着済みの対局が再開して放置敗北を申告する）へ
+//   戻るので、**安全な側は「決着したまま」**。
+function 盤の駒のid() {
+  const ids = (getState().tokens ?? []).filter((t) => t.kind === "piece").map((t) => t.id);
+  if (!ids.length) return null;
+  return ids.slice().sort().join("|");
+}
+
+// 覚えてある決着は、**今 盤に出ている対局のもの**か。
+function 覚えてある決着は今の対局か() {
+  if (!決着した || 決着した.gameId === null) return false;
+  if (決着した.gameId !== getCurrentGameId()) return false;
+  const 今 = 盤の駒のid();
+  // ⚠ どちらかが読めなければ「同じ対局」に倒す（上の注意書き）。
+  if (!今 || !決着した.駒のid) return true;
+  return 今 === 決着した.駒のid;
+}
 
 // セットアップウィザードの手順1（盤面リセット）が走った時に呼ぶ。新しい対戦の開始なので、
 // 前回の対戦で誰が勝っていたかの記録をリセットし、同じプレイヤーが再度勝った時にも
@@ -78,7 +106,8 @@ export function resetVictoryTracking() {
   // 🔴【#807・続き823】**同じ対局の、7色以外の決着（降参・放置敗北）は戻す。**
   //   上の数え直しは7色そろっている人しか戻さないので、ここが無いと
   //   降参の勝ちだけが消える。⚠ 対局が変わったら戻さない（連戦のため）。
-  if (決着した && 決着した.gameId !== null && 決着した.gameId === getCurrentGameId()) {
+  // 🔴【#956・続き988】照合は 覚えてある決着は今の対局か() に寄せた（駒のidまで見る）。
+  if (覚えてある決着は今の対局か()) {
     announcedPlayers.add(決着した.winner);
   }
   // 新しい対戦＝前の対戦の試合ID（戦績システム側）は使い回さない。同じ部屋で連戦しても
@@ -117,8 +146,8 @@ subscribe(() => {
     //   （取り込み直しで一瞬 null になっただけ）。作り直すと決着が消えて対局が再開する。
     //   ⚠ ローカル（CPU戦・物語）は gameId を持たないので、**今までどおり必ず作り直す**
     //     （あちらの新しい対局は、セットアップと「もう一度遊ぶ」が明示的に呼ぶ）。
-    const 同じ対局で決着済み =
-      isOnlineMode() && !!決着した && 決着した.gameId !== null && 決着した.gameId === getCurrentGameId();
+    // 🔴【#956・続き988】ここも駒のidまで見る（gameId だけだと連戦を取り違える）。
+    const 同じ対局で決着済み = isOnlineMode() && 覚えてある決着は今の対局か();
     if (!同じ対局で決着済み) resetVictoryTracking();
   }
   wasGameStartedForVictoryTracking = started;
@@ -357,7 +386,7 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
   if (announcedPlayers.has(player)) return;
   announcedPlayers.add(player);
   // 🔴【#807・続き823】7色以外の決着（降参・放置敗北）も覚える（上の箱のコメント参照）。
-  決着した = { gameId: getCurrentGameId() ?? null, winner: player };
+  決着した = { gameId: getCurrentGameId() ?? null, winner: player, 駒のid: 盤の駒のid() };
   logAction("diag-match-concluded", { winner: player, reason });
   // 不具合#36診断: 勝利判定が成立した瞬間の、勝者の7色スロットの中身を記録する
   // （ゴメンナサイでロックを奪ったのに相手が勝ってしまう報告の追跡用。どの色が実際に

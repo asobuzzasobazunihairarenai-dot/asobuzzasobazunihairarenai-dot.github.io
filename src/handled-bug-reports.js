@@ -771,6 +771,16 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
        //   元から右端基準だったので、入れ替わるたびに左右へ飛んでいた）、盤面拡大ボタンは
        //   画面の右上（ヘッダーの1行のすぐ下）へ移した。あわせてロック・ハンド・ムーブの
        //   アイコンを作り直した（白い菱形の額縁が絵の8割を占めていて見分けられなかった）。
+  // ── 2026-12-05（続き988）──────────────────────────────────────
+  // ⚠ どちらもユーザー自身の報告なので、お礼の文面は書かない（#937 の決まり）。
+  954, // 「色者演出途中にCPUのターンになっちゃってます」。#942 の2回目。本番ログで機構が
+       //   はっきりした——色者の見せ場が出た **1.9秒後**に CPU がロックを始めており、
+       //   待ちが解けたのは**時間切れではなく**（diag-phase-defer-timeout が無い）、
+       //   盤の演出もお知らせの行列も空になったから。**色者の見せ場はそのどちらでもない。**
+       //   ⇒ 自動で先へ進める所でも、続き950 の「中央を占めていると名乗る」印を見るようにした。
+  942, // 上と同じ訴えの1回目。続き986 では穴を見つけたが**実測で証明できず戻した**。
+       //   今回ログが機構を名指ししたうえ、A/B で**門を抜くと見せ場の最中にフェイズが
+       //   始まる**ことまで再現できたので、対処済みにする。
 ]);
 
 // ── 【続き603・2026-10-20】報告してくれた人へ伝える「直した内容」 ───────────────────
@@ -789,12 +799,19 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-05（続き988）──────────────────────────────────────
+  956: {
+    ja:
+      "直しました。**「もう一度対戦する」で同じ部屋で続けて遊ぶと、前の対戦の決着をアプリが覚えたままになっていました。** アプリには「決着が付いたら、持ち時間や自動処理をぜんぶ止める」という決まりがあり、それが次の対戦にも持ち越されていたので、**あなたの手番になってもフェイズがいつまでも始まりませんでした**。相手の方は途中で画面を読み込み直していたので、そちらだけ正常に動いていました。⇒ 新しい対戦が始まったことを**盤の中身から見分ける**ようにしたので、同じ部屋で何度続けて遊んでも持ち越しません。あわせて、こういう形で止まった時は**理由が記録に残る**ようにしました。ご報告ありがとうございました！",
+    en:
+      "Fixed. When you played again in the same room, the app was still remembering that the previous match had been decided. It deliberately shuts down turn timers and automatic processing once a match is over, and that carried over into the new match, so when your turn came the phase never started. Your opponent had reloaded their screen partway through, which is why only their side kept working. The app now recognises a fresh match from the board itself, so playing repeatedly in the same room no longer carries anything over, and if it ever stalls like this again the reason is written into the diagnostics. Thank you for the report!",
+  },
   // ── 2026-12-05（続き985）──────────────────────────────────────
   951: {
     ja:
-      "直しました。ログを追うと、あなたのハンドフェイズのあいだ、**カードの到達効果が3〜4件たまって順番待ちになっていました**（直前の手札効果の処理が終わるのを待っていたためです）。アプリには「効果の処理が終わるまでフェイズを進めさせない」という決まりがあり、その間スキップボタンを**隠して**いました。待ち時間が10秒ほどあったので、ボタンが消えたように見えたはずです。これからは**消さずに「カードの効果を処理中…」と出して、押せない状態で見えたまま**にします。押せない理由が分かるので、「出てこない」と悩まずに済むはずです。ご報告ありがとうございました！",
+      "直しました。ログを追うと、あなたが使った**試練の儀式の処理が、画面の上では終わって見えてからも9秒ほど内部で続いていました**（置いた札の上に駒がいるかの確認が順番待ちになっていました）。アプリには「効果の処理が終わるまでフェイズを進めさせない」という決まりがあり、その間スキップボタンを**隠して**いたので、ボタンが消えたように見えたはずです。これからは**消さずに「カードの効果を処理中…」と出して、押せない状態で見えたまま**にします。押せない理由が分かるので、「出てこない」と悩まずに済むはずです。ご報告ありがとうございました！",
     en:
-      "Fixed. Following the log, during your hand phase three to four card arrival effects had piled up and were waiting their turn, because the hand effect before them was still resolving. The app deliberately stops you advancing the phase while effects are resolving, and it did that by hiding the skip button, which in your case meant it vanished for about ten seconds. From now on the button stays on screen and says that a card effect is resolving, greyed out instead of disappearing, so you can see why it cannot be pressed. Thank you for the report!",
+      "Fixed. Following the log, the Trial Ritual you played kept resolving internally for about nine seconds after it looked finished on screen, with checks queued for whether a piece was standing on the cards it placed. The app deliberately stops you advancing the phase while effects are resolving, and it did that by hiding the skip button, which is why it seemed to vanish. From now on the button stays on screen and says that a card effect is resolving, greyed out instead of disappearing, so you can see why it cannot be pressed. Thank you for the report!",
   },
   // ── 2026-12-05（続き980）──────────────────────────────────────
   950: {

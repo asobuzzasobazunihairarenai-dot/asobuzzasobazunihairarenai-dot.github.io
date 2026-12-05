@@ -169,6 +169,22 @@ export function markCenterBusy(el) {
   try { el?.setAttribute?.(CENTER_BUSY_ATTR, "1"); } catch (err) { /* DOMが無い環境は無視 */ }
 }
 
+/** 🔴【#942/#954・続き988】中央を名乗っている物が、いま画面に出ているか。
+ *  自動で先へ進めてよいかの判断（phase-automation）から読む。
+ *  ⚠ 見るのは**自分から名乗っている物だけ**（モーダルの覆いは別の判定が既に持っている）。
+ *  ⚠ 画面の端に出る知らせには印を付けていない（続き950）。付けると、知らせが
+ *    出ている間ずっと手番が止まってしまう。 */
+export function isCenterBusyNow() {
+  try {
+    for (const el of document.querySelectorAll("[" + CENTER_BUSY_ATTR + "]")) {
+      if (el.getClientRects().length > 0) return true;
+    }
+  } catch (err) {
+    /* DOM が無い環境では止めない */
+  }
+  return false;
+}
+
 function isBlockingModalVisible() {
   try {
     for (const el of document.querySelectorAll(".so7-modal-backdrop")) {
