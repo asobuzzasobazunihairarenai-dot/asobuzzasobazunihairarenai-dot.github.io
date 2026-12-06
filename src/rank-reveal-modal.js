@@ -13,9 +13,18 @@ import { createBackdrop, createModalCloseX } from "./ui-helpers.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
 import { getCurrentUser, signInWithGoogle } from "./online.js";
 import { fetchStatsProfile, fetchPlayerRank, fetchLeaderboard } from "./stats-profile.js";
+// 🔴【続き1024】音と着地の一撃（ユーザー要望「ほかにも演出強化していきたい」→「全部やろう！！」）。
+//   ここは **1.8秒ぶん一覧の焦点が上へ登っていく**のに、音が1つも鳴っていなかった
+//   （続き1019 でそろえた5か所の**すぐ隣**なのに取り残されていた＝#477 の家族）。
+//   ⚠ 新しい音源は1つも足していない（`rate` で音程を変えて段を作る＝続き637 の作法）。
+import { playSound } from "./sound.js";
+import { 飾りを控えるか } from "./reward-flair.js";
 
 const AUTO_CLOSE_MS = 6000;
 const CLIMB_DURATION_MS = 1800;
+// 登っている間の刻みの最短間隔。🔴 **行ごとに鳴らすと一覧が長い時に機関銃になる**
+//   （100行なら1.8秒で100回）。耳で追える間隔まで間引く。
+const CLIMB_TICK_MIN_MS = 110;
 const LAST_RANK_STORAGE_KEY = "so7-last-winrate-rank";
 
 function getStoredLastRank() {
@@ -176,15 +185,43 @@ export async function showRankRevealModal() {
         el.scrollIntoView({ block: "center" });
       }
     };
+    // 🔴【続き1024】登っている最中の刻み。進むほど音程が上がる＝「上がっていく」が耳でも分かる。
+    //   ⚠ **鳴らすのは焦点が動いた時だけ**（setFocus の中には入れない——最初の1回と
+    //     着地でも呼ばれるので、そこで鳴ると「登り始め」と「着地」が刻みと重なる）。
+    let 前の刻み = 0;
+    const 刻む = (進み) => {
+      const now = performance.now();
+      if (now - 前の刻み < CLIMB_TICK_MIN_MS) return;
+      前の刻み = now;
+      try {
+        playSound("cardFlip", { rate: 1 + 0.45 * 進み, gain: 0.5 });
+      } catch {
+        /* 音は best-effort（ここで転ぶと順位の表示自体が出なくなる＝#807 の家族） */
+      }
+    };
     const settle = () => {
       setFocus(myIndex);
       rowEls[myIndex]?.classList.add("is-arrived");
+      // 🔴 着地の一撃。上がった／下がった／変わらずで鳴らし分ける
+      //   （下がった時に明るい音を鳴らすと嫌味になる）。
+      let 着地音 = "victoryGather";
+      let 速さ = 1;
       if (previousRank != null && previousRank !== myRank) {
         const diff = previousRank - myRank; // 正なら順位アップ
         deltaEl.textContent = diff > 0 ? t("rrm.up", { n: diff }) : t("rrm.down", { n: Math.abs(diff) });
         deltaEl.classList.add(diff > 0 ? "is-up" : "is-down");
+        着地音 = diff > 0 ? "victoryBurst" : "cardFlip";
+        速さ = diff > 0 ? 1.06 : 0.7;
       } else if (previousRank === myRank) {
         deltaEl.textContent = t("rankrevealmodal.L181");
+      }
+      // 自分の行が光る一撃（1回だけ）。⚠ 控える設定の時は**出さず、音だけ鳴らす**
+      //   （続き1019 と同じ判断＝音は演出の設定とは別物）。
+      if (!飾りを控えるか()) rowEls[myIndex]?.classList.add("is-landed");
+      try {
+        playSound(着地音, { rate: 速さ });
+      } catch {
+        /* 音は best-effort */
       }
     };
     setFocus(lastIndex);
@@ -196,7 +233,10 @@ export async function showRankRevealModal() {
         const t = Math.min(1, (now - start) / CLIMB_DURATION_MS);
         const eased = easeOutCubic(t);
         const idx = Math.round(lastIndex - (lastIndex - myIndex) * eased);
-        if (idx !== currentHi) setFocus(idx);
+        if (idx !== currentHi) {
+          setFocus(idx);
+          刻む(eased);
+        }
         if (t < 1) requestAnimationFrame(frame);
         else settle();
       };

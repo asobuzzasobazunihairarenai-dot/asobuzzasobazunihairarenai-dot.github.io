@@ -23,6 +23,9 @@ import { t } from "./ui-text.js";
 import { onLangChange } from "./i18n.js";
 // 【続き732】通貨アイコン（セヴル）を文の中へ差し込む共通部品。
 import { setTextWithCoin } from "./ui-helpers.js";
+// 🔴【続き1024】買えた／買えなかった瞬間の音と光（ユーザー要望「演出強化」→「全部やろう！！」）。
+import { playSound } from "./sound.js";
+import { 飾りを控えるか } from "./reward-flair.js";
 import { getSkinImagePathForVariant } from "./piece-skins.js";
 import { petSpriteSrc } from "./pet-skins.js";
 // #231: 全画面ページは「同時に1つだけ」に統一する。他のページの opener（ranking/help/profile）は
@@ -57,6 +60,8 @@ let gridEl = null;
 let backBtnEl = null;
 let titleTextEl = null;
 let activeCategoryKey = SHOP_CATEGORIES[0]?.key ?? null;
+// 🔴【続き1024】買った直後の品のキー（棚を作り直した後の札を光らせるため。buildItemCard 参照）。
+let 買った直後のキー = null;
 
 function close() {
   if (panelEl) panelEl.style.display = "none";
@@ -118,6 +123,14 @@ function attachPetPlayground(thumb, img, sprite) {
 function buildItemCard(item) {
   const card = document.createElement("div");
   card.className = "shop-item-card";
+  // 🔴【続き1024】買った直後の札だけ金色に光らせる（1回だけ）。
+  //   ⚠ **買った瞬間の札に class を足しても消える**——`renderGrid()` が棚を丸ごと
+  //     作り直すので、その札ごと捨てられる。だから「どの品を買ったか」を覚えておいて、
+  //     **作り直された後の札**に付ける（1回使ったら忘れる）。
+  if (買った直後のキー && item.itemKey === 買った直後のキー) {
+    買った直後のキー = null;
+    if (!飾りを控えるか()) card.classList.add("is-just-bought");
+  }
 
   // ユーザー要望2026-08-08「MTGAストアのように、商品ごとに背景を用意したい。暫定として
   // 商品そのものを半透明で巨大化した画像を背景にする」。商品画像を拡大・ぼかし・半透明で
@@ -316,10 +329,28 @@ function buildItemCard(item) {
       try {
         await purchaseItem(item.itemKey, item.cost);
         setStatus(t("shop.purchased", { name: itemLabel(item) }));
+        // 🔴【続き1024】買えた瞬間の手応え。いままで**文字が1行変わるだけ**だった
+        //   （643行あって音もアニメも0）。⚠ 新しい音源は足していない——
+        //   「置く音」＋「色が揃った音」の2段で『支払って手に入った』を作る。
+        try {
+          playSound("cardPlace", { rate: 1.15 });
+          setTimeout(() => playSound("victoryColor", { rate: 1.2, gain: 0.9 }), 150);
+        } catch {
+          /* 音は best-effort（ここで転ぶと買えたのに棚が直らない） */
+        }
+        買った直後のキー = item.itemKey;
         await Promise.all([refreshCurrencyDisplay(), refreshBalance()]);
         renderGrid();
       } catch (err) {
         setStatus(describePurchaseError(err), true);
+        // 🔴 買えなかった時も音で返す（セヴルが足りない・すでに持っている等）。
+        //   **低い音**にする＝明るい音だと買えたように聞こえる。
+        try {
+          playSound("cardFlip", { rate: 0.62, gain: 0.8 });
+        } catch {
+          /* 音は best-effort */
+        }
+        買った直後のキー = null;
         buyBtn.disabled = false;
       }
     });

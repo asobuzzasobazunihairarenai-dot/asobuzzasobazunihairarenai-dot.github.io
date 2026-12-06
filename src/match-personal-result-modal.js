@@ -21,8 +21,16 @@ import { getCardImagePath, getCardDefinition } from "./cards-data.js";
 import { showCardFace } from "./card-face-display.js";
 import { getCardName } from "./card-text.js"; // UI英語化フェーズ13: 表示用のカード名
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
+// 🔴【続き1024】音と順位表の出方（ユーザー要望「ほかにも演出強化していきたい」→「全部やろう！！」）。
+//   ここは **290行あって音も動きも0**だった（続き1019 でそろえた5か所の隣で取り残されていた）。
+//   ⚠ 新しい音源は1つも足していない。
+import { playSound } from "./sound.js";
+import { 飾りを控えるか } from "./reward-flair.js";
 
 const SVGNS = "http://www.w3.org/2000/svg";
+// 順位表の行を1行ずつ出す間隔。🔴 **合計で1秒を超えさせない**——対戦の流れに
+//   待ち時間を足すと「まどろっこしい」になる（#608 の実害。4人でも 270ms）。
+const ROW_REVEAL_STEP_MS = 90;
 // その座席の駒の色（＝プレイヤーの色）を実際のCSS変数値で返す（折れ線の色に使う）。
 function seatColorHex(seat) {
   const piece = getState().tokens.find((t) => t.kind === "piece" && t.player === seat);
@@ -154,11 +162,16 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
 
     const modal = document.createElement("div");
     modal.id = "match-personal-result-modal";
+    // 🔴【続き1024】1行ずつ出す時の刻みのタイマー。**閉じた時に必ず止める**
+    //   （閉じた後に鳴ると、次のモーダルの音に混ざる）。
+    const 刻みのタイマー = [];
+    const rowEls = [];
     let done = false;
     const close = () => {
       if (done) return;
       done = true;
       clearTimeout(autoCloseTimer);
+      for (const id of 刻みのタイマー) clearTimeout(id);
       backdrop.remove();
       modal.remove();
       resolve();
@@ -201,6 +214,7 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
         row.appendChild(lockedEl);
 
         list.appendChild(row);
+        rowEls.push(row);
       }
       modal.appendChild(list);
     }
@@ -284,6 +298,32 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
     modal.appendChild(createModalCloseX(close));
     document.body.appendChild(backdrop);
     document.body.appendChild(modal);
+
+    // 🔴【続き1024】順位表を1行ずつ、上から順に出す（＋1行ごとに刻みの音）。
+    //   ⚠ **出し方の向きが大事**: 動きを足すなら「見えている物を一度消す」のではなく
+    //     「まだ出ていない物が出てくる」側に書く——CSS の class を**足した時だけ**
+    //     アニメが走る形にしてあるので、万一ここが動かなくても**行はそのまま見える**
+    //     （逆向きに書くと、転んだ時に順位表が永久に消える）。
+    const 控える = 飾りを控えるか();
+    rowEls.forEach((row, i) => {
+      const 遅れ = i * ROW_REVEAL_STEP_MS;
+      if (!控える) {
+        row.style.animationDelay = `${遅れ}ms`;
+        row.classList.add("is-reveal");
+      }
+      刻みのタイマー.push(
+        setTimeout(() => {
+          try {
+            // 自分の行だけ明るい音。上から順に音程を下げる＝「1位から読み下げている」感じ。
+            if (row.classList.contains("is-self")) playSound("victoryColor", { rate: 1.12, gain: 0.8 });
+            else playSound("cardFlip", { rate: Math.max(0.8, 1.26 - i * 0.08), gain: 0.45 });
+          } catch {
+            /* 音は best-effort（ここで転んでも結果の表示は残る＝#807 の家族） */
+          }
+        }, 遅れ)
+      );
+    });
+
     // ユーザー要望（変更）: 対戦終了時のモーダルは自動で次へ進まない。✕/背景クリックでのみ閉じる。
     const autoCloseTimer = null;
   });

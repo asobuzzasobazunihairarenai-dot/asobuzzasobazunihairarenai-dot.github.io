@@ -32577,3 +32577,151 @@ body.theme-light .season-reward-note { color: #5a5248; }
      ⚠ 新しい見た目（v2）では ui-v2.css の `.modal-close-x` が勝つので、ここが効くのは
        **昔の見た目（?ui=0）だけ**。それでも書く——書かないとあちらで✕が見えなくなる。 */
 body.theme-light .rank-up-modal-close { background: rgba(36, 31, 26, 0.1); color: #3a3326; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   🔴【続き1024】演出強化・第2弾。「もらう・上がる」の隣で取り残されていた4か所
+   （順位クライミング／今回の対戦の個人成績／ショップで買った瞬間／マッチング成立）。
+   ユーザー要望「ほかにも演出強化していきたいです！」→「全部やろう！！」。
+
+   🔴 きまり（どれも実害から来ている）
+    ・**class を足した時だけアニメが走る**向きに書く。「地のCSSで消しておいて、JSが
+      見せる」向きに書くと、**JSが転んだ時に中身が永久に消える**（順位表・相手の行）。
+    ・**animation は合成されない**（後から効いた方で丸ごと上書き＝教訓10 の家族）。
+      既にアニメを持つ要素（`.is-arrived` の脈動）に足す時は、**両方を並べて書く**。
+    ・**後に残るアニメに `both` を付けない**（ショップの札）。`both` は終わった後も
+      最後のコマを握り続けるので、`:hover` の見え方まで固まる。
+    ・文字色は決め打ちしない（教訓15。明暗2テーマある）。
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ① 順位クライミングの着地（rank-reveal-modal.js の settle）。
+   🔴 `.is-arrived` は**脈動のアニメを既に持っている**ので、ここで `animation` を
+      書くとそれを消してしまう ⇒ **2つ並べて書く**（一撃は transform と地の色、
+      脈動は box-shadow なので、同時に走っても喧嘩しない）。 */
+.rank-reveal-climb-row.is-arrived.is-landed {
+  animation: rank-reveal-landed 0.5s ease-out 1, rank-reveal-arrived-pulse 1.4s ease-in-out infinite;
+}
+@keyframes rank-reveal-landed {
+  /* 🔴 **地の色を濃く塗る案はやめた**（絵を撮って分かった）。この行は到達の金と
+       焦点の青が既に重なっているので、黄を濃く乗せると**オリーブ色に濁り**、
+       薄く乗せると**何も起きていないように見える**。しかも濃くすると
+       **自分の名前と順位が一瞬読めなくなる**。
+     ⇒ 光るのは**枠**にした（`outline`。box-shadow は到達の脈動が使っているので
+       足すと消し合う＝教訓10 ／ outline は他で使っていない＝教訓10 の推し）。
+       地の色はごく薄く添えるだけ。文字は読めたまま。 */
+  0% {
+    transform: scale(1);
+    outline: 0 solid rgba(255, 230, 140, 0);
+    outline-offset: -2px;
+  }
+  35% {
+    transform: scale(1.03);
+    background: rgba(255, 230, 140, 0.32);
+    outline: 3px solid rgba(255, 230, 140, 0.95);
+    outline-offset: -2px;
+  }
+  100% {
+    transform: scale(1);
+    outline: 0 solid rgba(255, 230, 140, 0);
+    outline-offset: -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rank-reveal-climb-row.is-arrived.is-landed {
+    animation: none;
+  }
+}
+
+/* ② 今回の対戦の個人成績：順位表を1行ずつ出す（match-personal-result-modal.js）。
+   遅れは JS が `animation-delay` で1行ずつ与える。 */
+.match-personal-result-row.is-reveal {
+  animation: match-personal-row-in 0.3s ease-out both;
+}
+@keyframes match-personal-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-0.6em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 勝者の行だけ、出てきた時に金色がひと流れする。⚠ 上の規則を消さないよう**2つ並べる**。 */
+.match-personal-result-row.is-winner.is-reveal {
+  animation: match-personal-row-in 0.3s ease-out both, match-personal-row-sheen 0.9s ease-out both;
+}
+@keyframes match-personal-row-sheen {
+  0% {
+    box-shadow: 0 0 0 rgba(250, 204, 21, 0);
+  }
+  30% {
+    box-shadow: 0 0 1.2rem rgba(250, 204, 21, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 rgba(250, 204, 21, 0);
+  }
+}
+
+/* ③ ショップで買えた札（shop.js。棚を作り直した後の札に付く）。
+   🔴 **札そのものに光を付けても見えない**（絵を撮って分かった）。理由は2つ:
+      ①外へ広がる光は**棚の横スクロールに切られる** ②内側へ差し込む光は
+      **商品の絵（`.shop-item-bg` が札いっぱいに敷いてある）の下**に隠れる。
+      ⇒ 光は `::after`（絵より手前に重ねた透明な膜）に描く。
+   🔴 **`both` を付けない**——付けると終わった後も最後のコマを握り続け、
+      `:hover` の見え方まで固まる（`.shop-item-card` は transition と hover を持つ）。 */
+.shop-item-card.is-just-bought {
+  animation: shop-just-bought-pop 1.1s ease-out;
+}
+.shop-item-card.is-just-bought::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6; /* 商品の絵（.shop-item-bg）とその上の中身より手前 */
+  animation: shop-just-bought-ring 1.1s ease-out;
+}
+@keyframes shop-just-bought-pop {
+  0% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes shop-just-bought-ring {
+  /* 🔴 1回目は 3px・0.22 にしたら**商品の絵（暖色）に溶けて見えなかった**
+       （絵を撮って分かった。`getComputedStyle` は「付いている」と答えるので数字では出ない）。
+     ⇒ 太く・濃く。⚠ 強いのは最初の0.3秒だけ（ease-out ですぐ引く）。 */
+  0% {
+    box-shadow: inset 0 0 0 4px rgba(255, 236, 150, 1), inset 0 0 2.6rem rgba(255, 240, 170, 0.7);
+    background: rgba(255, 240, 170, 0.45);
+  }
+  25% {
+    box-shadow: inset 0 0 0 3px rgba(255, 236, 150, 0.8), inset 0 0 1.6rem rgba(255, 240, 170, 0.35);
+    background: rgba(255, 240, 170, 0.18);
+  }
+  60% {
+    box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.45);
+    background: transparent;
+  }
+  100% {
+    box-shadow: none;
+    background: transparent;
+  }
+}
+
+/* ④ マッチング成立：相手が1人ずつ現れる（ranked-match.js の showReadyModal）。 */
+.ranked-ready-opponent.is-reveal {
+  animation: ranked-ready-opponent-in 0.32s ease-out both;
+}
+@keyframes ranked-ready-opponent-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -37,6 +37,7 @@ import { showConfirmModal } from "./ui-helpers.js";
 import { shouldSuggestRankedNotify, enableRankedNotifyFromPrompt } from "./ranked-notify.js"; // UI英語化フェーズ11
 import { openDeckSelect } from "./my-deck-select.js";
 import { playSound } from "./sound.js";
+import { 飾りを控えるか } from "./reward-flair.js"; // 🔴【続き1024】動きを控える設定を見るため
 import {
   primeNotifyPermission,
   showBrowserNotification,
@@ -575,7 +576,18 @@ async function handlePollResult(res) {
 
 function notifyMatchFound() {
   try {
-    playSound("arrivalEffect"); // 前面で見ている時用（隠れている間は sound.js 側で鳴らない）
+    // 🔴【続き1024】**到達効果の音の流用をやめた**（ユーザー要望「演出強化」→「全部やろう！！」）。
+    //   対局中に何度も鳴る音だと「相手が見つかった」が埋もれる。⇒ 2段のファンファーレ
+    //   （溜め → 弾ける）。⚠ 新しい音源は足していない＝勝利演出と同じ音の鳴らし分け。
+    //   ⚠ 前面で見ている時用（隠れている間は sound.js 側で鳴らない）。
+    playSound("victoryGather", { rate: 1.08 });
+    setTimeout(() => {
+      try {
+        playSound("victoryBurst");
+      } catch {
+        /* 音は best-effort */
+      }
+    }, 260);
   } catch {
     /* 音は best-effort */
   }
@@ -665,9 +677,26 @@ function showReadyModal(res) {
   // 相手情報（アバター・名前・ランク）を人数分並べる。
   const oppList = document.createElement("div");
   oppList.className = "ranked-ready-opponents";
-  for (const o of opponents) {
-    oppList.appendChild(buildOpponentRow(o));
-  }
+  // 🔴【続き1024】相手を1人ずつ出す（＋1人ごとに刻みの音）＝「集まってきた」が見える。
+  //   ⚠ class を**足した時だけ**アニメが走る形なので、万一ここが動かなくても
+  //     **相手の行はそのまま見える**（逆向きに書くと転んだ時に相手が消える）。
+  //   ⚠ 合計は4人でも 180ms（レディチェックに待ち時間を足さない）。
+  const 控える = 飾りを控えるか();
+  opponents.forEach((o, i) => {
+    const row = buildOpponentRow(o);
+    if (!控える) {
+      row.style.animationDelay = `${i * 90}ms`;
+      row.classList.add("is-reveal");
+    }
+    oppList.appendChild(row);
+    setTimeout(() => {
+      try {
+        playSound("cardPlace", { rate: 1.1 + i * 0.06, gain: 0.6 });
+      } catch {
+        /* 音は best-effort */
+      }
+    }, 300 + i * 90); // ファンファーレ（260ms）の後ろに置く
+  });
   inner.appendChild(oppList);
 
   const note = document.createElement("div");

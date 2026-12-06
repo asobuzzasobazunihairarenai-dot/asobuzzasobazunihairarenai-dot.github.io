@@ -53,6 +53,41 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-06",
+    summary: [
+      "順位発表が、音でも「上がっていく」ようになりました。",
+      "「対戦結果」の順位表が、1行ずつ現れるようになりました。",
+      "ショップで買った瞬間に、音と光が出るようになりました。",
+      "ランク戦で相手が見つかった瞬間が、専用のファンファーレになりました。",
+    ],
+    summaryEn: [
+      "The ranking reveal now sounds like you are climbing.",
+      "The match results table appears one row at a time.",
+      "Buying something in the shop now has a sound and a flash.",
+      "Finding a ranked opponent now has its own fanfare.",
+    ],
+    items: [
+      "**順位発表が、音でも「上がっていく」ようになりました。** 対戦のあとに出る勝率ランキングは、最下位から自分の順位まで一覧が駆け上がっていきますが、これまで**まったくの無音**でした。登っている間は**音程が少しずつ上がる刻み**が鳴り、自分の順位に着いた瞬間に**金色の枠がぱっと光って決めの音**が鳴ります。⚠ **順位が下がった時は低い音**にしてあります（明るい音だと嫌味になるので）。",
+      "**「対戦結果」の順位表が、1行ずつ現れるようになりました。** これまでは全部が一度に出るだけで、音も動きもありませんでした。いまは上から1行ずつ滑り込み、**1行ごとに小さな音**が鳴ります。**自分の行だけ明るい音**、**勝った人の行は金色がひと流れ**します。⚠ 全部出きるまで0.3秒ほどで、待たされる時間は増えていません。",
+      "**ショップで買った瞬間に、手応えが出るようになりました。** これまでは**文字が1行変わるだけ**でしたが、いまは買えた音が鳴り、**買った商品の札が金色に光ります**（棚が並び直した後でも、ちゃんとその札が光ります）。セヴルが足りない時などは**低い音**で返すので、買えたかどうかが音だけで分かります。",
+      "**ランク戦で相手が見つかった瞬間が、専用のファンファーレになりました。** これまでは対局中にも鳴る「到達効果の音」を流用していたので埋もれがちでした。いまは**溜めてから弾ける2段の音**になり、**相手が1人ずつ現れます**。",
+    ],
+    itemsEn: [
+      "**The ranking reveal now sounds like you are climbing.** The win-rate ranking shown after a match races from the bottom up to your place, but until now it was completely silent. While it climbs you hear ticks that rise in pitch, and the moment it reaches your place a gold frame flashes around your row with a landing sound. If your rank went down, the landing sound is a low one instead - a bright fanfare there would just be rubbing it in.",
+      "**The match results table now appears one row at a time.** It used to appear all at once with no sound and no motion. Rows now slide in from the top with a small tick each, your own row gets a brighter tone, and the winner's row catches a sweep of gold. The whole thing takes about 0.3 seconds, so nothing takes longer than before.",
+      "**Buying something in the shop now feels like something happened.** Until now a single line of text changed. There is a purchase sound, and the item you bought flashes gold - including after the shelf redraws itself, so it is still the right card that lights up. If you cannot afford it, you get a low tone instead, so you can tell what happened without reading.",
+      "**Finding a ranked opponent now has its own fanfare.** It used to borrow the arrival-effect sound you already hear during a match, so it was easy to miss. It is now a two-beat sound that gathers and then bursts, and your opponents appear one by one.",
+    ],
+    devItems: [
+      "🔴 【続き1024】ユーザー要望「ほかにも演出強化していきたいです！」⇒ 数えて見せたら「**全部やろう！！**」。続き1019 で「もらう・上がる」5か所をそろえたが、**その隣の4か所が取り残されていた**（#477 の家族）: 順位クライミング（1.8秒の動きがあるのに音0）・今回の対戦の個人成績（290行で音も動きも0）・ショップで買った瞬間（643行で音0）・マッチング成立（到達効果の音を1回流用）。",
+      "🔴 **新しい絵も音源も1枚も足していない**（`playSound` の `rate` で音程を変えて段を作る＝続き637 の作法）。⚠ **私は音を聴けない**ので、合わなければ**名前の差し替えだけ**で直る（どの場面にどの名前を当てたかはコードのコメントに書いた）。",
+      "きまり: ① **class を足した時だけアニメが走る**向きに書く（「地のCSSで消しておいてJSが見せる」向きだと、JSが転んだ時に順位表や相手の行が**永久に消える**）。② **animation は合成されない**（後勝ちで丸ごと上書き＝教訓10 の家族）ので、既にアニメを持つ要素（`.is-arrived` の脈動）には**2つ並べて書く**。③ 後に残る要素のアニメに **`both` を付けない**（ショップの札。付けると終わった後も最後のコマを握り、`:hover` まで固まる）。④ 動きを控える設定（OS ＋ ⚙オプション）では**飾りを出さず、音は鳴らす**（続き1019 と同じ判断）。⑤ 閉じた時に**刻みのタイマーを必ず止める**（次のモーダルの音に混ざる）。",
+      "🔴🔴 **絵を撮って、2つ作り直した**（どちらも `getComputedStyle` は「付いている」と答えるので**数字では出ない**）: ① ショップの光を札そのものに付けたら**まったく見えなかった**——外へ広がる光は**棚の横スクロールに切られ**、内側へ差し込む光は**商品の絵（札いっぱいに敷いてある `.shop-item-bg`）の下に隠れる**。⇒ `::after`（絵より手前の透明な膜）に描き、濃さも上げた。② 順位の着地を**地の色を濃く塗る**形にしたら、到達の金と焦点の青が重なって**オリーブ色に濁り**、しかも**自分の名前が一瞬読めなくなった**。⇒ 光るのは**枠**（`outline`。box-shadow は脈動が使っているので足すと消し合う）にして、地はごく薄く添えるだけにした。",
+      "⚠ **台のつまずき（記録）**: 🔴 **終わった1回きりのアニメは、後から `paused` を付けても止められない**（元に戻っているだけ）。しかも**疑似要素のアニメは inline style では止められない** ⇒ class を付け直し、`getAnimations({ subtree: true })` で**時刻を指定して止めて**撮った。🔴 **A/B の route を4ファイル分付け忘れ**、`--old` でも置き場から**いまの版**が配られて「旧でも全部OK」という嘘が出た（⑧だけ落ちたので気づいた）。",
+      "実測（`scratchpad/_p1024rig.mjs` **OK 44** / NG 0・例外0・**本番への通信0件**）: 本物のモーダル・本物のショップ・本物のレディチェックを開いて、**鳴った音の名前と再生速度**を数えた（配る側で sound.js の末尾に覚える口を足すだけ＝src は1バイトも触らず、指紋で5ファイルを両方の版で照合）。刻みは間引かれ音程が上がる／着地は上がった時だけ明るい音／🔴 **対照: 下がった時は cardFlip@0.7 で明るい音は0**／順位表は 0・90・180ms でずれて出て自分の行だけ victoryColor@1.12／🔴 **対照: 閉じた後は1回も増えない**／🔴 **対照: 動きを控える設定では飾り0・音は3回**／買えた札だけが光る（名前も一致）＋**光のアニメが本当に走っている**／🔴 **対照: 買えない時は cardFlip@0.62 だけ・札は光らない**／マッチングは victoryGather@1.08 → victoryBurst → 相手3人ぶんの刻み。🔴 **A/B**: 5ファイルを HEAD に戻すと **OK 19 / NG 25**。",
+    ],
+  },
+  {
+    date: "2026-12-06",
     fixes: [
       "志炎者の到達効果の文で、２枚引くのが誰なのか書かれていませんでした。",
     ],
