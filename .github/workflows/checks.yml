@@ -118,6 +118,8 @@ jobs:
         run: node tools/check-effects-wired.mjs
       - name: 画面の中央で演出どうしがぶつからないか
         run: node tools/check-center-traffic.mjs
+      - name: 対戦のカルテが見る印の表が古くなっていないか
+        run: node tools/check-match-health-signals.mjs
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs

@@ -43,6 +43,8 @@ import { playVictoryCelebration } from "./victory-celebration.js"; // 勝利演�
 import { isGateInvasionQueueActive } from "./gate-invasion-modal.js";
 import { isLocalGateInvasionActive } from "./gate-invasion.js";
 import { isGateInvasionPending } from "./online.js";
+// 【続き1014】対戦のカルテ。match-health.js は action-log.js しか読まない葉なので循環しない。
+import { 対局が終わった } from "./match-health.js";
 
 // ユーザー要望「勝利モーダルが5秒ぐらいしっかり出た後に、『戦績確認・もう一度遊ぶ』
 // モーダル（勝利者へのコメント依頼を含む）が出るようにしてほしい」への対応。以前は
@@ -388,6 +390,14 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
   // 🔴【#807・続き823】7色以外の決着（降参・放置敗北）も覚える（上の箱のコメント参照）。
   決着した = { gameId: getCurrentGameId() ?? null, winner: player, 駒のid: 盤の駒のid() };
   logAction("diag-match-concluded", { winner: player, reason });
+  // 🔴【続き1014】対戦のカルテ（詰まった印の件数だけ）を送る。**ここは全員の端末で通る**
+  //   ので、1人の報告を待たずに4人ぶんの様子が集まる。手札の中身は1つも入らない。
+  //   ⚠ 投げたら忘れる作りなので、ここで待たない（勝利演出の鎖に割り込まない＝#807）。
+  try {
+    対局が終わった(player === getSelfSeat() ? "win" : "lose");
+  } catch (err) {
+    /* カルテのために対局の終わりを止めない */
+  }
   // 不具合#36診断: 勝利判定が成立した瞬間の、勝者の7色スロットの中身を記録する
   // （ゴメンナサイでロックを奪ったのに相手が勝ってしまう報告の追跡用。どの色が実際に
   // 埋まっていたか＝奪ったはずの色が本当に空いていたかを、後から確認できるようにする）。

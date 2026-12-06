@@ -131,6 +131,9 @@ import { openBugReportModal } from "./bug-report.js";
 // リロードを跨ぐ“ブラックボックス”（「スマホでたまに落ちてタイトルに戻る」原因追跡用）。
 // import した時点で自己初期化（心拍・エラー捕捉開始＋前回セッションの不審終了判定）される。
 import { getBlackboxBootReport, setBlackboxContext, registerBlackboxProbe } from "./crash-blackbox.js";
+// 【続き1014】対戦のカルテ（対局が終わるたびに、詰まった印の件数だけを送る）。
+import { 対局が始まった, registerMatchHealthContext } from "./match-health.js";
+import { APP_VERSION } from "./app-version.js"; // カルテにどの版かを残す（続き1014）
 // 【#377・2026-10-06】対戦中の「戻る」でアプリを抜けてしまうのを防ぐ。
 import { setBackGuardActive, setBackGuardNotice } from "./back-guard.js";
 // アプリ内スモークテスト（タイトル右下・管理者のみ。ユーザー要望2026-08-14）。
@@ -24418,6 +24421,21 @@ try {
 } catch {
   /* 診断ログの失敗はアプリ本体に影響させない */
 }
+// 【続き1014】対戦のカルテ: 対局が始まった瞬間を1回だけ拾うための掛け金。
+let 対局が始まっていた = false;
+// カルテに載せる文脈（どの画面・どの席・何人・どの版・どの端末）。
+// 🔴 **手札の中身・カード名・盤面は1つも渡さない**（match-health.js の決まり）。
+registerMatchHealthContext(() => {
+  const started = Boolean(getState().turnPlayer);
+  return {
+    mode: !started ? "title" : isOnlineMode() ? "online" : isCpuBattleActive() ? "cpu" : "local",
+    seat: isOnlineMode() ? getSelfSeat() : null,
+    players: getState().activePlayers?.length ?? null,
+    gameId: getCurrentGameId(),
+    appVersion: APP_VERSION,
+    device: (navigator.userAgent || "").slice(0, 64),
+  };
+});
 // 現在が「対局中か・CPU戦かオンラインか」をブラックボックスへ随時反映（落ちた時にどの画面
 // だったか分かるように）。変化時だけ書き込む（setBlackboxContext内でdedup）。
 subscribe(() => {
@@ -24431,6 +24449,15 @@ subscribe(() => {
     const started = Boolean(getState().turnPlayer);
     const mode = !started ? "title" : isOnlineMode() ? "online" : isCpuBattleActive() ? "cpu" : "local";
     setBlackboxContext({ inGame: started, mode });
+    // 🔴【続き1014】対戦のカルテ: 対局が始まった瞬間を覚える（長さを測るため）。
+    //   ⚠ 判定は**ブラックボックスとまったく同じ started**を使う——「対局中か」を
+    //     2か所で別々に書くとズレる（#377 の時に決めたのと同じ理由）。
+    if (started && !対局が始まっていた) {
+      対局が始まっていた = true;
+      対局が始まった({ gameId: getCurrentGameId() });
+    } else if (!started) {
+      対局が始まっていた = false;
+    }
     // 【#377】対局中だけ「戻る」を止める。判定はブラックボックスと同じものを使う
     // （2つの場所で別々に「対局中か」を書くとズレるため）。
     setBackGuardNotice(t("game.backGuard"));

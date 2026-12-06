@@ -5210,3 +5210,168 @@ end;
 $$;
 revoke execute on function so7_award_card_feedback() from public, anon;
 grant execute on function so7_award_card_feedback() to authenticated;
+
+-- ============================================================================
+-- 【続き1014】対戦のカルテ（so7_match_health）
+--
+-- ユーザー要望「オンライン対戦で不具合があっても報告されない方もいる。対戦ログを必ず
+-- 収集してしばらく毎回チェックするのはどう？」への答え。
+--
+-- 🔴🔴 **行動ログの全文は集めない。** 1試合4席ぶんで13万字＝1件最大0.7MB
+--   （BUG_TOTAL_BYTES_MAX）。1日20試合で月400MB ＝ Supabase の枠（500MB）を食い潰す。
+--   ⇒ ここに入るのは **「困った印が何回立ったか」の数だけ**（1行 1〜2KB）。
+--
+-- 🔴 **手札の中身・カード名・盤面は1つも入らない。** 入るのは印の名前と件数・秒数だけ
+--   （src/match-health.js のコメント参照）。集めてしまった物は戻せないので、
+--   広げるのは後からでもできる形にしておく。
+--
+-- ⚠ SELECT ポリシーは**作らない**（書いた本人にも読めない）。管理者は下の
+--   SECURITY DEFINER 関数から読む＝so7_bug_reports とまったく同じ作り。
+-- ⚠ 14日より古い行は、書き込みのついでに（まれに）自分で掃除する。
+--   ログは古くなると値打ちが無いのに容量だけ食う。
+-- ============================================================================
+create table if not exists so7_match_health (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  user_id uuid references auth.users(id) on delete set null,
+  game_id bigint,
+  seat text,
+  mode text,
+  ended text,
+  players int,
+  turns int,
+  secs int,
+  signals jsonb not null default '{}'::jsonb,
+  signal_count int not null default 0,
+  errors int not null default 0,
+  last_error text,
+  longest_gap_secs int,
+  app_version text,
+  device text,
+  log_lines int
+);
+alter table so7_match_health enable row level security;
+-- 怪しい試合だけを拾う一覧が速いように（triage はここしか見ない）。
+create index if not exists so7_match_health_suspicious_idx
+  on so7_match_health (created_at desc) where signal_count > 0 or errors > 0;
+
+-- 直接の INSERT は許さない（下の関数だけが書ける）。
+-- ⚠ ポリシーを1つも作らなければ、RLS が有効な表は anon/authenticated から読み書きできない。
+
+-- 書き込みの口。🔴 **引数は jsonb 1つだけ**にした——続き1004 で
+-- 「create or replace function で引数を変えるのは置き換えではなく追加」を踏んだので、
+-- 欄を足す時に**署名を変えなくて済む形**にしておく（同じ名前が2つになる事故を構造で防ぐ）。
+drop function if exists so7_submit_match_health(jsonb);
+create or replace function so7_submit_match_health(p_card jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_signals jsonb := coalesce(p_card -> 'signals', '{}'::jsonb);
+begin
+  -- 🔴 いたずらで巨大な jsonb を押し込まれないように、ここで断つ
+  --   （印は多くても数十種類。これより多ければ中身を捨てて件数だけ残す）。
+  if (select count(*) from jsonb_object_keys(v_signals)) > 64 then
+    v_signals := '{"too_many": 1}'::jsonb;
+  end if;
+  insert into so7_match_health (
+    user_id, game_id, seat, mode, ended, players, turns, secs,
+    signals, signal_count, errors, last_error, longest_gap_secs, app_version, device, log_lines
+  ) values (
+    auth.uid(),
+    nullif(p_card ->> 'gameId', '')::bigint,
+    left(coalesce(p_card ->> 'seat', ''), 4),
+    left(coalesce(p_card ->> 'mode', ''), 16),
+    left(coalesce(p_card ->> 'ended', ''), 16),
+    nullif(p_card ->> 'players', '')::int,
+    nullif(p_card ->> 'turns', '')::int,
+    nullif(p_card ->> 'secs', '')::int,
+    v_signals,
+    coalesce(nullif(p_card ->> 'signalCount', '')::int, 0),
+    coalesce(nullif(p_card ->> 'errors', '')::int, 0),
+    left(coalesce(p_card ->> 'lastError', ''), 64),
+    nullif(p_card ->> 'longestGapSecs', '')::int,
+    left(coalesce(p_card ->> 'appVersion', ''), 32),
+    left(coalesce(p_card ->> 'device', ''), 64),
+    nullif(p_card ->> 'logLines', '')::int
+  );
+  -- まれに掃除する（毎回やると書き込みが重くなる）。
+  if random() < 0.02 then
+    delete from so7_match_health where created_at < now() - interval '14 days';
+  end if;
+end;
+$$;
+-- ⚠ anon にも開ける（試遊の入口＝?trial はログインしない。so7_bug_reports と同じ判断で、
+--   「届かない方が痛い」側に倒す。公開鍵があれば行を増やせるトレードオフは承知の上で、
+--   SELECT が無いので情報は漏れない・1行が小さい・14日で消える）。
+revoke execute on function so7_submit_match_health(jsonb) from public;
+grant execute on function so7_submit_match_health(jsonb) to anon, authenticated;
+
+-- 管理者だけが読める一覧。既定では**怪しい試合だけ**（triage はこれしか見ない）。
+drop function if exists so7_get_admin_match_health(int, boolean);
+create or replace function so7_get_admin_match_health(p_limit int default 100, p_only_suspicious boolean default true)
+returns table (
+  id bigint,
+  created_at timestamptz,
+  display_name text,
+  game_id bigint,
+  seat text,
+  mode text,
+  ended text,
+  players int,
+  turns int,
+  secs int,
+  signals jsonb,
+  signal_count int,
+  errors int,
+  last_error text,
+  longest_gap_secs int,
+  app_version text,
+  device text,
+  log_lines int
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select h.id, h.created_at, p.display_name,
+         h.game_id, h.seat, h.mode, h.ended, h.players, h.turns, h.secs,
+         h.signals, h.signal_count, h.errors, h.last_error, h.longest_gap_secs,
+         h.app_version, h.device, h.log_lines
+  from so7_match_health h
+  left join so7_user_profiles p on p.user_id = h.user_id
+  where (auth.jwt() ->> 'email') in ('asobuzz.asobazunihairarenai@gmail.com','shogoshogo0929@gmail.com')
+    and (not p_only_suspicious or h.signal_count > 0 or h.errors > 0)
+  order by h.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 100), 500))
+$$;
+revoke execute on function so7_get_admin_match_health(int, boolean) from public, anon;
+grant execute on function so7_get_admin_match_health(int, boolean) to authenticated;
+
+-- 管理者向けの「ざっくり何試合ぶん溜まったか」。怪しい率が読めると、しばらく見る判断がしやすい。
+drop function if exists so7_get_admin_match_health_summary(int);
+create or replace function so7_get_admin_match_health_summary(p_days int default 14)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select case
+    when (auth.jwt() ->> 'email') in ('asobuzz.asobazunihairarenai@gmail.com','shogoshogo0929@gmail.com')
+    then jsonb_build_object(
+      'matches', count(*),
+      'suspicious', count(*) filter (where signal_count > 0 or errors > 0),
+      'errors', count(*) filter (where errors > 0),
+      'left', count(*) filter (where ended = 'left'),
+      'oldest', min(created_at),
+      'newest', max(created_at)
+    )
+    else jsonb_build_object('error', 'not_admin')
+  end
+  from so7_match_health
+  where created_at > now() - make_interval(days => greatest(1, least(coalesce(p_days, 14), 90)))
+$$;
+revoke execute on function so7_get_admin_match_health_summary(int) from public, anon;
+grant execute on function so7_get_admin_match_health_summary(int) to authenticated;

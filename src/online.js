@@ -73,6 +73,8 @@ export { isOnlineMode };
 
 import { getSupabaseEndpoint } from "./supabase-endpoint.js"; // 続き630
 import { noteRealtimeStatus, clearConnectionNotice } from "./connection-notice.js"; // #921・続き947
+// 【続き1014】対戦のカルテ。送る手段だけをここから差す（match-health.js は online.js を読まない）。
+import { registerMatchHealthSender, 対局から出た } from "./match-health.js";
 
 // 【続き630】接続先は supabase-endpoint.js が決める（既定は本番。**ローカルの開発ホストで
 // 開いた時だけ**、自分のPCで動かした Supabase へ向けられる）。オンラインの自動テストを
@@ -1647,6 +1649,22 @@ export async function submitBugReport({ comment, actionLog, consoleLog, context 
   if (error) throw error;
 }
 
+// 【続き1014】対戦のカルテを送る。🔴 **投げたら忘れる**（対局の終わりは混んでいるので、
+//   ここで待つと勝利演出や戦績の登録に割り込む）。失敗しても何も言わない——カルテは
+//   あれば助かる物で、無くても遊べる物なので、利用者に見せる意味が無い。
+// ⚠ 未ログイン（試遊）でも送れる（RPC は anon にも開けてある）。client が無い時だけ諦める。
+async function submitMatchHealth(card) {
+  try {
+    if (!client || !card) return;
+    const { error } = await client.rpc("so7_submit_match_health", { p_card: card });
+    if (error) throw error;
+  } catch (err) {
+    // 🔴 SQL を流すまでは関数が無い（PGRST202）。黙って諦める＝ここで騒ぐと
+    //   「対局の終わりに毎回エラーが出る」という新しい不具合を自分で作ることになる。
+  }
+}
+registerMatchHealthSender(submitMatchHealth);
+
 // 管理者ダッシュボード用: 不具合報告の一覧（SECURITY DEFINER RPC経由、管理者のみ読める）。
 // 【続き602・2026-10-20】不具合報告をくれた本人へ、アプリの中でお礼と結果を伝えるための3つ。
 // so7_bug_reports は SELECT ポリシーが一切無い（生ログは管理者しか読めない）ので、本人が
@@ -2679,6 +2697,16 @@ export function getSelfSeat() {
 // バグへの対応）——サーバー側呼び出しが失敗しても、アプリ自体の利用は継続できるように
 // するため。失敗して座席が残っても、いずれso7_cleanup_stale_roomsが回収する。
 export async function leaveGame() {
+  // 🔴【続き1014】**終わらないまま出た対局のカルテは、ここでしか拾えない。**
+  //   「止まって遊べなかった」対局は勝敗が確定しないので victory.js の道を一度も通らない。
+  //   報告してくれない人の不具合は、たいていこの形で終わっている＝いちばん値打ちがある。
+  //   ⚠ 下で currentGameId を消す**前**に呼ぶ（消した後だとどの対局か分からなくなる）。
+  //   ⚠ 勝敗が確定していれば既に送ってあるので、ここでは何も飛ばない（1回だけの掛け金）。
+  try {
+    対局から出た();
+  } catch (err) {
+    /* カルテのために退室を止めない */
+  }
   const gameIdToLeave = currentGameId;
   const channelToClose = broadcastChannel;
   stopHeartbeat();

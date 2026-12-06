@@ -54,6 +54,37 @@ export const CHANGELOG = [
   {
     date: "2026-12-06",
     summary: [
+      "対局が終わるたびに、アプリの「調子」を自動で記録するようになりました（手札の中身は記録しません）。",
+    ],
+    summaryEn: [
+      "When a match ends, the app now records how smoothly it ran. Your hand is never recorded.",
+    ],
+    items: [
+      "**対局が終わるたびに、アプリの「調子」を自動で記録するようになりました。** 記録するのは「**待ち切れずに諦めた**」「**詰まったので代わりに進めた**」「**例外が出た**」といった**出来事の件数と、対局の長さ**だけです。⚠ 🔴 **手札の中身・カードの名前・盤面の様子は1つも記録しません**（記録できるようにもしていません）。⚠ 記録は**対局が終わった後**に送るので、対戦の最中には何もしませんし、勝敗にも一切影響しません。⚠ 14日たったものは自動で消えます。ⓘ なぜ入れたか: オンライン対戦で**何かおかしかったけれど報告はしなかった**という方が少なくないので、こちらから気づけるようにしたかったからです。途中で止まってしまった対局も記録されるので、**報告をいただかなくても直せる**ようになります。",
+    ],
+    itemsEn: [
+      "**When a match ends, the app now records how smoothly it ran.** What is recorded is only the **number of events** such as \"gave up waiting\", \"got stuck so it moved on by itself\" or \"an error was thrown\", plus how long the match lasted. **Nothing about your hand, the card names or the board is recorded** - there is no field for it. The record is sent **after the match is over**, so it does nothing during play and cannot affect the result. Records are deleted automatically after 14 days. Why: quite a few of you have had something go wrong in an online match without reporting it, and matches that simply stopped are exactly the ones nobody reports - now they can be found and fixed without a report.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1014】**対戦のカルテ**（ユーザー要望「オンライン対戦で不具合があっても報告されない方もいる。対戦ログを必ず収集してしばらく毎回チェックするのはどう？」）。**行動ログの全文を集める形は採らなかった**——1試合4席ぶんで13万字＝1件最大0.7MB（`BUG_TOTAL_BYTES_MAX`）で、1日20試合なら**月400MB**＝Supabase の枠（500MB）を食い潰す。しかも読む側（私）も**1試合で5〜7万トークン**使うので、毎日見るのは不可能。⇒ **「困った印が何回立ったか」だけを数えた 1〜2KB の行**を送る（`so7_match_health`）。怪しい試合だけを返す管理者用の口（`so7_get_admin_match_health`、既定で `signal_count > 0 or errors > 0`）と、ざっくりの集計（`so7_get_admin_match_health_summary`）も付けた。",
+      "🔴 **印の選び方がこの仕組みの肝。**「飛ばした」「待った」はほとんど正常なので、全部数えると毎試合で警報が鳴り、**鳴りすぎる警報は無視されるようになる**。⇒ 見るのは「**待ち切れなかった**（`*-timeout`）」「**救済が走った**（`*-rescued` / `*-stuck`）」「**例外**（`*-error` / `*-failed`）」「**取り残しを掃除した**（`*-leak`）」だけ＝37件。正常な37件は理由を書いて「見ない」側に置いた。⚠ 新しい印が増えた時に表が黙って古くなるのを防ぐため、`tools/check-match-health-signals.mjs`（**検査は43本に**）が「困った形の名前なのにどちらの表にも載っていない印」と「表に在るのに src から消えた印」を見張る。実際に作った直後に**未分類5件**（`diag-picker-leak` 系）を捕まえた。",
+      "🔴 **終わらないまま出た対局を拾う道を別に付けた**（`leaveGame` の頭）。「止まって遊べなかった」対局は**勝敗が確定しないので victory.js の道を一度も通らない**＝報告してくれない人の不具合はたいていこの形で終わっている。`ended: \"left\"` で区別する。⚠ `currentGameId` を消す**前**に呼ぶ。⚠ 勝敗が確定していれば既に送ってあるので二重には飛ばない（1回だけの掛け金）。",
+      "⚠ **対局を1ミリも止めない作りにした。** 送るのは投げたら忘れる形で、外向きの入口は全部 try で包んだ（ここで例外を投げると**勝利演出の鎖が止まる**＝#807・続き823 で実際に起きた形）。SQL を流すまでは関数が無い（PGRST202）が、**黙って諦める**——ここで騒ぐと「対局の終わりに毎回エラーが出る」という新しい不具合を自分で作ることになる。",
+      "🔴 **引数を jsonb 1つだけにした。** 続き1004 で「`create or replace function` で引数を変えるのは置き換えではなく追加」を踏んだので、**欄を足す時に署名を変えなくて済む形**にしてある（同じ名前が2つになる事故を構造で防ぐ）。SELECT ポリシーは作っていない（書いた本人にも読めない＝`so7_bug_reports` と同じ）。anon にも開けた（試遊の入口はログインしない＝**まさに報告が来ない層**）。",
+      "⚠ `カルテを作る` は**何にも触らない純粋な関数**にしてあるので node から直に測れる（`bug-payload.js` と同じ作り）。「対局中か」の判定は**ブラックボックスとまったく同じ `started`** を使う（2か所で別々に書くとズレる＝#377 の時に決めたのと同じ理由）。",
+    ],
+    devItemsEn: [
+      "Added the match health card. Collecting the full action log was rejected: one match across four seats is 130k characters (up to 0.7MB per row), which is 400MB a month at 20 matches a day against a 500MB quota, and reading one match costs 50-70k tokens. Instead each client sends a 1-2KB row counting only trouble-shaped diagnostic markers, with an admin-only reader that returns suspicious matches by default.",
+      "Choosing which markers count is the crux: skips and waits are almost always normal, and an alarm that fires every match gets ignored. Only timeouts, rescues, exceptions and leaked-leftover cleanups are counted (37 markers); the 37 normal ones are listed with a reason for ignoring them. A new checker fails the build when a trouble-shaped marker is in neither table, or when a table lists one that no longer exists in src - it caught five unclassified markers immediately.",
+      "A separate path catches matches left unfinished, hooked at the top of leaveGame: a match that simply stopped never reaches the victory path, and that is exactly the shape nobody reports. It is marked ended: left, fires before the game id is cleared, and cannot double-send.",
+      "The send is fire-and-forget and every entry point is wrapped, because throwing here would stall the victory sequence. Until the SQL is applied the function does not exist and the failure is swallowed on purpose.",
+      "The RPC takes a single jsonb argument so that adding fields never changes its signature - a structural fix for the duplicate-overload accident of a few days ago. There is no SELECT policy at all, and anon may write, because the trial entry never logs in and is precisely the group that never reports.",
+      "The card builder is a pure function so node can measure it directly, and the in-game check reuses the same started flag the crash blackbox uses.",
+    ],
+  },
+  {
+    date: "2026-12-06",
+    summary: [
       "ショップの「所持セヴル」と「達成率」を二段書きにしました。",
       "スマホのショップで、金額のボタンを小さくしました。",
     ],
