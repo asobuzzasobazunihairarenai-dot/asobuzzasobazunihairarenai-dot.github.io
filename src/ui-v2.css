@@ -1592,22 +1592,19 @@ body.ui-v2.theme-light-ingame .pa-turn-waiting {
      **「値は入っているのに効かない」時は、じか書きを疑う。** */
 body.ui-v2.shop-open #shop-panel {
   display: grid !important;
-  grid-template-columns: 12rem minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
-    "head head"
-    "rail stat"
-    "rail grid";
-  column-gap: 1.2rem;
+    "head"
+    "stat"
+    "grid"
+    "rail";
+  row-gap: 0;
 }
-/* 🔴【#931・続き970】スマホでは**左の列を広げる**。
-   分類の字を 6.5px → 12.8px に上げたら（rem に画面全体の縮みが掛かっていた分の
-   打ち消し）、12rem の列に名前が入らず**「駒スキ…」「マイデ…」と切れた**（撮って発見）。
-   ⚠ **PC は 12rem のまま**（PC では元から収まっている）。
-   ⚠ 広げたぶん商品の並びが狭くなるので、実測で**札からはみ出していないこと**も見る。 */
-body.is-phone-device.ui-v2.shop-open #shop-panel {
-  grid-template-columns: 17rem minmax(0, 1fr);
-}
+/* 【#931・続き970 → 続き1011】**左の列そのものを無くした**ので、この広げ方は要らなくなった。
+   分類は画面の下の横一列になり、字が切れる余地が無い（横に溢れたら送れる）。
+   ⚠ 字の大きさの打ち消し（style.css の `.shop-tab` の calc(… / var(--stage-scale))）は
+     そのまま効いている（消していない）。 */
 
 /* ② 上の帯: 左に戻る・**中央に見出し**・右にかけらと達成率。 */
 body.ui-v2 #shop-panel-header {
@@ -1652,11 +1649,23 @@ body.ui-v2 #shop-panel-header-info {
 body.ui-v2.is-phone-device #shop-panel-header-info {
   gap: calc(0.9rem / var(--stage-scale, 1));
 }
+/* 【続き1011】MTGA のストアに倣い、**枠を外して細い1行**にする。
+   ⚠ 所持セヴルは画面上端のバーにも常に出ているので、ここで箱に入れて強調すると
+     同じ数字が2回大きく出る（見出しより目立っていた）。
+   🔴 **字を小さくする時はスマホの打ち消しも一緒に書く。** この規則は style.css の
+     `body.is-phone-device #shop-panel-balance` と強さが同じで、**後から読まれるので
+     勝ってしまう**（打ち消しを書かないとスマホで 6px になる）。 */
 body.ui-v2 #shop-panel-balance,
 body.ui-v2 #shop-panel-completion {
-  border: 1px solid rgba(176, 141, 63, 0.5);
-  padding: 0.3rem 0.7rem;
+  padding: 0;
+  opacity: 0.85;
   white-space: nowrap;
+}
+body.ui-v2 #shop-panel-balance {
+  font-size: 0.86rem;
+}
+body.ui-v2.is-phone-device #shop-panel-balance {
+  font-size: calc(0.86rem / var(--stage-scale, 1));
 }
 
 body.ui-v2 #shop-panel-status {
@@ -1664,83 +1673,241 @@ body.ui-v2 #shop-panel-status {
   padding-left: 2rem;
 }
 
-/* ③ 分類を左の縦の列へ。 */
+/* ③【続き1011】分類は**画面のいちばん下の横一列**へ（MTGA のストアと同じ置き方）。
+   ⚠ いま選んでいる分類は**金の下線**で示す（箱で囲わない＝v2 の決まり）。 */
 body.ui-v2 #shop-panel-tabs {
   grid-area: rail;
-  flex-direction: column;
+  flex-direction: row;
   flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 0.4rem;
-  padding: 0.3rem 0 1rem 1.4rem;
+  justify-content: center;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.3rem 1rem 0.6rem;
   /* 分類が増えても切れずに送れるようにする（親は overflow を持たない）。 */
-  overflow-y: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 body.ui-v2 #shop-panel-tabs > button {
-  justify-content: flex-start;
-  text-align: left;
-  width: 100%;
+  flex: 0 0 auto;
+  width: auto;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0.45rem 0.9rem;
+  border-bottom: 3px solid transparent;
 }
-/* 試作の「分類ごとの色の点」。
-   ⚠ 色は**並び順**で振る（JSを触らないため）。分類が増えた分は金のままになるだけで、
-     壊れない。 */
+body.ui-v2 #shop-panel-tabs > button.is-active {
+  border-bottom-color: var(--v2-gold, #b08d3f);
+  background: rgba(216, 178, 76, 0.1);
+}
+/* 【続き1011】分類ごとの色の点は**出さない**。
+   ⚠ 分類の名前には既に絵文字が付いている（「カードの箱」等）ので、横一列にすると
+     点と絵文字が二重の目印になる。いま選んでいる所は下線で分かる。
+   ⚠ 縦の列に戻したくなった時のために、色の対応だけ残しておく:
+     1赤 #cc5b52 / 2橙 #d98b45 / 3黄 #d8b24c / 4緑 #7fa86f /
+     5青 #6fa2a8 / 6桃 #ce7f90 / 7紫 #9183b5 */
 body.ui-v2 #shop-panel-tabs > button::before {
-  content: "";
-  flex: 0 0 auto;
-  width: 0.55rem;
-  height: 0.55rem;
-  background: #b08d3f;
-  transform: rotate(45deg);
+  display: none;
 }
-body.ui-v2 #shop-panel-tabs > button:nth-child(1)::before { background: #cc5b52; }
-body.ui-v2 #shop-panel-tabs > button:nth-child(2)::before { background: #d98b45; }
-body.ui-v2 #shop-panel-tabs > button:nth-child(3)::before { background: #d8b24c; }
-body.ui-v2 #shop-panel-tabs > button:nth-child(4)::before { background: #7fa86f; }
-body.ui-v2 #shop-panel-tabs > button:nth-child(5)::before { background: #6fa2a8; }
-body.ui-v2 #shop-panel-tabs > button:nth-child(6)::before { background: #ce7f90; }
-body.ui-v2 #shop-panel-tabs > button:nth-child(7)::before { background: #9183b5; }
 
-/* ④ 商品を「大きな1枚＋小さな札」の並びへ。 */
+/* ④【続き1011】商品の並びを **MTGA のストア**の形へ作り直す（ユーザー指示。
+   前の「大きな1枚＋4列の格子」は「どれも微妙」との評価で、MTGA のストアの絵を
+   見本にもらった）。
+     ・**横に1列**で流れる（右端で見切れて「続きが在る」と分かる）
+     ・札は**縦長**で、**絵が枠いっぱい**（前は薄さ 0.42 で中央に小さく置いていた）
+     ・名前と値段は**絵の上に重ねた暗い帯**の中
+     ・分類は画面の下（③）
+   ⚠ **JS は1行も触っていない。** 横に流す掴みスクロール（shop.js wireHorizontalScroll）は
+     既定の見た目（?ui=0）のために元から在る仕掛けで、横に溢れた時だけ働く＝ここで自然に効く。
+   🔴 **札の地は暗いまま**（ユーザー選択。白も作って見比べた——白だと明るい絵の輪郭が
+     地に溶け、絵の下端が白にスパッと途切れて見えた）。 */
 body.ui-v2 #shop-panel-grid {
   grid-area: grid;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  /* 🔴【続き722】ユーザー報告「金額が見えてない気がする」。**13.5rem の決め打ちだった**ので、
-     中身（絵＋名前＋値段のボタン）がそれより高い札では `.shop-item-card { overflow: hidden }` に
-     下を切られて**値段のボタンが隠れていた**。
-     ⇒ **下限だけ決めて、足りない時は伸びる**ようにする（マイデッキ一覧と同じ直し＝
-       行の高さを決め打ちしない）。 */
-  grid-auto-rows: 16rem;
-  gap: 1.1rem;
-  padding: 0 2rem 2rem;
-  overflow-x: hidden;
-  overflow-y: auto;
-  cursor: default;
-  align-content: start;
-}
-/* 🔴 **4枚以上あるときだけ**先頭を大きくする（:has）。
-     1枚しかない分類（マイデッキ枠）で大きな札が1枚ぽつんと残るのを防ぐ。
-   ⚠ :has が効かない古い端末では「全部同じ大きさで4列に並ぶ」だけ＝壊れない。 */
-body.ui-v2 #shop-panel-grid:has(> .shop-item-card:nth-child(4)) > .shop-item-card:first-child {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-/* 🔴 札は横スクロール用に **width: 17rem のじか指定**を持っている（style.css）。
-     格子に並べると幅が余るので、**枠に合わせる**。
-   ⚠ 中身（絵の層・名前・値段・買うボタン）には触らない。 */
-/* 🔴【続き722】値段のボタンは**絶対に押し出さない**。商品の絵（.shop-item-thumb）は
-   flex:1 だが min-height:8rem を持っていたので、札が低いと**縮めずに下をはみ出し**、
-   .shop-item-card の overflow:hidden に値段ごと切られていた（ユーザー報告「金額が見えてない」）。
-   ⇒ v2 の格子の中だけ縮めるようにする（絵は少し小さくなるだけ・値段は必ず残る）。 */
-body.ui-v2 #shop-panel-grid .shop-item-thumb {
-  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.4rem 2rem 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  cursor: grab;
+  scrollbar-width: thin;
+  /* 棚だけを暗くして商品の絵を浮かせる（MTGA の黒い背景）。 */
+  background: radial-gradient(120% 100% at 50% 0%, #2a2420 0%, #141110 60%, #0b0a09 100%);
+  border-top: 1px solid rgba(176, 141, 63, 0.45);
+  border-bottom: 1px solid rgba(176, 141, 63, 0.45);
+  box-shadow: inset 0 0.6rem 1.6rem rgba(0, 0, 0, 0.55);
 }
 body.ui-v2 #shop-panel-grid > .shop-item-card {
-  width: auto;
+  flex: 0 0 18rem;
+  width: 18rem;
   min-width: 0;
+  height: 100%;
+  max-height: 30rem;
+  padding: 0;
+  gap: 0;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(176, 141, 63, 0.55);
+  background: linear-gradient(180deg, #2b2620 0%, #17130f 100%);
+  box-shadow: 0 0.5rem 1.4rem rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+body.ui-v2 #shop-panel-grid > .shop-item-card:hover {
+  border-color: rgba(246, 203, 92, 0.95);
+  box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.6), 0 0 1.2rem rgba(246, 203, 92, 0.35);
+}
+/* 絵を枠いっぱいに。⚠ 管理者モードの位置合わせ（--shop-bg-*）は「中央に contain で
+   置く」前提の値なので、cover で敷くここでは解く（既定の見た目は今までどおり）。 */
+body.ui-v2 #shop-panel-grid .shop-item-bg,
+body.ui-v2 #shop-panel-grid .shop-item-bg.is-portrait {
+  opacity: 1;
+  background-size: cover;
+  background-position: center top;
+  transform: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, rgba(0, 0, 0, 0.25) 78%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 58%, rgba(0, 0, 0, 0.25) 78%, transparent 100%);
+}
+/* 🔴【続き722】値段のボタンは**絶対に押し出さない**（絵の min-height を解く）。 */
+body.ui-v2 #shop-panel-grid .shop-item-thumb {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.7rem;
+}
+body.ui-v2 #shop-panel-grid .shop-item-thumb img {
+  object-fit: contain;
+  filter: drop-shadow(0 0.3rem 0.6rem rgba(0, 0, 0, 0.55));
+}
+/* 🔴 絵を枠いっぱいにしたので、**同じ絵の小さな写しが上に重なって見える**ようになった
+   （アバター・カード裏面・プレイマット・背景画像は、後ろの絵と商品の絵が同じ物）。
+   実測の絵で、顔の上に薄い四角い継ぎ目が出ていた ⇒ **写しの方を出さない**。
+   ⚠ ペットだけは別物（後ろは水彩の1枚絵・手前は動くスプライト）なので残す。
+   ⚠ キューブ・準備中の箱・マイデッキ枠の箱も、後ろの絵とは別物なので残す。
+   ⚠ 南京錠（.shop-item-lock-badge）は img ではないので消えない。 */
+body.ui-v2 #shop-panel-grid .shop-item-thumb:not(.shop-thumb-pet):not(.shop-thumb-cube):not(.shop-thumb-comingsoon):not(.shop-thumb-slotboxes) img {
+  display: none;
+}
+/* 準備中の箱は JS が px（size: 110）で組む＝札が大きくなっても付いてこないので、
+   ここで一回り大きくする。⚠ 中身（.deck-box-3d-inner）は JS が transform を書き換える
+   ので触らない——**外側の入れ物**を拡大する。 */
+body.ui-v2 #shop-panel-grid .shop-thumb-comingsoon .deck-box-3d {
+  transform: scale(1.5);
+}
+/* 🔴 駒スキンのキューブは「入れ物を広げる」では大きくならない。面は 4.8rem、奥行き
+   （translateZ）も 2.4rem の**決め打ち**なので、箱だけ広げると中身が左上に取り残される。
+   実測: 箱を 8.2rem にしたら見た目の中心が**左に23px・上に24px ズレ**、しかも
+   立方体の大きさは**1pxも変わっていなかった**（ユーザー指摘「センタリングされてない」）。
+   ⇒ 箱はそのままで、**立方体ごと拡大する**（実測 110x114 → 186x194・ズレは 1px 以下）。
+   ⚠ 教訓6: scale() ではなく **scale3d()**——奥行きも一緒に拡大しないと柱に見える。
+   ⚠ カメラ（perspective）も同じ比だけ遠ざけて、ゆがみ方を元と同じに保つ。 */
+body.ui-v2 #shop-panel-grid .shop-item-thumb.shop-thumb-cube {
+  perspective: 1400px;
+}
+body.ui-v2 #shop-panel-grid .shop-cube {
+  transform: scale3d(1.7, 1.7, 1.7) rotateX(-24deg) rotateY(-36deg);
+}
+body.ui-v2 #shop-panel-grid .shop-item-card:hover .shop-cube {
+  transform: scale3d(1.7, 1.7, 1.7) rotateX(-20deg) rotateY(-52deg);
+}
+/* 駒スキンの7色の丸は**残す**（押して色を見るためのもの＝#930 でユーザーが
+   「小さすぎて押せない」と報告した所）。暗い帯の上端に載せる。 */
+body.ui-v2 #shop-panel-grid .shop-item-color-swatches {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 0.4rem 0.6rem 0;
+  background: linear-gradient(180deg, transparent, rgba(10, 8, 6, 0.85) 70%);
+}
+/* 名前と値段は絵の上に重ねる（MTGA と同じ）。
+   🔴 教訓15: このアプリは明暗2テーマある。**帯は常に暗い**ので、ここだけは
+     文字色を決め打ちしないと明るいテーマで黒い字が黒い帯に乗って読めなくなる。 */
+body.ui-v2 #shop-panel-grid .shop-item-card-label {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 0.5rem 0.6rem 0.35rem;
+  min-height: 0;
+  font-size: 0.92rem;
+  color: #f7efe0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  background: linear-gradient(180deg, transparent, rgba(10, 8, 6, 0.85) 45%);
+}
+/* 7色の丸が在る札では、その下は**もう暗い**ので薄れさせない（二重の影にしない）。 */
+body.ui-v2 #shop-panel-grid .shop-item-color-swatches + .shop-item-card-label {
+  background: rgba(10, 8, 6, 0.85);
+}
+body.ui-v2 #shop-panel-grid .shop-item-card-footer {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 0 0.6rem 0.6rem;
+  background: rgba(10, 8, 6, 0.85);
+}
+body.ui-v2 #shop-panel-grid .shop-item-buy {
+  width: 100%;
+  min-height: 2.3rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  background: linear-gradient(180deg, #f3bb49 0%, #c9872a 100%);
+  color: #2a1d07;
+  font-weight: bold;
+  font-size: 1rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: none;
+}
+body.ui-v2 #shop-panel-grid .shop-item-buy:hover {
+  background: linear-gradient(180deg, #ffd071 0%, #d9962f 100%);
+}
+/* 持っている品・近日公開は**押せると思わせない**（塗らない・枠だけ・薄い字）。
+   大きさは買うボタンと同じにして、並びがそろうようにする。 */
+body.ui-v2 #shop-panel-grid .shop-item-price-owned,
+body.ui-v2 #shop-panel-grid .shop-item-comingsoon-note {
+  width: 100%;
+  min-height: 2.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(246, 203, 92, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(247, 239, 224, 0.75);
+  opacity: 1;
+  font-size: 0.92rem;
+}
+/* リボン（無料・所持済み・近日公開）は札の左上の小さな旗に。
+   ⚠ 管理者モードの位置合わせ（--shop-badge-*）は札の内側の余白が 0 になった分ズレるので解く。 */
+body.ui-v2 #shop-panel-grid .shop-item-ribbon {
+  top: 0;
+  left: 0;
+  transform: none;
+  border-radius: 0 0 0.4rem 0;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+}
+/* 品が1つも無い分類の案内は、横並びの中で真ん中に出す。 */
+body.ui-v2 #shop-panel-grid #shop-panel-empty {
+  margin: auto;
+}
+/* 🔴 スマホの打ち消し（#453 の家族）。ここの規則は style.css のスマホ用と**同じ強さ
+   以上**なので、書き直さないと字とボタンが小さいまま（実画面 7px 前後）になる。 */
+body.ui-v2.is-phone-device #shop-panel-grid .shop-item-buy,
+body.ui-v2.is-phone-device #shop-panel-grid .shop-item-price-owned,
+body.ui-v2.is-phone-device #shop-panel-grid .shop-item-comingsoon-note {
+  /* 🔴 2.75rem は **#932・#453 で決めた指で押せる大きさ（実画面 44px）**。
+     ここを 2.3rem のままにすると 37px に痩せる＝あの直しを黙って巻き戻すことになる。 */
+  min-height: calc(2.75rem / var(--stage-scale, 1));
+  font-size: calc(0.95rem / var(--stage-scale, 1));
+}
+body.ui-v2.is-phone-device #shop-panel-grid .shop-item-card-label {
+  font-size: calc(0.92rem / var(--stage-scale, 1));
+}
+body.ui-v2.is-phone-device #shop-panel-grid .shop-item-ribbon {
+  font-size: calc(0.72rem / var(--stage-scale, 1));
 }
 
 /* ⑤ 見出しの色。

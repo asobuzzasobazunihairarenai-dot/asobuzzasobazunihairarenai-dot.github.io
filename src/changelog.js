@@ -52,6 +52,41 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-06",
+    summary: [
+      "ショップを作り直しました。商品が大きく、横に流れる棚に並びます。",
+      "ショップの分類が、画面のいちばん下の横一列になりました。",
+    ],
+    summaryEn: [
+      "The shop has been rebuilt: bigger items on a shelf you scroll sideways.",
+      "The shop's categories now sit in one row along the bottom of the screen.",
+    ],
+    items: [
+      "**ショップの見た目を作り直しました。** 商品は**縦長の大きな札**になり、**絵が札いっぱい**に入ります（今までは薄い絵が札の真ん中に小さく置かれていました）。札は**横に1列**で並び、掴んで左右に流して見ます（右端で切れて見えるのが「まだ続きがある」という合図です）。名前と値段は絵の下に重ねた暗い帯の中に出るので、**どの商品も同じ場所に値段があります**。棚そのものも暗くしたので、商品の絵が浮かび上がります。⚠ **駒スキンのキューブは大きく、真ん中に**出るようになりました。⚠ 7色の丸（押すとその色で見られる）は今までどおり在ります。",
+      "**分類（カードの箱・駒スキン・カード裏面…）を、画面のいちばん下の横一列に移しました。** いま見ている分類には金の下線が付きます。上の「所持セヴル」「コレクション達成率」は枠を外して細い1行にしました（所持セヴルは画面のいちばん上のバーにいつも出ているので、同じ数字を2回大きく出さないようにしたものです）。",
+    ],
+    itemsEn: [
+      "**The shop has been rebuilt.** Items are now **tall cards with the art filling the frame** (before, a faint picture sat small in the middle). The cards run in **a single row** you drag sideways - a card clipped at the right edge is the hint that there is more. The name and price sit in a dark band over the bottom of the art, so **every item shows its price in the same place**. The shelf itself is dark now, so the art stands out. The piece-skin cube is bigger and properly centred, and the seven colour dots are still there.",
+      "**The categories (card boxes, piece skins, card backs and so on) moved to a single row along the bottom.** The one you are looking at is underlined in gold. At the top, your Sevre balance and collection rate lost their boxes and became a thin line - the balance is always shown in the top bar anyway, so there is no need to print the same number twice.",
+    ],
+    devItems: [
+      "🔴 **CSS だけで組み直した（JS は1行も触っていない）。** 横に流す掴みスクロール（shop.js の wireHorizontalScroll）は既定の見た目のために元から在る仕掛けで、「横に溢れた時だけ働く」作りなので、並びを横一列に戻すと自然に効く。`?ui=0`（昔の見た目）は1pxも変わらない。",
+      "🔴 **キューブは「入れ物を広げる」では大きくならない。** 面は 4.8rem、奥行き（translateZ）も 2.4rem の決め打ちなので、箱だけ 8.2rem に広げたら中身が左上に取り残され、**見た目の中心が左に23px・上に24px ズレ、立方体の大きさは1pxも変わっていなかった**（ユーザー指摘「センタリングされてない」で発覚）。⇒ 箱はそのままで `scale3d(1.7)`（教訓6: `scale()` だと奥行きが拡大されず柱に見える）。カメラ（perspective 820→1400px）も同じ比だけ遠ざけてゆがみ方を保った。実測 110x114 → 186x194・ズレ 1px 以下。",
+      "絵を枠いっぱい（cover・不透明）にしたら、**同じ絵の小さな写しが上に重なって見えた**（アバター・カード裏面・プレイマット・背景画像は後ろの絵と商品の絵が同じ物で、顔の上に薄い四角い継ぎ目が出ていた）⇒ 写しの方を出さない。⚠ ペット・キューブ・準備中の箱・マイデッキ枠は後ろの絵と別物なので残す。",
+      "🔴 **スマホの打ち消しを書き直した。** 新しい規則は style.css のスマホ用と同じ強さ以上なので、書かないと #453・#932 で決めた「指で押せる 44px」が 37px に痩せ、字も 7px 前後に戻る。実測（スマホ横 932x430・実画面）: 買うボタン 127x44・名前 14.7px・分類 12.8px・色の丸 17px・値段の下が切れていない（余り 5px）。",
+      "⚠ **管理者モードの「商品背景」の位置合わせ（--shop-bg-*）は、新しい見た目では効かない**（中央に contain で置く前提の値なので、cover で敷く今は解いてある）。商品の絵そのものの位置合わせ（--shop-thumb-*）は今までどおり。`?ui=0` では両方とも今までどおり効く。",
+      "⚠ 明暗2テーマの確認（教訓15）: 名前と値段の帯は**常に暗い**ので、文字色を決め打ちした（継承のままだと明るいテーマで黒い字が黒い帯に乗って読めなくなる）。明るいテーマでも実際に撮って確かめた。",
+    ],
+    devItemsEn: [
+      "Rebuilt with CSS only - no JS was touched. The drag-to-scroll helper (wireHorizontalScroll in shop.js) already exists for the default look and only acts when the row overflows, so it comes back to life by itself. The old look (?ui=0) is unchanged to the pixel.",
+      "The cube does not grow when you widen its box: the faces are a fixed 4.8rem and the depth (translateZ) a fixed 2.4rem, so widening the box to 8.2rem left the cube stranded in the top-left - measured 23px left and 24px up off centre, with the cube itself not a pixel bigger. Fixed by scaling the cube instead (scale3d, not scale, or the depth stays flat), and pushing the camera back by the same ratio. Measured 110x114 to 186x194, off-centre under 1px.",
+      "With the art full-bleed and opaque, a smaller copy of the same picture showed on top (avatars, card backs, playmats and backgrounds use the same image for both layers, leaving a faint rectangle over the face), so the copy is now hidden. Pets, cubes, coming-soon boxes and deck-slot boxes keep theirs - those are a different picture from the backdrop.",
+      "The phone size compensations had to be rewritten: the new rules are at least as strong as the ones in style.css, so without them the 44px tap target from #453/#932 shrinks to 37px and the text drops back to around 7px. Measured on a 932x430 phone: buy button 127x44, name 14.7px, category 12.8px, colour dots 17px, nothing clipped at the bottom (5px to spare).",
+      "Admin mode's background-position sliders (--shop-bg-*) no longer move anything in the new look - those values assume the art is centred with contain, and it is now laid full-bleed with cover. The product-image sliders (--shop-thumb-*) still work, and both still work in the old look.",
+      "Light/dark check (lesson 15): the name and price band is always dark, so its text colour is set explicitly - left to inherit, black text would land on a black band in the light theme. Verified by screenshot in both themes.",
+    ],
+  },
+  {
     date: "2026-12-05",
     summary: [
       "フレンドリーマッチに「いま何部屋が募集中か」が出ます",
