@@ -2739,3 +2739,37 @@ body.ui-v2 #game-table,
 body.ui-v2 #arena {
   --so7-accent: 56, 189, 248;
 }
+
+/* ═══════════ 【2026-12-06・続き1020】お祝いのモーダルも「同じ本の中の紙」にする ═══════════
+   ユーザー指摘「**なんかモーダルの背景がアプリに合ってない気がする**」。**そのとおりだった。**
+   実測すると、v2 の装丁（角を立てる・金の細枠・低く広い影・明朝の見出し）は**当たっていた**のに、
+   **地だけが取り残されていた**——セヴル獲得＝ケリーグリーン、昇段＝紺、シーズン報酬＝青灰。
+   どれも一般的なWebの色見本の色で、このアプリの羊皮紙・セピア・真鍮の世界から浮いていた。
+
+   🔴 **地そのものは style.css が直した**（明＝ライト一括対応の一覧へ追加／暗＝共通の墨色）。
+     ここで足すのは、ユーザーが選んだ案A で見てもらった**四隅の金の線画と斜めの光**だけ
+     ＝ #changelog-modal と同じ紙の作り方（あちらは全画面ページ用に 480px・左 -116px なので、
+     20rem ほどの箱に合わせて **430px・左 -160px** に置き直した）。
+   ⚠ 暗いテーマには足さない（墨色のままが正しい＝案Aの見た目で確認済み）。
+   ⚠ ログインボーナス（#daily-bonus-modal）は**2026-08-08 から自前の明るいテーマを持っている**
+     ので、ここでも触らない（同じ物を2か所が持たない）。
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+body.ui-v2.theme-light #currency-award-modal,
+body.ui-v2.theme-light #rank-up-modal,
+body.ui-v2.theme-light #season-reward-modal {
+  background-image:
+    url("../assets/ui-v2/corner-a.svg"),
+    radial-gradient(900px 620px at 14% -16%, rgba(255, 255, 255, 0.95), transparent 58%),
+    linear-gradient(118deg, rgba(255, 255, 255, 0.7) 0 26%, rgba(241, 238, 230, 0.55) 26% 44%, rgba(255, 255, 255, 0.55) 44% 100%);
+  background-repeat: no-repeat;
+  background-position: left -160px top -165px, 0 0, 0 0;
+  background-size: 430px 430px, auto, auto;
+}
+/* 🔴 シーズン報酬の題だけ明朝になっていなかった。共通の規則は `[class$="-modal-title"]` で
+     当てているが、あの題の名前は `.season-reward-title`＝**-modal-title で終わらない**ので
+     1つだけ素のゴシックのままだった（名前で当てる仕組みの穴）。 */
+body.ui-v2 .season-reward-title,
+body.ui-v2 .season-reward-rankname {
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  letter-spacing: 0.1em;
+}

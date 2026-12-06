@@ -54,6 +54,29 @@ export const CHANGELOG = [
   {
     date: "2026-12-06",
     summary: [
+      "お祝いの画面が、アプリの紙の装いに揃いました。",
+    ],
+    summaryEn: [
+      "The celebration screens now match the rest of the app.",
+    ],
+    items: [
+      "**「もらう・上がる」の画面が、アプリの世界に馴染みました。** セヴルを獲得した時・段位が上がった時・シーズン報酬を受け取った時の画面は、これまで**深い緑や紺の箱**で、羊皮紙とセピアでできたこのアプリの中で1つだけ浮いていました。ほかの画面と同じ**羊皮紙（暗いテーマでは墨色）の地・金の細い枠・四隅の金の線画・明朝の見出し**に揃えました。⚠ **嬉しさが減ったわけではありません**——降るコイン・背後の光・音・バッジの輝きはそのままです（むしろ、地が静かになったぶん**コインと光がよく見えます**）。⚠ シーズン報酬の見出しだけ書体が揃っていなかったのも直しました。",
+    ],
+    itemsEn: [
+      "**The \"you earned something\" screens now belong to the same world as the rest of the app.** Getting coins, ranking up and collecting a season reward used to appear in deep green or navy boxes that stood out against this app's parchment-and-sepia look. They now use the same ground as every other panel - ivory paper (ink-dark in the dark theme), a thin gold frame, the gold corner linework and a serif heading. None of the celebration is gone: the falling coins, the glow behind the badge, the sounds and the badge shine are all still there, and they actually read better now that the background is quiet. The season reward heading, which was the one title still in the wrong typeface, is fixed too.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1020】ユーザー指摘「**なんかモーダルの背景がアプリに合ってない気がするけど、どう思う？**」⇒ **そのとおりだった。** 実測すると、v2 の装丁（角を立てる・金の細枠・低く広い影・明朝の見出し）は**この4つにも当たっていた**——`body.ui-v2 [id$=\"-modal\"]:not(...):not(...)` は :not(#id) を2つ持つので詳細度 (2,2,1) ＝ id セレクタ (1,0,0) に勝つ。**取り残されていたのは地だけ**（セヴル獲得 #14532d／昇段 #1e1b4b／シーズン報酬 #2a3346／ログインボーナス #1e293b）。v2 の規則は「地は明暗2テーマのまとめが持つので触らない」と**わざと背景を外している**ので、そのまとめに載っていないこの4つだけが**どのテーマでも深い色のまま**だった。",
+      "🔴 **根っこは2026-08-30 のライト一括対応のコメント**: 「ここに載せていないのは…**色そのものに意味があるお祝いのモーダル（勝利=金／通貨=緑／ランク=青）**」。当時は正しい判断だったが、**v2 の装丁（2026-11）より前**のもので、装丁が入った後は「この4つだけ紙の世界から浮く」という形に変わっていた。⇒ コメントを書き直して除外を解いた（**#victory-modal と #sleight-ritual-modal は今までどおり外す**＝演出そのもの）。",
+      "直し: ① style.css の3つの地を**共通の墨色 `rgba(15, 23, 32, 0.98)`（42か所で使っている地）**へ。昇段とセヴル獲得は紫／緑の枠と光彩も金へ（v2 では元から上書きされているので、効くのは `?ui=0` だけ）。② ライト一括対応の一覧へ3つを追加。③ 地を紙にしたぶん、**中身の淡い文字を濃く**した（教訓15。淡い金 #ffe08a 等は象牙の上で消えるので #7a5a1c へ。光彩は象牙の上ではただの滲みなので外す）。④ `?ui=0` の閉じる✕は `rgba(255,255,255,0.12)` ＝**象牙の上では消える**ので濃い地に（v2 では `.modal-close-x` が勝つので効くのは昔の見た目だけ）。⑤ ui-v2.css に**四隅の金の線画と斜めの光**（#changelog-modal と同じ作り方。全画面用の 480px・左 -116px は箱には大きすぎるので **430px・左 -160px** に置き直した）。",
+      "🔴 **ログインボーナスだけ扱いを変えた。** あれは**2026-08-08 から自前の明るいテーマを持っていた**（8370行）ので、一括対応の一覧に足すと**同じ物を2か所が持つ**ことになる（片方を直した時にズレる）。⇒ 一覧からは外し、**暗いテーマの地だけ**共通の墨色に揃えた。中身の文字は1行も触っていない。",
+      "🔴 **シーズン報酬の見出しだけ明朝になっていなかった**（`.season-reward-title` は **-modal-title で終わらない**ので、名前で当てている共通の規則から漏れていた）＝名前で当てる仕組みの穴。`.season-reward-rankname` と一緒に足した。",
+      "実測: **本物のモーダルを本物の index.html の上で開いて、地・枠・角・影・書体を getComputedStyle で読んだ**（`scratchpad/_m1020.mjs`）。🔴 **そのうえで絵を撮って比べた**（いま／案A「紙に揃える」／案B「色を帯びた紙」を明暗2テーマで1枚に並べ、ユーザーが**案A**を選んだ）。直した後も**本物の4つ**を明暗＋`?ui=0` で撮り直して、案Aの見た目どおりであること・`?ui=0` で✕が見えること・象牙の上で文字が読めることを目で確かめた。⚠ 台のつまずき: ① モーダルを**3つ同時に開くと、いちばん手前の覆い（シーズン報酬は z 20110）が隣を暗く覆う** ⇒ 1つずつ開く。② 覆い（`.so7-modal-backdrop`）はモーダルを消しても残るので、**撮るたびに掃除しないと回を追うごとに暗くなる**（最初の比較図がそれで台無しになった）。",
+    ],
+  },
+  {
+    date: "2026-12-06",
+    summary: [
       "もらった時・段位が上がった時に、音と演出が付きました。",
     ],
     summaryEn: [

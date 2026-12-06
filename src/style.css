@@ -7745,7 +7745,10 @@ body.is-phone-device #admin-panel {
   z-index: 10061;
   width: min(22rem, 88vw);
   text-align: center;
-  background: linear-gradient(160deg, #1e293b, #0f172a);
+  /* 🔴【続き1020】地を他のモーダルと同じ墨色へ（#rank-up-modal のコメント参照）。
+     ⚠ これは**ホーム画面の上**に出る＝明るいテーマでは羊皮紙の地なので、
+       4つの中でいちばん浮いていた。 */
+  background: rgba(15, 23, 32, 0.98);
   border: 1px solid rgba(250, 204, 21, 0.6);
   border-radius: 0.8rem;
   padding: 1.4rem 1.2rem 1.2rem;
@@ -14386,9 +14389,16 @@ body.victory-celebration-active #option-area {
   width: min(24rem, 90vw);
   padding: 1.8rem 1.5rem;
   border-radius: 1rem;
-  background: linear-gradient(160deg, #1e1b4b, #0f0a2e);
-  border: 2px solid #a855f7;
-  box-shadow: 0 0 2.5rem 0.4rem rgba(168, 85, 247, 0.5), 0 20px 60px rgba(0, 0, 0, 0.7);
+  /* 🔴【続き1020】ユーザー指摘「なんかモーダルの背景がアプリに合ってない気がする」。
+     **そのとおりだった。** v2 の装丁（角を立てる・金の細枠・低く広い影・明朝の見出し）は
+     このモーダルにも当たっているのに、**地だけが取り残されていた**（紺 #1e1b4b）。
+     ⚠ 2026-08-30 のライト一括対応が「色そのものに意味があるお祝いのモーダル」として
+       わざと外したのが始まりだが、**あの判断は v2 の装丁より前**のもの。
+     ⇒ 他のモーダルと同じ墨色（`rgba(15, 23, 32, 0.98)`＝42か所で使っている地）へ。
+     **嬉しさは降るコイン・放射・音・バッジの光が出す**（地の色では出さない）。 */
+  background: rgba(15, 23, 32, 0.98);
+  border: 2px solid rgba(176, 141, 63, 0.5);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
   text-align: center;
   z-index: 10701;
   font-family: sans-serif;
@@ -14459,9 +14469,10 @@ body.victory-celebration-active #option-area {
   width: min(20rem, 88vw);
   padding: 1.8rem 1.5rem;
   border-radius: 1rem;
-  background: linear-gradient(160deg, #14532d, #052e16);
-  border: 2px solid #4ade80;
-  box-shadow: 0 0 2.5rem 0.4rem rgba(74, 222, 128, 0.5), 0 20px 60px rgba(0, 0, 0, 0.7);
+  /* 🔴【続き1020】地を他のモーダルと同じ墨色へ（上の #rank-up-modal のコメント参照）。 */
+  background: rgba(15, 23, 32, 0.98);
+  border: 2px solid rgba(176, 141, 63, 0.5);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
   text-align: center;
   z-index: 10520;
   font-family: sans-serif;
@@ -22039,7 +22050,8 @@ body.is-tablet-device #ranked-practice-banner button {
   align-items: center;
   overflow: hidden;
   width: min(22rem, 92vw);
-  background: linear-gradient(160deg, #2a3346, #141a26);
+  /* 🔴【続き1020】地を他のモーダルと同じ墨色へ（#rank-up-modal のコメント参照）。 */
+  background: rgba(15, 23, 32, 0.98);
   border: 2px solid #ffd77a;
   border-radius: 1.1rem;
   box-shadow: 0 0 44px rgba(255, 200, 90, 0.4);
@@ -24190,7 +24202,12 @@ body.theme-light .my-page-fav-title:hover {
    同じ「アイボリー地＋ゴールド枠＋濃い文字」に揃える。
    ここに載せていないのは、暗いままが正しいもの——背景を落とすための幕(backdrop)、スポットライト、
    開発者しか開かない画面、物語シーン、そして色そのものに意味があるお祝いのモーダル
-   （勝利=金／通貨=緑／ランク=青）。
+   （勝利の演出）。
+   🔴【続き1020】**ここから「お祝いのモーダル」の除外を解いた。** 元は「色そのものに意味がある」
+     として通貨=緑／ランク=青を外していたが、**あの判断は v2 の装丁（2026-11）より前**のもので、
+     結果として**この4つだけが紙の世界から浮いていた**（ユーザー指摘）。嬉しさは降るコイン・
+     放射・音・バッジの光が出すので、地の色で出す必要はない。
+     ⚠ #victory-modal と #sleight-ritual-modal は**今までどおり外す**（演出そのもの）。
    ========================================================================= */
 body.theme-light #afk-cpu-banner,
 body.theme-light #anytime-interrupt-modal,
@@ -24202,6 +24219,7 @@ body.theme-light #card-context-menu,
 body.theme-light #card-effect-picker-hint,
 body.theme-light #card-note-modal,
 body.theme-light #confirm-modal,
+body.theme-light #currency-award-modal,
 body.theme-light #contact-approval-modal,
 body.theme-light #contact-confirm-modal,
 body.theme-light #cpu-step-hint,
@@ -24227,8 +24245,10 @@ body.theme-light #piece-skin-modal,
 body.theme-light #playmat-picker-modal,
 body.theme-light #priority-transfer-modal,
 body.theme-light #rank-explain-modal,
+body.theme-light #rank-up-modal,
 body.theme-light #ranked-practice-banner,
 body.theme-light #ranking-page-card,
+body.theme-light #season-reward-modal,
 body.theme-light #timer-toggle-approval-banner,
 body.theme-light #touch-action-confirm-modal,
 body.theme-light .card-arrival-modal-keep,
@@ -32529,3 +32549,31 @@ body.reduce-glow .reward-flair-burst {
 #rank-up-modal {
   overflow: hidden;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   🔴【続き1020】お祝いモーダルの中身を、明るいテーマで読める色にする
+   ───────────────────────────────────────────────────────────────────────────
+   上のライト一括対応で**地を羊皮紙にした**ので、中身の「自前で明るい色を持つ文字」が
+   そのままだと**ほぼ読めなくなる**（教訓15）。地を変えた4つぶん、ここで濃い色にする。
+   ⚠ 金額や称号は**金のまま**にしたい所だが、淡い金（#ffe08a 等）は象牙の上で消えるので
+     **濃い金（#7a5a1c）**に落とす。暗いテーマは1pxも変えていない。
+   ⚠ 光彩（text-shadow）は象牙の上ではただの滲みになるので外す。
+   ═══════════════════════════════════════════════════════════════════════════ */
+body.theme-light .rank-up-modal-arrow { color: #8a6729; }
+body.theme-light .rank-up-modal-subtitle { color: #4a4036; }
+body.theme-light .currency-award-modal-title { color: #2f4a27; }
+body.theme-light .currency-award-modal-amount { color: #7a5a1c; }
+body.theme-light .season-reward-title,
+body.theme-light .season-reward-rankname,
+body.theme-light .season-reward-amount-num {
+  color: #7a5a1c;
+  text-shadow: none;
+}
+body.theme-light .season-reward-sub { color: #4a4036; }
+body.theme-light .season-reward-note { color: #5a5248; }
+/* ⚠ ログインボーナスの中身は**2026-08-08 から自前の明るいテーマを持っている**ので、
+     ここでは1行も触らない（同じ物を2か所が持つと、片方を直した時に必ずズレる）。 */
+/* 🔴 閉じる✕は `rgba(255,255,255,0.12)`＝**象牙の上では消える**。
+     ⚠ 新しい見た目（v2）では ui-v2.css の `.modal-close-x` が勝つので、ここが効くのは
+       **昔の見た目（?ui=0）だけ**。それでも書く——書かないとあちらで✕が見えなくなる。 */
+body.theme-light .rank-up-modal-close { background: rgba(36, 31, 26, 0.1); color: #3a3326; }
