@@ -54,6 +54,32 @@ export const CHANGELOG = [
   {
     date: "2026-12-06",
     summary: [
+      "もらった時・段位が上がった時に、音と演出が付きました。",
+    ],
+    summaryEn: [
+      "Earning something and ranking up now have sound and a bit of ceremony.",
+    ],
+    items: [
+      "**「もらう・上がる」場面に音と演出を付けました。** これまで、対戦中は札を置く音・引く音・到達効果の音・ゲート侵攻の音…と音がそろっていて、勝利演出も作り込んであるのに、**対戦が終わった後の「もらう・上がる」場面だけが、静止画のまま無音**でした。次の5か所が変わります。**①セヴルを獲得した時**——コインが降り、金額が0から数え上がります。**②段位が上がった時**——背後に金色の光が回り、少し溜めてから新しいバッジが弾けて出てきます（音も2段）。**③ランク戦の結果**——七色のゲージが1個ずつ灯るたびに、**音程が1段ずつ上がります**（7個で1オクターブ）。昇格して称号が変わる瞬間にも音が付きました。負けてゲージが減る時は、勝ちの音とは聞き分けられる低く短い音です。**④シーズン報酬**——題が出てから一拍おいて、コインが降り金額が数え上がります。**⑤パックを開ける時**——封を切る音、包みがめくれる音、1枚めくるごとの音（**後の方の札ほど少しだけ高くなります**）、そして**レアが出た時だけ**音が重なります。⚠ **押す手は1つも増えていません**（対戦のたびに出るセヴル獲得は、開いた瞬間に勝手に始まります）。⚠ ⚙オプションで「アニメーションを減らす」にしている時は、コインや光は出さず結果だけ出します（音は鳴ります。音そのものは音量を0にできます）。",
+    ],
+    itemsEn: [
+      "**Earning things and ranking up now have sound and some ceremony.** During a match the game already had sounds for placing and drawing cards, arrival effects and gate invasions, and the victory sequence is fully built - but everything that happens *after* a match, where you receive something, was a silent still picture. Five places change. **Coins earned:** coins rain down and the amount counts up from zero. **Rank up:** a golden burst turns behind the badge, and after a short pause the new badge bursts into place, with a two-step sound. **Ranked results:** each gem of the seven-colour gauge now chimes as it lights, **one step higher each time** (seven gems, one octave). Changing title on promotion has its own sound, and gems going out after a loss use a low, short sound you will not mistake for a win. **Season reward:** the title sounds first, then a beat later the coins fall and the amount counts up. **Opening a pack:** the seal tearing, the wrapper folding open, a sound for each card you reveal (**slightly higher for each later card**), and an extra sound only when a rare appears. Nothing takes an extra tap - the coin reward after a match starts by itself. If you have animations turned down in the options, the coins and glows are skipped and you just get the result (sounds still play, and sound has its own volume setting).",
+    ],
+    devItems: [
+      "🔴🔴 【続き1019】ユーザー要望「演出強化をしたいと思います。何か案はある？」⇒ **まず数えた**。演出は既にかなり在る（勝利演出1149行＋音6種／カードが溶ける演出637行／ペット477行／パック開封611行の4段構え／カメラ・ゲート侵攻・入場・物語）。足りないのは**対局が終わった後**で、**「もらう・上がる」5か所が静止画＋無音**だった（セヴル獲得53行／昇段63行／ランク戦の結果157行／シーズン報酬82行／パック開封611行の playSound が**いずれも0件**）。#953 でログインボーナスだけが「押して開ける・コインが降る・数え上げ・音」になり、**同じ嬉しさの場面が置いていかれていた**＝#953 とまったく同じ家族。⇒ ユーザー選択は「もらう・上がるをそろえる」。",
+      "🔴 **新しい絵も音源も1枚も足していない。** 降るコインは既にある通貨アイコン1枚の使い回し（**同じ src ＝展開は1回ぶん**。#223 の家族を作らない）。音は**既に在るものを鳴らし分けただけ**——`playSound` は `rate`（再生速度）で音程を変えられるので、**音源1つで7段のチャイムが作れる**（勝利演出の `playVictoryChime` が既にその形＝続き637 の作法）。ランク戦のゲージは**0〜6の7個、チャイムも7段なので1対1で対応する**。⚠ 私は音を聴けないので、合わなければ**名前の差し替えだけ**で直る（どの場面にどの名前を当てたかはコードのコメントに書いた）。",
+      "🔴 **部品は `src/reward-flair.js` に1つだけ置いた**（蓋・コインの雨・数え上げ・放射）。5か所に同じ物を書くと必ず食い違う（#477 の家族）ので、**#953 で main.js に直接書いた分もこちらへ切り出し**、ログインボーナス自身もこの部品を使うようにした。⚠ canvas は使わない（全画面の canvas は1枚で約23MB ＝#441・#607 で実機が落ちている）。⚠ 降らせるのは**箱の中だけ**（画面いっぱいだと後ろのタップ判定に被る＝教訓3）。⚠ 大きさは em（続き1002 の「ステージの縮みの打ち消し」がそのまま効く）。⚠ **例外を投げない**（ここで転ぶとお金や段位の知らせ自体が出なくなる＝#807 の家族）。⚠ CSS は**古いクラス名を消さずにグループ化した**（キャッシュに古い main.js が生きている端末では今も daily-bonus-modal-* が出るため＝続き423 の軽い版）。",
+      "🔴 **セヴル獲得だけ「押して開ける」にしなかった**（設計判断）。ログインボーナスは1日1回の贈り物なので儀式が似合うが、こちらは**対戦が終わるたび**に出る。押す手を1つ足すと「まどろっこしい」になる（#608 の実害＝対戦の流れに手数を足さない。今日そろえた #978/#979 も根は同じ）。⇒ 開いた瞬間に勝手に始まり、閉じ方は今までどおり。",
+      "⚠ **「動きを控える」時の振る舞いを決めた**: OS の prefers-reduced-motion と ⚙オプションの「到達・ロック演出を減らす」の**両方**を見て、コイン・放射・数え上げを**出さずに結果だけ即座に見せる**（昇段の溜めも飛ばす）。🔴 **音は止めない**——音は演出の設定とは別物で、鳴らしたくない人は音量を0にできる。",
+      "実測（`scratchpad/_p1019rig.mjs` **OK 52** / NG 0・例外0・**本番への通信0件**）: **本物のモーダルを本物の index.html の上で開いて**、鳴った音の名前と再生速度・降ったコインの枚数・数え上がった数を数えた（配る側で sound.js の末尾に「鳴った名前を覚える」1行＋main.js の末尾に口を1行足すだけ＝**src は1バイトも触らず**、指紋で9ファイルの無傷を両方の版で照合）。① ログインボーナスは**切り出す前とまったく同じ**（蓋・コイン14枚・20で止まる・着地の一撃）② セヴル獲得は開いた瞬間に音・コイン14枚・35で止まる・🔴 **蓋は出さない**③ 昇段は放射1つ＋溜め(victoryGather)→決め(victoryBurst)＋新バッジ is-arrive／旧バッジ is-leaving ④ ゲージ3個で `victoryColor@1 → @1.122 → @1.26`（音程が上がっている）⑤ 昇格は `@1.782 → @2 → victoryTitle → @1 → @1.122`（新しい段で鳴り直す）🔴 ⑥ **敗北は `cardFlip@0.82` だけで勝ちのチャイムは鳴らない** ⑦ シーズン報酬は題→一拍→コイン18枚＋300で止まる ⑧ パックは `deckShuffle@1.35`→`victoryFan`→`cardFlip@1 → @1.03 → @1.06`＋**レアの3枚目だけ victoryBurst が重なる**→`victoryGather` ⑨ 控える時はコイン0・放射0・金額は即座に正しい数（音は鳴る）。",
+      "🔴 **A/B**: 9ファイルを HEAD に戻すと、**③〜⑨のすべての場面で鳴った音が0件・放射0・コイン0**（②は3件 NG ＝まさに「無音・雨なし」の形）。🔴 **①だけは前後で8項目とも同じ**＝部品を切り出してもログインボーナスは1ミリも変わっていない（これがこの回のいちばん大事な対照）。",
+      "🔴 **取り残しを1つ自分で作って、自分で捕まえた（記録）**: #953 の数え上げを部品へ移した時、`数えるタイマー` を消したのに**言語が変わった時の貼り直しの所で読み続けていた**。あそこは `try { … } catch {}` の中なので、**ReferenceError は黙って飲み込まれ**、「連続日数が貼り直されない」という形でしか表に出ない（続き1010 に書いた『catch で黙る呼び出し』そのもの）。⚠ `tools/check-undeclared.mjs` は**代入しか見ない**ので、この形は検査を素通りする。⇒ **消した名前を grep する**のが唯一の守り。",
+      "⚠ **台のつまずき（記録）**: ① Playwright の `page.click` は、オープニングの START ボタンや初回のBGMモーダルが最前面に居ると「別の要素が受け取る」で止まる ⇒ **押したいボタン自身の `.click()` を呼ぶ**（試すのはそのボタンの処理なので足りる）。② 同じ台の中で `import()` を繰り返すと、この端末では「Resulting promise was garbage collected」で落ちる（記憶 npm-test-crashes-locally の家族）⇒ **最初に1回だけ読んで window に控える**。③ ページの基準は `/index.html` なので、動的 import は `./x.js` ではなく **`/src/x.js`**。④ `cards-data.js` に `CARDS` という書き出しは無い（`NORMAL_CARDS`）。⑤ 🔴 **`sed -i` はこの端末ではファイル全体を LF に書き換える**（続き1018 でも踏んだ）ので、CRLF のファイルには使わない。",
+    ],
+  },
+  {
+    date: "2026-12-06",
+    summary: [
       "複数のマスを選ぶカードは、全部選んでから最後に1回だけ確認するようになりました。",
     ],
     summaryEn: [

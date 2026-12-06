@@ -2,8 +2,21 @@
 // 勝敗を表示するモーダル（フェーズ3）。docs/ranked-spec.md参照。
 // 昇格した場合（promotedFrom）は「七色ゲージ完成→称号変化」の昇格演出を出す（フェーズ6）。
 // 昇格でない場合は「反映後の現在ランク＋勝敗」を確実に見せる。
+//
+// 🔴【続き1019】**音を付けた**（ユーザー要望 2026-12-06「演出強化」→ 選択は「もらう・
+//   上がるをそろえる」）。ここは**0.52秒おきにジェムが1個ずつ灯る**という、いちばん
+//   儀式らしい所なのに、**音が1つも鳴っていなかった**（157行に playSound が0件）。
+//   ⇒ ① 灯るたびに**音程が1段ずつ上がる**チャイム（勝利演出の7段と同じ `playVictoryChime`。
+//     音源は1つで、再生速度で音程を変える＝続き637 の作法。**新しい音源は足さない**）。
+//     ⚠ ゲージは0〜6の7個、チャイムも7段なので**そのまま1対1で対応する**。
+//   ② 敗北でジェムが消える時は、**低く短い音**（勝ちと聞き分けられるように）。
+//   ③ 昇格で称号が変わる瞬間は「題が出る」音。
+//   ⚠ 私は音を聴けないので、合わなければ**名前の差し替えだけ**で直る。
+//   ⚠ 音は演出の設定（動きを控える）とは別物なので、控えていても鳴る
+//     ——鳴らしたくない人は音量を0にできる（⚙オプション）。
 
 import { createBackdrop } from "./ui-helpers.js";
+import { playSound, playVictoryChime } from "./sound.js";
 import { rankNames } from "./rank-badge.js"; // UI英語化フェーズ13: 段位名（使う時に解決）
 import { buildRankShowcase, lightGem, dimGem } from "./rank-showcase.js";
 import { isContinuousGlowDisabled } from "./motion-prefs.js";
@@ -78,17 +91,32 @@ export function showRankedResultModal({ won, rank, gauge, legendPoints, note, pr
         let t = GEM_START_DELAY;
         for (let i = fromGauge; i < 7; i++) {
           const idx = i;
-          timers.push(setTimeout(() => lightGem(beforeShowcase, idx), t));
+          timers.push(
+            setTimeout(() => {
+              lightGem(beforeShowcase, idx);
+              playVictoryChime(idx); // 段が上がるほど音程も上がる
+            }, t)
+          );
           t += GEM_STEP_MS;
         }
         // 2) 完成を少し味わってから crossfade（称号が変わる）。
         const transitionAt = t + 450;
-        timers.push(setTimeout(() => stage.classList.add("is-transitioned"), transitionAt));
+        timers.push(
+          setTimeout(() => {
+            stage.classList.add("is-transitioned");
+            playSound("victoryTitle"); // 称号が変わる＝「題が出る」音
+          }, transitionAt)
+        );
         // 3) crossfade後、after の繰越ゲージ 0 → gauge を1個ずつ点灯。
         let t2 = transitionAt + 750;
         for (let i = 0; i < gauge; i++) {
           const idx = i;
-          timers.push(setTimeout(() => lightGem(afterShowcase, idx), t2));
+          timers.push(
+            setTimeout(() => {
+              lightGem(afterShowcase, idx);
+              playVictoryChime(idx); // 新しい称号なので段は0から鳴り直す
+            }, t2)
+          );
           t2 += GEM_STEP_MS;
         }
       } else {
@@ -105,14 +133,26 @@ export function showRankedResultModal({ won, rank, gauge, legendPoints, note, pr
         if (gauge > fromGauge) {
           for (let i = fromGauge; i < gauge; i++) {
             const idx = i;
-            timers.push(setTimeout(() => lightGem(showcase, idx), t));
+            timers.push(
+              setTimeout(() => {
+                lightGem(showcase, idx);
+                playVictoryChime(idx); // 段が上がるほど音程も上がる
+              }, t)
+            );
             t += GEM_STEP_MS;
           }
         } else {
           // 減少（敗北）：後ろ（右側＝紫寄り）から1個ずつ消灯。
           for (let i = fromGauge - 1; i >= gauge; i--) {
             const idx = i;
-            timers.push(setTimeout(() => dimGem(showcase, idx), t));
+            timers.push(
+              setTimeout(() => {
+                dimGem(showcase, idx);
+                // ⚠ 勝ちのチャイムは使わない（減っているのに祝ってしまう）。
+                //   札をめくる音を**低く・小さく**して「消えた」だけを伝える。
+                playSound("cardFlip", { rate: 0.82, gain: 0.7 });
+              }, t)
+            );
             t += GEM_STEP_MS;
           }
         }

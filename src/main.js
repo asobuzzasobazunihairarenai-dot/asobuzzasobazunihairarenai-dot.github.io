@@ -266,7 +266,7 @@ import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundP
 import { openPetPicker, registerPetHelpers, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc, pushMyPetToProfile } from "./pet-skins.js";
 // 【続き495】対戦開始前の紹介に出す段位バッジ（ランク戦のときだけ）。
 import { buildRankBadgeImage, rankName } from "./rank-badge.js";
-import { createModalCloseX, createBackdrop, createOpenGuard, showConfirmModal, CURRENCY_ICON } from "./ui-helpers.js"; // CURRENCY_ICON は #953・続き1003（降るコイン）
+import { createModalCloseX, createBackdrop, createOpenGuard, showConfirmModal } from "./ui-helpers.js";
 import {
   getPlayerName,
   getPlayerAvatar,
@@ -384,6 +384,10 @@ import { isTrialEntry } from "./trial-entry.js";
 import { applyStoredCardPreviewSize, applyStoredCardArrivalSize, getCardPreviewSide } from "./card-preview-size.js";
 import { setTextWithCoin } from "./ui-helpers.js"; // 【#844・続き871】通貨アイコンを文の中へ
 import { onBlockingBackdropOpen } from "./ui-helpers.js"; // 🔴【#784・続き812】モーダルが開いたら拡大を消す
+// 🔴【続き1019】「もらう・上がる」の共通の飾り。#953 でここに書いた蓋・降るコイン・
+//   数え上げを**切り出した**もの（セヴル獲得・昇段・ランク戦の結果・シーズン報酬でも
+//   使うので、5か所に写すと必ず食い違う＝#477 の家族を作らない）。
+import { createRewardLid, closeRewardLid, rainCoins, countUpNumber } from "./reward-flair.js";
 import { registerCardDetailOpener, registerCelebrationOpener } from "./ui-helpers.js"; // 🔴【続き903】拡大カードの虫眼鏡から詳細を開く／【続き927】お祝いの紙吹雪
 import { isFixedHandEnabled, applyStoredFixedHand } from "./fixed-hand.js";
 import {
@@ -25747,7 +25751,10 @@ function showDailyBonusToast(amount) {
   //     同じ src なので**展開は1回ぶん**。#223 の家族を作らない）。
   //   ⚠ canvas は使わない（全画面の canvas は1枚で約23MB ＝#441・#607 で実機が落ちている）。
   let offLang = null;
-  let 数えるタイマー = null;
+  // ⚠【続き1019】数え上げは reward-flair.js が持つ（戻り値＝止める関数を控える）。
+  let 数えを止める = null;
+  // ⚠ 言語が変わった時に金額を貼り直すかの判定に使う（数えている最中は貼り直さない）。
+  let 数え終わった = false;
   const close = () => {
     if (offLang) {
       try {
@@ -25758,8 +25765,8 @@ function showDailyBonusToast(amount) {
       offLang = null;
     }
     // ⚠ 数え上げの途中で閉じられてもタイマーを残さない（閉じた後に動く物を作らない）。
-    clearInterval(数えるタイマー);
-    数えるタイマー = null;
+    数えを止める?.();
+    数えを止める = null;
     backdrop.remove();
     modal.remove();
   };
@@ -25771,18 +25778,9 @@ function showDailyBonusToast(amount) {
   title.textContent = t("game.loginBonus.title");
 
   // 🔴 押して開ける所（大きなコイン）。開ける前は金額を見せない＝開ける楽しみを残す。
-  const 蓋 = document.createElement("button");
-  蓋.className = "daily-bonus-modal-lid";
-  蓋.type = "button";
-  const 蓋のコイン = document.createElement("img");
-  蓋のコイン.className = "daily-bonus-modal-lid-coin";
-  蓋のコイン.src = CURRENCY_ICON;
-  蓋のコイン.alt = "";
-  const 蓋の文 = document.createElement("span");
-  蓋の文.className = "daily-bonus-modal-lid-text";
-  蓋の文.textContent = t("game.loginBonus.open");
-  蓋.appendChild(蓋のコイン);
-  蓋.appendChild(蓋の文);
+  //   ⚠【続き1019】部品は reward-flair.js が唯一の持ち主（5か所で同じ物を使う）。
+  const 蓋 = createRewardLid(t("game.loginBonus.open"));
+  const 蓋の文 = 蓋.querySelector(".reward-flair-lid-text");
 
   const amountEl = document.createElement("div");
   amountEl.className = "daily-bonus-modal-amount";
@@ -25856,12 +25854,9 @@ function showDailyBonusToast(amount) {
   const 開ける = () => {
     if (開けた) return;
     開けた = true;
-    蓋.classList.add("is-open");
-    // ⚠ 蓋そのものは**消さずに畳む**（消すとモーダルの高さが跳ねて、押した指の下で
-    //   「とじる」が動く）。
-    setTimeout(() => {
-      蓋.style.display = "none";
-    }, 420);
+    // ⚠ 蓋は**消さずに畳む**（消すとモーダルの高さが跳ねて、押した指の下で「とじる」が
+    //   動く）。畳み方は reward-flair.js が持つ。
+    closeRewardLid(蓋);
     amountEl.style.display = "block";
     連続.style.display = 連続日数 > 0 ? "block" : "none";
     okBtn.textContent = t("game.loginBonus.close");
@@ -25870,34 +25865,17 @@ function showDailyBonusToast(amount) {
     playSound("victoryColor");
     // コインが降る。⚠ 要素は**この箱の中だけ**（画面いっぱいに降らせると、
     //   後ろの盤面のタップ判定に被る＝教訓3 の家族）。
-    const 雨 = document.createElement("div");
-    雨.className = "daily-bonus-modal-rain";
-    for (let i = 0; i < 14; i++) {
-      const c = document.createElement("img");
-      c.src = CURRENCY_ICON; // 同じ src ＝展開は1回ぶん
-      c.alt = "";
-      c.style.left = Math.random() * 100 + "%";
-      c.style.animationDelay = Math.random() * 0.5 + "s";
-      c.style.animationDuration = 1.1 + Math.random() * 0.9 + "s";
-      c.style.setProperty("--drift", (Math.random() * 2 - 1) * 60 + "px");
-      c.style.setProperty("--rot", Math.random() * 720 - 360 + "deg");
-      雨.appendChild(c);
-    }
-    modal.appendChild(雨);
-    setTimeout(() => 雨.remove(), 2400);
+    rainCoins(modal);
     // 金額の数え上げ（0 → もらえた額）。⚠ 小さい額でも必ず最後は正しい数で止める。
-    let 今 = 0;
-    const 歩 = Math.max(1, Math.ceil(amount / 12));
-    clearInterval(数えるタイマー);
-    数えるタイマー = setInterval(() => {
-      今 = Math.min(amount, 今 + 歩);
-      setTextWithCoin(amountEl, t("game.loginBonus.amount", { n: 今 }));
-      if (今 >= amount) {
-        clearInterval(数えるタイマー);
-        数えるタイマー = null;
+    数えを止める?.();
+    数えを止める = countUpNumber({
+      to: amount,
+      render: (n) => setTextWithCoin(amountEl, t("game.loginBonus.amount", { n })),
+      onLanded: () => {
         amountEl.classList.add("is-landed");
-      }
-    }, 55);
+        数え終わった = true;
+      },
+    });
   };
   蓋.addEventListener("click", 開ける);
   okBtn.addEventListener("click", () => {
@@ -25920,7 +25898,7 @@ function showDailyBonusToast(amount) {
       okBtn.textContent = t(開けた ? "game.loginBonus.close" : "game.loginBonus.claim");
       蓋の文.textContent = t("game.loginBonus.open");
       // 金額と連続日数も貼り直す（#953 で足した分。数え上げの途中なら最後の値で固定）。
-      if (開けた && !数えるタイマー) setTextWithCoin(amountEl, t("game.loginBonus.amount", { n: amount }));
+      if (開けた && 数え終わった) setTextWithCoin(amountEl, t("game.loginBonus.amount", { n: amount }));
       連続を貼る();
     } catch (e) {
       /* 貼り直しの失敗でモーダルを壊さない */

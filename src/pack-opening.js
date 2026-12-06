@@ -34,6 +34,15 @@ import { buildOnlyMark, COLOR_WORD } from "./only-mark.js";
 import { buildPackBag, setTear } from "./pack-bag.js";
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { t } from "./ui-text.js";
+// 🔴【続き1019】**音を付けた**（ユーザー要望 2026-12-06「演出強化」→ 選択は「もらう・
+//   上がるをそろえる」）。611行の4段構えの儀式なのに、**音が1つも鳴っていなかった**
+//   （playSound が0件。続き735 で作った時から無音だった）。
+//   ⚠ **新しい音源は1つも足していない。** 封を切る＝山札を切る音を速めて short にし、
+//     包みがめくれる＝勝利演出の「扇が開く」、1枚ずつ＝札をめくる音（**枚数が進むほど
+//     少しだけ音程を上げる**＝`rate`。音源1つで段を作る続き637 の作法）、
+//     レアの時だけ「弾ける」を重ねる。
+//   ⚠ 私は音を聴けないので、合わなければ**名前の差し替えだけ**で直る。
+import { playSound } from "./sound.js";
 
 // 札の上に出す飾りの帯。試作と同じ Oswald の欧字なので、言語で切り替えない
 // （「0TH EDITION」「BOOSTER PACK」と同じ扱いの意匠）。
@@ -91,6 +100,14 @@ function 裂きを運ぶ(到達, ms, 済み) {
     else 済み?.();
   };
   裂きの時計 = requestAnimationFrame(歩);
+}
+
+// 1枚めくる音。⚠ 枚数が進むほど少しだけ高くする（7枚目まで溜まっていく感じ）。
+//   レアの時だけ「弾ける」を重ねる（画面では7色の結晶が外周に開いている所）。
+function めくる音(何枚目か) {
+  const i = Math.max(0, Math.min(6, Number(何枚目か) || 0));
+  playSound("cardFlip", { rate: 1 + i * 0.03 });
+  if (引き[i]?.rare) playSound("victoryBurst");
 }
 
 function 札の名(cardId) {
@@ -455,6 +472,8 @@ function すすむ() {
     //   （作り直す代わりに、段の印を足して裂き目を最後まで運ぶ）。
     root?.querySelector(".pkc-stage")?.classList.add("is-tearing");
     const 急ぐ = isFlatten2dMode() || 動きを控えるか();
+    // 🔴 封を切る音。山札を切る音（紙の擦れ）を**速めて短く**し、裂ける音に充てている。
+    playSound("deckShuffle", { rate: 1.35 });
     裂きを運ぶ(1, 急ぐ ? 0 : Math.max(170, (1 - 裂き) * 520));
     // 金の光が左から右へ走り終わってから包みをめくる。2D表示では待たない。
     後で(() => {
@@ -462,12 +481,15 @@ function すすむ() {
       袋の要素 = null;
       裂き = 0;
       描く();
+      // 🔴 包みが手前へ倒れ、7色の結晶が外周に開く所。勝利演出の「扇が開く」を流用。
+      playSound("victoryFan");
       // 「ここで一拍おく」（試作の指定）。押せば待たずに進める。
       後で(() => {
         if (段 === "wrap") {
           段 = "cards";
           何枚目 = 0;
           描く();
+          めくる音(0);
         }
       }, 1400);
     }, 急ぐ ? 0 : 900);
@@ -479,15 +501,19 @@ function すすむ() {
     段 = "cards";
     何枚目 = 0;
     描く();
+    めくる音(0);
     return;
   }
   if (段 === "cards") {
     if (何枚目 + 1 < 引き.length) {
       何枚目 += 1;
       描く();
+      めくる音(何枚目);
     } else {
       段 = "done";
       描く();
+      // 🔴 7枚が揃って並ぶ所。勝利演出の「集まる」を流用。
+      playSound("victoryGather");
     }
     return;
   }

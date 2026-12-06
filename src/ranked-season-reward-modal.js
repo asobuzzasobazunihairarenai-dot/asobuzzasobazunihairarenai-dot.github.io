@@ -3,8 +3,19 @@
 // 通貨が既に付与されている。この画面はそれを「先月の報酬」として1回だけ見せる祝賀モーダル。
 // 通貨自体はサーバー側（so7_ranked_apply_delta のシーズン切替）で付与済みなので、この画面は
 // 表示に徹し、閉じたら呼び出し側が so7_ranked_claim_reward で未受取記録をクリアする。
+//
+// 🔴【続き1019】**コインが降る＋数え上げ＋音**（ユーザー要望 2026-12-06「演出強化」→
+//   選択は「もらう・上がるをそろえる」）。放射の光とバッジは元から在ったが、
+//   **音が1つも鳴らず、金額も最初から出ているだけ**だった。⇒ ①題が出る音 →
+//   ②一拍おいてコインが降り、金額が0から数え上がる（音も1つ）。
+//   ⚠ 部品は reward-flair.js（5か所で同じ物を使う＝#477 の家族を作らない）。
+//   ⚠ **新しい音源は足していない**（勝利演出のものを流用。私は音を聴けないので、
+//     合わなければ名前の差し替えだけで直る）。
+//   ⚠ 閉じたら必ずタイマーを止める（閉じた後に動く物を作らない）。
 
 import { createBackdrop, CURRENCY_ICON } from "./ui-helpers.js";
+import { rainCoins, countUpNumber } from "./reward-flair.js";
+import { playSound } from "./sound.js";
 import { buildRankBadgeImage, rankName } from "./rank-badge.js";
 import { isContinuousGlowDisabled } from "./motion-prefs.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
@@ -15,7 +26,13 @@ export function showSeasonRewardModal({ season, rank, amount }) {
   return new Promise((resolve) => {
     let backdrop = null;
     let modal = null;
+    const timers = [];
+    let 数えを止める = null;
     const close = () => {
+      for (const id of timers) clearTimeout(id);
+      timers.length = 0;
+      数えを止める?.();
+      数えを止める = null;
       backdrop?.remove();
       modal?.remove();
       resolve();
@@ -61,7 +78,8 @@ export function showSeasonRewardModal({ season, rank, amount }) {
     reward.appendChild(coin);
     const amt = document.createElement("span");
     amt.className = "season-reward-amount-num";
-    amt.textContent = `+${amount ?? 0}`;
+    // ⚠ 0から数え上げる（下の演出）。数えない時は reward-flair.js が即座に正しい数を書く。
+    amt.textContent = "+0";
     reward.appendChild(amt);
     modal.appendChild(reward);
 
@@ -78,5 +96,21 @@ export function showSeasonRewardModal({ season, rank, amount }) {
     modal.appendChild(btn);
 
     document.body.appendChild(modal);
+
+    // ── 演出（題が出る → 一拍おいてコインが降り、金額が数え上がる）────────────
+    //   🔴 2つの音を同時に鳴らさない（重なると潰れる）ので、間を置く。
+    playSound("victoryTitle");
+    timers.push(
+      setTimeout(() => {
+        if (!modal?.isConnected) return;
+        playSound("victoryColor");
+        rainCoins(modal, { count: 18 }); // 月に1度の報酬なので少し多め
+        数えを止める = countUpNumber({
+          to: amount ?? 0,
+          render: (n) => (amt.textContent = `+${n}`),
+          onLanded: () => amt.classList.add("reward-flair-landed"),
+        });
+      }, 520)
+    );
   });
 }

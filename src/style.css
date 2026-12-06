@@ -7792,6 +7792,7 @@ body.is-phone-device #admin-panel {
    ⚠ 降るコインは**この箱の中だけ**（画面いっぱいに降らせると後ろのタップ判定に被る＝教訓3）。
    ⚠ 大きさは **em**（箱の font-size に乗る）＝続き1002 の「縮みの打ち消し」が**そのまま効く**。
    ⚠ 文字色は決め打ちしない（教訓15）。既存の .daily-bonus-modal-* と同じ色を使う。 */
+.reward-flair-lid,
 .daily-bonus-modal-lid {
   display: block;
   margin: 0.2em auto 0.6em;
@@ -7803,9 +7804,11 @@ body.is-phone-device #admin-panel {
   cursor: pointer;
   transition: transform 0.18s ease, opacity 0.32s ease;
 }
+.reward-flair-lid:hover,
 .daily-bonus-modal-lid:hover {
   transform: scale(1.04);
 }
+.reward-flair-lid-coin,
 .daily-bonus-modal-lid-coin {
   display: block;
   width: 4.2em;
@@ -7813,12 +7816,14 @@ body.is-phone-device #admin-panel {
   margin: 0 auto 0.3em;
   animation: daily-bonus-lid-bob 1.9s ease-in-out infinite;
 }
+.reward-flair-lid-text,
 .daily-bonus-modal-lid-text {
   display: block;
   font-size: 0.85em;
   opacity: 0.9;
 }
 /* 開けた瞬間: コインが弾けて消える（押した所から始まる感じを残す）。 */
+.reward-flair-lid.is-open,
 .daily-bonus-modal-lid.is-open {
   transform: scale(1.5);
   opacity: 0;
@@ -7834,6 +7839,7 @@ body.is-phone-device #admin-panel {
   }
 }
 /* 金額が止まった時の一撃（数え上げの終わり）。 */
+.reward-flair-landed,
 .daily-bonus-modal-amount.is-landed {
   animation: daily-bonus-amount-pop 0.42s ease-out;
 }
@@ -7849,6 +7855,7 @@ body.is-phone-device #admin-panel {
   }
 }
 /* 降るコイン。箱の中だけに降らせるので、親（#daily-bonus-modal）は position 済み。 */
+.reward-flair-rain,
 .daily-bonus-modal-rain {
   position: absolute;
   inset: 0;
@@ -7856,6 +7863,7 @@ body.is-phone-device #admin-panel {
   pointer-events: none;
   border-radius: inherit;
 }
+.reward-flair-rain img,
 .daily-bonus-modal-rain img {
   position: absolute;
   top: -2em;
@@ -32421,4 +32429,103 @@ body.is-tablet-device #cpu-rank-screen .cpu-rank-note { font-size: 1.15rem; }
   font-size: 0.92rem;
   font-weight: bold;
   color: rgba(var(--so7-accent, 232, 200, 119), 0.95);
+}
+
+/* ── 🔴【続き1019】「もらう・上がる」の共通の飾り（src/reward-flair.js）──
+   ユーザー要望 2026-12-06「演出強化をしたい」→ 選択は「もらう・上がるをそろえる」。
+   ⚠ 上の #953 の規則（蓋・降るコイン・着地の一撃）には `.reward-flair-*` を
+     **相乗りさせてある**（古い名前も残してある＝キャッシュの古い端末のため）。
+   ⚠ ここに在るのは、**昇段のモーダルが持っていなかった**背後の放射だけ。
+   ⚠ `filter: blur()` を使わない（#634・#715。既にある .ranked-result-burst は
+     1px 掛けているが、新しく足す方では使わない）。ぼかしは conic の隙間と mask で作る。 */
+.reward-flair-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* 🔴 **1回目は強すぎた。** 150%・不透明度0.3・外まで続く筋だと、小さな箱の中では
+       **旗のような放射模様**になって紫の地を塗り潰してしまった（絵を撮って分かった）。
+     ⇒ ①箱より少しだけ大きい程度に縮め ②薄くし ③**箱の端に届く前に消える**マスクにした。
+       欲しいのは『バッジの後ろがほんのり輝いている』だけ。 */
+  width: 118%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 120, 0.18) 0deg 6deg, transparent 6deg 22deg);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  animation: reward-flair-burst-spin 9s linear infinite, reward-flair-burst-pulse 2.4s ease-in-out infinite;
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 6%, rgba(0, 0, 0, 0.5) 26%, transparent 54%);
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 6%, rgba(0, 0, 0, 0.5) 26%, transparent 54%);
+}
+/* 常時光る演出を控える設定（⚙オプション）では止める。 */
+body.reduce-glow .reward-flair-burst {
+  animation: none;
+  opacity: 0.38;
+}
+@keyframes reward-flair-burst-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@keyframes reward-flair-burst-pulse {
+  0%,
+  100% {
+    opacity: 0.38;
+  }
+  50% {
+    opacity: 0.66;
+  }
+}
+/* 昇段: 新しいバッジが「出てくる」所（溜め → 弾ける）。 */
+.rank-up-modal-badge.is-arrive {
+  animation: reward-flair-badge-arrive 0.72s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+@keyframes reward-flair-badge-arrive {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+/* 昇段: 古いバッジは一拍おいて薄れる（置き換わったことが分かるように）。 */
+.rank-up-modal-badge.is-leaving {
+  animation: reward-flair-badge-leave 0.5s ease-out both;
+}
+@keyframes reward-flair-badge-leave {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.32;
+    transform: scale(0.9);
+  }
+}
+/* 放射を後ろへ回すための重なり順。
+   🔴🔴 **ここに `#rank-up-modal { position: relative }` を書いてはいけない。**
+     あのモーダルは 14381 行で `position: fixed; top:50%; left:50%` で中央に置いてある。
+     同じ強さの規則を**後ろに書くと勝ってしまい**、モーダルが画面の中央から外れて
+     **事実上見えなくなる**（実際に1度やった）。fixed も「位置が決まった要素」なので、
+     中の放射（position:absolute）は**そのままで正しく後ろに回る**。
+   ⚠ この取り違えは**数字では出ない**——querySelector も classList も「在る」と答える。
+     絵を撮って初めて分かった（#953・続き1003 と同じ教訓）。 */
+#rank-up-modal > *:not(.reward-flair-burst) {
+  position: relative;
+  z-index: 1;
+}
+/* 🔴 放射を箱の中だけに収める。
+     放射は箱の幅の150%（24rem の箱なら 36rem 角）なので、**切らないと盤面いっぱいに
+     光の筋が広がる**。暗いテーマでは後ろの覆いに紛れて気づかないが、**明るいテーマで
+     撮ると一目で分かった**（絵を見るまで数字では出なかった＝#953 と同じ教訓）。
+   ⚠ `overflow` は**内側（padding box）で切る**ので、2px の紫の枠と 1rem の角丸は残る。
+   ⚠ 外側の光（box-shadow）は overflow では切られない（仕様）＝今までの見え方のまま。
+   ⚠ はみ出させたい中身は無い（閉じるボタンも中に在る）。 */
+#rank-up-modal {
+  overflow: hidden;
 }
