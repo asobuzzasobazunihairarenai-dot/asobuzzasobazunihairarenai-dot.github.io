@@ -345,6 +345,12 @@ const applySql = () => {
   if (r.status !== 0) die("🔴 SQL の適用に失敗した（上の ERROR を見る）");
   say("  ✅ SQL を流した");
   for (const extra of EXTRA_SQL) applyOneSql(extra, c);
+  // 🔴【続き1016】**PostgREST に「表と関数が変わったよ」と知らせる。**
+  //   あれは起動時に読んだ写し（schema cache）で動くので、後から SQL を流しても
+  //   気づかず、**在るのに「関数が見つからない」（PGRST202）**と言ってくる＝
+  //   オンラインの自動テストが嘘で落ちる（実際に1回踏んだ）。
+  spawnSync(findDocker(), ["exec", "-i", c, "psql", "-U", "postgres", "-d", "postgres", "-c", "notify pgrst, |reload schema|"].map((x) => x.split("|").join(String.fromCharCode(39))), { encoding: "utf8" });
+  say("  ✅ PostgREST に知らせた（schema cache の読み直し）");
 };
 
 // 追いの SQL を1つ流す。⚠ CRLF のファイルが在るので **\r を落としてから渡す**

@@ -1247,6 +1247,11 @@ export async function claimDailyLoginBonus() {
   //   引数なしで呼ぶと「どちらの関数か選べない」（PGRST203）で**ボーナスが丸ごと失敗する**。
   //   p_amount を書けば名前が1つに絞れるので、古い版が残っていても通る。
   //   ⚠ 古い版を消した後も、この呼び方のままで正しく通る（既定値と同じ 20 を渡している）。
+  // 🔴🔴【続き1016】**サーバーは p_amount を見ない。** 金額はサーバーの定数（20）で、
+  //   ここで渡している数字は**使われない**（続き924 の「金額をクライアントに決めさせない」
+  //   守り）。渡し続けているのは、利用者の端末のキャッシュに生きている古いアプリと
+  //   **同じ署名を本番に残しておくため**——署名を変えると、その端末でボーナスが丸ごと
+  //   出なくなる（続き423 の教訓）。**ここの 20 を書き換えても金額は1セヴルも変わらない。**
   const { data, error } = await client.rpc("so7_claim_daily_login_bonus", { p_amount: 20 });
   if (error) {
     console.error("so7_claim_daily_login_bonus failed (未実行のsupabase_setup_so7.sql追加分がある可能性)", error);
@@ -2227,6 +2232,12 @@ export async function joinRoom(gameId, passwordAttempt, options) {
       }
       if (String(error.message ?? "").includes("invalid_password")) {
         throw new Error(t("on.err.wrongPassword"));
+      }
+      // 🔴【続き1016】ランダムのランク戦の部屋（マッチングが作った部屋）には、席を与えられた
+      // 人以外は入れない（サーバー側の守り）。ふだんは一覧にも出ないので見えないはずだが、
+      // 部屋のidを直に叩いた時にそのまま 'ranked_match_room' と出ないようにしておく。
+      if (String(error.message ?? "").includes("ranked_match_room")) {
+        throw new Error(t("on.err.rankedMatchRoom"));
       }
       throw error;
     }

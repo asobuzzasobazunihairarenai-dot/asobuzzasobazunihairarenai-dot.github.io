@@ -53,6 +53,27 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-06",
+    fixes: [
+      "ランク戦（ランダムマッチ）の部屋が部屋一覧に出ていて、関係のない人が入れてしまうことがあったのを直しました。",
+    ],
+    fixesEn: [
+      "Ranked matchmaking rooms were listed in the room list and a passer-by could join them. Fixed.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1016②】**ランダムのランク戦の部屋に、通りすがりの人が入れていた。** ユーザーの問い「ランク戦の部屋もどこにも表示されないようにしては？ もうそうなってる？」を調べて出てきた実害。`so7_ranked_create_match` が作る部屋は **status='open' / is_ranked=true / パスワード無し**で、`so7_games_list` は status しか見ていないので**公開の部屋一覧に「🏆 ランク戦」として出ていた**。しかも `so7_join_room` には**ランクの守りも席数の守りも無い**（席数はクライアントが member_count で見ているだけ）ので、**押せば3人目として入れた**。⇒ ①一覧から外す ②サーバーでも断る（`ranked_match_room`）。⚠ **見分け方は「ランクなのにパスワードが無い部屋」**——合言葉フレンドランク戦はパスワード必須（so7_create_room が部屋とパスワードを同じトランザクションで入れる）なので、あちらは今までどおり 🏆🔒 で一覧に出る（**一覧が唯一の入口**なので消すと作っても誰も入れない＝ユーザー選択）。⚠ 部屋のid（'r_' で始まる）で見分ける手は**名前の付け方に頼る**ので採らなかった。",
+      "🔴🔴 【続き1016③・自分で壊していた】**ログインボーナスの関数が2か所で定義されていて、続き1003 は『古い方』を直していた。** `supabase_setup_so7.sql` は同じ関数を前半（歴史）と後半（続き924 の金額ハードコード版＝正）で2回定義しており、#953 の連続ログイン日数を**前半に書いた**。⇒ **全文を流すと後半が上書きして連続日数が消える**うえ、続き1004 でアプリを `{ p_amount: 20 }` 固定の呼び方に縛ったので、**全文を流した後は PGRST202 でログインボーナスが丸ごと出なくなる**はずだった。さらに**本番では今まさに p_amount 版が選ばれていた**＝続き924 で塞いだ『金額がクライアント任せ』の穴が、1日1回ぶんだけ**開き直っていた**。⇒ **定義を1つに統合**（署名は `(p_amount int default 20)` のまま＝古いアプリの呼び方を壊さない／**中身では p_amount を見ず**サーバーの定数 20 を使う／連続日数もここへ移した）。`so7_award_cpu_win` の方も同じ構図（前半に上限なしの版が在り、続き1004 で足した drop が**後半の正しい版を途中で落としていた**）なので前半を削除。実測（手元の Supabase）: **999999 を渡しても 20 しかもらえない**／引数なしでも呼べる／連続日数 1→2、間が空くと 1 に戻る／`so7_get_daily_bonus_streak` と一致。",
+      "🔴 **見つけ方がこの回のいちばんの収穫。** ユーザーの問い「オンライン対戦をあなたでテストするのはやっぱり難しいですか？」に答えて、**Docker で手元に Supabase を立て、本物のブラウザ4つで本物の4人対戦を回した**（`npm run local:up` → `node test/online-smoke.mjs 4 --local`・続き631 の道）。上の③は**その1回目で落ちて出てきた**——静的な検査（`npm run check` 43本）も、台に差し替えて聞く形も、**本番と手元の食い違いは原理的に見えない**。⚠ ついでに2つ直した: `tools/local-backend.mjs` が**観戦の SQL（別ファイル）を流していなかった**ので流すようにし、SQL を流した後に **PostgREST へ schema cache の読み直しを知らせる**ようにした（知らせないと『在るのに無い』と言われて**嘘で落ちる**）。",
+      "⚠ **道具のミス（記録）**: 置換スクリプトで `$$` を入れたら **JS の String.replace が `$` に縮めて**、SQL のドル引用が壊れた。`tools/check-sql-rerun.mjs` が『ドル引用がドル1つになっている——置換は関数で渡すこと』と**名指しで捕まえた**（前にも踏んだ人が居るから在る検査）。直す時に**同じ罠をもう1回踏んだ**（`.replace(a, () => a.replace(..., '$$'))` の内側も同じこと）ので、最後は行番号で直接書き換えた。",
+    ],
+    devItemsEn: [
+      "Ranked matchmaking rooms were publicly joinable. The matchmaker creates them as status=open, is_ranked, with no password, and the room-list view only filtered on status, so they appeared as \"🏆 ランク戦\" rows; so7_join_room had neither a ranked check nor a seat-count check, so clicking one seated a stranger as a third player. Now they are excluded from the list and refused server-side. The discriminator is \"ranked but no password\", because password-protected friend-ranked rooms are created with their password in the same transaction - those stay in the list, since the list is their only entrance.",
+      "The daily login bonus function was defined twice in the SQL file, and the streak feature had been added to the obsolete first copy. Running the whole file would have dropped the streak and, because the client had been pinned to the p_amount overload, broken the bonus entirely; meanwhile production was actually running the p_amount version, which had reopened the \"client decides the amount\" hole closed earlier. The definition is now single: the signature keeps p_amount for compatibility with cached clients, the body ignores it and uses the server constant, and the streak logic lives there. The CPU-win reward had the same shape and its obsolete copy was removed. Measured locally: passing 999999 still awards 20; calling with no argument works; the streak goes 1, 2, and resets after a gap.",
+      "How it was found matters most: a real four-browser online match against a local Supabase, started for the first time in answer to the user's question about whether online testing is feasible. The bug surfaced on the first run - neither the static checks nor a stubbed rig can see a mismatch between the file and production. Two tooling gaps were fixed along the way: the local backend now also applies the spectator SQL, and it tells PostgREST to reload its schema cache afterwards.",
+      "Tooling note: writing $$ through String.replace collapses it to $ and breaks SQL dollar quoting; the repo's own re-run checker names that exact trap, and the same mistake was repeated once while fixing it.",
+    ],
+  },
+  {
+    date: "2026-12-06",
     summary: [
       "ランク戦は観戦できなくなりました。",
     ],

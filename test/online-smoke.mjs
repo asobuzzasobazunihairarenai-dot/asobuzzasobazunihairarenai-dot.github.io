@@ -215,6 +215,11 @@ async function openClient(sharedBrowser, index, errors) {
     // 意図的に無視する正常系（online.js の fireAndForget のコメント参照）。ブラウザが出す
     // 「Failed to load resource」もブラウザ由来なので、失敗の判定には使わない。
     if (/favicon|fonts\.gstatic|net::ERR_|Failed to load resource/.test(text)) return;
+    // 🔴【続き1016】**--local の時だけ**、プッシュ通知の鍵が無いことは見逃す。
+    //   手元の Supabase には VAPID の鍵を入れていないので so7-send-push が
+    //   vapid_not_configured を返すが、これは**環境が足りないだけでアプリの不具合ではない**。
+    //   ⚠ 本番向けの回では見逃さない（あちらは鍵が入っているので、出たら本物の異常）。
+    if (USE_LOCAL && /vapid_not_configured/.test(text)) return;
     errors.push("[" + tag + "] console: " + text);
   });
   // 人数分のブラウザが同時に立ち上がると、ローカルの静的サーバーへのアクセスが一気に来るので

@@ -820,46 +820,16 @@ alter table so7_user_currency add column if not exists daily_bonus_streak int no
 --   「どちらを呼べばいいか選べない」（PGRST203）で**ログインボーナスが誰ももらえなく**なった。
 --   ⚠ create or replace は**引数が違えば別物として増える**（置き換えてくれない）。
 --   ⚠ 消しても困らない: 中身は下の新しい方と同じ（20コイン・1日1回）＋連続日数。
-drop function if exists so7_claim_daily_login_bonus();
-
-create or replace function so7_claim_daily_login_bonus(p_amount int default 20)
-returns int
-language plpgsql
-security definer
-set search_path = public, extensions
-as $$
-declare
-  v_uid uuid := auth.uid();
-  v_last date;
-  v_streak int;
-begin
-  if v_uid is null then
-    raise exception 'not_authenticated';
-  end if;
-  select last_daily_bonus_date into v_last from so7_user_currency where user_id = v_uid for update;
-  if v_last is not null and v_last = current_date then
-    return 0;
-  end if;
-  -- 【#953・続き1003】連続ログイン日数。**昨日もらっていれば +1、そうでなければ 1 に戻す。**
-  --   ⚠ 返り値は今までどおり **int（もらえた額）のまま**。連続日数は別の読むだけの
-  --     関数（so7_get_daily_bonus_streak）で取る——ここの返り値の形を変えると、
-  --     利用者の端末のキャッシュに生きている**古い版のアプリでボーナスが出なくなる**。
-  --   ⚠ 1日1回しかここへ来ない（上の current_date の門）ので、二重に数えることはない。
-  v_streak := case when v_last is not null and v_last = current_date - 1
-                then coalesce((select daily_bonus_streak from so7_user_currency where user_id = v_uid), 0) + 1
-                else 1 end;
-  insert into so7_user_currency (user_id, balance, last_daily_bonus_date, daily_bonus_streak, updated_at)
-  values (v_uid, p_amount, current_date, v_streak, now())
-  on conflict (user_id) do update
-    set balance = so7_user_currency.balance + p_amount,
-        last_daily_bonus_date = current_date,
-        daily_bonus_streak = v_streak,
-        updated_at = now();
-  return p_amount;
-end;
-$$;
-revoke execute on function so7_claim_daily_login_bonus(int) from public;
-grant execute on function so7_claim_daily_login_bonus(int) to authenticated;
+-- 🔴🔴【2026-12-06・続き1016】**この区画には、もう関数を作らない。**
+--   ここに `so7_claim_daily_login_bonus(p_amount int default 20)` を作っていたが、
+--   **同じ関数が下の続き924 の区画でも作り直されていた**（あちらが正）。続き1003 で
+--   連続ログイン日数を足した時、**古いこちらの方を直してしまった**ので:
+--     ・全文を流すと下の区画が上書きし、**連続日数が消える**
+--     ・しかも続き1004 でアプリを `p_amount` 付きの呼び方に縛ったので、
+--       全文を流した後は **PGRST202 でログインボーナスが丸ごと出なくなる**
+--   （ローカルに本物の4人対戦を立てて測って見つけた＝続き1016）。
+--   ⇒ **正は下の「【続き924】お金の口が…」の区画ひとつだけ**にした。連続日数の
+--     数え方もあちらへ移してある。ここに残すのは列を足す alter だけ。
 
 -- 【#953・続き1003】連続ログイン日数を**読むだけ**の関数（画面に出すため）。
 --   ⚠ 受け取りの関数と分けた理由: あちらの返り値（int）を変えると、利用者の端末の
@@ -883,31 +853,11 @@ grant execute on function so7_get_daily_bonus_streak() to authenticated;
 -- 専用のため、本人（auth.uid()）の残高にそのまま加算するだけの独立関数にする。
 -- クライアント側(online.js awardCpuWinCurrency → victory.js)は「人間が勝った時」だけ
 -- 呼ぶ（CPUが勝った時は呼ばない）。未ログインならそもそもclientが無く呼ばれない。
--- 🔴【続き1004】同じ地雷（上の説明参照）。本番には so7_award_cpu_win() が残っている。
-drop function if exists so7_award_cpu_win();
-
-create or replace function so7_award_cpu_win(p_amount int default 20)
-returns int
-language plpgsql
-security definer
-set search_path = public, extensions
-as $$
-declare
-  v_uid uuid := auth.uid();
-begin
-  if v_uid is null then
-    raise exception 'not_authenticated';
-  end if;
-  insert into so7_user_currency (user_id, balance, updated_at)
-  values (v_uid, p_amount, now())
-  on conflict (user_id) do update
-    set balance = so7_user_currency.balance + p_amount,
-        updated_at = now();
-  return p_amount;
-end;
-$$;
-revoke execute on function so7_award_cpu_win(int) from public;
-grant execute on function so7_award_cpu_win(int) to authenticated;
+-- 🔴【2026-12-06・続き1016】**この区画には、もう関数を作らない。**（上のログインボーナスと
+--   同じ話。ここに在った `so7_award_cpu_win(p_amount int default 20)` は**金額が引数で
+--   1日の上限も無い**版＝続き924 で塞いだはずの形だった。正は下の続き924 の区画。
+--   ⚠ 続き1004 でここに足した `drop function if exists so7_award_cpu_win();` も一緒に消した
+--   ——あれは**下で作る正しい版（1日の上限つき）を、全文を流す途中で落としていた**。
 
 -- 購入。呼び出し元(auth.uid())自身の残高から差し引き、所持済みリストへ追加する。
 -- 残高不足・購入済みの場合は例外を投げるだけで、残高・所持リストとも一切変更しない
@@ -4840,8 +4790,17 @@ revoke execute on function so7_award_cpu_win() from public, anon;
 grant execute on function so7_award_cpu_win() to authenticated;
 
 -- ② ログインボーナス。1日1回の歯止めはそのまま、金額だけ定数にする。
+-- 🔴🔴【2026-12-06・続き1016】**ここがこの関数の唯一の定義**（上の古い区画からは消した）。
+--   ⚠ **署名の `p_amount` は残す。中身では使わない。** 利用者の端末のキャッシュに生きて
+--     いるアプリが `{ p_amount: 20 }` を渡して呼ぶ（続き1004 でそう縛った）ので、引数を
+--     取り上げると**その端末でボーナスが丸ごと出なくなる**（続き423 の教訓）。引数を
+--     無視すれば、続き924 の守り（金額はサーバーの定数）は保たれるし、**引数を渡さない
+--     呼び方でも通る**（既定値があるので）＝新旧どちらのアプリでも動く。
+--   ⚠ 古い2つの署名を**両方**落としてから作る（本番には () と (int) の両方が在る）。
+--   ⚠ 連続ログイン日数（#953・続き1003）の数え方もここへ移した。
+drop function if exists so7_claim_daily_login_bonus();
 drop function if exists so7_claim_daily_login_bonus(int);
-create or replace function so7_claim_daily_login_bonus()
+create or replace function so7_claim_daily_login_bonus(p_amount int default 20)
 returns int
 language plpgsql
 security definer
@@ -4849,8 +4808,9 @@ set search_path = public, extensions
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_amount int := 20;
+  v_amount int := 20;  -- 🔴 金額はここだけ。p_amount は**見ない**（続き924）。
   v_last date;
+  v_streak int;
 begin
   if v_uid is null then
     raise exception 'not_authenticated';
@@ -4859,17 +4819,25 @@ begin
   if v_last is not null and v_last = current_date then
     return 0;
   end if;
-  insert into so7_user_currency (user_id, balance, last_daily_bonus_date, updated_at)
-  values (v_uid, v_amount, current_date, now())
+  -- 【#953・続き1003】連続ログイン日数。**昨日もらっていれば +1、そうでなければ 1 に戻す。**
+  --   ⚠ 返り値は今までどおり **int（もらえた額）のまま**（返り値の形を変えると、古い版の
+  --     アプリでボーナスが出なくなる）。連続日数は so7_get_daily_bonus_streak で読む。
+  --   ⚠ 1日1回しかここへ来ない（上の current_date の門）ので、二重に数えることはない。
+  v_streak := case when v_last is not null and v_last = current_date - 1
+                then coalesce((select daily_bonus_streak from so7_user_currency where user_id = v_uid), 0) + 1
+                else 1 end;
+  insert into so7_user_currency (user_id, balance, last_daily_bonus_date, daily_bonus_streak, updated_at)
+  values (v_uid, v_amount, current_date, v_streak, now())
   on conflict (user_id) do update
     set balance = so7_user_currency.balance + v_amount,
         last_daily_bonus_date = current_date,
+        daily_bonus_streak = v_streak,
         updated_at = now();
   return v_amount;
 end;
 $$;
-revoke execute on function so7_claim_daily_login_bonus() from public, anon;
-grant execute on function so7_claim_daily_login_bonus() to authenticated;
+revoke execute on function so7_claim_daily_login_bonus(int) from public, anon;
+grant execute on function so7_claim_daily_login_bonus(int) to authenticated;
 
 -- ③ 対局の報酬。1対局1回の歯止めはそのまま、金額だけ定数にする。
 --   ⚠ クライアントは元から p_game_id と p_winner_seat しか渡していないので、**呼び方は変わらない**。
@@ -5537,3 +5505,81 @@ as $$
 $$;
 revoke execute on function so7_get_admin_match_health_summary(int) from public, anon;
 grant execute on function so7_get_admin_match_health_summary(int) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 【2026-12-06・続き1016】🔴 **ランダムのランク戦の部屋に、通りすがりの人が入れていた。**
+--
+-- ユーザー判断「ランク戦は観戦不可に！ランク戦の部屋もどこにも表示されないようにしては？」
+-- を調べて出てきた実害:
+--   so7_ranked_create_match が作る部屋は status='open' / is_ranked=true / **パスワード無し**。
+--   so7_games_list は status='open' しか見ていないので、あの部屋は**公開の部屋一覧に
+--   「🏆 ランク戦」として出ていて**、しかも so7_join_room に**ランクの守りも席数の守りも
+--   無い**（席数はクライアントが member_count で見ているだけ）ので、**押せば入れた**。
+--   ⇒ レートの動く対局に知らない人が3人目として混ざれる。
+--
+-- 直し方の決め: **「ランクなのにパスワードが無い部屋」＝マッチングが作った部屋**。
+--   合言葉フレンドランク戦の部屋は**パスワード必須**（続き739。so7_create_room が部屋と
+--   パスワードを**同じトランザクションで**入れるので、無い瞬間が無い）＝あちらは今までどおり
+--   一覧に 🏆🔒 で出る（**あの一覧が唯一の入口**なので、消すと作っても誰も入れない）。
+--   ⚠ 部屋のidの形（'r_' で始まる）で見分ける手もあるが、**名前の付け方に頼る**ので採らない。
+--
+-- ⚠ ビューは列を減らせないので毎回 drop してから作る（このファイルの既存の作法）。
+drop view if exists so7_games_list;
+create or replace view so7_games_list as
+select
+  g.id, g.name, g.status, g.created_at,
+  (p.game_id is not null) as has_password,
+  (select count(*) from so7_game_seats s where s.game_id = g.id) as member_count,
+  g.is_ranked
+from so7_games g
+left join so7_game_passwords p on p.game_id = g.id
+where g.status = 'open'
+  -- 続き1016: ランクなのにパスワードが無い部屋＝マッチングの部屋は一覧に出さない。
+  and (not g.is_ranked or p.game_id is not null);
+grant select on so7_games_list to authenticated;
+
+-- so7_join_room に守りを足す（**一覧から消すだけでは足りない**＝部屋のidを知っていれば
+-- 直接叩けるので、観戦のビューを直した時とまったく同じ理屈）。引数も戻り値も変えていない
+-- ので、これは**置き換え**（続き1004 の「引数を変えると同じ名前が2つになる」事故にならない）。
+create or replace function so7_join_room(p_game_id text, p_password_attempt text default null)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  stored_hash text;
+  profile record;
+begin
+  -- 既に自分の座席がある場合はそのまま成功扱い（途中から再開できるように）。
+  -- 🔴 マッチングで席を与えられた本人はここで返るので、下の守りには当たらない。
+  if exists (select 1 from so7_game_seats where game_id = p_game_id and user_id = auth.uid()) then
+    return;
+  end if;
+
+  -- 🔴【続き1016】ランダムのランク戦の部屋（＝ランクなのにパスワードが無い部屋）には、
+  -- マッチングで席を与えられた人以外は入れない。
+  if exists (
+    select 1 from so7_games g
+    where g.id = p_game_id and g.is_ranked
+      and not exists (select 1 from so7_game_passwords gp where gp.game_id = g.id)
+  ) then
+    raise exception 'ranked_match_room';
+  end if;
+
+  select password_hash into stored_hash from so7_game_passwords where game_id = p_game_id;
+  if stored_hash is not null then
+    if p_password_attempt is null or crypt(p_password_attempt, stored_hash) <> stored_hash then
+      raise exception 'invalid_password';
+    end if;
+  end if;
+
+  select display_name, avatar, piece_skin_index, pet_index into profile
+  from so7_user_profiles where user_id = auth.uid();
+
+  insert into so7_game_seats (game_id, user_id, display_name, avatar, piece_skin_index, pet_index)
+  values (p_game_id, auth.uid(), profile.display_name, profile.avatar, coalesce(profile.piece_skin_index, 0), profile.pet_index);
+end;
+$$;
+revoke execute on function so7_join_room(text, text) from public;
+grant execute on function so7_join_room(text, text) to authenticated;
