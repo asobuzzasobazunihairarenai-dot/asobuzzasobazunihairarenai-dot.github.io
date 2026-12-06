@@ -1631,23 +1631,30 @@ body.ui-v2 #shop-panel-title::before {
   flex-basis: 100%;
 }
 /* かけら・達成率は試作と同じ「枠付きの札」にして横に並べる。 */
+/* 【続き1012】ユーザー要望「セヴルとコレクション率は二段書きのがよくないですか？」。
+   ⚠ 横に並べていたのは枠付きの札だった頃の形で、枠を外した（続き1011）ので
+     **区切りが無くなり1つの文に見えていた**（#940 で隙間を広げたのと同じ悩みの続き）。
+   ⇒ 縦に重ねる。右端にそろえるので、二段でも読む位置は変わらない。 */
 body.ui-v2 #shop-panel-header-info {
   grid-area: auto;
   justify-self: end;
   margin-left: 0;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
   /* 🔴【#940・続き984】所持セヴルの箱と達成率の箱の隙間。コインを直して
      所持セヴルが1行になったぶん箱が広がり、**隣とぴったり接して1つの文に見えた**
      （撮って気づいた。数字では落ちなかった）。
      ⚠ 0.5rem だと実画面で 4px（スマホ）/ 6px（PC）しかない。 */
-  gap: 0.9rem;
-  text-align: left;
+  /* 🔴 二段にしたので、#940 で広げた横の隙間（0.9rem）はそのままだと間延びする。
+     ⚠ あの時の悩み（隣とぴったり接して1つの文に見える）は、段を分けたことで消えている。 */
+  gap: 0.15rem;
+  text-align: right;
 }
 /* ⚠ スマホは画面全体の縮み（--stage-scale）が掛かるので、倍率で割って実画面でそろえる
    （#453 の家族。PC は上の 0.9rem のまま）。 */
 body.ui-v2.is-phone-device #shop-panel-header-info {
-  gap: calc(0.9rem / var(--stage-scale, 1));
+  gap: calc(0.15rem / var(--stage-scale, 1));
 }
 /* 【続き1011】MTGA のストアに倣い、**枠を外して細い1行**にする。
    ⚠ 所持セヴルは画面上端のバーにも常に出ているので、ここで箱に入れて強調すると
@@ -1895,13 +1902,28 @@ body.ui-v2 #shop-panel-grid #shop-panel-empty {
 }
 /* 🔴 スマホの打ち消し（#453 の家族）。ここの規則は style.css のスマホ用と**同じ強さ
    以上**なので、書き直さないと字とボタンが小さいまま（実画面 7px 前後）になる。 */
+/* 🔴【続き1012】ユーザー指摘「スマホ用の金額ボタンがデカすぎる気がします」。**そのとおりだった。**
+   実測の割合: PC は札の高さの **9%**（254x37 / 286x412）なのに、スマホは **19%**
+   （127x44 / 138x229）＝**2倍の存在感**。原因は、打ち消し（#453 の家族）で実画面の px を
+   そろえているのに、**札の方はスマホだと小さい**こと。棚の高さは画面の高さで決まるので、
+   札を大きくして割合を直すことはできない ⇒ ボタンの方を小さくする。
+   ⚠ **#932 の「押せない」に戻さない。** 報告の時は実画面 **26px**（切り取りで19px）だった。
+     ここは **40px・横 96px 以上**にするので、指で押す大きさは保てている。
+   ⚠ 幅も**中身なり**にした（前は札いっぱいの帯）。「デカすぎる」の半分は幅の印象。 */
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-buy,
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-price-owned,
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-comingsoon-note {
-  /* 🔴 2.75rem は **#932・#453 で決めた指で押せる大きさ（実画面 44px）**。
-     ここを 2.3rem のままにすると 37px に痩せる＝あの直しを黙って巻き戻すことになる。 */
-  min-height: calc(2.75rem / var(--stage-scale, 1));
-  font-size: calc(0.95rem / var(--stage-scale, 1));
+  min-height: calc(2.5rem / var(--stage-scale, 1));
+  font-size: calc(0.88rem / var(--stage-scale, 1));
+  width: auto;
+  min-width: calc(6rem / var(--stage-scale, 1));
+  padding-left: calc(0.6rem / var(--stage-scale, 1));
+  padding-right: calc(0.6rem / var(--stage-scale, 1));
+}
+/* 中身なりの幅にしたので、下段の中で真ん中に置く。 */
+body.ui-v2.is-phone-device #shop-panel-grid .shop-item-card-footer {
+  display: flex;
+  justify-content: center;
 }
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-card-label {
   font-size: calc(0.92rem / var(--stage-scale, 1));

@@ -615,7 +615,14 @@ function init() {
   // タブ破棄・再読込）の可能性が高い。タイトル画面での単なる手動リフレッシュ等（対局中でなく
   // エラーも無い）はノイズなのでフラグしない——狙いは「対局から突然タイトルに戻る」の追跡。
   const recent = prev && prev.cleanExit !== true && typeof prev.t === "number" && now - prev.t < RECENT_MS;
-  if (recent && (prev.inGame === true || prev.lastError)) {
+  // 🔴🔴【#977・続き1012】**不具合報告の画面が開いていた時も疑う。**
+  //   #977「ショップ画面で不具合報告の画面を縦向きにしただけで落ちました」は、
+  //   前回が対局中ではなかった（inGame:false・ショップ）ので、この門で **記録を
+  //   わざと捨てていた** ⇒ 届いた報告は bootReport:null。#972・#974・#976 と合わせて
+  //   4件目なのに、**4件とも落ちた時の数字が1行も無い**という事態になっていた。
+  //   ⚠ 「タイトルでの手動リフレッシュはノイズ」という元の判断は変えていない——
+  //     **報告画面が開いていた時だけ**を足す（いま追っている形そのもの）。
+  if (recent && (prev.inGame === true || prev.lastError || prev.repOpen === 1)) {
     bootReport = {
       suspectedCrash: true,
       navType: navType(), // "reload"ならブラウザ/ユーザーによる再読込、"navigate"なら新規遷移

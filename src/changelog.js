@@ -54,6 +54,37 @@ export const CHANGELOG = [
   {
     date: "2026-12-06",
     summary: [
+      "ショップの「所持セヴル」と「達成率」を二段書きにしました。",
+      "スマホのショップで、金額のボタンを小さくしました。",
+    ],
+    summaryEn: [
+      "The shop now shows your Sevre balance and collection rate on two lines.",
+      "The price button in the shop is smaller on phones.",
+    ],
+    items: [
+      "ショップの右上の「所持セヴル」と「コレクション達成率」を、**横並びから二段書き**にしました。枠を外したときに区切りが無くなって1つの文のように見えていたのを、段で分けたものです。",
+      "スマホのショップで、**金額のボタンを小さく**しました（札いっぱいの帯 → 中身なりの幅で真ん中に）。パソコンでは今までどおりです。⚠ 指で押す大きさは保ってあります（実画面で 96x40px。以前「小さすぎて押せない」という報告をいただいた時は 26px でした）。",
+    ],
+    itemsEn: [
+      "In the shop, your Sevre balance and collection rate now sit on two lines instead of side by side. With their boxes gone there was nothing between them and they read as one sentence.",
+      "On phones the shop's price button is smaller - it no longer spans the whole card, but sits centred at its natural width. On desktop nothing changes. It is still a comfortable tap target (96x40px on screen; when you reported it as too small to press it was 26px).",
+    ],
+    devItems: [
+      "🔴🔴 【#977・続き1012】**「ショップ画面で不具合報告の画面を縦向きにしただけで落ちました」——届いた報告に落ちた時の数字が1行も無かった理由が分かった。** `bootReport` を出す門が「前回が**対局中**だったか、例外が出た時」だけで、#977 は**対局中ではなかった（ショップ）ので記録をわざと捨てていた**。#972・#974・#976 と合わせて4件目なのに、**4件とも中身が空**だったのはこれ。⇒ 門に「**不具合報告の画面が開いていた時**」を足した（`prev.repOpen === 1`）。⚠ 「タイトルでの手動リフレッシュはノイズ」という元の判断は変えていない——いま追っている形だけを足した。実測: 仕込んだ記録で**前の門では捨てられ（出た:0）、新しい門では出る**。対照2つ（対局中は今までどおり出る／報告画面も対局も無ければ出さない）も変わらず。",
+      "⚠ 【#977】**落ちる所は、まだ再現できていない。** 縦向き（430x932・dpr3・iPhone の UA）でショップを開き、本物の報告画面を開いて本物の計器に聞いたが、合成の層は **3MB のまま・ピーク19MB**で、`overflow` を外す（縦向きの作り）前後で**1つも膨らまなかった**。⇒ 次の報告の `prevRepOpen` / `prevRepPortrait` / `prevPeakTotalMB` を読む。",
+      "【#922・続き1012】**対処済みの名簿に足した。** 「パーティの到達効果の選択で、私を移動させれば私のゲート侵攻を阻めたけどそうなかったのはなんで？」＝ **#945 とまったく同じ内容の、3日早い報告**。続き1006 で直してあるのに #945 だけ名簿に入れていた（見落とし）。",
+      "金額のボタンの大きさは**割合で見て決めた**: パソコンは札の高さの **9%**（254x37 / 286x412）なのに、スマホは **19%**（127x44 / 138x229）＝2倍の存在感だった。打ち消し（#453 の家族）で実画面の px をそろえているのに**札の方はスマホだと小さい**ため。棚の高さは画面の高さで決まるので札は大きくできない ⇒ ボタンを 96x40 にし、幅も中身なりにした。⚠ #932 の「押せない」には戻さない。",
+    ],
+    devItemsEn: [
+      "The reason four crash reports in a row arrived empty: the boot report was only produced when the previous session was in a game or had thrown an error, and #977 crashed on the shop screen, so the record was discarded on purpose. The gate now also fires when the bug-report screen was open. Measured: with the old gate the seeded record is dropped, with the new one it comes through, and both controls (in-game still reported, plain reload still ignored) are unchanged.",
+      "The crash itself is still not reproduced. On a 430x932 dpr3 iPhone-UA rig with the shop open and the real report screen open, the composited layer estimate stays at 3MB and the peak at 19MB - nothing grows when the portrait layout removes the body clip. The next report's prevRepOpen, prevRepPortrait and prevPeakTotalMB are what to read.",
+      "#922 was added to the handled list: it is the same report as #945, three days earlier, and was fixed in the CPU gate-defence change - only #945 had been recorded.",
+      "The price button size was decided from the ratio: on desktop it is 9% of the card's height (254x37 of 286x412), on a phone it was 19% (127x44 of 138x229) - twice the presence, because the px compensation keeps the button the same real size while the card itself is smaller. The shelf height follows the screen, so the card cannot grow; the button is now 96x40 and only as wide as its contents.",
+    ],
+  },
+  {
+    date: "2026-12-06",
+    summary: [
       "ショップを作り直しました。商品が大きく、横に流れる棚に並びます。",
       "ショップの分類が、画面のいちばん下の横一列になりました。",
     ],
