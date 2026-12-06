@@ -55,7 +55,27 @@ export function logAction(category, detail) {
   const turnInfo = getTurnInfoFn?.() ?? null;
   entries.push({ t: Date.now(), turn: turnInfo?.turn ?? null, round: turnInfo?.round ?? null, category, detail });
   if (entries.length > MAX_ENTRIES) entries.splice(0, entries.length - MAX_ENTRIES);
+  // 🔴【続き1015】押し出される前に数えてもらう（上の箱のコメント参照）。
+  if (見張り) {
+    try {
+      見張り(category);
+    } catch (err) {
+      /* 数えられなくても対局は続ける */
+    }
+  }
   scheduleCarryFlush(); // #563: 落ちても直前が読めるように、薄く書き写しておく
+}
+
+// 🔴【続き1015】**1行書くたびに知らせる口。**
+//   なぜ要るか: このバッファは **MAX_ENTRIES=800 行の輪**なので、長い対局では
+//   **序盤に立った印が押し出されて消える**。対戦のカルテ（match-health.js）が
+//   終わりにバッファを数えると、**長い対局ほど見落とす**——いちばん怪しい対局で
+//   いちばん数えられない、という逆の仕組みになってしまう。
+//   ⇒ **書いた瞬間に数える**。⚠ ここで例外を投げると対局が止まるので包む。
+//   ⚠ 聞く側は match-health.js（こちらからは import しない＝循環しない）。
+let 見張り = null;
+export function registerActionLogWatcher(fn) {
+  見張り = typeof fn === "function" ? fn : null;
 }
 
 export function clearActionLog() {

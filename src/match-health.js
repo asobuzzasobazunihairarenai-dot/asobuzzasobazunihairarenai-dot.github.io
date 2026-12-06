@@ -30,7 +30,10 @@
 //     `tools/check-match-health-signals.mjs` が「困った形の名前なのに、どちらの表にも
 //     載っていない印」を見張る（載せる時に理由を書くので、判断の履歴も残る）。
 
-import { getActionLogEntries } from "./action-log.js";
+import { getActionLogEntries, getActionLogText, getCarriedActionLogText, registerActionLogWatcher } from "./action-log.js";
+// 🔴 切り方は bug-payload.js を使い回す（**文字数ではなくバイトで切る**＋壊れた絵文字の
+//   片割れを落とす。#805・続き822 で、文字数で切ったせいで報告が丸ごと弾かれた）。
+import { 後ろを残して切る, バイト数 } from "./bug-payload.js";
 
 // ── 見る印（立ったら怪しい）──────────────────────────────────────
 // 値は「何が起きたか」を人の言葉で（一覧に出すのでそのまま読める）。
@@ -113,13 +116,27 @@ export const MATCH_HEALTH_見ない = {
   "diag-turn-notify-ask-failed": "同上",
 };
 
+// 🔴【続き1015】**怪しい対局だけ、行動ログの全文も添える**（ユーザー判断）。
+//   なぜ要るか: 「**効果が正しく動かなかった**」種類の不具合は、**その時どのカードが
+//   どこにあったか**が分からないと原因が特定できない。#993（志炎者が毎回不発）では、
+//   オンラインで相手の手札がこちら側からマスクされているために、続き990 で
+//   **「仕様どおり」と誤った結論**を出した——決め手は手札そのものだった。
+//   ⚠ 手札は**観戦の「すべて見える」（so7_game_tokens_all）でもともと誰でも見られる**ので、
+//     ここで新しく見えるようになるものは無い（お知らせにもそう書いた）。
+//   ⚠ **ふつうに遊べた対局には添えない。** 全試合に添えると月400MBになる（続き1014 の計算）。
+// ⚠ 添える大きさは**人の報告より小さく**取る（1件 0.7MB → 0.15MB）。怪しい対局は
+//   たくさん来る可能性があり、しかも**後ろ＝終わりの方**に原因が居る。
+export const MATCH_LOG_BYTES_MAX = 150000;
+
 // 対局の長さの上限（これより長い空きは「見ていなかった」とみなして数えない）。
 // ⚠ iOS は裏に回ったタブの時計を止めるので、畳んで翌日開いた差が混ざると意味を失う。
 const 無言の上限秒 = 600;
 
 // ── カルテを作る（純粋な関数。node から直に測れる）──────────────
 // entries: action-log の生のエントリ（{t, turn, round, category, detail}）。
-export function カルテを作る({ entries = [], mode = null, gameId = null, seat = null, players = null, ended = null, startedAt = null, appVersion = null, device = null } = {}) {
+// signalCounts を渡せば**それを正**として使う（生きた数え。下の箱を見ること）。
+// 渡さなければ entries から数える（純粋な関数として node から測るための道）。
+export function カルテを作る({ entries = [], mode = null, gameId = null, seat = null, players = null, ended = null, startedAt = null, appVersion = null, device = null, actionLog = null, signalCounts = null } = {}) {
   const 印 = {};
   let 件数 = 0;
   let 例外 = 0;
@@ -148,9 +165,33 @@ export function カルテを作る({ entries = [], mode = null, gameId = null, s
       前の時刻 = t;
     }
   }
+  // 🔴【続き1015】生きた数えが在ればそちらを正にする。
+  //   バッファは800行の輪なので、**長い対局では序盤の印が消えている**（実測で踏んだ）。
+  if (signalCounts && typeof signalCounts === "object") {
+    for (const k of Object.keys(印)) delete 印[k];
+    件数 = 0;
+    例外 = 0;
+    最後の例外 = null;
+    for (const [c, n] of Object.entries(signalCounts)) {
+      if (!Object.prototype.hasOwnProperty.call(MATCH_HEALTH_見る, c)) continue;
+      const 数 = Number(n) || 0;
+      if (数 <= 0) continue;
+      印[c] = 数;
+      件数 += 数;
+      if (/-(error|failed)$/.test(c)) {
+        例外 += 数;
+        最後の例外 = c;
+      }
+    }
+  }
   const 終わり = 前の時刻;
   const 始まり = typeof startedAt === "number" ? startedAt : entries.length ? entries[0]?.t ?? null : null;
   const 秒 = 始まり != null && 終わり != null ? Math.max(0, Math.round((終わり - 始まり) / 1000)) : null;
+  // 🔴 怪しい時だけログを添える。「勝敗が決まらないまま終わった」も怪しい側に入れる
+  //   ——印が1つも立たずに止まる形があり（#971 の奪われた側は**何も映らないまま**だった）、
+  //   そういう対局こそ誰も報告してくれない。
+  const 怪しい = 件数 > 0 || 例外 > 0 || ended === "left";
+  const ログ = 怪しい && actionLog ? 後ろを残して切る(String(actionLog), MATCH_LOG_BYTES_MAX) : null;
   return {
     gameId: gameId == null ? null : Number(gameId),
     seat: seat == null ? null : String(seat).slice(0, 4),
@@ -167,6 +208,9 @@ export function カルテを作る({ entries = [], mode = null, gameId = null, s
     appVersion: appVersion == null ? null : String(appVersion).slice(0, 32),
     device: device == null ? null : String(device).slice(0, 64),
     logLines: entries.length,
+    // 🔴 怪しくない対局では **null**（＝ふだんの対局に手札は1文字も乗らない）。
+    actionLog: ログ,
+    logBytes: ログ ? バイト数(ログ) : 0,
   };
 }
 
@@ -176,6 +220,16 @@ export function registerMatchHealthSender(fn) {
   送る関数 = typeof fn === "function" ? fn : null;
 }
 let 覚え = null;
+// 🔴【続き1015】**書かれた瞬間に数える。** バッファ（800行の輪）を終わりに数えると
+//   長い対局で序盤の印を見落とす＝いちばん怪しい対局でいちばん数えられない。
+//   ⚠ 対局が始まった時に0へ戻す（前の対局の数を持ち越さない）。
+//   ⚠ 対局の外で立った印も数えてしまうが、カルテを送るのは対局の終わりだけなので
+//     「始まり〜終わり」の間のものが入る（厳密には始まる前の分が少し混ざり得る）。
+let 生きた数え = {};
+registerActionLogWatcher((category) => {
+  if (!Object.prototype.hasOwnProperty.call(MATCH_HEALTH_見る, category)) return;
+  生きた数え[category] = (生きた数え[category] || 0) + 1;
+});
 let 読む関数 = null;
 // mode / seat / players / appVersion / device を返す関数（main.js が差す）。
 export function registerMatchHealthContext(fn) {
@@ -185,6 +239,7 @@ export function registerMatchHealthContext(fn) {
 export function 対局が始まった(info = {}) {
   try {
     覚え = { gameId: info.gameId ?? null, startedAt: Date.now(), 送った: false };
+    生きた数え = {};
   } catch (err) {
     /* カルテのために対局を止めない */
   }
@@ -195,8 +250,20 @@ function 送る(ended) {
     if (!覚え || 覚え.送った) return false;
     覚え.送った = true;
     const 文脈 = 読む関数 ? 読む関数() || {} : {};
+    // 🔴 落ちて開き直した後の「前回のぶん」も繋ぐ（#563 の持ち越し）。**落ちた対局の
+    //   直前はそこにしか残っていない。** 怪しくなければ下で丸ごと捨てられる。
+    let ログの材料 = null;
+    try {
+      const 今 = getActionLogText();
+      const 前 = getCarriedActionLogText();
+      ログの材料 = 前 ? 前 + "\n──（ここから今回の起動）──\n" + 今 : 今;
+    } catch (err) {
+      /* ログが取れなくてもカルテは送る */
+    }
     const カルテ = カルテを作る({
       entries: getActionLogEntries(),
+      actionLog: ログの材料,
+      signalCounts: 生きた数え,
       ended,
       gameId: 覚え.gameId ?? 文脈.gameId ?? null,
       startedAt: 覚え.startedAt,

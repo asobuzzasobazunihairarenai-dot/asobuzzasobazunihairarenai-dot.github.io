@@ -5375,3 +5375,165 @@ as $$
 $$;
 revoke execute on function so7_get_admin_match_health_summary(int) from public, anon;
 grant execute on function so7_get_admin_match_health_summary(int) to authenticated;
+
+-- ────────────────────────────────────────────────────────────────────────────
+-- 【続き1015】**怪しい対局だけ、行動ログの全文も添える**（ユーザー判断）。
+--
+-- 🔴 なぜ要るか: 「効果が正しく動かなかった」種類の不具合は、**その時どのカードがどこに
+--   あったか**が分からないと原因が特定できない。#993（志炎者が毎回不発）では、
+--   オンラインで相手の手札がこちら側からマスクされているために、続き990 で
+--   **「仕様どおり」と誤った結論**を出した——決め手は手札そのものだった。
+-- ⚠ 手札は**観戦の「すべて見える」（so7_game_tokens_all）でもともと誰でも見られる**ので、
+--   ここで新しく見えるようになるものは無い（お知らせにもそう書いた）。
+-- ⚠ 添えるのは **印が1件でも立った対局**と**勝敗が決まらないまま終わった対局**だけ。
+--   ふつうに遊べた対局は件数だけ（全部に添えると月400MB＝続き1014 の計算）。
+-- ⚠ 14日で消えるのは今までどおり（上の掃除がこの列も一緒に落とす）。
+-- ────────────────────────────────────────────────────────────────────────────
+alter table so7_match_health add column if not exists action_log text;
+alter table so7_match_health add column if not exists log_bytes int;
+
+-- 書き込みの口を作り直す（🔴 引数は jsonb 1つのままなので**署名は変わらない**
+-- ＝続き1004 の「同じ名前が2つ」事故は構造的に起きない）。
+drop function if exists so7_submit_match_health(jsonb);
+create or replace function so7_submit_match_health(p_card jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_signals jsonb := coalesce(p_card -> 'signals', '{}'::jsonb);
+  v_log text := nullif(p_card ->> 'actionLog', '');
+begin
+  -- 🔴 いたずらで巨大な jsonb を押し込まれないように、ここで断つ
+  --   （印は多くても数十種類。これより多ければ中身を捨てて件数だけ残す）。
+  if (select count(*) from jsonb_object_keys(v_signals)) > 64 then
+    v_signals := '{"too_many": 1}'::jsonb;
+  end if;
+  -- 🔴 ログの大きさもサーバー側でもう一度断つ（アプリ側は 150KB で切っているが、
+  --   公開鍵があれば誰でもこの口を叩けるので、受け口で守らないと意味が無い）。
+  if v_log is not null and length(v_log) > 120000 then
+    v_log := right(v_log, 120000);
+  end if;
+  insert into so7_match_health (
+    user_id, game_id, seat, mode, ended, players, turns, secs,
+    signals, signal_count, errors, last_error, longest_gap_secs, app_version, device, log_lines,
+    action_log, log_bytes
+  ) values (
+    auth.uid(),
+    nullif(p_card ->> 'gameId', '')::bigint,
+    left(coalesce(p_card ->> 'seat', ''), 4),
+    left(coalesce(p_card ->> 'mode', ''), 16),
+    left(coalesce(p_card ->> 'ended', ''), 16),
+    nullif(p_card ->> 'players', '')::int,
+    nullif(p_card ->> 'turns', '')::int,
+    nullif(p_card ->> 'secs', '')::int,
+    v_signals,
+    coalesce(nullif(p_card ->> 'signalCount', '')::int, 0),
+    coalesce(nullif(p_card ->> 'errors', '')::int, 0),
+    left(coalesce(p_card ->> 'lastError', ''), 64),
+    nullif(p_card ->> 'longestGapSecs', '')::int,
+    left(coalesce(p_card ->> 'appVersion', ''), 32),
+    left(coalesce(p_card ->> 'device', ''), 64),
+    nullif(p_card ->> 'logLines', '')::int,
+    v_log,
+    nullif(p_card ->> 'logBytes', '')::int
+  );
+  -- まれに掃除する（毎回やると書き込みが重くなる）。
+  if random() < 0.02 then
+    delete from so7_match_health where created_at < now() - interval '14 days';
+  end if;
+end;
+$$;
+revoke execute on function so7_submit_match_health(jsonb) from public;
+grant execute on function so7_submit_match_health(jsonb) to anon, authenticated;
+
+-- 一覧を作り直す（**ログの中身は返さない**。続き782 の教訓＝一覧で大きい列を作ると
+-- 件数が増えた時に statement timeout で一覧ごと開けなくなる。在るかどうかだけ返す）。
+drop function if exists so7_get_admin_match_health(int, boolean);
+create or replace function so7_get_admin_match_health(p_limit int default 100, p_only_suspicious boolean default true)
+returns table (
+  id bigint,
+  created_at timestamptz,
+  display_name text,
+  game_id bigint,
+  seat text,
+  mode text,
+  ended text,
+  players int,
+  turns int,
+  secs int,
+  signals jsonb,
+  signal_count int,
+  errors int,
+  last_error text,
+  longest_gap_secs int,
+  app_version text,
+  device text,
+  log_lines int,
+  log_bytes int
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select h.id, h.created_at, p.display_name,
+         h.game_id, h.seat, h.mode, h.ended, h.players, h.turns, h.secs,
+         h.signals, h.signal_count, h.errors, h.last_error, h.longest_gap_secs,
+         h.app_version, h.device, h.log_lines, h.log_bytes
+  from so7_match_health h
+  left join so7_user_profiles p on p.user_id = h.user_id
+  where (auth.jwt() ->> 'email') in ('asobuzz.asobazunihairarenai@gmail.com','shogoshogo0929@gmail.com')
+    and (not p_only_suspicious or h.signal_count > 0 or h.errors > 0 or h.ended = 'left')
+  order by h.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 100), 500))
+$$;
+revoke execute on function so7_get_admin_match_health(int, boolean) from public, anon;
+grant execute on function so7_get_admin_match_health(int, boolean) to authenticated;
+
+-- ログの全文は**1件ずつ**取りに行く（一覧と分ける＝続き782 とまったく同じ作り）。
+drop function if exists so7_get_admin_match_health_log(bigint);
+create or replace function so7_get_admin_match_health_log(p_id bigint)
+returns text
+language sql
+security definer
+set search_path = public
+as $$
+  select case
+    when (auth.jwt() ->> 'email') in ('asobuzz.asobazunihairarenai@gmail.com','shogoshogo0929@gmail.com')
+    then h.action_log
+    else null
+  end
+  from so7_match_health h
+  where h.id = p_id
+$$;
+revoke execute on function so7_get_admin_match_health_log(bigint) from public, anon;
+grant execute on function so7_get_admin_match_health_log(bigint) to authenticated;
+
+-- 集計にも「ログが添えられた件数」を足す（容量の見通しが立つように）。
+drop function if exists so7_get_admin_match_health_summary(int);
+create or replace function so7_get_admin_match_health_summary(p_days int default 14)
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select case
+    when (auth.jwt() ->> 'email') in ('asobuzz.asobazunihairarenai@gmail.com','shogoshogo0929@gmail.com')
+    then jsonb_build_object(
+      'matches', count(*),
+      'suspicious', count(*) filter (where signal_count > 0 or errors > 0 or ended = 'left'),
+      'errors', count(*) filter (where errors > 0),
+      'left', count(*) filter (where ended = 'left'),
+      'withLog', count(*) filter (where action_log is not null),
+      'logMB', round(coalesce(sum(log_bytes), 0) / 1048576.0, 2),
+      'oldest', min(created_at),
+      'newest', max(created_at)
+    )
+    else jsonb_build_object('error', 'not_admin')
+  end
+  from so7_match_health
+  where created_at > now() - make_interval(days => greatest(1, least(coalesce(p_days, 14), 90)))
+$$;
+revoke execute on function so7_get_admin_match_health_summary(int) from public, anon;
+grant execute on function so7_get_admin_match_health_summary(int) to authenticated;

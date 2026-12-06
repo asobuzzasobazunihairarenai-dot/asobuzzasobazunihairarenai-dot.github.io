@@ -54,16 +54,20 @@ export const CHANGELOG = [
   {
     date: "2026-12-06",
     summary: [
-      "対局が終わるたびに、アプリの「調子」を自動で記録するようになりました（手札の中身は記録しません）。",
+      "対局が終わるたびに、アプリの「調子」を自動で記録するようになりました。",
+      "不具合が疑われる対局だけ、その時の記録（手札の中身を含みます）も自動で送られます。",
     ],
     summaryEn: [
-      "When a match ends, the app now records how smoothly it ran. Your hand is never recorded.",
+      "When a match ends, the app now records how smoothly it ran.",
+      "When a match looks like it hit a problem, that match's log - which includes hands - is sent too.",
     ],
     items: [
-      "**対局が終わるたびに、アプリの「調子」を自動で記録するようになりました。** 記録するのは「**待ち切れずに諦めた**」「**詰まったので代わりに進めた**」「**例外が出た**」といった**出来事の件数と、対局の長さ**だけです。⚠ 🔴 **手札の中身・カードの名前・盤面の様子は1つも記録しません**（記録できるようにもしていません）。⚠ 記録は**対局が終わった後**に送るので、対戦の最中には何もしませんし、勝敗にも一切影響しません。⚠ 14日たったものは自動で消えます。ⓘ なぜ入れたか: オンライン対戦で**何かおかしかったけれど報告はしなかった**という方が少なくないので、こちらから気づけるようにしたかったからです。途中で止まってしまった対局も記録されるので、**報告をいただかなくても直せる**ようになります。",
+      "**対局が終わるたびに、アプリの「調子」を自動で記録するようになりました。** ふだんの対局で記録するのは「**待ち切れずに諦めた**」「**詰まったので代わりに進めた**」「**例外が出た**」といった**出来事の件数と、対局の長さ**だけです（**手札や盤面は入りません**）。⚠ 記録は**対局が終わった後**に送るので、対戦の最中には何もしませんし、勝敗にも一切影響しません。⚠ 14日たったものは自動で消えます。ⓘ なぜ入れたか: オンライン対戦で**何かおかしかったけれど報告はしなかった**という方が少なくないので、こちらから気づけるようにしたかったからです。途中で止まってしまった対局も記録されるので、**報告をいただかなくても直せる**ようになります。",
+      "🔴 **不具合が疑われる対局だけは、その時の記録（📜行動ログ）も一緒に送られます。これには手札の中身が含まれます。** 送られるのは「上の出来事が1件でも起きた対局」と「**勝敗が決まらないまま終わった対局**」だけで、ふつうに遊べた対局は件数だけです。⚠ なぜ要るか: 「**効果が正しく動かなかった**」という種類の不具合は、**その時どのカードがどこにあったか**が分からないと原因が特定できません（実際に、ある効果が不発になる報告で、こちらから手札が見えないために**私たちが一度「仕様どおり」と誤った結論を出した**ことがあります）。⚠ ⓘ 手札は**観戦機能の「すべて見える」でもともと見えるようになっている**ので、新しく見えるようになるものはありません。⚠ これも**14日で自動的に消えます**。⚠ 読むのは不具合を直す目的だけです。",
     ],
     itemsEn: [
-      "**When a match ends, the app now records how smoothly it ran.** What is recorded is only the **number of events** such as \"gave up waiting\", \"got stuck so it moved on by itself\" or \"an error was thrown\", plus how long the match lasted. **Nothing about your hand, the card names or the board is recorded** - there is no field for it. The record is sent **after the match is over**, so it does nothing during play and cannot affect the result. Records are deleted automatically after 14 days. Why: quite a few of you have had something go wrong in an online match without reporting it, and matches that simply stopped are exactly the ones nobody reports - now they can be found and fixed without a report.",
+      "**When a match ends, the app now records how smoothly it ran.** For an ordinary match what is recorded is only the **number of events** such as \"gave up waiting\", \"got stuck so it moved on by itself\" or \"an error was thrown\", plus how long the match lasted - **no hands and no board**. The record is sent **after the match is over**, so it does nothing during play and cannot affect the result. Records are deleted automatically after 14 days. Why: quite a few of you have had something go wrong in an online match without reporting it, and matches that simply stopped are exactly the ones nobody reports - now they can be found and fixed without a report.",
+      "**For a match that looks like it hit a problem, that match's action log is sent too, and the log does include hands.** That happens only when one of the events above occurred, or when the match ended without a winner; a match that played normally sends counts only. Why it is needed: bugs of the kind \"the effect did not resolve correctly\" cannot be diagnosed without knowing which cards were where - in one real case an effect kept failing to fire and we wrongly concluded it was working as intended, precisely because the hands were hidden from our side. Note that hands are already visible through the \"see everything\" spectator mode, so nothing becomes visible that was not before. These logs are also deleted after 14 days, and they are only ever read to fix bugs.",
     ],
     devItems: [
       "🔴🔴 【続き1014】**対戦のカルテ**（ユーザー要望「オンライン対戦で不具合があっても報告されない方もいる。対戦ログを必ず収集してしばらく毎回チェックするのはどう？」）。**行動ログの全文を集める形は採らなかった**——1試合4席ぶんで13万字＝1件最大0.7MB（`BUG_TOTAL_BYTES_MAX`）で、1日20試合なら**月400MB**＝Supabase の枠（500MB）を食い潰す。しかも読む側（私）も**1試合で5〜7万トークン**使うので、毎日見るのは不可能。⇒ **「困った印が何回立ったか」だけを数えた 1〜2KB の行**を送る（`so7_match_health`）。怪しい試合だけを返す管理者用の口（`so7_get_admin_match_health`、既定で `signal_count > 0 or errors > 0`）と、ざっくりの集計（`so7_get_admin_match_health_summary`）も付けた。",
