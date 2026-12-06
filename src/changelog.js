@@ -54,6 +54,29 @@ export const CHANGELOG = [
   {
     date: "2026-12-06",
     summary: [
+      "複数のマスを選ぶカードは、全部選んでから最後に1回だけ確認するようになりました。",
+    ],
+    summaryEn: [
+      "Cards that have you pick several squares now confirm once, after you have picked them all.",
+    ],
+    items: [
+      "**複数のマスを選ぶカードが、どれも同じ聞き方になりました。** これまでは、1マス選ぶごとに「このマスでいいですか？」が出る札と、**全部選んでから最後に1回だけ**聞く札が混ざっていました。これからは**どの札も後者**です——先に全部のマスを選び、選んだマスが光ったまま「この◯マスでいいですか？」と1回だけ聞きます。「いいえ」を押せば**選び直し**です。⚠ **選んでいる間、盤面は1マスも動きません**ので、壊す所・動かす所を**見比べてから決められます**（これまでは1マス処理するごとに盤面が変わっていました）。そろえた札は **増殖する木々（手札）／月下の漂流船 プリドゥエン（手札）／志炎者 赤 イグニス／志炎者 緑 エンバー／民の道の建設／マックール／ピーターフッド** です。ⓘ **わざと今までどおりにした札が3枚あります**: **建設バブル**と**大盤振舞**は「マスごとに山札から／手札からどれを置くか」を選ぶので、置いてから次のマスへ進む方が**どのマスの話か分かりやすい**ため。**情報開示**は「開けた結果を見て次のマスを選ぶ」のが効果そのものだからです。",
+    ],
+    itemsEn: [
+      "**Every card that has you pick several squares now asks the same way.** Until now some cards asked \"use this square?\" after each pick, while others let you pick them all and confirmed once at the end. From now on they all do the latter: pick every square first, then answer one \"use these N squares?\" with your picks still highlighted. Answering no lets you pick again. Nothing on the board moves while you are choosing, so you can compare the squares you are about to destroy or move before you commit - previously the board changed after each square was processed. The cards brought into line are Growing Trees (hand), Prydwen the Drifting Ship (hand), Ignis, Ember, Building the People's Road, McCool and Peterhood. Three cards deliberately stay as they were: Construction Bubble and Largesse let you choose, per square, whether the card comes from the deck or your hand, so placing before moving on keeps it clear which square is being asked about; and Disclosure is about seeing what you revealed before choosing the next square.",
+    ],
+    devItems: [
+      "🔴🔴 【#978・#979・続き1018】ユーザー報告2件（#978「増殖する木々の手札効果で、全部マスを選択してから最後にこれらのマスでいいですか？にして」／#979「イグニスの複数マス破壊効果も同じく」）＋ユーザー自身の言葉「**この手のやつについて一度全体で整理しませんか？**」。調べると**決まりは既に在った**（#481 ジェイク → #514 大地創造 → #833 で「まとめて選んでから1回だけ確認」に決めた）のに、**行き渡っていなかった**だけだった。⇒ **残っていた6つの流れを全部そろえた**: ① `PLACE_CARD`/`CHOOSE` の count>=2（増殖する木々・プリドゥエン）② `DISCARD_ALL_AT_CHOSEN_CELLS`（イグニス）③ `MOVE_FACEDOWN_CARDS_TO_OTHER_CELLS`（エンバー・民の道の建設。**段ごとに1回**＝動かす2マス→置き先2マス）④ `PICKUP_ADJACENT_CARDS_TO_HAND`（マックール）⑤ `PLACE_DECK_CARDS_ON_ADJACENT` の山札側（ピーターフッド）。⚠ ②は1マス側の動詞（`DISCARD_ALL_AT_CHOSEN_CELL`）に **`fixedCell`** を足して「呼ぶ側が先に選んである」を渡せる形にした（続き765 の呼び直しの形を壊さない）。⚠ ④は**同じマスを2回選んでよい**（積んである時・１番上の原則）ので重複を外す共通関数が使えず、**順番の列**として持ち、**取る予定の枚数を自分で引いて**候補を出す。⚠ ③は**1枚も動かす前に**掴む札を確定させる（選んでいる間、盤面が変わらない）。⚠ ⑤は選び残しがあっても**1マスも落とさない**（残りは元の並びのまま後ろへ＝#833 と同じ）。",
+      "🔴🔴 【続き1018・ユーザー要望「今後出てくる新カードの時も同様に適用するのを忘れないようにする仕組みをお願いね」】**`tools/check-multi-cell-confirm.mjs` を新設**（`npm run check` は **44本**に。GitHub Actions にも入れた）。見ているのは3つ: ① `pickCellsWithDeselect(...)` を使う所に **`skipConfirm`** と **`confirmPickedCells`** の両方が在るか ② `helpers.pickLocation(...)` を直に呼ぶ所のうち**案内文に `{ i:` が入っている**（＝何マス目かを数えている＝複数マス）ものに `skipConfirm` が在るか、**例外表に理由つきで載っている**か ③ 例外表に**src から消えた行が残っていない**か。🔴 **例外表は理由（20字以上）が必須**——書けないなら①の形に直す、という歯止め。⚠ **検査そのものを A/B した**: `skipConfirm` を1つ外すと「pickCellsWithDeselect に skipConfirm が無い」と名指しで落ち、例外表から1行消すと「**複数マスを選んでいるのに1マスずつ確認している**」と落ちる＝**鳴ることを確かめた警報**。",
+      "⚠ **わざと1マスずつのままにした3つ**（ユーザー判断 2026-12-06「そのままにする」）を例外表へ理由つきで登録した: **建設バブル**（`PLACE_DECK_CARDS_IN_CHOSEN_CELLS`）と**大盤振舞**（`PLACE_DECK_CARDS_ON_ADJACENT` の手札側）は**マスごとに出どころ／置く札を選ぶ**ので、先に全部選んでから聞くと**どちらのマスの質問か分からなくなる**（#528・2026-11-07 のユーザー判断そのまま）。**元祖0th 情報開示**（`FLIP_AT_FIXED_CELLS_ONE_BY_ONE`）は**開けた結果を見て次を選ぶ**のが効果。",
+      "⚠ **文を3つ足した**（ja/en 両方）: `ce.confirmPlaceCells`（この◯マスに置きますか？（選んだ順に置きます））／`ce.confirmPickCells`（この◯マスでいいですか？）／`ce.cfPickDiscardCellNth`（カードをすべて捨てるマスを選択してください（◯/◯））。",
+      "⚠ **自動テストの期待値を1つ直した**（`test/effect-cases.mjs` の エンバー到達）。あの台は**選ぶ順を並びで書いている**ので、交互（元→先→元→先）から**まとめて（元→元→先→先）**に変わったぶんを入れ替えた。🔴 **コードではなく台の方が古かった**ので直したのは台。`node test/effects.mjs` **306/306**。",
+      "⚠ **道具のミス（記録）**: ① `sed -i` がこの端末では**ファイル全体を LF に書き換える**（`test/effect-cases.mjs` は CRLF）。1行だけ直したつもりが**7768行ぜんぶ**改行を変えていた——`git diff --numstat` が 1/1 だったので危うく見逃すところだった（index 側が LF なので git には見えない）。⇒ 全行を CRLF に戻してから続けた。**CRLF のファイルを `sed -i` で触らない。** ② 前の回と同じく、`node -e` の中に改行入りの置換を書いて壊した（続き994・1006・1007・1010 と同じ＝**置換は Write で書いたスクリプトから**）。",
+    ],
+  },
+  {
+    date: "2026-12-06",
+    summary: [
       "CPUが、行き止まりで自分の進む道を作るようになりました。",
     ],
     summaryEn: [

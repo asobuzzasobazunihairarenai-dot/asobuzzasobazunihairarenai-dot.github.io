@@ -120,6 +120,8 @@ jobs:
         run: node tools/check-center-traffic.mjs
       - name: 対戦のカルテが見る印の表が古くなっていないか
         run: node tools/check-match-health-signals.mjs
+      - name: 複数マスを選ぶ効果が「選び終えてから1回だけ」確認になっているか
+        run: node tools/check-multi-cell-confirm.mjs
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs

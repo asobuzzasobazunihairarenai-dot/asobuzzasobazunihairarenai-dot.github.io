@@ -2669,13 +2669,49 @@ async function runAction(action, ctx, helpers) {
     case VERBS.DISCARD_ALL_AT_CHOSEN_CELLS: {
       // 志炎者 赤。「任意のNマスのカードをすべて捨てる。」
       // 🔴 1マスぶんは既にある動詞（DISCARD_ALL_AT_CHOSEN_CELL）がやるので、**呼び直す**
-      //   （続き765 の MOVE と同じ形。捨てた後のマスは候補から外れるので、同じマスを
-      //   2回選んでしまうことは無い＝自然に「Nマス」になる）。
-      // ⚠ 途中で候補が尽きたらそこで止める（善処の原則）。1マスでも捨てれば true。
+      //   （続き765 の MOVE と同じ形）。**選ぶのはこちらで先に済ませ**、`fixedCell` で渡す。
+      // 🔴🔴【#979・続き1017】ユーザー報告「イグニスの複数マス破壊効果は全部マスを選択して
+      //   から、最後にこれらのマスでいいですか？にしよう！」。**既に決めてあった決まり**
+      //   （#481・#514・#833）が、この札には行き渡っていなかった。
+      //   ⇒ **先に N マス選び**（1マスごとの確認は出さない）、**1回だけ**聞いてから捨てる。
+      //   ⚠ 選ぶ間は盤面が変わらないので、**どのマスを壊すのか見比べられる**
+      //     （今までは1マス捨てるごとに盤面が変わっていた）。
+      //   ⚠ 1マスだけの札（`cf-red-ignis-plain` 等）は今までどおり1マスずつの確認。
+      //   ⚠ 候補が尽きたらそこで止める（善処の原則）。1マスでも捨てれば true。
       const 欲しい = action.count ?? 1;
+      let 選んだD = [];
+      if (欲しい >= 2) {
+        for (;;) {
+          選んだD = await pickCellsWithDeselect(helpers, {
+            want: 欲しい,
+            forcePrompt: ctx.forcePrompt,
+            listCells: () => getAnyCellWithCardCandidates(),
+            label: (n) => t("ce.cfPickDiscardCellNth", { i: n, n: 欲しい }),
+            // #313: purpose:"destroy" ＝ 賢いCPUの選び方を「拾う」ではなく「壊す」用にする。
+            pickOpts: { purpose: "destroy", skipConfirm: true },
+            highlight: true,
+          });
+          if (選んだD.length === 0) return false; // 1マスも選べなかった（善処の原則）
+          if (選んだD.length < 2) break;
+          // ⚠ 確認の口が無い所（テストの土台）では聞けたものとして進む（止めない）。
+          const 返事D = helpers.confirmPickedCells
+            ? await helpers.confirmPickedCells(ctx.cardId, ctx.player, 選んだD.length, "ce.confirmDiscardOrder")
+            : true;
+          if (返事D) break;
+          helpers.clearPlacementTargets?.(); // 「いいえ」＝選び直し
+        }
+        helpers.clearPlacementTargets?.();
+      }
       let 捨てた = 0;
       for (let i = 0; i < 欲しい; i++) {
-        const できた = await runAction({ ...action, verb: VERBS.DISCARD_ALL_AT_CHOSEN_CELL, count: 1 }, ctx, helpers);
+        // 先に選んである時はそのマスを渡す（選び直させない）。
+        const 指定 = 選んだD[i] ?? null;
+        if (欲しい >= 2 && !指定) break;
+        const できた = await runAction(
+          { ...action, verb: VERBS.DISCARD_ALL_AT_CHOSEN_CELL, count: 1, fixedCell: 指定 },
+          ctx,
+          helpers
+        );
         if (!できた) break;
         捨てた++;
       }
@@ -2709,14 +2745,20 @@ async function runAction(action, ctx, helpers) {
       //   ⇒ 一度も表にしない。moveAndSync の faceUp を触らない。
       // ⚠ 「別のマス」＝今あるマス以外。盤面のどのマスでもよい（空きでなくてもよい＝積める）。
       // ⚠ 途中で候補が尽きたらそこで止める（善処の原則）。
+      // 🔴🔴【#978/#979 の家族・続き1017】**複数マスは「選び終えてから1回だけ」聞く**
+      //   （#481・#514・#833 の決まり）。この札は「動かす札のマス」と「置き先」の2段なので、
+      //   **段ごとに1回**聞く（動かす2マス → 置き先2マス）。前は1枚ずつ
+      //   「このマスでいいですか？」が**4回**出て、しかも**1枚動かすたびに盤面が変わって**いた。
+      //   ⇒ **決まるまで1枚も動かさない**（選んでいる間、盤面は止まったまま）。
+      //   ⚠ 動かす札は**選んだ時点の1番上**を掴んでおく（後で動かすので、積み替わる前の物）。
+      //   ⚠ 1マスだけの札は今までどおり1マスずつの確認。
       const 欲しい2 = action.count ?? 1;
-      let 動かした = 0;
-      for (let i = 0; i < 欲しい2; i++) {
+      const まとめ確認E = 欲しい2 >= 2;
+      // ① 動かす札のマスを選ぶ（盤面は動かさない）。
+      const 裏向きの元候補 = () => {
         const 裏の札 = getState().tokens.filter(
           (tk) => tk.kind === "card" && tk.location.zone === "cell" && !tk.faceUp
         );
-        if (裏の札.length === 0) break;
-        // どのマスの裏向きを動かすか（マスで選ぶ＝その時の1番上を取る＝１番上の原則）
         const 元候補 = [];
         const 見た = new Set();
         for (const tk of 裏の札) {
@@ -2730,26 +2772,68 @@ async function runAction(action, ctx, helpers) {
           見た.add(鍵);
           元候補.push({ zone: "cell", row: tk.location.row, col: tk.location.col });
         }
-        if (元候補.length === 0) break;
-        const 元 =
-          元候補.length === 1 && !ctx.forcePrompt
-            ? 元候補[0]
-            : await helpers.pickLocation(元候補, t("ce.cfPickFacedownToMove", { i: i + 1, n: 欲しい2 }));
-        if (!元) break;
+        return 元候補;
+      };
+      let 元たち = [];
+      for (;;) {
+        元たち = await pickCellsWithDeselect(helpers, {
+          want: 欲しい2,
+          forcePrompt: ctx.forcePrompt,
+          listCells: 裏向きの元候補,
+          label: (n) => t("ce.cfPickFacedownToMove", { i: n, n: 欲しい2 }),
+          pickOpts: { skipConfirm: まとめ確認E },
+          highlight: まとめ確認E,
+        });
+        if (元たち.length === 0) return false;
+        if (!まとめ確認E || 元たち.length < 2) break;
+        const 返事E1 = helpers.confirmPickedCells
+          ? await helpers.confirmPickedCells(ctx.cardId, ctx.player, 元たち.length, "ce.confirmPickCells")
+          : true;
+        if (返事E1) break;
+        helpers.clearPlacementTargets?.(); // 「いいえ」＝選び直し
+      }
+      if (まとめ確認E) helpers.clearPlacementTargets?.();
+      // ② 置き先を順に選ぶ（1マスずつの確認は出さず、最後に1回だけ）。
+      //    ⚠ 掴む札は**いまの1番上**（まだ1枚も動かしていないので、選んだ時の見た目どおり）。
+      const 組 = [];
+      for (const 元 of 元たち) {
         const 札 = findTopCardAtCell(元.row, 元.col);
-        if (!札 || 札.faceUp) break;
-        // ⚠ マスの範囲を書き下さない（2か所に書くとズレる）。既にある一覧から今のマスだけ外す。
-        // 🔴【続き797】旧0th・民の道の建設■は「**カードの置かれていない**任意の2マス」。
-        //   ⚠ 志炎者 緑は絞りが無い（どのマスでもよい）ので、印が付いた時だけ絞る。
-        const 先候補 = getAllCellCandidates()
-          .filter((c) => !(c.row === 元.row && c.col === 元.col))
-          .filter((c) => !action.destOnlyCardless || !findTopCardAtCell(c.row, c.col));
-        if (先候補.length === 0) break;
-        const 先 = await helpers.pickLocation(先候補, t("ce.cfPickFacedownDest", { i: i + 1, n: 欲しい2 }));
-        if (!先) break;
-        helpers.markPlacementTarget?.(先);
-        // 🔴 faceUp は渡さない（裏のまま）。
-        await helpers.moveAndSync(札.id, { zone: "cell", row: 先.row, col: 先.col });
+        if (!札 || 札.faceUp) continue;
+        組.push({ 元, 札 });
+      }
+      if (組.length === 0) return false;
+      let 先たち = [];
+      for (;;) {
+        先たち = [];
+        let 途中でやめた = false;
+        for (let k = 0; k < 組.length; k++) {
+          // ⚠ マスの範囲を書き下さない（2か所に書くとズレる）。既にある一覧から今のマスだけ外す。
+          // 🔴【続き797】旧0th・民の道の建設■は「**カードの置かれていない**任意の2マス」。
+          //   ⚠ 志炎者 緑は絞りが無い（どのマスでもよい）ので、印が付いた時だけ絞る。
+          const 先候補 = getAllCellCandidates()
+            .filter((c) => !(c.row === 組[k].元.row && c.col === 組[k].元.col))
+            .filter((c) => !action.destOnlyCardless || !findTopCardAtCell(c.row, c.col));
+          if (先候補.length === 0) { 途中でやめた = true; break; }
+          const 先 = await helpers.pickLocation(先候補, t("ce.cfPickFacedownDest", { i: k + 1, n: 組.length }), {
+            skipConfirm: まとめ確認E,
+          });
+          if (!先) { 途中でやめた = true; break; }
+          先たち.push(先);
+          helpers.markPlacementTarget?.(先);
+        }
+        if (先たち.length === 0) return false;
+        if (!まとめ確認E || 先たち.length < 2 || 途中でやめた) break;
+        const 返事E2 = helpers.confirmPickedCells
+          ? await helpers.confirmPickedCells(ctx.cardId, ctx.player, 先たち.length, "ce.confirmPlaceCells")
+          : true;
+        if (返事E2) break;
+        helpers.clearPlacementTargets?.(); // 「いいえ」＝置き先を選び直し
+      }
+      // ③ まとめて動かす。🔴 faceUp は渡さない（裏のまま）。
+      let 動かした = 0;
+      for (let k = 0; k < 先たち.length; k++) {
+        const 先 = 先たち[k];
+        await helpers.moveAndSync(組[k].札.id, { zone: "cell", row: 先.row, col: 先.col });
         helpers.markPlacedLocation?.(先);
         動かした++;
       }
@@ -2762,10 +2846,14 @@ async function runAction(action, ctx, helpers) {
       if (candidates.length === 0) return false;
       // #313: purpose:"destroy" ＝ 賢いCPUの選び方を「拾う」ではなく「壊す」用に切り替える
       // （cpu-brain.js chooseEffectCell）。人間の選択には影響しない。
+      // 🔴【#979・続き1017】`fixedCell` ＝ **呼ぶ側が先に選んである**（イグニスの「任意のNマス」が、
+      //   まとめて選んでから1回だけ確認する形にしたため）。その時はここで聞き直さない。
       const chosen =
-        candidates.length === 1 && !ctx.forcePrompt
-          ? candidates[0]
-          : await helpers.pickLocation(candidates, t("ce.L910"), { purpose: "destroy" });
+        action.fixedCell
+          ? action.fixedCell
+          : candidates.length === 1 && !ctx.forcePrompt
+            ? candidates[0]
+            : await helpers.pickLocation(candidates, t("ce.L910"), { purpose: "destroy" });
       if (!chosen) return false;
       const stack = getState().tokens.filter(
         (t) => t.kind === "card" && t.location.zone === "cell" && t.location.row === chosen.row && t.location.col === chosen.col
@@ -3255,36 +3343,51 @@ async function runAction(action, ctx, helpers) {
         // 2枚置けてしまう」。既に選んだマスは次以降の候補から除外し、別々のマスにしか
         // 置けないようにする（＝重複マスは光らない＝選べない）。あわせて、既に選んだマスを
         // もう一度選ぼうとした時にはアラートで知らせる（pickLocationにalertCellsを渡す）。
-        const pickedKeys = new Set();
-        for (let i = 0; i < pickCount; i++) {
-          const available = cellCandidates.filter((c) => !pickedKeys.has(`${c.row},${c.col}`));
-          if (available.length === 0) break;
-          // #225（ユーザー報告「罠を使った時の『それぞれ違うマス』ってどういう意味？」）:
-          // 1枚しか置かないカード（選べる罠・ジャンプ台等）でも「（それぞれ別のマス）」と
-          // 出ていて意味が分からなかった。1枚なら余計な但し書きを出さず、複数枚なら
-          // 「何枚目か／同じマスには置けない」ことを具体的に伝える。
-          const placeHint = pickCount <= 1 ? t("ce.placeOne") : t("ce.placeNth", { i: i + 1, n: pickCount });
-          const dest = await helpers.pickLocation(available, placeHint, {
-            // #337（ユーザー報告「CPUが増殖する樹々の手札効果で、目指してなさそうなゲートにも
-            // 置いたのなんでだろう？」）。用途を渡していなかったため、CPUの自動選択は
-            // chooseEffectCell の既定＝「拾う/乗る」用の判断（優先1が相手ゲート）で選んでいた。
-            // その結果、参加している**全員のゲートに1枚ずつ**置いていた（実機ログ T17: Dが
-            // B・C・Aの3つのゲートに置き、自分のゲートには置いていない）。「置く」は
-            // 「そこが着地できるマスになる」手なので、狙っていない相手のゲートに作るのは
-            // 相手に足場を配るだけ。cpu-brain.js の purpose:"place" で選び方を切り替える。
-            purpose: "place",
-            alertCells: [...pickedKeys].map((k) => {
-              const [row, col] = k.split(",").map(Number);
-              return { row, col };
-            }),
-            alertMessage: t("ce.L1166"),
+        // 🔴🔴【#978・続き1017】ユーザー報告「増殖する木々の手札効果で、置くとき一枚ずつ
+        //   確認させられます。『並びがわかっていない山札から複数マスに裏向きで置く時は、
+        //   最後にこれらのマスでいいですか？って聞くことにしませんでしたっけ？』」。
+        //   **決めてあった**（#481 ジェイク・#514 大地創造・#833）。**行き渡っていなかっただけ。**
+        //   ⇒ 1マスごとの確認は出さず（`skipConfirm`）、**選び終えてから1回だけ**聞く。
+        //   ⚠ **選んだ順がそのまま置く順**なので、ここで1回聞けば「どのマスか」と
+        //     「どの順か」の両方が済む（下の ALL_WITHIN_RANGE で別に順を聞いているのは、
+        //     あちらはマスが範囲で決まっていて**選ぶ順が無い**ため）。
+        //   ⚠ 1マスだけの時は今までどおり1マスずつの確認（選び終える区切りが無い）。
+        //   🔴【#555】重複は「**もう一度押すと外れる**」で防ぐので、**alertCells で
+        //     叱る形はやめた**（共通の pickCellsWithDeselect に寄せる＝3か所と同じ作法）。
+        const まとめ確認C = pickCount >= 2;
+        for (;;) {
+          destinations = await pickCellsWithDeselect(helpers, {
+            want: pickCount,
+            forcePrompt: ctx.forcePrompt,
+            listCells: () => cellCandidates,
+            // #225（ユーザー報告「罠を使った時の『それぞれ違うマス』ってどういう意味？」）:
+            // 1枚なら余計な但し書きを出さず、複数枚なら「何枚目か」を具体的に伝える。
+            label: (n) => (pickCount <= 1 ? t("ce.placeOne") : t("ce.placeNth", { i: n, n: pickCount })),
+            pickOpts: {
+              // #337（ユーザー報告「CPUが増殖する樹々の手札効果で、目指してなさそうなゲートにも
+              // 置いたのなんでだろう？」）。用途を渡していなかったため、CPUの自動選択は
+              // chooseEffectCell の既定＝「拾う/乗る」用の判断（優先1が相手ゲート）で選んでいた。
+              // その結果、参加している**全員のゲートに1枚ずつ**置いていた（実機ログ T17: Dが
+              // B・C・Aの3つのゲートに置き、自分のゲートには置いていない）。「置く」は
+              // 「そこが着地できるマスになる」手なので、狙っていない相手のゲートに作るのは
+              // 相手に足場を配るだけ。cpu-brain.js の purpose:"place" で選び方を切り替える。
+              purpose: "place",
+              skipConfirm: まとめ確認C,
+            },
+            highlight: まとめ確認C,
           });
-          if (!dest) break;
-          destinations.push(dest);
-          pickedKeys.add(`${dest.row},${dest.col}`);
           // ユーザー報告「増殖する樹々の手札効果で、どのマスが選択済みかわかりづらい」。
-          // 選ぶたびにmarkPlacementTargetで「ここに置かれる」目印を積み重ねる。
-          helpers.markPlacementTarget?.(dest);
+          // ⚠ まとめ確認の時は共通関数が光らせるので、ここは1マスだけの時のため。
+          if (!まとめ確認C) for (const d of destinations) helpers.markPlacementTarget?.(d);
+          if (destinations.length === 0) break;
+          if (!まとめ確認C || destinations.length < 2) break;
+          // ⚠ 確認の口が無い所（テストの土台）では聞けたものとして進む（止めない）。
+          const 返事C = helpers.confirmPickedCells
+            // ⚠ 山札から置く時だけ「山札の上から順に」と説明する（手札から置く札では嘘になる）。
+            ? await helpers.confirmPickedCells(ctx.cardId, ctx.player, destinations.length, action.source === "deck" ? "ce.confirmPlaceOrder" : "ce.confirmPlaceCells")
+            : true;
+          if (返事C) break;
+          helpers.clearPlacementTargets?.(); // 「いいえ」＝選び直し
         }
       } else if (action.destination?.selection === TARGET_SELECTIONS.ALL_WITHIN_RANGE) {
         // 増殖する樹々専用: プレイヤーが選ぶのではなく、範囲内の「何もないマス」
@@ -4003,22 +4106,75 @@ async function runAction(action, ctx, helpers) {
       const want = すべて
         ? getState().tokens.filter((tk) => tk.kind === "card" && tk.location.zone === "cell").length
         : action.count ?? 1;
+      // 🔴🔴【#978/#979 の家族・続き1017】**複数マスは「選び終えてから1回だけ」聞く**
+      //   （#481・#514・#833 の決まり）。前は1枚ごとに「このマスでいいですか？」が出ていた。
+      //   ⇒ **先に全部選び**（確認は出さない）、**1回だけ**聞いてから取る。
+      //   ⚠ **同じマスを2回選んでよい**（積んである時。毎回その時の一番上＝１番上の原則）ので、
+      //     重複を外す共通関数（pickCellsWithDeselect）は使えない。**順番の列**として持つ。
+      //   ⚠ 選んでいる間は**1枚も取らない**ので、そのマスに何枚残っているかを**自分で数える**
+      //     （取る予定の枚数を引く）。取る時は選んだ順に一番上から取るので、
+      //     **数えた通りの結果になる**。
+      //   ⚠ 「すべて」（志炎者 橙）は今までどおり**聞かない**ので、確認も出さない。
+      //   ⚠ 1枚だけの時も今までどおり（選び終える区切りが無い）。
+      const 積みの数 = (row, col) =>
+        getState().tokens.filter(
+          (tk) => tk.kind === "card" && tk.location.zone === "cell" && tk.location.row === row && tk.location.col === col
+        ).length;
+      const まとめ確認F = !すべて && want >= 2;
+      let 選んだ列 = null; // null ＝ 従来どおり「その場で取る」（すべての時）
+      if (!すべて) {
+        for (;;) {
+          選んだ列 = [];
+          const 予定 = new Map();
+          for (let i = 0; i < want; i++) {
+            const cells = [];
+            for (const { dr, dc } of DIRECTIONS) {
+              const row = ctx.pieceLocation.row + dr;
+              const col = ctx.pieceLocation.col + dc;
+              if (!inBounds(row, col)) continue;
+              // まだ取る予定に入っていない積みが残っているマスだけ。
+              if (積みの数(row, col) <= (予定.get(row + "," + col) ?? 0)) continue;
+              cells.push({ zone: "cell", row, col });
+            }
+            if (cells.length === 0) break; // 善処の原則
+            const cell =
+              cells.length === 1 && !ctx.forcePrompt
+                ? cells[0]
+                : await helpers.pickLocation(cells, t("ce.ex0PickAdjacentCard", { i: i + 1, n: want }), {
+                    skipConfirm: まとめ確認F,
+                  });
+            if (!cell) break;
+            選んだ列.push(cell);
+            予定.set(cell.row + "," + cell.col, (予定.get(cell.row + "," + cell.col) ?? 0) + 1);
+            if (まとめ確認F) helpers.markPlacementTarget?.(cell);
+          }
+          if (選んだ列.length === 0) return false; // 1マスも選べなかった（善処の原則）
+          if (!まとめ確認F || 選んだ列.length < 2) break;
+          const 返事F = helpers.confirmPickedCells
+            ? await helpers.confirmPickedCells(ctx.cardId, ctx.player, 選んだ列.length, "ce.confirmPickCells")
+            : true;
+          if (返事F) break;
+          helpers.clearPlacementTargets?.(); // 「いいえ」＝選び直し
+        }
+        if (まとめ確認F) helpers.clearPlacementTargets?.();
+      }
       let 取った = 0;
       for (let i = 0; i < want; i++) {
-        const cells = [];
-        for (const { dr, dc } of DIRECTIONS) {
-          const row = ctx.pieceLocation.row + dr;
-          const col = ctx.pieceLocation.col + dc;
-          if (inBounds(row, col) && hasCardAt(row, col)) cells.push({ zone: "cell", row, col });
+        let cell = null;
+        if (選んだ列) {
+          cell = 選んだ列[i] ?? null;
+          if (!cell) break;
+        } else {
+          // 「すべて」＝隣にカードが在る限り、その場で取り続ける（聞かない）。
+          const cells = [];
+          for (const { dr, dc } of DIRECTIONS) {
+            const row = ctx.pieceLocation.row + dr;
+            const col = ctx.pieceLocation.col + dc;
+            if (inBounds(row, col) && hasCardAt(row, col)) cells.push({ zone: "cell", row, col });
+          }
+          if (cells.length === 0) break; // 善処の原則
+          cell = cells[0];
         }
-        if (cells.length === 0) break; // 善処の原則
-        // 🔴 「すべて」の時は**聞かない**——どれも結局取るので、選ばせるのは手を止めるだけ
-        //   （しかも「i / n」の n が盤面の総枚数になって意味の無い数字が出る）。
-        const cell =
-          すべて || (cells.length === 1 && !ctx.forcePrompt)
-            ? cells[0]
-            : await helpers.pickLocation(cells, t("ce.ex0PickAdjacentCard", { i: i + 1, n: want }));
-        if (!cell) break;
         const top = findTopCardAtCell(cell.row, cell.col);
         if (!top) break;
         const 元は表 = top.faceUp;
@@ -4211,19 +4367,39 @@ async function runAction(action, ctx, helpers) {
       //   ⚠ 隣が1マスだけなら聞かない（選ぶ余地が無い）。
       //   ⚠ 山札が尽きたら途中で止める（善処の原則）。placeFromDeck は空だと何もしないので、
       //     **置く前に残りを見て**から進める。
+      // 🔴🔴【#978/#979 の家族・続き1017】**複数マスは「選び終えてから1回だけ」聞く**
+      //   （#481・#514・#833 の決まり）。この札は隣4マスの順を決めるので、前は
+      //   「このマスでいいですか？」が**4回**出ていた（#608 の「まどろっこしい」の一因）。
+      //   ⇒ **順が決まるまで1枚も置かない**＋確認は**最後に1回**。
+      //   ⚠ 選び残しがあっても**1マスも落とさない**（残りは元の並びのまま後ろへ）＝#833 と同じ。
+      //   ⚠ 隣が1マスだけなら聞かない（選ぶ余地が無い）。
       let 置いた = 0;
-      const 残りマス = [...隣];
-      const 全部 = 残りマス.length;
-      for (let i = 0; i < 全部; i++) {
+      const 全部 = 隣.length;
+      const まとめ確認G = 全部 >= 2;
+      let 順番 = [];
+      for (;;) {
+        順番 = await pickCellsWithDeselect(helpers, {
+          want: 全部,
+          forcePrompt: ctx.forcePrompt,
+          listCells: () => 隣,
+          label: (n) => t("ce.placeNth", { i: n, n: 全部 }),
+          pickOpts: { purpose: "place", skipConfirm: まとめ確認G },
+          highlight: まとめ確認G,
+        });
+        if (!まとめ確認G || 順番.length < 2) break;
+        const 返事G = helpers.confirmPickedCells
+          ? await helpers.confirmPickedCells(ctx.cardId, ctx.player, 順番.length, "ce.confirmPlaceOrder")
+          : true;
+        if (返事G) break;
+        helpers.clearPlacementTargets?.(); // 「いいえ」＝順を選び直し
+      }
+      if (まとめ確認G) helpers.clearPlacementTargets?.();
+      // 選び残し（途中でやめた・そもそも選ばなかった）は元の並びのまま後ろへ。
+      for (const c of 隣) {
+        if (!順番.some((x) => x.row === c.row && x.col === c.col)) 順番.push(c);
+      }
+      for (const dest of 順番) {
         if (getState().piles.deck.length === 0) break;
-        const dest =
-          残りマス.length === 1 && !ctx.forcePrompt
-            ? 残りマス[0]
-            : await helpers.pickLocation(残りマス, t("ce.placeNth", { i: i + 1, n: 全部 }), { purpose: "place" });
-        if (!dest) break;
-        const j = 残りマス.findIndex((c) => c.row === dest.row && c.col === dest.col);
-        if (j >= 0) 残りマス.splice(j, 1);
-        else 残りマス.shift(); // 念のため（候補外が返ってきても無限ループにしない）
         // 🔴【#608・2026-11-12】報告「ピーターフッドの到達効果の処理がまどろっこしく遅く
         //   感じる」。この札は**隣4マスへ3枚ずつ＝計12回**置くので、1回ずつ飛翔を見せると
         //   長い。⚠ 同じマスへの2枚目・3枚目は**同じ所に重なるだけ**なので、飛翔は

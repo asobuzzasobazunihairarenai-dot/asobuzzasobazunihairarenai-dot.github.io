@@ -1148,7 +1148,10 @@ export const CASES = [
       piles: { deck: ["red-jump-pad", "red-jump-pad", "red-jump-pad"], eternal: [], first: [], discard: [] },
     },
     ctx: { player: "A", cardId: "cf-green-ember", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
-    picks: { delegate: [{ tokenId: "bsame" }], location: [{ row: 1, col: 1 }, { row: 5, col: 5 }, { row: 1, col: 2 }, { row: 5, col: 6 }] },
+    // 🔴【#978/#979 の家族・続き1018】**選ぶ順が変わった**: 前は「動かす札→置き先」を1枚ずつ
+    //   交互に聞いていたが、いまは**動かす2マスをまとめて選び、次に置き先2マスをまとめて選ぶ**
+    //   （複数マスは「選び終えてから1回だけ確認」＝#481・#514・#833 の決まり）。
+    picks: { delegate: [{ tokenId: "bsame" }], location: [{ row: 1, col: 1 }, { row: 1, col: 2 }, { row: 5, col: 5 }, { row: 5, col: 6 }] },
     expect: [
       // 🔴 相手（B）本人に「捨てるか」を聞いている
       { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 1 },
