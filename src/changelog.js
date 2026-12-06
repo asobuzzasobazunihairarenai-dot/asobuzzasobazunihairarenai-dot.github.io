@@ -54,6 +54,33 @@ export const CHANGELOG = [
   {
     date: "2026-12-06",
     summary: [
+      "ランク戦は観戦できなくなりました。",
+    ],
+    summaryEn: [
+      "Ranked matches can no longer be spectated.",
+    ],
+    items: [
+      "🏆 **ランク戦は観戦できなくなりました。** 観戦の一覧にランク戦の部屋は出ませんし、部屋のIDを知っていても入れません。⚠ **なぜ止めたか**: 観戦には「すべて見える」モード（配信や身内向けに、全員の手札まで見える）があり、**レートが動く対局でこれが使えると、観戦している人に手札を教えてもらう**ことができてしまいます。観戦の仕組みを作った時にはまだランク戦が無かったので、あとから穴になっていました。⚠ 手札を隠す「ふつうの観戦」も**一緒に止めました**——見えるのは公開情報だけなので実害はほぼ無いのですが、「**ランク戦は観戦できません**」と言い切れる方が分かりやすく、取りこぼしも出ないためです。ⓘ **フレンドリーマッチ（通常の部屋）は今までどおり観戦できます**（満席の部屋を押した時の「観戦にしますか？」も、そのままです）。",
+    ],
+    itemsEn: [
+      "**Ranked matches can no longer be spectated.** Ranked rooms do not appear in the spectate list, and knowing a room's id no longer gets you in. Why: spectating has a \"see everything\" mode - meant for streaming and for playing with friends - in which every player's hand is visible, and on a match where rating is at stake that lets a spectator simply tell someone what their opponents hold. Ranked play did not exist when spectating was built, so this had quietly become a hole. The ordinary hand-hiding spectator mode is blocked for ranked matches as well: it only ever showed public information, but \"ranked matches cannot be spectated\" is far easier to state and leaves nothing to slip through. Friendly matches are unaffected, including the \"watch instead?\" offer when a room is full.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1016】**ユーザー判断「ランク戦は観戦不可にしよう！」。** 続き1015 で見つけた穴（god-view `so7_game_tokens_all` / `so7_game_piles_all` は `grant select ... to authenticated` だけ＝**管理者限定ではなく、ログインしていれば誰でも、進行中の対局の全員の手札を読める**）への答え。SQL のコメントには「身内・配信用途のため許容する前提」と**意図して書いてあった**ので不具合ではないが、**あれを書いた時はランク戦が無かった**。",
+      "🔴 **一覧から消すだけでは足りない。** `so7_games_spectate_list` にランク除外（`and not g.is_ranked`）を足すのは当然だが、**トークン／山の4つのビューは game_id の指定だけで誰でも読める**（対局の絞り込みが1つも無い）ので、**対局IDを知っている人は一覧に出ていなくても読めてしまう**。⇒ **4つのビューの中身の側**に `where not exists (select 1 from so7_games g where g.id = …game_id and g.is_ranked)` を入れた。⚠ 列は1つも増減していないので `create or replace view` で置き換わる（続き1004 の関数の罠＝引数を変えると増える、はビューには無い）。⚠ ビューは所有者の権限で走るので、so7_games の RLS とは無関係に引ける。",
+      "⚠ **クライアント側でも断る**（`spectateGame` の頭で `getRoomIsRanked`）。本当の守りは SQL の側なので**2枚重ねにしているのではなく、見え方のため**——ビューが空を返すだけだと「**何も無い盤面に入ってしまう**」ので、理由（`on.err.rankedNoSpectate`・ja/en）を出して入らせない。⚠ 取得に失敗した時は false（通常部屋扱い）に落ちるが、その場合もビューが空を返すので隠し情報は漏れない。",
+      "実測（`scratchpad/_p1016rig.mjs` **OK 13** / NG 0・例外0。本物の `spectateGame` に聞いた＝配る側で `getCurrentUser` をログイン済みに差し替えるだけ・指紋で3ファイルの無傷を両方の版で照合。🔴 **本番へは1バイトも出さない**＝接続先を誰も聴いていないローカルの港へ）: ランク戦は公開観戦も god-view も断られ、**盤面を1行も読みに行かない**／🔴 **対照: ふつうの部屋は今までどおり観戦に入り、盤面を読む**／文は ja/en 両方。🔴 **A/B**: `online.js` を HEAD に戻すと **OK 6 / NG 7**＝ランク戦の god-view に入って盤面を読む（報告の形）。",
+    ],
+    devItemsEn: [
+      "User's call: ranked matches must not be spectatable. This closes the hole found while adding the match-health log: the god-view spectator views are granted to every authenticated user, not just admins, so anyone signed in could read every hand of any live match. The SQL comment said that was accepted on purpose for streaming and friends - but ranked play did not exist when it was written.",
+      "Hiding ranked rooms from the spectate list is not enough: the four token/pile views take any game_id with no match filter at all, so anyone holding a room id could still read them. The ranked exclusion therefore went inside the view bodies. No columns changed, so create or replace view replaces them cleanly.",
+      "The client also refuses, at the top of spectateGame. The real guard is the SQL; this exists so that a blocked spectator gets a reason instead of an empty board. If the ranked lookup fails it falls back to treating the room as normal, which is safe because the views still return nothing.",
+      "Rig: 13 of 13 against the real spectateGame, with only getCurrentUser stubbed and src fingerprinted in both variants, and nothing sent to production. Ranked is refused in both spectator modes and never reads the board; the control (a normal room) still enters and reads. Reverting online.js to HEAD gives 6 OK / 7 NG - the god-view enters a ranked match and reads the board.",
+    ],
+  },
+  {
+    date: "2026-12-06",
+    summary: [
       "対局が終わるたびに、アプリの「調子」を自動で記録するようになりました。",
       "不具合が疑われる対局だけ、その時の記録（手札の中身を含みます）も自動で送られます。",
     ],

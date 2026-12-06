@@ -2246,6 +2246,13 @@ export async function spectateGame(gameId, mode = "public") {
   return withLog("観戦", async () => {
     const user = await getCurrentUser();
     if (!user) throw new Error(t("on.err.signIn"));
+    // 🔴【2026-12-06・続き1016】ユーザー判断「ランク戦は観戦不可にしよう！」。
+    // 本当の守りは SQL 側（supabase_setup_spectate.sql の観戦ビューが is_ranked を外す）で、
+    // あちらが在れば対局IDを知っていても1行も読めない。ここで断るのは「空っぽの盤面に
+    // 入ってしまう」のを防ぐため＝理由を出して入らせない（守りを2枚にしているのではなく、
+    // 見え方のため）。取得に失敗した時は false が返るので通常部屋として扱う（＝観戦できる）が、
+    // その場合もビューの側が空を返すので、ランク戦の隠し情報が漏れることはない。
+    if (await getRoomIsRanked(gameId)) throw new Error(t("on.err.rankedNoSpectate"));
     currentGameId = gameId;
     currentSeat = null;
     spectating = true;

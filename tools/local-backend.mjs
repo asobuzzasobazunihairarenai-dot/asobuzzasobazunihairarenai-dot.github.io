@@ -31,6 +31,11 @@ const ROOT = path.join(HERE, "..");
 const CLI = "supabase@2.122.0";
 const CONFIG = path.join(ROOT, "supabase", "config.toml");
 const SQL = path.join(ROOT, "supabase_setup_so7.sql");
+// 🔴【続き1016】観戦のビューは**別ファイル**（supabase_setup_spectate.sql）で、
+//    本番にはダッシュボードから手で流してある。ローカルにも流さないと
+//    「本番には在るのに手元には無い」状態になり、観戦まわりを自動テストで測れない
+//    （ランク戦を観戦不可にした続き1016 で、まさにそれが要った）。
+const EXTRA_SQL = [path.join(ROOT, "supabase_setup_spectate.sql")];
 const cmd = (process.argv[2] || "up").toLowerCase();
 
 const say = (s) => console.log(s);
@@ -339,6 +344,24 @@ const applySql = () => {
   for (const n of notices.slice(0, 5)) say("  （notice）" + n);
   if (r.status !== 0) die("🔴 SQL の適用に失敗した（上の ERROR を見る）");
   say("  ✅ SQL を流した");
+  for (const extra of EXTRA_SQL) applyOneSql(extra, c);
+};
+
+// 追いの SQL を1つ流す。⚠ CRLF のファイルが在るので **\r を落としてから渡す**
+//    （psql に CRLF をそのまま食わせると、版によって行の末尾が識別子に混ざる）。
+const applyOneSql = (file, c) => {
+  if (!fs.existsSync(file)) { say(`⚠ ${path.basename(file)} が無いので飛ばす`); return; }
+  say(`SQL を流す（${path.basename(file)} → ${c}）…`);
+  const r = spawnSync(
+    findDocker(),
+    ["exec", "-i", c, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-f", "-"],
+    { cwd: ROOT, input: fs.readFileSync(file, "utf8").split("\r").join(""), encoding: "utf8" }
+  );
+  const out = (r.stdout || "") + (r.stderr || "");
+  const errs = out.split("\n").filter((l) => /^(ERROR|FATAL|psql:.*ERROR)/.test(l));
+  for (const e of errs.slice(0, 10)) say("  🔴 " + e);
+  if (r.status !== 0) die(`🔴 ${path.basename(file)} の適用に失敗した（上の ERROR を見る）`);
+  say("  ✅ 流した");
 };
 
 const showKeys = () => {
