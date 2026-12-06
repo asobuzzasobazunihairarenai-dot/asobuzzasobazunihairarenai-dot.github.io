@@ -34,11 +34,19 @@ import { getActionLogEntries, getActionLogText, getCarriedActionLogText, registe
 // 🔴 切り方は bug-payload.js を使い回す（**文字数ではなくバイトで切る**＋壊れた絵文字の
 //   片割れを落とす。#805・続き822 で、文字数で切ったせいで報告が丸ごと弾かれた）。
 import { 後ろを残して切る, バイト数 } from "./bug-payload.js";
+// 🔴【続き1017】**自動テストのカルテを本番へ送らない**ための判定（下の 送ってよい場所か）。
+//   判定そのものは supabase-endpoint.js にある物を使い回す（2か所に書くとズレる）。
+import { isLocalDevHost } from "./supabase-endpoint.js";
 
 // ── 見る印（立ったら怪しい）──────────────────────────────────────
 // 値は「何が起きたか」を人の言葉で（一覧に出すのでそのまま読める）。
 export const MATCH_HEALTH_見る = {
   "diag-center-wait-timeout": "中央が空くのを待ち切れなかった",
+  // 🔴【続き1017】**この印は件数だけで決めつけない。** 中身に `anim` / `notice` /
+  //   `blocker` が入っており、`notice:true, blocker:"none"` は「お知らせの行列が
+  //   16秒ぶん長かった」だけのことがある（ドローが連続する場面では人の対局でも起こり得る）。
+  //   **本当の停止は `anim:true` か `blocker` に名前が入っている方**なので、立っていたら
+  //   行動ログの該当行を読む（添える仕組みが在るのはこのため）。
   "diag-phase-defer-timeout": "フェイズを進めるのを待ち切れなかった",
   "diag-gate-invasion-wait-timeout": "ゲート侵攻の告知を待ち切れなかった",
   "diag-steal-watch-timeout": "奪取の儀式の始まりを待ち切れなかった",
@@ -245,9 +253,32 @@ export function 対局が始まった(info = {}) {
   }
 }
 
+// ── どこから送ってよいか ──────────────────────────────────────────
+// 🔴🔴【続き1017】**作った翌日、届いた7件が7件とも自分の自動テストだった。**
+//   `test/smoke.mjs` は `http://localhost:8795/index.html` でアプリを開くが、
+//   開発用の接続先（so7-dev-supabase-url）を立てていないので **本番の Supabase に繋がる**
+//   ＝ GitHub Actions が push のたびに CPU戦を1局こなし、**そのカルテを本番へ送っていた**
+//   （行動ログ76KB付きで5件。ヘッドレスでは演出が進まないので `diag-phase-defer-timeout`
+//   が必ず立ち、**全部「怪しい」判定**になる）。⇒ 本物のプレイヤーのカルテは**0件**で、
+//   「警報が鳴りすぎている」という最初の読みも**人のデータを1件も見ていなかった**。
+// ⇒ **ローカルの開発ホストからは送らない。** 開発中は行動ログを直に読めるので要らない。
+// ⚠ 自動テストで**カルテそのものを測りたい時**だけ、localStorage に
+//   `so7-dev-send-match-health = "1"` を立てる（**ローカルでしか効かない**）。
+//   逆向き（本番で止める旗）にはしない——端末の値で本番の収集を止められてはいけない。
+function 送ってよい場所か() {
+  try {
+    if (!isLocalDevHost()) return true; // 本番・GitHub Pages はそのまま送る
+    return localStorage.getItem("so7-dev-send-match-health") === "1";
+  } catch (err) {
+    return true; // 判定できない時は今までどおり送る（取りこぼす方が惜しい）
+  }
+}
+
 function 送る(ended) {
   try {
     if (!覚え || 覚え.送った) return false;
+    // 🔴 止める時は 覚え.送った を立てない（「送った」という嘘の印を残さないため）。
+    if (!送ってよい場所か()) return false;
     覚え.送った = true;
     const 文脈 = 読む関数 ? 読む関数() || {} : {};
     // 🔴 落ちて開き直した後の「前回のぶん」も繋ぐ（#563 の持ち越し）。**落ちた対局の

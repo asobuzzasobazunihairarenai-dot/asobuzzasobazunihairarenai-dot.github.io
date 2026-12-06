@@ -32,7 +32,9 @@ const DEV_KEY_KEY = "so7-dev-supabase-anon-key";
 
 // このページは「自分のPCで開発中の画面」か。
 // 🔴 ここを緩めてはいけない（上の注意書き）。
-function isLocalDevHost() {
+// ⚠【続き1017】**match-health.js（対戦のカルテ）もこの判定を使う**（自動テストの
+//   カルテを本番へ送らないため）。同じ判定を2か所に書くとズレるので export した。
+export function isLocalDevHost() {
   try {
     if (typeof location === "undefined") return false;
     const h = location.hostname;

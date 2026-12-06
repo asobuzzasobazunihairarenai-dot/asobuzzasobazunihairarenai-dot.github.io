@@ -4878,7 +4878,9 @@ async function runRichWhimPlaceTask(player) {
       await discardFromHandReveal(札.id); // 「置けなかったカードは捨てる。」
       return true;
     }
-    const 先 = chooseEmptyCellToPlace(候補, player) ?? 候補[0];
+    // 🔴【#980】同じ形の札（元祖0th「富裕層の気まぐれ」）も同じ判断にする
+    //   ——片方だけ直すと同じ報告がもう一度来る（#477 の家族を作らない）。
+    const 先 = chooseEmptyCellToPlace(候補, player, { moveCandidates: cpuの動ける先(player) }) ?? 候補[0];
     await moveAndSyncForEffect(札.id, { zone: "cell", row: 先.row, col: 先.col });
     return true;
   }
@@ -4897,6 +4899,14 @@ async function runRichWhimPlaceTask(player) {
   return true;
 }
 
+// 🔴【#980】CPU が「次の手番で動けるか」を本物の候補で数える（cpu-brain に写さない
+//   ＝続き1006 の教訓）。**カードが在って駒が居ないマス**にしか移動できないので、
+//   これが空なら CPU は立ち往生している。
+function cpuの動ける先(player) {
+  const 駒 = getState().tokens.find((t) => t.kind === "piece" && t.player === player);
+  return 駒 ? getMoveCandidates(駒.location, 1, false) : [];
+}
+
 async function runJointConstructionTask(player) {
   // ユーザー要望によりマス数を２→１に変更（続き51）。
   const emptyCells = getEmptyCellCandidatesForEffect();
@@ -4908,7 +4918,7 @@ async function runJointConstructionTask(player) {
   // いない時は自分のゲートへ置く（侵攻の帰還で回収できる＝実質手札に戻る）」を追加した。
   // 判断は cpu-brain.js の chooseEmptyCellToPlace に集約してある。置くのは山札から（手札を温存）。
   if (isCpuBrainDriving(player)) {
-    const dest = chooseEmptyCellToPlace(emptyCells, player) ?? emptyCells[0];
+    const dest = chooseEmptyCellToPlace(emptyCells, player, { moveCandidates: cpuの動ける先(player) }) ?? emptyCells[0];
     await placeFromDeckForEffect({ zone: "cell", row: dest.row, col: dest.col });
     await announceEffectChoiceForEffect("green-joint-construction", player, t("game.place.deckFaceDown"));
     return true;

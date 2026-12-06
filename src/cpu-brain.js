@@ -1122,7 +1122,16 @@ function 罠の置き先(candidates, seat, state, rand) {
 // 手札に回収されるので、侵攻が見込める時に自ゲートへ置くと、そのカードは実質そのまま手札に戻る。
 // ただし自ゲートのカードは相手の着地の足場でもある（移動はカードのあるマスにしか行けない）ので、
 // 相手の駒が近い時は今までどおり置かない。
-export function chooseEmptyCellToPlace(emptyCells, seat) {
+// 🔴🔴【#980・2026-12-06】ユーザー報告「CPUが次に進むマスがないのに合同建設で関係のない
+//   ところに置いていた」。**そのとおりだった。** 移動は**カードが在って駒が居ないマス**に
+//   しか行けないので、まわりにカードが1枚も無ければ CPU は**次の手番で1マスも動けない**。
+//   それでも下の既定は「相手ゲートにいちばん近い空きマス」を選ぶので、**盤の反対側**に
+//   置いて自分は立ち往生したままだった（#903 で足した枝は「隣の相手ゲート」限定なので、
+//   ゲートが隣に無い場面は素通りしていた）。
+// ⚠ moveCandidates は**呼ぶ側が本物の候補**（getMoveCandidates の結果）を渡す。
+//   「動けるか」の数え方を cpu-brain に写すと本物とズレる（続き1006 の教訓）。
+//   渡されなければ今までどおりの判断（null＝分からない、で素通り）。
+export function chooseEmptyCellToPlace(emptyCells, seat, { moveCandidates = null } = {}) {
   if (!emptyCells || emptyCells.length === 0) return null;
   const state = getState();
   const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -1151,6 +1160,32 @@ export function chooseEmptyCellToPlace(emptyCells, seat) {
         )
       : [];
     if (隣の相手ゲート.length > 0) return rand(隣の相手ゲート);
+  }
+  // 🔴🔴【#980】**動ける先が1つも無い時は、自分の隣に足場を作る。**
+  //   ⚠ 動ける先が在る時は今までどおり（足場より侵攻ルートの方が大きい）。
+  //   ⚠ 隣が複数なら**相手ゲートにいちばん近い隣**を選ぶ（足場が前進にもなる）。
+  //   ⚠ 自ゲートは避ける（相手の足場になる＝#311 の考え方）。ただし隣が自ゲートしか
+  //     無ければ**立ち往生よりはまし**なのでそこに置く。
+  if (Array.isArray(moveCandidates) && moveCandidates.length === 0) {
+    const 立ち往生の駒 = pieceCellOf(state, seat);
+    // ⚠ 他人の駒が居るマスは、カードを置いても**着地できない**（足場にならない）。
+    //   合同建設の候補には元から入らないが、元祖0th「富裕層の気まぐれ」の候補には入る。
+    const 隣 = 立ち往生の駒
+      ? emptyCells.filter((c) => manhattan(立ち往生の駒, c) === 1 && !他の駒が居る(state, c.row, c.col, seat))
+      : [];
+    const 隣の安全 = 隣.filter((c) => !isMyGate(c));
+    const 足場の候補 = 隣の安全.length > 0 ? 隣の安全 : 隣;
+    if (足場の候補.length > 0) {
+      const 相手ゲートたち = activeOpponentGateCells(state, seat);
+      if (相手ゲートたち.length === 0) return rand(足場の候補);
+      let いちばん近い = Infinity;
+      const 点をつけた = 足場の候補.map((c) => {
+        const d = minDistTo(c, 相手ゲートたち);
+        if (d < いちばん近い) いちばん近い = d;
+        return { c, d };
+      });
+      return rand(点をつけた.filter((x) => x.d <= いちばん近い).map((x) => x.c));
+    }
   }
   // 従来どおり: 自ゲートは避けて、相手ゲートに最も近い空きマス（侵攻ルートの足場を作る）。
   const safe = emptyCells.filter((c) => !isMyGate(c));

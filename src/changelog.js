@@ -53,6 +53,26 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-06",
+    summary: [
+      "CPUが、行き止まりで自分の進む道を作るようになりました。",
+    ],
+    summaryEn: [
+      "The CPU now builds its own way forward when it has nowhere to go.",
+    ],
+    items: [
+      "**CPUが少し賢くなりました。** 駒は「カードが置かれていて、だれの駒もいないマス」にしか進めません。これまでのCPUは、**まわりにカードが1枚もなくて次の手番で1マスも動けない**時でも、合同建設で「相手のゲートにいちばん近い空きマス」——つまり**盤の反対側**——に置いてしまい、自分はその場に立ったままでした。これからは、**動ける先が1つもない時だけ**、自分のすぐ隣に置いて次の一歩を作ります。隣が何マスか空いている時は、**相手のゲートに近い方**を選ぶので、足場がそのまま前進にもなります。⚠ 動ける先がある時のこれまでの置き方は変えていません（侵攻の道を作る方が大きいので）。",
+    ],
+    itemsEn: [
+      "**The CPU got a little smarter.** A piece can only move onto a square that has a card and no piece on it. Until now, even when the CPU had no card anywhere beside it and so could not move at all on its next turn, Joint Construction made it place the card on the empty square nearest an opponent gate - often the far side of the board - leaving itself stranded. Now, when it has nowhere to move, it places the card right next to itself to open up a step, choosing the neighbour closest to an opponent gate so the stepping stone also makes progress. When it can already move, its old choice is unchanged.",
+    ],
+    devItems: [
+      "🔴🔴 【#980・続き1017】報告「CPUが次に進むマスがないのに合同建設で関係のないところに置いていた」。**そのとおりだった。** `chooseEmptyCellToPlace` の既定は「相手ゲートにいちばん近い空きマス」で、**自分が動けるかどうかを1ミリも見ていなかった**。#903・続き921 で足した枝は**「隣の相手ゲート」限定**なので、ゲートが隣に無い場面は素通りしていた。⇒ **動ける先が0の時だけ**、自分の隣（他人の駒が居ない・自ゲートを避ける・相手ゲートにいちばん近い）へ置く枝を、侵攻の枝の**後ろ**に足した。🔴 **「動けるか」は main.js が本物の `getMoveCandidates` で数えて渡す**（cpu-brain に写すと本物とズレる＝続き1006 の教訓）。⚠ 同じ形の元祖0th「富裕層の気まぐれ」も同じ判断にした（片方だけ直すと同じ報告がまた来る＝#477 の家族を作らない）。⚠ そちらの候補には**駒が居るマスも入る**ので、足場を選ぶ時に駒が居る隣を外している（置いても着地できない）。実測（本物の index.html を起動して本物のcpu-brain に本物の state を食わせた・**OK 16 / NG 0**・本番への通信0件・src の指紋3つを両方の版で照合）: 動ける先0なら隣の (4,3)／対照3つ（動ける時・渡さない呼び方・隣の相手ゲートが最優先）／自ゲートしか隣に無ければ自ゲート／駒が居る隣は選ばない。🔴 **A/B**: cpu-brain をHEAD に戻すと**盤の反対側 (5,3) を選ぶ**＝報告の形が3つとも再現（①④⑤）。⚠ 台のつまずき: cpu-brain だけを単体で import すると**循環 import の TDZ**（PAID_AVATARS）で転ぶので、**本物の index.html を本物の順番で起動**し、配る側で main.js の末尾に window への口を足す形にした。もう1件、⑤の「昔の版」の期待値を間違えて**嘘のNGを1回**出した（(3,2) と (3,4) は相手ゲートから同じ距離4なので**昔はどちらも出る**＝期待値の方を事実に直した）。",
+      "🔴🔴 【続き1017】**対戦のカルテ（続き1014/1015）に届いた7件が、7件とも自分の自動テストだった。**ユーザーに「7件中7件が怪しい判定＝警報が鳴りすぎている」と報告したが、**それ自体が誤り**で、本物のプレイヤーのカルテは**0件**だった。正体: `test/smoke.mjs` は `http://localhost:8795/index.html`でアプリを開くが、開発用の接続先（`so7-dev-supabase-url`）を立てていないので**本番の Supabase に繋がる** ⇒ **GitHub Actions が push のたびにCPU戦を1局こなし、そのカルテを本番へ送っていた**（行動ログ76KB付きで5件＝383KB。残り2件は続き1015 の確認用の行）。ヘッドレスでは演出が進まないので `diag-phase-defer-timeout` が必ず立ち、**全部「怪しい」**になる。⇒ **ローカルの開発ホストからは送らない**（判定は `supabase-endpoint.js` の `isLocalDevHost` を使い回す＝2か所に書かない）。⚠ 台でカルテ自体を測りたい時だけ `so7-dev-send-match-health=\"1\"` を立てる（**ローカルでしか効かない**／逆向きの「本番で止める旗」にはしない）。実測（**OK 21 / NG 0**・src の指紋3つを両方の版で照合。本番ホスト側は `--host-resolver-rules` で`seven.asobuzz.net` を手元へ向けて**本物のホスト名で**測った）: localhost と 127.0.0.1 では0通・旗を立てれば1通・**本番ホストでは旗なしでも1通**・退室の道も同じ・対局が始まっていなければ0通。🔴 **A/B**: HEAD に戻すと**localhost から1通飛ぶ**＝汚染の形が再現。⚠ 入ってしまった5件は**14日で自動的に消える**のに任せた（消す口を作っていない）。",
+      "🔴 【続き1017】**`diag-phase-defer-timeout` は件数だけで決めつけない**ことを、カルテの表に書き残した。上のCI汚染の5件はどれもこの印で、中身を読むと `notice:true, blocker:\"none\"`＝「お知らせの行列が16秒ぶん長かった」だけだった（ドローが連続する場面では人の対局でも起こり得る）。**本当の停止は `anim:true` か `blocker` に名前が入っている方**なので、立っていたら行動ログの該当行を読む。⚠ 印そのものは**見る側に残した**——人のデータが1件も無いうちに閾値を決めるのは当て推量なので、汚染を止めてから眺める。",
+    ],
+  },
+  {
+    date: "2026-12-06",
     fixes: [
       "ランク戦（ランダムマッチ）の部屋が部屋一覧に出ていて、関係のない人が入れてしまうことがあったのを直しました。",
     ],
