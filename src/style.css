@@ -30651,10 +30651,17 @@ body.is-deck-chooser-open #online-lobby-modal { visibility: hidden; }
   right: 1rem;
   z-index: 1;
 }
-/* ⚠ 下げるのは **#edition-chooser だけ**。部屋の「この対局の山札」(#deck-chooser) は
+/* ⚠ 下げるのは **全画面ページから開く物だけ**。部屋の「この対局の山札」(#deck-chooser) は
    全画面ページから開かないので #option-area(z900) より手前に出ており、被らない
-   ——直す理由が無い所を動かさない。 */
-#edition-chooser > .modal-close-x {
+   ——直す理由が無い所を動かさない。
+   🔴【#991・続き1028】ユーザー報告「**右上のバツがオプションボタンと干渉しそうです**」。
+   そのとおりで、**#811・続き839 で直したのと同じ形が段位の画面に残っていた**
+   （#cpu-rank-screen は z-index 2300 ＝ #option-area の 2700 より後ろ＝まさに同じ条件）。
+   実測（スマホ横 932x430・ステージ座標）: ✕ の上端 26 に対して **⚙ の下端は 44**
+   ＝**重なっていた**。⇒ #edition-chooser と同じ値へ。**PC は元から重なっていない**
+   （✕ 上端 54／⚙ 下端 46）が、同じ計算式なのでこちらもわずかに下がるだけ。 */
+#edition-chooser > .modal-close-x,
+#cpu-rank-screen > .modal-close-x {
   top: calc(var(--page-top-safe, 3.4rem) + 1.2rem);
 }
 /* 🔴 中身そのものも帯の下から始める。#option-area は全画面ページの間 z-index:2700 で
@@ -32393,9 +32400,16 @@ body.is-tablet-device #cpu-rank-screen {
    🔴 **行の高さ（押す所）は縮めない**——#936 で「押しづらい」と言われたばかりで、
      ここを縮めると別の報告を作ることになる（#453 の家族）。 */
 body.is-phone-device .cpu-rank-list,
-body.is-tablet-device .cpu-rank-list { gap: 0.3rem; margin-top: 0.2rem; }
+body.is-tablet-device .cpu-rank-list { margin-top: 0.2rem; }
+/* 🔴【#987・続き1028】ユーザー報告「**段位画面がスクロールになってます**」。#910（続き936）・
+   #934（続き973）と同じ所が、**あと 11px だけ**はみ出していた（実測: 中身 911 / 枠 900。
+   スマホ横 932x430。PC は 0）。段は7つで**増えない**ので、行間を詰めれば必ず収まる。
+   ⚠ **字も行の高さ（押す所）も1pxも縮めない**——#936 で「押しづらい」、#982 で「字が
+     小さい」と言われている所なので、そこを触ると別の報告を作ることになる（#453 の家族）。
+   ⚠ ここは同じ指定が2回書かれていて、**後の 0.4rem が前の 0.3rem を打ち消していた**。
+     1つにまとめた（残すのは行間だけ）。 */
 body.is-phone-device .cpu-rank-list,
-body.is-tablet-device .cpu-rank-list { gap: 0.4rem; }
+body.is-tablet-device .cpu-rank-list { gap: 0.22rem; }
 body.is-phone-device .cpu-rank-row,
 body.is-tablet-device .cpu-rank-row { padding: 0.5rem 1.2rem; }
 body.is-phone-device #cpu-rank-screen .cpu-rank-note,

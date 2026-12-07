@@ -5165,7 +5165,32 @@ async function runPartyOptionTask(player) {
 // 🔴 第3引数 taskArg は、頼む側から**相手の画面へ渡す値**（置く先のマス・選べる候補など）。
 //   オンラインでは broadcastArrivalDelegateRequest の payload にそのまま乗る（JSONで運べる
 //   ものだけにする）。昔からある4つのタスクは引数を使わないので、渡さなければ今までどおり。
-async function runDelegatedArrivalTask(player, taskType, taskArg) {
+// 🔴🔴【#988・続き1028】ユーザー報告「**スラム上がりの役人の手札効果を発動中に自分の手札を
+//   タップしたら『使いますか？』の確認モーダルが出せちゃった**」。
+//   調べると、**選ぶ画面が開いている間は元から塞がっていた**（`activeEffectPicker` が立つ。
+//   実測で確かめた＝最初に疑った「まとめて選ぶ方に印が無い」は**誤り**だった）。
+//   空いていたのは**その前後**:
+//     ・頼まれた選択（委任）が始まってから、選ぶ画面が開くまで（通信・告知・カメラ戻し）
+//     ・1人ぶんが終わってから、次の段・次の人へ移るまで（お知らせ・捨て札の見せ合い）
+//   スラム上がりの役人は「全員が順に手札を3枚まで捨てる」なので、この隙間が**何度も**来る。
+//   ⚠ 期限（delegationDeadlineAt）は**タイマーを切った対局では 0 のまま**なので、
+//     「走っているか」の目印には使えない（それで別に数える）。
+//   ⚠ `isAnyEffectProcessingBusy()` には足さない——あちらは「いつでも使える」割り込みの窓の
+//     門にも使われていて、足すと**割り込める場面を奪う**（#898・続き911 と同じ注意）。
+//     足すのは**手札から新しい効果を始める道だけ**。
+let 頼まれた選択の最中 = 0;
+export function isDelegatedTaskRunning() {
+  return 頼まれた選択の最中 > 0;
+}
+async function runDelegatedArrivalTask(...args) {
+  頼まれた選択の最中++;
+  try {
+    return await runDelegatedArrivalTask__inner(...args);
+  } finally {
+    頼まれた選択の最中 = Math.max(0, 頼まれた選択の最中 - 1);
+  }
+}
+async function runDelegatedArrivalTask__inner(player, taskType, taskArg) {
   if (taskType === "joint-construction") return runJointConstructionTask(player);
   if (taskType === "rich-whim-place") return runRichWhimPlaceTask(player); // 【#756・続き800】旧0th 富裕層の気まぐれ●
   if (taskType === "slum-official-discard") return runSlumOfficialDiscardTask(player);
@@ -21118,12 +21143,16 @@ async function onDragEnd(e) {
     // 発動する」対象に含める。
     // 【#356】選択待ち（activeEffectPicker）の最中は、手札を場へ放っても新しい手札効果を
     // 宣言しない（クリック経路に入れたのと同じ守り。下の「タップで手札効果」の分岐を参照）。
+    // 🔴【#988・続き1028】頼まれた選択を片付けている最中も同じ（タップの道と揃える）。
     if (
-      activeEffectPicker &&
+      (activeEffectPicker || isDelegatedTaskRunning()) &&
       kind === "card" &&
       (cardSourceLocation?.zone === "hand" || cardSourceLocation?.zone === "publicDraw")
     ) {
-      logAction("diag-hand-drop-while-picking", { picker: activeEffectPicker.type, zone: dropTarget?.zone ?? null });
+      logAction("diag-hand-drop-while-picking", {
+        picker: activeEffectPicker?.type ?? "delegated",
+        zone: dropTarget?.zone ?? null,
+      });
       render();
       return;
     }
@@ -21284,6 +21313,17 @@ async function onDragEnd(e) {
         // この「手札をクリックしたら手札効果を使う」経路まで届いてしまう。
         // 選択待ちの間の手札タップは「今の選択への答え」であって「新しい手札効果の宣言」ではない。
         // 候補ならその選択として解決し、候補でなければ何もしない（新しい効果は絶対に始めない）。
+        // 🔴【#988・続き1028】**頼まれた選択を片付けている最中の手札タップは「選択への答え」**
+        //   であって「新しい手札効果の宣言」ではない。答えの方は、選ぶ画面が札そのものに
+        //   付けたクリックで処理されるので、ここは**何もせず帰るだけでよい**。
+        if (isDelegatedTaskRunning()) {
+          logAction("diag-hand-tap-while-delegated", {
+            cardId: (clickedToken ?? useToken)?.cardId ?? null,
+            委任中: isDelegatedTaskRunning(),
+          });
+          render();
+          return;
+        }
         if (activeEffectPicker) {
           const pickTarget = clickedToken ?? useToken;
           if (activeEffectPicker.type === "hand" && pickTarget && activeEffectPicker.tokenIds.has(pickTarget.id)) {

@@ -105,7 +105,11 @@ export function rainCoins(host, { count = 14, lifeMs = 2400 } = {}) {
 //   render(いまの数) を呼ぶだけ（文の組み立ては呼ぶ側に任せる＝言語も単位も触らない）。
 //   戻り値は止める関数。⚠ **閉じた時に必ず止める**（閉じた後に動く物を作らない）。
 //   ⚠ どんな歩幅でも**最後は必ず正しい数で止める**（小さい額で飛ばさない）。
-export function countUpNumber({ to, render, onLanded, steps = 12, intervalMs = 55 } = {}) {
+//   🔴【#993・続き1028】`from` を足した（既定 0 ＝今までの呼び方は1ミリも変わらない）。
+//     残高のように「3311 から 3341 へ」数えたい所が出てきたため。0 から数え直すと
+//     **所持金が一瞬 0 になる**ので、あちらでは必ず `from` を渡す。
+export function countUpNumber({ from = 0, to, render, onLanded, steps = 12, intervalMs = 55 } = {}) {
+  const 開始 = Number(from) || 0;
   const 的 = Number(to) || 0;
   const 出す = (n) => {
     try {
@@ -122,14 +126,14 @@ export function countUpNumber({ to, render, onLanded, steps = 12, intervalMs = 5
     }
   };
   // 控える時・0以下の時は数えない（結果だけ出す）。
-  if (的 <= 0 || 飾りを控えるか()) {
+  if (的 <= 開始 || 飾りを控えるか()) {
     出す(的);
     着地();
     return () => {};
   }
-  出す(0);
-  const 歩 = Math.max(1, Math.ceil(的 / Math.max(1, steps)));
-  let 今 = 0;
+  出す(開始);
+  const 歩 = Math.max(1, Math.ceil((的 - 開始) / Math.max(1, steps)));
+  let 今 = 開始;
   let id = setInterval(() => {
     今 = Math.min(的, 今 + 歩);
     出す(今);

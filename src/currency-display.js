@@ -10,6 +10,8 @@
 import { getCachedUser, getMyCurrencyBalance, openShop } from "./online.js";
 import { onCardPacksChange, isCollectionReady } from "./card-packs.js"; // 【#888・続き909】
 import { getOptionArea } from "./option-area.js";
+// 🔴【#993・続き1028】数え上げは続き1019 の共通部品をそのまま使う（同じ物を2つ作らない）。
+import { countUpNumber } from "./reward-flair.js";
 import { createBackdrop, createModalCloseX, CURRENCY_ICON } from "./ui-helpers.js";
 import { toStageLocalRect, STAGE_WIDTH } from "./main.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
@@ -51,9 +53,73 @@ export function initCurrencyDisplay() {
   //     読み込みの一瞬だけ残高が消えたように見える。
   onCardPacksChange((持ち物) => {
     if (!amountEl || !isCollectionReady()) return;
-    const n = Number(持ち物?.balance);
-    if (Number.isFinite(n)) amountEl.textContent = String(n);
+    残高を書く(Number(持ち物?.balance));
   });
+}
+
+// ── 数字を書く係 ────────────────────────────────────────────────────────
+// 🔴【#993・続き1028】報告「デイリーチャレンジの受けとるを押して**セヴルが所持金のとこに
+//   行ったけど所持金が増えない**」。測ると、**増えてはいた**——ただし**コインが着く 1.3秒前に**。
+//   受け取りの通信が返った時点で持ち物の知らせが飛び、この数字が先に書き換わるので、
+//   プレイヤーが見るのは「数字はもう変わっている → そのあとコインが着く → 何も起きない」。
+//   ⇒ **コインが飛んでいる間は数字を止め、着いた時に数え上げる**。
+//   ⚠ 止めている間に来た値は**捨てずに預かる**（着地の時にその値へ数え上げる）。
+//   ⚠ 飛ばさない時（動きを控える設定・残高の箱が画面に無い時）は今までどおり即書き。
+let 飛行中 = 0;
+let 預かった値 = null;
+function 残高を書く(n) {
+  if (!amountEl || !Number.isFinite(n)) return;
+  if (飛行中 > 0) {
+    預かった値 = n;
+    return;
+  }
+  amountEl.textContent = String(n);
+}
+
+// 預かっていた値を出す（着地の時・保険の時に呼ぶ）。数える元を渡せば数え上げる。
+function 預かりを出す(数える元) {
+  飛行中 = 0;
+  const 目標 = 預かった値;
+  預かった値 = null;
+  if (!amountEl || !Number.isFinite(Number(目標))) return;
+  // 🔴 数える元が無い＝**コインが飛ばなかった時**（保険・動きを控える設定・出発点が無い）。
+  //   そこで数え上げると「どこから数えるか」が無いので、**その場で書く**。
+  //   ⚠ `Number(null)` は **0** なので、null を「数字」と見なしてはいけない
+  //     （見なすと**残高が一瞬 0 になってから数え上がる**＝実測で踏んだ）。
+  if (数える元 === null || 数える元 === undefined || !Number.isFinite(Number(数える元))) {
+    amountEl.textContent = String(目標);
+    return;
+  }
+  const 元 = Number(数える元);
+  try {
+    countUpNumber({
+      from: 元,
+      to: Number(目標),
+      steps: 10,
+      intervalMs: 45,
+      render: (n) => {
+        if (amountEl) amountEl.textContent = String(n);
+      },
+    });
+  } catch {
+    amountEl.textContent = String(目標);
+  }
+}
+
+// 🔴【#993・続き1028】**受け取る前に数字を止める**ための口。
+//   デイリーの受け取りは「通信が返る → 持ち物の知らせで数字が変わる → そのあとコインが飛ぶ」
+//   の順なので、**押した時点で止めておかないと間に合わない**（コインが着く1.3秒前に
+//   数字だけ先に変わる＝報告 #993 そのもの）。戻り値は**解く関数**（保険用）。
+//   ⚠ 解き忘れると数字が止まったままになるので、**呼ぶ側は必ず保険で解く**。
+export function holdCurrencyDisplay() {
+  飛行中++;
+  let 済 = false;
+  return () => {
+    if (済) return;
+    済 = true;
+    飛行中 = Math.max(0, 飛行中 - 1);
+    if (飛行中 === 0) 預かりを出す(null);
+  };
 }
 
 // クリックのたびに開閉をトグルする小さな2択メニュー（「常駐ツールパネル向け」の
@@ -155,11 +221,11 @@ export async function refreshCurrencyDisplay() {
   if (!amountEl) return;
   const user = getCachedUser();
   if (!user) {
-    amountEl.textContent = "0";
+    残高を書く(0);
     return;
   }
   const balance = await getMyCurrencyBalance();
-  amountEl.textContent = String(balance);
+  残高を書く(Number(balance));
 }
 
 // ユーザー要望「対戦終了時にお金がもらえる演出を追加したい」への対応。通貨アイコンを
@@ -210,12 +276,17 @@ export function flyCurrencyToBalance(fromEl, amount, opts = {}) {
   const 枚 = Math.max(1, Math.min(5, opts.coins ?? 3));
   const 的 = document.getElementById("currency-display");
   const 出 = () => showCurrencyAwardEffect(amount);
-  if (!的 || !fromEl || amount <= 0) return void 出();
+  // 🔴【#993・続き1028】飛ばせない時に**止めっぱなしにしない**（数字が永久に古くなる）。
+  const 飛ばせない = () => {
+    if (飛行中 > 0) 預かりを出す(null);
+    出();
+  };
+  if (!的 || !fromEl || amount <= 0) return void 飛ばせない();
   let 減らす = false;
   try {
     減らす = !!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   } catch {}
-  if (減らす) return void 出();
+  if (減らす) return void 飛ばせない();
 
   // 🔴🔴 物差しに注意（続き740・746 で2回踏んだ）。`position: fixed` でも、body に
   //   ステージ倍率の transform が掛かっているので **left/top はステージ座標**。
@@ -223,7 +294,7 @@ export function flyCurrencyToBalance(fromEl, amount, opts = {}) {
   //   まったく違う場所から飛ぶ。toStageLocalRect で揃えてから使う。
   const a0 = fromEl.getBoundingClientRect();
   const b0 = 的.getBoundingClientRect();
-  if (!a0.width || !b0.width) return void 出();
+  if (!a0.width || !b0.width) return void 飛ばせない();
   const a1 = toStageLocalRect(a0);
   const b1 = toStageLocalRect(b0);
   const a = { left: a1.left, top: a1.top, width: a1.right - a1.left, height: a1.bottom - a1.top };
@@ -243,6 +314,13 @@ export function flyCurrencyToBalance(fromEl, amount, opts = {}) {
     top: window.innerHeight / 2, bottom: window.innerHeight / 2,
   });
   const 中央 = { x: 画面の中央.left, y: 画面の中央.top };
+
+  // 🔴【#993・続き1028】ここから着地までは数字を止める（上の holdCurrencyDisplay の注）。
+  //   ⚠ 既に止まっている（押した時に止めた）なら**そのまま引き継ぐ**。止まっていなければ
+  //     ここで止める（お礼・カードの感想は「飛ばしてから残高が届く」順なので、これで足りる）。
+  const 数える元 = Number(amountEl?.textContent);
+  if (飛行中 === 0) 飛行中++;
+
   for (let i = 0; i < 枚; i++) {
     const coin = document.createElement("img");
     coin.className = "currency-fly-coin";
@@ -290,5 +368,8 @@ export function flyCurrencyToBalance(fromEl, amount, opts = {}) {
     setTimeout(() => 輪.remove(), 900);
   }, SEVRE_GATHER_MS - 60);
   // 最後の1枚が着く頃に光らせる（先に光ると「飛んで来た」ように見えない）。
-  setTimeout(出, (枚 - 1) * 70 + SEVRE_GATHER_MS + SEVRE_HOLD_MS + SEVRE_FLY_MS - 120);
+  const 着地まで = (枚 - 1) * 70 + SEVRE_GATHER_MS + SEVRE_HOLD_MS + SEVRE_FLY_MS - 120;
+  setTimeout(出, 着地まで);
+  // 🔴【#993・続き1028】着いた所で数字を数え上げる。⚠ 例外で止めない（お金は既に入っている）。
+  setTimeout(() => 預かりを出す(数える元), 着地まで);
 }
