@@ -509,6 +509,12 @@ function writeRecord(extra) {
       //     （計器を登録しただけでは記録に出ない＝測って気づいた）。
       repOpen: weight.rep_open ?? null,
       repPortrait: weight.rep_portrait ?? null,
+      // 🔴【#974 #976 #990・続き1026】**「戻る」が来た回数**（back-guard.js が登録する計器）。
+      //   墜落4件とも navType が `back_forward` なのにメモリはバラバラだったので、
+      //   「画面端のスワイプ」と「iOS がページを捨てた」を見分けるためにここを読む。
+      backHeld: weight.back_held ?? null,
+      backOut: weight.back_out ?? null,
+      backSec: weight.back_sec ?? null,
       cleanExit,
       ...(extra || {}),
     };
@@ -698,6 +704,11 @@ function init() {
       //   登録する（rep_open / rep_portrait）ので、ここで前回ぶんを持ち越す。
       prevRepOpen: prev.repOpen ?? null,
       prevRepPortrait: prev.repPortrait ?? null,
+      // 🔴【続き1026】**前回「戻る」が何回来ていたか。** 1回でも来ていれば、その端末では
+      //   画面端のスワイプが実際に起きている＝#981「タブ切り替えが反応しちゃう」と同じ筋。
+      prevBackHeld: prev.backHeld ?? null,
+      prevBackOut: prev.backOut ?? null,
+      prevBackSec: prev.backSec ?? null,
     };
   }
   // 今回セッションの記録を開始（cleanExit=falseで初期化）。

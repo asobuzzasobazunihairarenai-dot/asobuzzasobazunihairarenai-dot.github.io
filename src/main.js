@@ -135,7 +135,13 @@ import { getBlackboxBootReport, setBlackboxContext, registerBlackboxProbe } from
 import { 対局が始まった, registerMatchHealthContext } from "./match-health.js";
 import { APP_VERSION } from "./app-version.js"; // カルテにどの版かを残す（続き1014）
 // 【#377・2026-10-06】対戦中の「戻る」でアプリを抜けてしまうのを防ぐ。
-import { setBackGuardActive, setBackGuardNotice } from "./back-guard.js";
+import {
+  setBackGuardActive,
+  setBackGuardNotice,
+  getBackGuardHeldCount,
+  getBackGuardOutCount,
+  getBackGuardSecsSinceHold,
+} from "./back-guard.js";
 // アプリ内スモークテスト（タイトル右下・管理者のみ。ユーザー要望2026-08-14）。
 import { openSmokeTestPanel } from "./smoke-test-runner.js";
 // オンライン対戦開始時に一度だけ出す「不具合報告のお願い」案内（開始告知が閉じた直後に表示）。
@@ -24429,6 +24435,30 @@ try {
 } catch {
   /* 計器が登録できなくても起動は続ける */
 }
+// 🔴【#974 #976 #990・続き1026】**「戻る」が何回来たか。** 墜落4件とも navType が
+//   `back_forward` なのに直前のメモリは 53〜76MB とバラバラ＝量だけでは説明が付かない。
+//   ⇒ 画面端のスワイプで出てしまったのか、iOS がページを捨てたのかを**次の報告で見分ける**
+//     ため、止めた回数・通した回数を記録に載せる（back-guard.js は blackbox を import
+//     しない決まりなので、こちらから登録する）。
+//   ⚠ 計器を登録しただけでは記録に残らない——crash-blackbox.js の writeRecord と
+//     持ち越しの両方に欄を足してある（続き1009 の教訓）。
+// 🔴【続き1026】案内の文は**起動時にも1回渡す**。subscribe（状態が変わった時）だけだと、
+//   一度も手を動かしていない人が「戻る」を押した時、この葉モジュールが持っている
+//   日本語の既定文がそのまま出る（英語の人に日本語が出る）＝測って気づいた。
+try {
+  setBackGuardNotice(t("game.backGuard"), t("game.backGuardOutside"));
+} catch {
+  /* 文が渡せなくても既定文で動く */
+}
+try {
+  registerBlackboxProbe("back", () => ({
+    held: getBackGuardHeldCount(),
+    out: getBackGuardOutCount(),
+    sec: getBackGuardSecsSinceHold(),
+  }));
+} catch {
+  /* 計器が登録できなくても起動は続ける */
+}
 try {
   const bb = getBlackboxBootReport();
   if (bb) logAction("diag-crash-recovery", bb);
@@ -24474,7 +24504,7 @@ subscribe(() => {
     }
     // 【#377】対局中だけ「戻る」を止める。判定はブラックボックスと同じものを使う
     // （2つの場所で別々に「対局中か」を書くとズレるため）。
-    setBackGuardNotice(t("game.backGuard"));
+    setBackGuardNotice(t("game.backGuard"), t("game.backGuardOutside"));
     setBackGuardActive(started);
   } catch {
     /* ignore */
