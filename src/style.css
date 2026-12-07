@@ -9216,6 +9216,26 @@ body.is-phone-device #shop-panel-completion {
   font-size: calc(0.78rem / var(--stage-scale, 1));
 }
 
+/* 🔴【#982・続き1032】**「所持済みを隠す」だけが取り残されていた。** 実測（スマホ横
+   932x430・実画面）でショップの中の字を並べたら、題 11.1px／タブ 12.8px／所持セヴル
+   13.8px／商品名 14.7px と**他は全部読める大きさになっていたのに、この1行だけ 6.5px**
+   だった（続き1011 で棚を作り直した時に、ここへ倍率の打ち消しを書き忘れた）。
+   しかも `opacity: 0.75` で薄いので、小さいうえに霞んで見える。
+   ⇒ タブより少しだけ小さい 0.75rem（実画面 12px）にし、スマホでは薄さも戻す。
+   ⚠ **チェックの四角も一緒に大きくする**（字だけ大きくすると不釣り合いで、しかも
+     押す的が小さいまま＝#453 の家族）。
+   ⚠ **PC は1pxも変えない**（この節は is-phone-device の中だけ）。 */
+body.is-phone-device #shop-panel-filter {
+  font-size: calc(0.75rem / var(--stage-scale, 1));
+  opacity: 0.9;
+  gap: calc(0.35rem / var(--stage-scale, 1));
+  margin-right: calc(1.2rem / var(--stage-scale, 1));
+}
+body.is-phone-device #shop-panel-filter input {
+  width: calc(1.05rem / var(--stage-scale, 1));
+  height: calc(1.05rem / var(--stage-scale, 1));
+}
+
 /* 🔴【#936 #937・続き976】スマホで小さすぎた2つ。実測（スマホ横 932x430・実画面）:
      ・用語の説明 … 箱 183x67・題 8px・**本文 6.9px**・閉じる 17px/字6.5px
      ・ランク戦の待機 … 題 11.5px・状態 8px・**ボタン 21px / 字 7.3px**
