@@ -223,6 +223,14 @@ function tick(now) {
   if (!running) return;
   requestAnimationFrame(tick);
   if (!layerEl) return;
+  // 🔴🔴【#992・続き1030】**オープニング（燃える演出）の間は休む。**
+  //   報告「HUERISE から燃える演出がカクつく」。CPU を測ったら、
+  //   **ここの getBoundingClientRect がいちばん重かった**（燃えている間だけで数秒）。
+  //   駒ごとに箱を測るのだが、燃える演出は毎コマ SVG を書き換えるので、
+  //   1回測るたびに**画面全体のレイアウトを計算し直させる**（強制同期レイアウト）。
+  //   ⇒ 盤面はオープニングに完全に隠れているので、その間は1回も測らない。
+  //   ⚠ クラスで見る（軽い）。オープニングは閉じるまで必ず付いている（続き852）。
+  if (document.body.classList.contains("opening-screen-active")) return;
   // ユーザー報告2026-08-17「2D表示だとペットが消える／たまに現れる」＋提案「2D時はジャンプ無しに
   // して駒の足元に落ち着かせては」。2D表示(body.diagnostic-flatten-3d)では盤面が平面化され、
   // ジャンプ/一周/歩き回りでペットがオーバーレイ(#piece-pet-layer, overflow:hidden)の外へ

@@ -1550,6 +1550,19 @@ function 画素が真っ黒か(now) {
   }
   if (now - lastPixelCheckAt < BLANK_PIXEL_CHECK_MS) return false;
   lastPixelCheckAt = now;
+  // 🔴🔴【#992・続き1030】**覆われている間は見ない。**
+  //   報告「HUERISE から燃える演出がカクつく」。CPU を測ったら、燃えている9秒のうち
+  //   **readPixels に 4.1秒**使っていた（1回あたり約1秒・2秒おきに4回）＝止まって見える正体。
+  //   readPixels は GPU の仕事が終わるのを待つ（同期）ので、25点読むと25回待つ。
+  //   🔴 しかも**この時いちばん起きやすい**——続き846 で覆われている間は作り直しを止めた
+  //     ので needsDraw が立ちっぱなしになり、見張りは「描きたいのに描けていない」と思う。
+  //   ⇒ **覆われている間は真っ黒かどうかを見ない。** 誰にも見えていないのだから、
+  //     そこで真っ黒を見つけても意味が無い（覆いが外れてから見れば足りる）。
+  //   ⚠ 見張りそのものは消さない＝#590/#601/#614/#616 の守りは覆いが外れた所で効く。
+  if (覆われているか()) {
+    blackStrikes = 0;
+    return false;
+  }
   const 板 = meshByElement.size + shapeMeshByElement.size;
   const 絵 = textureCache.size + shapeTextures.size;
   // 描くものが無ければ真っ黒が正常。見ない（0しか出ない計器にしない）。
@@ -1566,7 +1579,10 @@ function 画素が真っ黒か(now) {
   return blackStrikes >= BLANK_PIXEL_STRIKES;
 }
 function watchForBlankBoard(now) {
-  if (!active || board3dSuspended) {
+  // 🔴【#992・続き1030】オープニングの間は見張らない（canvasHealth も箱を測る＝
+  //   燃えている間は強制同期レイアウトになる）。覆いが外れてから見れば足りる。
+  //   ⚠ ここは毎コマ通るので、**クラスだけ**で見る（当たり判定は 画素が真っ黒か の方で）。
+  if (!active || board3dSuspended || document.body.classList.contains("opening-screen-active")) {
     blankSince = 0;
     blackStrikes = 0;
     return;
@@ -1641,6 +1657,22 @@ function frame() {
   if (needsDraw && !wantDrawSince) wantDrawSince = t0;
   watchForBlankBoard(t0);
   if (!active) return; // 上で畳まれたら、このコマはここまで
+  // 🔴🔴【#992・続き1030】**オープニング（燃える演出）の間は、このコマで何もしない。**
+  //   続き846 で止めたのは**板の作り直し**だけで、`syncCamera()`（箱を測る＋計算値を読む）と
+  //   追いかけ（refreshTracked）は**毎コマ走り続けていた**。燃える演出は毎コマ SVG を
+  //   書き換えるので、箱を1つ測るたびに**画面全体のレイアウト計算をやり直させる**
+  //   （強制同期レイアウト）＝実測で燃えている間だけで数秒ぶん。
+  //   ⚠ 覆いが外れたら**1回作り直す**（休んでいる間の変化を取り戻す）。markDirty 任せに
+  //     しないのは、オープニングが閉じた後に盤面が1つも動かない対局があり得るため。
+  if (document.body.classList.contains("opening-screen-active")) {
+    オープニング中だった = true;
+    return;
+  }
+  if (オープニング中だった) {
+    オープニング中だった = false;
+    needsRebuild = true;
+    needsDraw = true;
+  }
   let rebuiltThisFrame = false;
   if (needsRebuild) {
     rebuild();
@@ -1747,6 +1779,7 @@ function 覆われているか() {
   }
 }
 let 覆われていた = false;
+let オープニング中だった = false; // 【#992・続き1030】燃えている間は休み、明けたら1回作り直す
 
 function markDirty() {
   // 🔴【続き846】覆われている間は**保険の作り直しをしない**（実機で 44〜215ms／回）。

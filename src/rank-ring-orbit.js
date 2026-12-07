@@ -23,10 +23,26 @@ let angleDeg = 0;
 let lastTime = null;
 let rafId = null;
 
+// 🔴🔴【#992・続き1030】**毎コマ読まない。** ここは1コマに3回 `getComputedStyle` を
+//   呼んでいて、report「HUERISE から燃える演出がカクつく」の CPU を測ったら
+//   **いちばん重い所だった**（燃えている間だけで数秒ぶん）。燃える演出は毎コマ画面を
+//   書き換えるので、計算値を読むたびに**スタイルの計算をやり直させる**（強制同期）。
+//   ⇒ 読んだ値を控えて持つ。中身は管理者のつまみで決める**調整用の定数**なので、
+//     少し遅れて効いても誰にも分からない。つまみを動かした時は admin:change で捨てるので
+//     その場で追従する（5秒の寿命は、イベントを投げない道が万一あった時の保険）。
+const 値の寿命ms = 5000;
+const 値の控え = new Map();
+// 管理者のつまみを動かした時だけ、控えを捨てて読み直す（admin.js が admin:change を投げる）。
+try { window.addEventListener("admin:change", () => 値の控え.clear()); } catch (e) {}
 function readNumber(varName, fallback) {
+  const 今 = performance.now();
+  const 前 = 値の控え.get(varName);
+  if (前 && 今 - 前.at < 値の寿命ms) return 前.v;
   const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
   const n = parseFloat(raw);
-  return Number.isFinite(n) ? n : fallback;
+  const v = Number.isFinite(n) ? n : fallback;
+  値の控え.set(varName, { v, at: 今 });
+  return v;
 }
 
 function ensureDotCount(count) {

@@ -6670,6 +6670,13 @@ function isBlockingBackdropVisible() {
 // ここでも**存在ではなく実際に出ているか**で見る（続き396/415の罠）。
 function isBoardCoveredByOtherScreen() {
   if (document.body.classList.contains("full-screen-page-active")) return true;
+  // 🔴【#992・続き1030】**オープニング（HUERISE画面）も「覆う別の画面」**。z-index 50000 の
+  //   全画面オーバーレイなので元から盤面は触れないが、ここで名乗っていなかったので、
+  //   この門を通るたびに下の isBlockingBackdropVisible() まで降りて
+  //   getClientRects と getComputedStyle を舐めていた。**燃える演出は毎コマ画面を
+  //   書き換えるので、読むたびにスタイルの計算をやり直させる**（強制同期＝カクつきの一因）。
+  //   ⚠ オープニングだけは body のクラスで見る（閉じるまで必ず付いている＝続き846）。
+  if (document.body.classList.contains("opening-screen-active")) return true;
   // ゲート侵攻の見た目の据え置き中は、盤面が「まだ動いていない姿」で描かれている
   // （gate-invasion-stage.js）。この間に掴めてしまうと、見えている場所と実際の場所が
   // 食い違ったまま操作されるので触らせない。数秒で必ず解除される。
@@ -6777,7 +6784,13 @@ document.addEventListener(
     // しかも盤面のタップは document の capture で自前に拾う作り（教訓4）なので、
     // **背景を置いただけでは止まらない**（接触の確認モーダルは dim:true なので元から
     // 止まっていた＝逆向きは起きない）。ここで事実（開いているか）で止める。
-    if (isBlockingBackdropVisible() || isBoardCoveredByOtherScreen() || isCellConfirmOpen()) return;
+    // 🔴【#992・続き1030】**安い順に並べる。** 3つとも「出ているか」を見るだけの判定で
+    //   副作用が無いので、どの順でも答えは同じ。isBlockingBackdropVisible() は
+    //   `getClientRects` + `getComputedStyle` を舐める＝**その時の画面がまだ計算されて
+    //   いなければ、計算をここでやり直させる**（強制同期）。燃える演出は毎コマ画面を
+    //   書き換えるので、この1回が数百ミリ秒になる（実測: 燃えている間の2回で1.4秒ぶん）。
+    //   isBoardCoveredByOtherScreen() はクラスを見るだけで先に真を返せるので、先に置く。
+    if (isBoardCoveredByOtherScreen() || isCellConfirmOpen() || isBlockingBackdropVisible()) return;
     if (!activeEffectPicker) {
       // ユーザー要望2026-08-17「相手のアバターをクリックすると『このプレイヤーのエモートを
       // 非表示』的なボタンが出るようにしたい」。選択待ち(activeEffectPicker)中は手品師の技等の
@@ -19617,6 +19630,14 @@ function initDragHandlers() {
     // 盤面の駒・カードを動かせないようにする。処理の途中で駒を動かすと、最後の「自ゲートへ
     // 帰還」を上書きしてしまう（報告では、救済で隣に置いたカードへ駒が移動していた）。
     if (isGateInvasionQueueActive() || isLocalGateInvasionActive() || isGateInvasionPending()) return;
+    // 🔴【#992・続き1030】盤面が別の画面（オープニング・全画面ページ・基本設定パネル）に
+    //   覆われている間は、ここから先の当たり判定を**1つも走らせない**。
+    //   ⚠ 振る舞いは変わらない——この下の findDraggableAt は元から同じ判定で null を返すし、
+    //     「捨てる」ボタンは盤面の上に在るので覆われていれば押せる場所に無い。
+    //   変わるのは**費用**。elementsFromPoint は「その時の画面」を要るので、まだ計算されて
+    //   いなければ**ここで計算をやり直させる**（強制同期）。燃える演出は毎コマ画面を
+    //   書き換えるので、この1回が数百ミリ秒になる（実測: 燃えている間の1.3秒ぶん）。
+    if (isBoardCoveredByOtherScreen()) return;
     // 「捨てる」ボタンはfindDraggableAtの対象外（駒でもカードでも山でもない）だが、
     // 同じ3D階層のヒットテスト問題を受けるため、先に専用の当たり判定で拾っておく
     // （buildPlayerZoneのdiscardBtn生成部のコメント参照）。

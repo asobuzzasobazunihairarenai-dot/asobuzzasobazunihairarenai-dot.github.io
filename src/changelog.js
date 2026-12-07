@@ -52,6 +52,22 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-08",
+    fixes: [
+      "最初の画面（HUERISE）が燃えていく演出のカクつきを軽くしました。燃えている間、裏で動いていた処理を休ませています。",
+    ],
+    fixesEn: [
+      "The burn-away animation on the opening (HUERISE) screen is smoother: background work now pauses while it plays.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1030・#992】**演出そのものは軽かった。** 穴の `d` の書き換えだけを止める A/B（燃える形を1コマ目で凍らせる）を回しても滑らかさが変わらない ⇒ 重さは演出の外。CDP の Profiler（CPU を6倍絞って、標本ごとに**呼び出し元まで**辿る）で測ると、燃えている9秒の間に**裏の仕事**が並んでいた: ①`probeBoard3dPixels` の `readPixels` **4.2秒** ②同じ見張りの `canvasHealth` の `getBoundingClientRect` **2.1秒** ③`syncCamera`（何も映っていない盤面のコマ送り）**2.1秒** ④`piece-pet` の `tick` の `getBoundingClientRect` **5.7秒** ⑤`rank-ring-orbit` の `readNumber`（1コマに3回 `getComputedStyle`）**4.3秒**。⇒ ①〜④は**オープニングが出ている間は休ませる**（`body.opening-screen-active` で見る＝閉じるまで必ず付いている・続き846）。⑤は読んだ値を控えて持ち、`admin:change` で捨てて読み直す（つまみは今までどおり即座に効く）。",
+      "🔴 【続き1030・#992】**強制同期のレイアウトが、1回で数百ミリ秒になっていた。** 燃える演出は毎コマ画面を書き換えるので、`getClientRects` / `elementsFromPoint` / `getComputedStyle` を**読んだ側がその場で計算をやり直させる**。実測でタップの門（`isBlockingBackdropVisible`）が**2回で1.4秒**、`findDiscardButtonAt` の `elementsFromPoint` が **1.3秒**。⇒ `isBoardCoveredByOtherScreen()` に**オープニングを足し**（z-index 50000 の全画面オーバーレイ＝元から盤面は触れないのに名乗っていなかった）、門を**安い順**（クラス→変数→DOM）に並べ替えた。⚠ 3つとも副作用の無い判定なので**答えは変わらない**。⚠ `findDiscardButtonAt` の手前に同じ門を置いた——この下の `findDraggableAt` は元から同じ判定で null を返すので**振る舞いは変わらず費用だけ下がる**。🔴 おまけに、オープニングの裏の盤面カードを長押しで拡大できる穴（#317 の家族）も閉じた。",
+      "🔴 【続き1030・#992】**休ませたものは必ず戻す。** オープニングが明けた最初のコマで作り直し＋描き直しを立てる（`needsRebuild` / `needsDraw`）。実測 `scratchpad/_p992rig.mjs` **OK 8 / NG 0・例外0**: 燃える前は門が閉じ、明けたら開き、対局を始めると quads **98**・画素の色あり **25/25**・描き残し **0ms** ＝真っ暗にならない。A/B: 4ファイルを HEAD に戻すと**燃える前の門が開いたまま**（穴の形が再現）。",
+      "🔴🔴 【続き1030・#992】**残っている最大の仕事は Tailwind（CDN 版）**。`MutationObserver` の `attributes` から走る再走査が**約2.4秒**で、燃える演出そのもの（`opening-screen.js` の tick 0.5秒）より重い。演出が毎コマ属性を書き換えるので、画面が変わるたびに全体を読み直している。消すには「ビルドせず CDN から読むだけ」という今の作り（CLAUDE.md の方針）を変える必要がある＝**ユーザー判断待ち**。アプリ側の仕事は合計で **約20.6秒 → 約5.6秒**。⚠ **コマ数は決め手にしていない**——この端末では回ごとに 43〜75 と大きくばらつく（拠り所は CPU の内訳）。⚠ **実機では見ていない。**",
+    ],
+  },
+
+  {
     date: "2026-12-07",
     summary: [
       "白塔の下に置かれたカードが全員に知らされるようになりました",
