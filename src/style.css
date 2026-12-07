@@ -32725,3 +32725,42 @@ body.theme-light .rank-up-modal-close { background: rgba(36, 31, 26, 0.1); color
     transform: none;
   }
 }
+
+/* ── 【#981・続き1027】iPhone の下端の「ホームインジケータの帯」をよける ─────────────
+   ユーザー報告「ショップのタブが下部にありすぎてアイフォンのタブ切り替えが反応しちゃう！
+   このあいふぉのタブ切り替えの反応について、総点検を！」。
+   🔴 **同じことを #759・続き802 で一度直している**（チュートリアルのモーダルのボタン）。
+     その時に `--so7-safe-bottom` を作ったのに、**使っている規則が2つしか無かった**
+     ＝新しく下端に置いた物は、毎回この罠を踏み直す形になっていた。
+   ⇒ **1つの変数にまとめ**、下端に押し所が来る所すべてから使う（#477 の家族を作らない）。
+
+   🔴 総点検のやり方（`scratchpad/_p981scan2.mjs`。iPhone 横持ち 932x430・dpr3）:
+     ・押し所（button / [role=button] / a / input / .shop-tab）を全部拾い、
+       **`elementFromPoint` でその点に実際に当たるかを確かめて**（＝覆われた物を外す）、
+       画面の下端からの距離を測る。
+     ・帯は実画面 21px（横持ちの iPhone の値）。`--so7-safe-inset` を台から差し替えて測った
+       （env() は上書きできないので1段挟んである＝style.css の冒頭）。
+   測った結果（直す前）: **ショップの分類タブが 5px**／お知らせの「詳細」が -7px／
+     ヘルプ・図鑑の項目が -10px／ホームのタイルが 14px／不具合報告のボタンが 26px。
+
+   ⚠ **PC は1pxも変わらない**（変数は is-phone-device の中だけで値を持つ）。
+   ⚠ 巻ける一覧（ヘルプ・図鑑・お知らせ）は、**途中の項目は今も下端に来る**
+     （巻き物の性質）。ここで足すのは「いちばん下まで巻いた時に、最後の項目が帯より
+     上まで来る」ためのもの。 */
+body.is-phone-device {
+  --so7-tap-safe-bottom: calc(var(--so7-safe-bottom, 0px) + 10px / var(--stage-scale, 1));
+}
+body.is-phone-device #home-screen {
+  padding-bottom: var(--so7-tap-safe-bottom, 0px);
+}
+body.is-phone-device .changelog-list {
+  padding-bottom: var(--so7-tap-safe-bottom, 0px);
+}
+body.is-phone-device #help-panel,
+body.is-phone-device #codex-page-content {
+  padding-bottom: calc(1.2rem + var(--so7-tap-safe-bottom, 0px));
+}
+/* 不具合報告のボタンは 26px ＝帯（21px）の外だが指1本ぶんの余裕が無い。 */
+body.is-phone-device .bug-report-actions {
+  margin-bottom: var(--so7-tap-safe-bottom, 0px);
+}

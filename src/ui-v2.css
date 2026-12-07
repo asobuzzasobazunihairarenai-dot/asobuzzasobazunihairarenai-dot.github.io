@@ -1682,6 +1682,11 @@ body.ui-v2 #shop-panel-status {
 
 /* ③【続き1011】分類は**画面のいちばん下の横一列**へ（MTGA のストアと同じ置き方）。
    ⚠ いま選んでいる分類は**金の下線**で示す（箱で囲わない＝v2 の決まり）。 */
+/* 🔴【#981・続き1027】**iPhone の下端の帯をよける。** 続き1011 で分類を画面の下の横一列へ
+   移した時に、ここだけ `--so7-safe-bottom` を使い忘れていた（測ったら**下端から5px**＝
+   帯 21px の中に入っていた）。報告「ショップのタブが下部にありすぎてアイフォンの
+   タブ切り替えが反応しちゃう」はそのまま。⚠ 変数は style.css の方で定義してある
+   （is-phone-device の中だけで値を持つので **PC は1pxも変わらない**）。 */
 body.ui-v2 #shop-panel-tabs {
   grid-area: rail;
   flex-direction: row;
@@ -1689,7 +1694,7 @@ body.ui-v2 #shop-panel-tabs {
   justify-content: center;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.3rem 1rem 0.6rem;
+  padding: 0.3rem 1rem calc(0.6rem + var(--so7-tap-safe-bottom, 0px));
   /* 分類が増えても切れずに送れるようにする（親は overflow を持たない）。 */
   overflow-x: auto;
   overflow-y: hidden;
@@ -2772,4 +2777,17 @@ body.ui-v2 .season-reward-title,
 body.ui-v2 .season-reward-rankname {
   font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
   letter-spacing: 0.1em;
+}
+
+/* 🔴【#981・続き1027】ホームのタイルの下端も帯に入っていた（測ったら**下から14px**）。
+   ⚠ `body.ui-v2 #home-screen.is-v2` が **`padding: 0`（ショートハンド）** を書いているので、
+     style.css 側で `#home-screen` に足した余白は**打ち消される**（教訓9 の家族）。
+     ⇒ タイルが実際に入っている箱（#home-v2-main）の下の余白を広げる。
+   ⚠ 変数は style.css で定義（is-phone-device の中だけ＝**PC は1pxも変わらない**）。 */
+body.ui-v2.is-phone-device #home-v2-main {
+  padding-bottom: calc(1.8rem + var(--so7-tap-safe-bottom, 0px));
+}
+/* 既定の見た目（?ui=0）のホームも同じ理由で広げる。 */
+body:not(.ui-v2).is-phone-device #home-screen-grid {
+  padding-bottom: var(--so7-tap-safe-bottom, 0px);
 }
