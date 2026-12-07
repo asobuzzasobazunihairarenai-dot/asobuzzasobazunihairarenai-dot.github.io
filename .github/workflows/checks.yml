@@ -122,6 +122,8 @@ jobs:
         run: node tools/check-match-health-signals.mjs
       - name: 複数マスを選ぶ効果が「選び終えてから1回だけ」確認になっているか
         run: node tools/check-multi-cell-confirm.mjs
+      - name: 場の表向きのカードを対象にする効果が１番上の原則を守っているか
+        run: node tools/check-faceup-top.mjs
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs

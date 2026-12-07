@@ -1424,6 +1424,29 @@ function findTopCardAtCell(row, col) {
   return stack.length > 0 ? stack[stack.length - 1] : null;
 }
 
+// 🔴【#995・続き1033】「場の表向きのカード」＝**各マスの一番上が表向きのもの**だけ。
+//   報告「2枚白カードが発動してました。」の正体がこれだった——白の意思の覚醒の手札効果を
+//   2枚続けて使うと、1回目で対象の7マス全部に裏向きの札がかぶさっているのに、
+//   **2回目がまったく同じ7マスを対象にした**（積みの下に埋まった表向きの札を数えていた）。
+//   カードの補足説明は「**カードの下にある表向きのカードは対象ではない。（１番上の原則）**」。
+//   ⇒ 2回目は対象0枚＝不発が正しい。
+//   ⚠ 1マスにつき1枚だけ返す（同じマスを二度数えない）。
+//   ⚠ 「場の表向きのカード」を対象にする効果は**必ずこれを使う**
+//      （tools/check-faceup-top.mjs が見張っている）。
+function getFaceUpTopCardsOnBoard() {
+  const 出 = [];
+  const 見た = new Set();
+  for (const t of getState().tokens) {
+    if (t.kind !== "card" || t.location.zone !== "cell") continue;
+    const 鍵 = t.location.row + "," + t.location.col;
+    if (見た.has(鍵)) continue;
+    見た.add(鍵);
+    const 上 = findTopCardAtCell(t.location.row, t.location.col);
+    if (上 && 上.faceUp) 出.push(上);
+  }
+  return 出;
+}
+
 // 指定マスにいる駒（あれば）を返す。getAllOpponentPieceCells/pickLocationで選ばれた
 // マスから、実際にどのプレイヤーの駒かを引き直すのに使う。
 function findPieceAtCell(row, col) {
@@ -3747,13 +3770,14 @@ async function runAction(action, ctx, helpers) {
       return true;
     }
     case VERBS.DISCARD_ALL_FACEUP_ON_BOARD: {
-      // 白の意思の覚醒専用: 盤面マスにある表向きのカード全てを捨てる（１番上の原則により
-      // 「場」＝盤面マスの一番上のカードだけが対象、という前提はgetState().tokensの
-      // location.zone==="cell"フィルタで自然に満たされる——重なりの下側は元々別トークンの
-      // faceUp状態を問わず対象に含めてよいわけではないが、この効果は「表向きのカード」
-      // 全部が対象という素直な読みのため、重なりの上下は区別せずfaceUp:trueの盤面
-      // カード全てを対象にする）。
-      const candidates = getState().tokens.filter((t) => t.kind === "card" && t.location.zone === "cell" && t.faceUp);
+      // 白の意思の覚醒専用: 盤面マスにある表向きのカードを全て捨てる。
+      // 🔴【#995・続き1033】**各マスの一番上が表向きのものだけ**が対象。
+      //   以前はここで faceUp:true の盤面カード全部を集めていた（＝積みの下に埋まった
+      //   表向きの札まで対象にしていた）が、カードの補足説明が
+      //   「カードの下にある表向きのカードは対象ではない。（１番上の原則）」と
+      //   **明記している**ので誤り。手札効果（PLACE_DECK_CARD_ON_ALL_FACEUP_CELLS）と
+      //   同じ助けを使う＝**2つの効果で数え方がズレない**。
+      const candidates = getFaceUpTopCardsOnBoard();
       if (candidates.length === 0) return false;
       // 【#357・2026-09-28】こちらは対象が**全部表向き**（効果の文が「場の全ての表向きのカード」）
       // なので、2枚以上あれば必ず捨てる順番を聞く。盤面じゅうに散らばっているため、盤面を探して
@@ -5568,12 +5592,15 @@ async function runAction(action, ctx, helpers) {
       return true;
     }
     case VERBS.PLACE_DECK_CARD_ON_ALL_FACEUP_CELLS: {
-      // 白の意思の覚醒専用: 場の全ての表向きのカードの上に山札から1枚ずつ裏向きで置く
-      // （１番上の原則により対象は盤面マスのトークンのみでよい、白の意思の覚醒の
-      // 到達効果DISCARD_ALL_FACEUP_ON_BOARDと同じ判定基準）。
-      const faceUpCells = getState()
-        .tokens.filter((t) => t.kind === "card" && t.location.zone === "cell" && t.faceUp)
-        .map((t) => ({ zone: "cell", row: t.location.row, col: t.location.col }));
+      // 白の意思の覚醒専用: 場の全ての表向きのカードの上に山札から1枚ずつ裏向きで置く。
+      // 🔴【#995・続き1033】**各マスの一番上が表向きのものだけ**が対象（１番上の原則）。
+      //   報告「2枚白カードが発動してました。」＝2枚続けて使った時、1回目でかぶせた裏向きを
+      //   飛び越して**同じ7マスをもう一度**対象にしていた。2回目は不発が正しい。
+      const faceUpCells = getFaceUpTopCardsOnBoard().map((t) => ({
+        zone: "cell",
+        row: t.location.row,
+        col: t.location.col,
+      }));
       if (faceUpCells.length === 0) return false;
       for (const dest of faceUpCells) {
         await helpers.placeFromDeck(dest);

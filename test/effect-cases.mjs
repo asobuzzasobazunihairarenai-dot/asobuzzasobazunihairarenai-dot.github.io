@@ -2267,6 +2267,59 @@ export const CASES = [
       { kind: "boardCardCount", n: 4 }, // 元の2枚＋置いた2枚
     ],
   },
+{
+    // 🔴【#995・続き1033】報告「2枚白カードが発動してました。」（うしゃるこ さん）の形。
+    //   2枚続けて使うと、1回目で対象の全マスに裏向きがかぶさる。カードの補足説明は
+    //   「カードの下にある表向きのカードは対象ではない。（１番上の原則）」なので、
+    //   **2回目は対象0枚＝不発**が正しい。昔はここで同じマスをもう一度対象にしていた。
+    //   ⚠ この表の tokens は**後ろほど上**（#18）。cover* が fc* の上に乗っている。
+    name: "白の意思の覚醒(手札): 対照 — 裏向きの下に埋まった表向きは対象にしない（１番上の原則）",
+    kind: "hand",
+    cardId: "white-awakening",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "white-awakening", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "fc1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "cell", row: 0, col: 0 } },
+        { id: "cover1", kind: "card", cardId: "green-growing-trees", faceUp: false, location: { zone: "cell", row: 0, col: 0 } },
+        { id: "fc2", kind: "card", cardId: "blue-choosable-trap", faceUp: true, location: { zone: "cell", row: 1, col: 1 } },
+        { id: "cover2", kind: "card", cardId: "orange-harvest-sow", faceUp: false, location: { zone: "cell", row: 1, col: 1 } },
+      ],
+      piles: { deck: ["yellow-gamble", "pink-present"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "white-awakening", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: {},
+    expect: [
+      { kind: "deckLen", n: 2 }, // 1枚も置かない
+      { kind: "boardCardCount", n: 4 }, // 盤面は1枚も増えない
+    ],
+  },
+  {
+    // 🔴【#995・続き1033】到達効果も同じ数え方を書き写していたので、同じ間違いだった。
+    //   埋まっている表向きは捨てない（自分自身は一番上なので捨てる）。
+    name: "白の意思の覚醒(到達): 対照 — 裏向きの下に埋まった表向きは捨てない（１番上の原則）",
+    kind: "arrival",
+    cardId: "white-awakening",
+    state: {
+      activePlayers: ["A"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 6, col: 3 } },
+        { id: "self", kind: "card", cardId: "white-awakening", faceUp: true, location: { zone: "cell", row: 6, col: 3 } },
+        { id: "up1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "cell", row: 0, col: 0 } },
+        { id: "cover1", kind: "card", cardId: "green-growing-trees", faceUp: false, location: { zone: "cell", row: 0, col: 0 } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "white-awakening", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 6, col: 3 } },
+    picks: {},
+    expect: [
+      { kind: "tokenZone", id: "up1", zone: "cell" }, // 埋まっているので残る
+      { kind: "tokenZone", id: "cover1", zone: "cell" },
+      { kind: "tokenGone", id: "self" }, // 自分は一番上なので捨てられる
+      { kind: "pileContains", pile: "discard", cardId: "white-awakening" },
+    ],
+  },
   {
     name: "なないろの巨光(手札): 全員3枚ドロー→このフェイズ終了。自身は捨てる",
     kind: "hand",

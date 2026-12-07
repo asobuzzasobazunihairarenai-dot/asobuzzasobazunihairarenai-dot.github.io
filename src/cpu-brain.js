@@ -1427,8 +1427,19 @@ function 積まれたマスがある(state, min, faceDown) {
 function 盤面の裏向きがある(state) {
   return state.tokens.some((t) => t.kind === "card" && t.location.zone === "cell" && !t.faceUp);
 }
+// 🔴【#995・続き1033】**各マスの一番上が表向きのものだけ**数える（１番上の原則）。
+//   埋まっている表向きまで数えていたため、白の意思の覚醒を1枚使った直後でも
+//   「まだ表向きが3枚以上ある」と見えて、**2枚目を無駄打ちしていた**
+//   （報告「2枚白カードが発動してました。」の、CPU 側の原因）。
 function 盤面の表向きの枚数(state) {
-  return state.tokens.filter((t) => t.kind === "card" && t.location.zone === "cell" && t.faceUp).length;
+  const 上 = new Map();
+  for (const t of state.tokens) {
+    if (t.kind !== "card" || t.location?.zone !== "cell") continue;
+    上.set(t.location.row + "," + t.location.col, t); // 配列の後ろほど上（#18）
+  }
+  let n = 0;
+  for (const t of 上.values()) if (t.faceUp) n++;
+  return n;
 }
 // 「任意の1マスのカードをすべて捨てる」（神鳴・ワイナウエア）で壊す価値があるか。
 // ①2枚以上積まれたマス ②相手がまだ要る色の**表向き**カード（拾われると相手を利する）。

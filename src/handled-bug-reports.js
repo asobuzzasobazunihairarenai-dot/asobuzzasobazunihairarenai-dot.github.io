@@ -1906,6 +1906,10 @@ export const BUG_REPORT_FIX_NOTES = {
     ja: "そうしました。補足とキープのアイコンを、このアプリの意匠（金の線画・濃紺）に合わせて描き直しました。**補足は巻物、キープは栞**です。⚠ 形は**実寸（29px）で見比べて**選びました——虫眼鏡は小さくすると線が潰れ、画鋲は細すぎたためです。ⓘ 一緒に並ぶ「消えないようにする」も、同じ線画（一時停止）にそろえました。⚠ ボタンの名前は今までどおり、長押し・ホバーで出ます。",
     en: "Done. The note and keep icons are redrawn as gold line art to match the rest of the app: a scroll for the note and a bookmark for keep. The shapes were picked by comparing them at their real size, since a magnifier loses its lines at that scale and a pushpin reads as too thin. The pause button beside them was given the same treatment, and the button names still appear on hover or long press.",
   },
+  995: {
+    ja: "ありがとうございます、そのとおりでした。「白の意思の覚醒」を2枚続けて使うと、**2枚目が、1枚目で裏向きの札をかぶせたマスをもう一度対象にしていました**。カードの補足にあるとおり（１番上の原則）、**ほかのカードの下に隠れた表向きのカードは対象になりません**ので、2枚目は何も起きないのが正しい動きです。直しました。⚠ 同じ数え方をしていた到達効果（場の表向きのカードを全て捨てる）も一緒に直しています。ⓘ CPUが2枚目を使おうとしたのも、同じ数え違いが原因でした。",
+    en: "Thank you - you were right. Using the Awakening of the White Will twice in a row let the second copy target the very squares the first copy had already covered with face-down cards. As the card's note says (the top-card principle), a face-up card hidden under another card is not a target, so the second copy should do nothing at all. That is now fixed, along with the arrival effect (discard every face-up card on the field), which counted the same way. The CPU was also reaching for the second copy for that same reason.",
+  },
   913: {
     ja: "ありがとうございます、絵のおかげで分かりました。この絵は**アイコンの件（別の報告）**のものでしたので、そちらで直しました——補足とキープを、このアプリの意匠に合わせた線画（巻物と栞）にしています。",
     en: "Thank you - the screenshot made it clear. It belonged to the icon report, which is now done: the note and keep buttons use line art drawn to match the app.",
