@@ -1577,8 +1577,8 @@ const GROUPS = [
       { key: "--hand-reveal-top-pos-y", label: "奥(C) 位置Y", unit: "rem", min: -20, max: 20, step: 0.1, default: -2.2 },
       { key: "--hand-reveal-left-pos-x", label: "左(B) 位置X", unit: "rem", min: -20, max: 20, step: 0.1, default: -1 },
       { key: "--hand-reveal-left-pos-y", label: "左(B) 位置Y", unit: "rem", min: -20, max: 20, step: 0.1, default: -13.4 },
-      { key: "--hand-reveal-right-pos-x", label: "右(D) 位置X", unit: "rem", min: -20, max: 20, step: 0.1, default: -2.4 },
-      { key: "--hand-reveal-right-pos-y", label: "右(D) 位置Y", unit: "rem", min: -20, max: 20, step: 0.1, default: 13.5 },
+      { key: "--hand-reveal-right-pos-x", label: "右(D) 位置X", unit: "rem", min: -20, max: 20, step: 0.1, default: 4 },
+      { key: "--hand-reveal-right-pos-y", label: "右(D) 位置Y", unit: "rem", min: -20, max: 20, step: 0.1, default: 18 },
     ],
   },
   {

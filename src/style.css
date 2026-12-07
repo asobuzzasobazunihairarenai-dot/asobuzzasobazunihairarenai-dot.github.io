@@ -937,11 +937,21 @@ body.mini-lock-active .hand-reveal-bottom {
 .hand-reveal-top {
   transform: translate(0, -50%) translate(var(--hand-reveal-top-pos-x, 13rem), var(--hand-reveal-top-pos-y, -2.2rem)) rotate(180deg);
 }
+/* 🔴【#994・続き1029】ユーザー報告「**公開エリアが山札に重なってしまう**」。
+   原因は**回す軸**だった。この2つは `rotate(±90deg)` を付けているが、軸の既定は
+   **要素の中心**なので、札が増えて横に伸びるほど**中心そのものが右へ動く**
+   ＝回した後の箱が**じわじわ斜めに移動する**（実測: 西の席は2枚で山札に 25x23、
+   3枚で 55x38 重なった）。⇒ 軸を**1枚目の側の端（左中央）**へ移す。
+   こうすると**1枚目は何枚になっても動かず**、増えたぶんだけ素直に伸びる。
+   ⚠ 上（C）は 180度なので中心軸でもずれない＝**触らない**（直す理由が無い所を動かさない）。
+   ⚠ 位置の既定値（--hand-reveal-*-pos-*）は、軸を変えたぶんのずれを打ち消すように測り直した。 */
 .hand-reveal-left {
   transform: translate(0, -50%) translate(var(--hand-reveal-left-pos-x, -1rem), var(--hand-reveal-left-pos-y, -13.4rem)) rotate(90deg);
+  transform-origin: 0 50%;
 }
 .hand-reveal-right {
-  transform: translate(0, -50%) translate(var(--hand-reveal-right-pos-x, -2.4rem), var(--hand-reveal-right-pos-y, 13.5rem)) rotate(-90deg);
+  transform: translate(0, -50%) translate(var(--hand-reveal-right-pos-x, 4rem), var(--hand-reveal-right-pos-y, 18rem)) rotate(-90deg);
+  transform-origin: 0 50%;
 }
 /* 1枚ごとに「カード＋捨てるボタン」を縦に積んだ単位。 */
 .hand-reveal-slot {
@@ -17356,8 +17366,8 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
   --hand-reveal-top-pos-y: -2.2rem;
   --hand-reveal-left-pos-x: -1rem;
   --hand-reveal-left-pos-y: -13.4rem;
-  --hand-reveal-right-pos-x: -2.4rem;
-  --hand-reveal-right-pos-y: 13.5rem;
+  --hand-reveal-right-pos-x: 4rem;
+  --hand-reveal-right-pos-y: 18rem;
   --rank-ring-thickness: 0.75rem;
   --rank-ring-offset-x: 0rem;
   --rank-ring-offset-y: 0rem;

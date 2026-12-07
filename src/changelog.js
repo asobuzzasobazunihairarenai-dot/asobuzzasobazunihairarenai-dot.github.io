@@ -53,6 +53,32 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-07",
+    summary: [
+      "白塔の下に置かれたカードが全員に知らされるようになりました",
+    ],
+    summaryEn: [
+      "Everyone is now told what went under the White Tower",
+    ],
+    items: [
+      "「志炎を募る白塔」の直下に置いたカードは表向き＝全員が見てよい情報ですが、塔に隠れて誰にも見えませんでした。置いた瞬間に「誰が何を置いたか」をみんなの画面に出すようにしました。",
+    ],
+    itemsEn: [
+      "A card placed beneath the White Tower is face up — public information — but the tower hid it from everyone. Now a notice shows who placed what, on every player's screen.",
+    ],
+    fixes: [
+      "ほかのプレイヤーの「手札公開エリア」が、カードが増えるほど斜めにずれて山札やロックエリアに重なっていたのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed another player's reveal area drifting diagonally as cards piled up, so that it overlapped the deck and the lock area.",
+    ],
+    devItems: [
+      "#985 白塔（underTop）で置いた後に announceEffectReasonForEffect で全員へ告知。ピュアバーガー（1番上に置く方）は今までどおり黙る。",
+      "#994 .hand-reveal-left/right の rotate(±90deg) が既定の中心軸で回っていたため、枚数で幅が伸びるほど中心ごと動いていた。軸を 0 50%（1枚目の端）へ。右(D)は軸を変えたぶん位置の既定値も測り直した（4rem / 18rem）。",
+    ],
+    devItemsEn: [],
+  },
+  {
+    date: "2026-12-07",
     fixes: [
       "デイリーチャレンジの報酬を受け取った時、コインが所持金に着くより先に数字が変わっていたのを直しました。コインが着いてから数え上がります。",
       "段位に挑む画面が、スマホで少しだけ下にはみ出してスクロールになっていたのを直しました。",

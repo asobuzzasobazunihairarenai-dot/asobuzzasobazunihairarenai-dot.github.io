@@ -5533,6 +5533,20 @@ async function runPlaceHandCardAtCellTask(player, taskArg) {
     await moveAndSyncForEffect(token.id, { zone: "cell", row, col }, undefined, !!taskArg?.underTop, undefined, undefined, { landFaceUp: true });
     const 置 = getState().tokens.find((tk) => tk.id === token.id);
     if (置 && !置.faceUp) await flipToFaceUpForEffect(token.id); // 保険（landFaceUp が効かなかった時）
+    // 🔴【#985・続き1029】ユーザー報告「**白塔の下に何が置かれたのかは表向きで置かれるので
+    //   全員に知らせるべきです**」。そのとおり——塔の**下**に入るので、表向きなのに
+    //   **画面では塔に隠れて誰にも見えない**（置いた本人すら次の瞬間には見えない）。
+    //   ⇒ オープンの時（ce.flippedCard）と同じ通信路で全員に出す。
+    //   ⚠ **白塔の時だけ**（underTop）。ピュアバーガーは「そのマスの**１番上**に置く」＝
+    //     置いた札がそのまま見えているので、知らせる必要が無い。
+    //   ⚠ 置き終わって表になってから出す（announce は約2.9秒待つので、先に出すと
+    //     飛んでいる札が見えない）。
+    if (taskArg?.underTop && token.cardId) {
+      await announceEffectReasonForEffect(
+        taskArg?.cardId ?? token.cardId,
+        t("ce.newTowerPlaced", { name: getPlayerName(player), card: cardDisplayName(token.cardId) })
+      );
+    }
     return true;
   }
   const 向き = await pickOptionForEffect("ex0-white-pure-burger", [
