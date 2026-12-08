@@ -1,0 +1,284 @@
+/* 【2026-12-08・続き1034】Tailwind CSS（CDN版 cdn.tailwindcss.com）をやめて、
+   **あちらが実際に入れていた土台（Preflight）と、このアプリが使っていた2つの
+   合言葉だけ**をこちら側のファイルとして持ったもの。
+
+   ■ なぜ外したか（#992 の調査＝続き1030）
+   CDN版は「画面のどこかの属性が変わるたびに HTML 全体を読み直して、必要な合言葉を
+   その場で組み立てる」作りなので、**毎コマ属性を書き換える演出の最中にいちばん重い**
+   （実測: 燃える演出の9秒間で約2.4秒ぶん。燃える演出そのもの=0.5秒より重い）。
+   起動も外のサーバー待ちが1つ減る（この端末の実測で 9.33秒 → 6.26秒）。
+
+   ■ なぜ「消す」ではなく「写す」なのか
+   Tailwind の正体の9割は**全要素に効く土台（Preflight）**で、素直に消すと
+   box-sizing・既定の文字色・入力欄の字の大きさ・見出し・箇条書き・画像の既定が
+   いっせいに変わる＝**実測で全画面の3〜5割の要素が動いた**。なので
+   **同じ規則を、同じ順番で、同じ場所に置く**（見た目を1pxも変えないため）。
+
+   ■ 🔴 置き場所が肝
+   CDN版は <style> を **head の末尾に後から足していた**＝こちらの style.css /
+   ui-v2.css より**後ろ**。同じ詳細度なら後ろが勝つので、**index.html でも
+   いちばん最後のスタイルシートとして読み込む**こと（順番を変えると、そこだけ
+   逆転して崩れる）。
+
+   ■ 中身の出どころ
+   本物のブラウザで動いている CDN版から `document.styleSheets` ごと書き出した
+   39規則（`scratchpad/_tw_injected.txt`）。ブラウザが読んだ形そのままなので
+   取りこぼしが無い。ただし次の2点だけ手を入れてある:
+     ① **Safari / iPhone 向けに `-webkit-` の別名を併記**した（書き出しは Chrome が
+        標準名に正規化してしまうため。別名なので Chrome の見え方は変わらない）。
+     ② **`--tw-*` の既定値を全要素に流し込む2つの巨大な規則は写していない。**
+        このアプリは `--tw-` を**1か所も使っていない**（grep で0件）うえ、
+        下の `.bg-black` / `.text-white` は自分の中で値を決めているので要らない。
+        60個以上のカスタムプロパティを全要素に持たせない方が軽い。
+
+   ⚠ これは**写し**なので、ふだん手で直すものではない。見た目を変えたい時は
+      style.css / ui-v2.css の方に書く。 */
+
+/* ── ここから Tailwind Preflight の写し ───────────────────────────── */
+
+*,
+::after,
+::before {
+  box-sizing: border-box;
+  border-width: 0px;
+  border-style: solid;
+  border-color: rgb(229, 231, 235);
+}
+
+:host,
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -moz-tab-size: 4;
+  tab-size: 4;
+  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0px;
+  line-height: inherit;
+}
+
+hr {
+  height: 0px;
+  color: inherit;
+  border-top-width: 1px;
+}
+
+abbr:where([title]) {
+  text-decoration: underline dotted;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+b,
+strong {
+  font-weight: bolder;
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  font-size: 1em;
+}
+
+small {
+  font-size: 80%;
+}
+
+sub,
+sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sub {
+  bottom: -0.25em;
+}
+
+sup {
+  top: -0.5em;
+}
+
+table {
+  text-indent: 0px;
+  border-color: inherit;
+  border-collapse: collapse;
+}
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  margin: 0px;
+  padding: 0px;
+}
+
+button,
+select {
+  text-transform: none;
+}
+
+button,
+input:where([type="button"]),
+input:where([type="reset"]),
+input:where([type="submit"]) {
+  -webkit-appearance: button;
+  appearance: button;
+  background-color: transparent;
+  background-image: none;
+}
+
+progress {
+  vertical-align: baseline;
+}
+
+::-webkit-inner-spin-button,
+::-webkit-outer-spin-button {
+  height: auto;
+}
+
+[type="search"] {
+  -webkit-appearance: textfield;
+  appearance: textfield;
+  outline-offset: -2px;
+}
+
+::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+::-webkit-file-upload-button {
+  -webkit-appearance: button;
+  appearance: button;
+  font: inherit;
+}
+
+summary {
+  display: list-item;
+}
+
+blockquote,
+dd,
+dl,
+figure,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+hr,
+p,
+pre {
+  margin: 0px;
+}
+
+fieldset {
+  margin: 0px;
+  padding: 0px;
+}
+
+legend {
+  padding: 0px;
+}
+
+menu,
+ol,
+ul {
+  list-style: none;
+  margin: 0px;
+  padding: 0px;
+}
+
+dialog {
+  padding: 0px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  opacity: 1;
+  color: rgb(156, 163, 175);
+}
+
+[role="button"],
+button {
+  cursor: pointer;
+}
+
+:disabled {
+  cursor: default;
+}
+
+audio,
+canvas,
+embed,
+iframe,
+img,
+object,
+svg,
+video {
+  display: block;
+  vertical-align: middle;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+[hidden]:where(:not([hidden="until-found"])) {
+  display: none;
+}
+
+/* ── このアプリが使っていた Tailwind の合言葉は、この2つだけ ───────────
+   どちらも index.html の <body class="bg-black text-white"> で1回ずつ使っている
+   （src 全体を調べて、ほかに Tailwind 任せのクラス名は1つも無かった）。 */
+
+.bg-black {
+  --tw-bg-opacity: 1;
+  background-color: rgb(0 0 0 / var(--tw-bg-opacity, 1));
+}
+
+.text-white {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+}

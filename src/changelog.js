@@ -53,6 +53,28 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-08",
+    summary: [
+      "起動と動きが少し軽くなりました",
+    ],
+    summaryEn: [
+      "Faster startup and smoother animations",
+    ],
+    items: [
+      "見た目の土台（Tailwind CSS）を、毎回インターネットの別のサーバーから取り寄せるのをやめて、アプリの中に持つようにしました。**見え方は1ピクセルも変わりません**（10画面・10,614か所を前後で突き合わせて、違いが1つも無いことを確かめてあります）。起動のときに外のサーバーを待つ回数が1つ減って**約1秒速く**なり、カードが燃えるときのように画面が目まぐるしく変わる場面でブラウザが裏側でやっていた重い作業（画面が変わるたびに全部を読み直す）も無くなりました。",
+    ],
+    itemsEn: [
+      "The visual foundation (Tailwind CSS) used to be fetched from another server on the internet every time you opened the app. It now ships inside the app. **Nothing looks any different** - we compared 10,614 places across 10 screens before and after and found zero differences. Startup waits on one fewer outside server (about a second faster here), and the heavy background work the browser was doing whenever the screen changed rapidly - such as during the burning-card animation - is gone.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1034・#992 の残り】**ユーザー判断で Tailwind（CDN版）をやめた。** 続き1030 の計測で `MutationObserver` の属性監視から走る再走査が**約2.4秒**＝燃える演出そのもの（tick 0.5秒）より重いと分かっていたが、「ビルド不要の単一HTML」という大方針に触るので先に洗い出しを報告した。洗い出しの結果: ①このアプリが使っていた Tailwind の合言葉は **`bg-black` と `text-white` の2つだけ**（`<body>` に1回。src 全体を調べて、実行中に組み立てているクラス名はすべて独自のもの＝**心配していた危険は存在しなかった**）②Tailwind が入れていた指示書は **39規則・5,242文字**で、その9割が**全要素に効く土台（Preflight）**。⇒ **素直に消すのではなく、同じ規則を同じ順番で同じ場所に写す**形にした。",
+      "🔴 【続き1034】**素直に消すと全画面の3〜5割が動く**（続き1030 の実測。ホーム 150/421・ショップ 241/463・マイページ 160/375・お知らせ 158/378・ヘルプ 223/435・図鑑 247/460）。効くのは主に4つ: ①`box-sizing: border-box` が全要素から外れる ②既定の文字色が白→黒（`text-white` が消える）③**入力欄の字が 16px→13.3px**＝iPhone は16px未満の入力欄に触ると画面を勝手に拡大する ④見出し・箇条書き・画像・ボタンの既定。⇒ `src/tailwind-base.css` に写した。🔴 **置き場所が肝**——CDN版は `<style>` を **head の末尾に後から足していた**＝style.css / ui-v2.css より後ろなので、同じ詳細度なら勝つ。**index.html でも head のいちばん最後**に置いた（実測でスタイルシートの並びが前後で同じ4番目に入ることを確認）。",
+      "⚠ 【続き1034】写す時に2つだけ手を入れた。①**Safari / iPhone 向けに `-webkit-` の別名を併記**（書き出しは Chrome が標準名へ正規化してしまうため。`-webkit-text-size-adjust` / `-webkit-appearance` / `-moz-tab-size`。別名なので Chrome の見え方は変わらない）。②**`--tw-*` の既定値を全要素へ流し込む2つの巨大な規則は写していない**——`--tw-` は src に**1か所も無く**（grep 0件）、`.bg-black` / `.text-white` は自分の中で値を決めているので要らない。60個以上のカスタムプロパティを全要素に持たせない方が軽い。",
+      "🔴🔴 【続き1034】**実測（`scratchpad/_twverify5.mjs`）: 10画面・安定した要素 10,614件で 違い 0。** 旧は **HEAD の index.html を配って本当に cdn.tailwindcss.com を読ませ**、新はいまの index.html。位置・大きさに加えて**39の見た目の決まり**（font / color / box-sizing / border / margin / padding / list-style / cursor / appearance / tab-size …）を突き合わせた。⚠ ここに辿り着くまでに**計器の嘘を3回はがした**: ①最初は「違い737件」と出たが、例がどれも漂う粒・回る点＝**同じ版を2回測っても同じだけ出るゆらぎ**だった ⇒ **2回測って一致した要素だけ**を比べる形へ ②それでも40件残り、長く待っても消えなかったので**字を読んだ**ら**別の札が手札に来ていた**（新「スラム上がりの役人」／旧「合同建設」。旧は読み込みが遅く乱数の消費回数が変わる）⇒ **手札・盤面の `.card-face` の中身は外し**、かわりに**決まった8枚を自分で組んで**中身まで突き合わせる画面を足した（こちらも違い0）③最後に残った「版の選択 53件」は**淡く現れる演出の途中**だった ⇒ 落ち着き待ちを 3.5秒＋書体待ちへ。",
+      "ⓘ 【続き1034】速さの実測（3回の平均・この端末）: **load まで 5,567ms → 4,548ms**（DOM 3,980→3,113ms）。外のサーバーへの取り寄せは **4件 → 3件**。コンソールのエラー・404 は前後とも**なし**。⚠ 起動時に待っている外のサーバーは**まだ2つある**（supabase-js＝jsdelivr、Google フォント）。「読み込みが終わらない」系の対策としては、そちらも別途みる価値がある。⚠ 実機では見ていない（1600x900 の台まで）。",
+    ],
+  },
+  {
+    date: "2026-12-08",
     fixes: [
       "「白の意思の覚醒」を2枚続けて使った時、2枚目が同じマスにもう一度効いてしまっていたのを直しました。ほかのカードの下に隠れた表向きのカードは対象になりません。",
     ],
