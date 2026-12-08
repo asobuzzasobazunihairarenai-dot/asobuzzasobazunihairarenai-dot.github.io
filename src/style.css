@@ -19839,6 +19839,20 @@ body.is-phone-device #currency-about-panel,
 body.is-phone-device #help-panel,
 body.is-phone-device #help-item-modal,
 body.is-phone-device #background-picker-modal,
+/* 🔴【#989・続き1035】ここに**着せ替えの選び場4つとロビーを足した**。実測（スマホ横
+   932x430・実画面）で、箱が画面の **28%幅**しかなく、中の字が **5.4〜7.6px**だった
+   （ペットの名前 5.4px・ロビーの「OFF」4.7px）。🔴 書いてある値は 11〜16px ＝
+   ふつうの大きさで、**小さい原因はステージの縮小（0.478倍）だけ**なので、この一覧の
+   拡大（既定2倍）に乗せれば箱も字も一度で直る。⚠ #background-picker-modal は
+   元からこの一覧に在り（56%幅）、同じ家族なのに4つだけ取り残されていた。
+   ⚠ 拡大したぶん max-height を割る必要がある（下のブロック。#583 と同じ罠）。 */
+body.is-phone-device #piece-skin-modal,
+body.is-phone-device #card-back-skin-modal,
+body.is-phone-device #playmat-picker-modal,
+body.is-phone-device #pet-picker-modal,
+/* ロビーは入れ物（pointer-events: none）で、見えている札は .online-lobby-card。
+   入れ物を拡大すれば中身ごと大きくなる。max-height は札の側を割る（下）。 */
+body.is-phone-device #online-lobby-modal,
 body.is-phone-device #avatar-picker-modal,
 body.is-phone-device #first-login-profile-modal,
 body.is-phone-device #final-lock-approval-banner,
@@ -19859,6 +19873,52 @@ body.is-phone-device #match-personal-result-modal,
 body.is-phone-device #online-panel {
   transform: translate(-50%, -50%) scale(var(--center-modal-scale-phone, 1));
 }
+/* 🔴【#989・続き1035】**拡大したぶん max-height を割る。** 割らないと、中身が多い時に
+   画面の上下からはみ出して閉じるボタンに手が届かない（#583・続き? と同じ罠＝`%` や rem は
+   ステージ基準なので、scale() の拡大は後から掛かる）。元の値は style.css の
+   「駒スキン/カード裏面/プレイマット/背景画像選択モーダル」の 47.813rem。
+   ⚠ #background-picker-modal にも足す——元から拡大されていたのに割っていなかった
+   （いまは収まっているが、絵が増えれば同じはみ出しが出る潜在的な穴）。 */
+body.is-phone-device #piece-skin-modal,
+body.is-phone-device #card-back-skin-modal,
+body.is-phone-device #playmat-picker-modal,
+body.is-phone-device #pet-picker-modal,
+body.is-phone-device #background-picker-modal {
+  max-height: calc(47.813rem / var(--center-modal-scale-phone, 1));
+}
+body.is-phone-device .online-lobby-card {
+  max-height: calc(50.625rem / var(--center-modal-scale-phone, 1));
+}
+
+/* 🔴【#989・続き1035】絵文字の選び場（#emote-picker）だけは、**押したボタンの隣に置く**
+   ので上の一覧に入れられない——emote.js が left/bottom を入れており、scale() で
+   中心から膨らませると置き場所の計算から外れる（拡大の軸をずらす手もあるが、
+   はみ出し判定が実画面の px で書いてあるので、軸いじりは読みづらい事故のもと）。
+   ⇒ こちらは**幅・余白・字をステージの縮小で割って**大きくする（レイアウトで大きく
+   するので、emote.js の「画面からはみ出したら左へ寄せる」判定はそのまま正しく働く）。
+   実測: 箱 153x157（画面の16%）・字 6.5px ⇒ 2.09倍。⚠ PC は1pxも変わらない。 */
+body.is-phone-device #emote-picker {
+  width: calc(20rem / var(--stage-scale, 1));
+  padding: calc(0.8rem / var(--stage-scale, 1));
+  /* 🔴 大きくしたぶんの歯止め。実測で中身は 671（ステージpx）＝ちょうど収まっているが、
+     絵文字が増えれば**上へ伸びて画面の外**へ出る（置き場所は下端を基準にしているため）。
+     ステージは 900 なので 46rem(736) で止めて、超えたら中でスクロールさせる（#583 の罠）。 */
+  max-height: 46rem;
+  overflow-y: auto;
+}
+body.is-phone-device #emote-picker-title {
+  font-size: calc(0.85rem / var(--stage-scale, 1));
+  margin-bottom: calc(0.6rem / var(--stage-scale, 1));
+}
+body.is-phone-device #emote-picker-grid {
+  gap: calc(0.5rem / var(--stage-scale, 1));
+}
+body.is-phone-device .emote-picker-btn {
+  font-size: calc(0.85rem / var(--stage-scale, 1));
+  padding: calc(0.5rem / var(--stage-scale, 1)) calc(0.4rem / var(--stage-scale, 1));
+  border-radius: calc(0.4rem / var(--stage-scale, 1));
+}
+
 /* ユーザー報告2026-08-17「スマホで部屋作成モーダルの上下が見切れる」「対戦結果（MVP等）モーダルが
    小さすぎて見えない」。どちらも情報が多く縦に長い。横長にして（結果モーダルは中身を横に並べ）、
    縦のはみ出しは内部スクロールで受ける。scale(2)適用後の高さが画面を超えないよう、vwは使わず
