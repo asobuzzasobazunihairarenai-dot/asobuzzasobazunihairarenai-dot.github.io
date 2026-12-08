@@ -23233,6 +23233,34 @@ body.theme-light-ingame .turn-event-stock-chip-badge {
 body.is-phone-device {
   --page-top-safe: calc((var(--option-area-band-height, 3rem) + 0.4rem) * var(--option-area-scale-phone, 1.65));
 }
+/* 🔴🔴【続き1037】**帯の高さだけでは、右上のいちばん下は測れない。**
+   ⚙（#options-menu-button）は **タッチ端末ならどれでも** --icon-size-options-touch(6rem)
+   へ拡大される（4124行）。スマホはさらに #option-area 全体が 1.65 倍されるので、
+   「⚙ の下端」は端末の種別ごとにまったく違う。実測（ステージ座標・下記の式と一致）:
+     PC 46.4 ／ **タブレット 86.4** ／ スマホ 92.4
+   ところが --page-top-safe は帯（3rem）からしか作っていないので、**タブレットでは
+   54.4 ＝ ⚙ の下端 86.4 より 32px も浅い**。その結果、右上に貼った ✕ の**箱**が
+   ⚙ の**箱**と重なる（段位に挑む・カードパック・エディション選びの3つで実測）。
+   ⚠ **正確に書くと、タップは奪われていなかった**——✕ を縦5段に分けて押す試験で
+   60点とも ✕ が受け取った（#811 の時は本当に奪われていたが、今回は違う）。
+   **実害が出ていたのは下の PWA の案内の方**で、✕ は測り違いを直した＝予防。
+   ⇒ 「⚙ の下端」を値として持ち、右上に物を置く所はこちらと比べる。
+   ⚠ --page-top-safe 自身は**変えていない**——あれは「ページの中身を帯の下から始める」
+     ための値で、中身は右端まで寄っていないので今の値で足りている（タブレットの
+     全画面ページを総点検して、重なっているのは ✕ の3つだけだと確かめた）。
+     **直す理由が無い所を動かさない。** */
+:root {
+  --option-gear-bottom: calc(0.3rem + var(--icon-size-options, 2.6rem) + var(--icon-pos-options-y, 0rem));
+}
+body.is-touch-device {
+  --option-gear-bottom: calc(0.3rem + var(--icon-size-options-touch, 6rem) + var(--icon-pos-options-touch-y, -0.9rem));
+}
+body.is-phone-device {
+  --option-gear-bottom: calc(
+    (0.3rem + var(--icon-size-options-phone, 3.9rem) + var(--icon-pos-options-phone-y, -0.7rem)) *
+      var(--option-area-scale-phone, 1.65)
+  );
+}
 /* 上端に余白を持っていなかったページ（自前のヘッダーバーが画面最上部に密着していた）。 */
 #my-deck-page,
 #my-deck-list-page,
@@ -23254,7 +23282,12 @@ body.is-phone-device {
 #card-pack-panel > .modal-close-x,
 #my-stack-panel > .modal-close-x,
 #deck-viewer-panel > .modal-close-x {
-  top: calc(var(--page-top-safe) + 0.3rem);
+  /* 🔴【続き1037】タブレットでは ⚙ の下端(86.4)がこの値(59.2)より下まで来ていた
+     ＝**箱が重なっていた**（実測。タップは奪われていなかった＝予防の直し）。
+     ⚙ の下端とも比べて、低い方へは行かないようにする。
+     ⚠ PC は 3.7rem のまま（max の左が勝つ）。スマホは 94.6→102 へわずかに下がる
+       ——あちらは元から 2px しか離れておらず、たまたま当たっていなかっただけ。 */
+  top: max(calc(var(--page-top-safe) + 0.3rem), calc(var(--option-gear-bottom, 2.9rem) + 0.6rem));
 }
 
 /* ── マイデッキ編成ページの「デッキの箱」（続き302、ユーザー要望2026-08-28）──────────
@@ -24941,7 +24974,18 @@ body.is-phone-device #announcement-modal {
 #pwa-install-banner {
   display: none;
   position: fixed;
-  top: calc(var(--option-area-band-height, 3rem) + 0.6rem);
+  /* 🔴🔴【続き1037】2026-09-05 の報告「メニューアイコン群に被っている。右上の
+     オプションエリアの下あたりはどうですか？」は、**PC でだけ直っていた。**
+     帯の高さ(3rem)で測っていたので、タッチ端末では ⚙ が 6rem に拡大されるぶんを
+     よけられず、**スマホでは案内文がアイコン列の下に潜っていた**（実測: 案内文の
+     幅を横5点に分けて押すと、**4点がマイページ／ランキング／⚙ のアイコンに奪われる**
+     ＝文字がアイコンの裏に在る。iPad でも1点）。⚠ 「ホーム画面に追加」「あとで」の
+     2つのボタン自体は奪われていなかった。
+     ⇒ ⚙ の下端とも比べる。**PC は 3.6rem のまま**（max の左が勝つ）。 */
+  top: max(
+    calc(var(--option-area-band-height, 3rem) + 0.6rem),
+    calc(var(--option-gear-bottom, 2.9rem) + 0.6rem)
+  );
   right: 1rem;
   z-index: 1600; /* ホーム画面(1500)より手前・モーダル類より奥 */
   max-width: 21rem;
@@ -30752,7 +30796,14 @@ body.is-deck-chooser-open #online-lobby-modal { visibility: hidden; }
    （✕ 上端 54／⚙ 下端 46）が、同じ計算式なのでこちらもわずかに下がるだけ。 */
 #edition-chooser > .modal-close-x,
 #cpu-rank-screen > .modal-close-x {
-  top: calc(var(--page-top-safe, 3.4rem) + 1.2rem);
+  /* 🔴【#996 の別件・続き1037】**タブレットで ⚙ と箱が重なっていた**（実測 iPad 横
+     1180x820 / 1024x768）。#811・#991 と同じ形が、今度はタブレットに残っていた。
+     ⚠ **タップは奪われていなかった**（5段×3画面×4台＝60点とも ✕ が受け取った）。
+     #811 のような実害ではなく、測り違いが残っていたのを直す＝予防。
+     原因は上の --option-gear-bottom のコメントのとおり（帯の高さでは測れない）。
+     ⚠ **PC（4.6rem）とスマホ（6.81rem）はこれまでと1pxも変わらない**——
+       max の左が勝つ。変わるのはタブレットだけ（4.6→6.0rem）。 */
+  top: max(calc(var(--page-top-safe, 3.4rem) + 1.2rem), calc(var(--option-gear-bottom, 2.9rem) + 0.6rem));
 }
 /* 🔴 中身そのものも帯の下から始める。#option-area は全画面ページの間 z-index:2700 で
    **この画面より手前**に描かれるので、避けないと見出し（エディションを選ぶ）が
@@ -30760,7 +30811,9 @@ body.is-deck-chooser-open #online-lobby-modal { visibility: hidden; }
    ⚠ 部屋の「この対局の山札」(#deck-chooser) には当てない——あちらは全画面ページから
      開かないのでアイコン列より手前に出ており、下げると縦に入り切らなくなる。 */
 #edition-chooser {
-  padding-top: calc(var(--page-top-safe, 3.4rem) + 1.2rem);
+  /* 🔴【続き1037】✕ を下げたので、中身も同じだけ下げる（✕ だけ下がると見出しに重なる）。
+     PC・スマホは変わらない（max の左が勝つ）。 */
+  padding-top: max(calc(var(--page-top-safe, 3.4rem) + 1.2rem), calc(var(--option-gear-bottom, 2.9rem) + 0.6rem));
 }
 /* スマホはこの✕だけ指で押せる大きさに（共通の 2.6rem＝実画面20px では小さい）。
    ⚠ 全画面の選び場なので、見出しの箱に被る心配が無い（共通の✕を大きくできない理由＝
