@@ -13470,18 +13470,62 @@ body.is-tablet-device .bug-report-status {
    （実測: webkit 縦 送信y=241・入力欄y=254 ＝上に飛ぶ／chromium 縦 送信y=791 ＝正しい）。
    ⚠ 縦向きは入力欄が高く（32vh）、箱も 92vh あるので**貼り付けなくても困らない**
    （続き967 からずっとこの形で、縦向きの苦情は来ていない）。
-   台: scratchpad/_p998wk2.mjs（webkit と chromium の両方・縦横） */
+   台: scratchpad/_p998wk2.mjs（webkit と chromium の両方・縦横）
+   🔴🔴【#1001・続き1045】**横向きでも同じことが起きた。貼り付けるのを完全にやめた。**
+   続き1041 で「縦向きには当てない」とだけ直したが、**横向きにも同じ穴が残っていた**
+   （ユーザー報告 #1001 の絵＝ボタンの列が入力欄の上に飛んでいる）。
+   🔴 **再現していたのに、私の検査が甘くて見逃していた。** 判定が「入力欄の**上端**より
+     下か」だったので、**入力欄に重なっていても通っていた**
+     （実測: webkit 横 送信y=164 / 入力欄y=120..200 ＝重なっているのに OK と出ていた）。
+     ⇒ 台を**入力欄の下端より下か**に直した（scratchpad/_p998wk2.mjs）。
+   ⇒ **sticky をやめ、代わりに入力欄が余りを吸う形にした**（下の flex）。
+     貼り付けは WebKit では当てにならない（親そのものがスクロールする箱の時）ので、
+     **そもそも巻かなくて済む高さに収める**方が確実。
+   ⚠ 元の狙い（字を大きくしたぶん「送信する」が画面の下で切れる）は下の flex で満たす。 */
+/* 🔴 箱を縦に並べる器にして、**入力欄だけが余りを吸う**。こうすると中身の合計が
+   枠を超えないので、**巻かなくても「送信する」が必ず最後に見える**（engine を問わない）。
+   ⚠ `min-height: 0` が要る——flex の子は既定で中身より小さくなれないので、
+     これが無いと入力欄が縮まず、結局はみ出す。
+   ⚠ 余白（gap）は足さない——元の各要素が margin を持っているので、足すと間延びする。 */
+body.is-phone-device:not(.so7-report-portrait) #bug-report-modal,
+body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal {
+  display: flex;
+  flex-direction: column;
+}
+body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-textarea,
+body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-textarea {
+  flex: 1 1 auto;
+  min-height: calc(2.6rem / var(--stage-scale, 1));
+}
+/* ボタンの列は**縮ませない**（ここが縮むと押す的が小さくなる＝#453 の家族）。 */
 body.is-phone-device:not(.so7-report-portrait) .bug-report-actions,
 body.is-tablet-device:not(.so7-report-portrait) .bug-report-actions {
-  position: sticky;
-  bottom: 0;
-  background: inherit;
-  padding-top: calc(0.35rem / var(--stage-scale, 1));
-  padding-bottom: calc(0.35rem / var(--stage-scale, 1));
-  /* 下に貼り付いた帯だと分かるよう、上にだけ薄い影。明暗どちらのテーマでも馴染む濃さ。
-     [教訓10] この要素は box-shadow を他で持っていないので上書きの心配は無い。 */
-  box-shadow: 0 -0.6rem 0.9rem -0.5rem rgba(0, 0, 0, 0.18);
-  z-index: 1;
+  flex: 0 0 auto;
+}
+/* 🔴【#1001】**いちばん低い画面（568x320 等）では、入力欄を最小まで縮めても足りない。**
+   実測: 中身が枠より **250px** も高く、「送信する」が y=333 ＝ 画面(320)の外だった
+   （engine を問わず。続き1038 で字を実画面pxに固定した時から、低い画面ではこうなっていた）。
+   ⇒ **説明文も、足りない時だけ縮んで自分の中で巻く**ようにする。
+     `flex: 0 1 auto` ＝ **伸びないが、足りなければ縮む** ⇒ 高い画面では1pxも変わらない。
+   ⚠ 字は縮めない（#982「字が小さい」で言われている所）。**縮むのは高さだけ。** */
+body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-desc,
+body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-desc {
+  flex: 0 1 auto;
+  min-height: calc(1.6rem / var(--stage-scale, 1));
+  overflow-y: auto;
+}
+/* 画像を添付の案内・「今の画面の状態も送る」・緊急の折りたたみも、足りない時だけ縮む。
+   ⚠ 緊急の折りたたみ（進まなくなった時はこちら）は**開いた時に中身が増える**ので、
+     縮めるようにしておかないと低い画面で下が切れる。 */
+body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-emergency,
+body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-emergency,
+body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-screen,
+body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-screen,
+body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-attach,
+body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-attach {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 body.is-phone-device .bug-report-cancel,
 body.is-tablet-device .bug-report-cancel,
