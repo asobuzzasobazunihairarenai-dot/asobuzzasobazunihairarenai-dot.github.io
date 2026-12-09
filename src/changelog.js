@@ -53,6 +53,28 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-09",
+    summary: [
+      "スマホで、選べる駒がはっきり光るようになりました",
+    ],
+    items: [
+      "スマホで「選べる駒」の光が弱くて分かりづらかったので、光を元の濃さに戻し、さらに**選べる駒の足元に光の輪**を出すようにしました。選べない駒はこれまでより暗くなります。盤が明るい石の絵なので、金の光だけだと地に溶けてしまっていました。パソコンでの見え方は変わりません。",
+    ],
+    summaryEn: [
+      "Selectable pieces now stand out clearly on phones",
+    ],
+    itemsEn: [
+      "On phones the glow on a selectable piece was too faint to notice, so it is back to its intended strength and **a ring of light now appears at the foot of each selectable piece**. Pieces you cannot pick are dimmed further. The board art is pale stone, so a gold glow alone blended into it. Nothing changes on desktop.",
+    ],
+    devItems: [
+      "🔴🔴 **「光が弱い」のではなく、スマホでは光が 0.478倍に縮んでいた。** 実測: `0 0 1rem` ＝ 16舞台px ×0.478 ＝ **実画面 7.6px**。しかも**駒そのものが実画面で 21x17px**。#982（字が小さい）・#989（モーダルが小さい）と**まったく同じ家族**。",
+      "⇒ ①指の端末だけ縮みを打ち消して **16実px**（PC とぴったり同じ）に戻し、②候補でない駒をもっと暗く（0.3 → 0.18）、③**候補の駒の足元に光の輪**（実画面で約42px）。🔴 ③が要る理由は**盤が明るい石の絵**だから（#1000 で名札が読めなかったのと同じ）。**絵を3枚撮って並べ、ユーザーが輪のある案を選んだ。**",
+      "⚠ アニメは合成されず後勝ちで丸ごと上書きになる（教訓10 の家族）ので、**別名のアニメ**（effect-target-piece-touch）を用意した。⚠ 動きを控える設定では輪を脈打たせず**止まった輪**を出す（消すと「分かりづらい」という報告そのものが戻る）。⚠ 輪は preserve-3d の中なので **filter は使わない**（教訓1）。",
+      "実測 `scratchpad/_p1002v.mjs` **OK 6 / NG 0**・本番への通信0件。🔴 **A/B**: style.css を HEAD に戻すと **OK 3 / NG 3**（スマホの光が 7.6実px・候補でない駒が 0.3・輪が出ない）＝報告の形が再現。",
+      "🔴 台のミス3件: ① 駒が `is-setup-pending`（opacity 0）のまま撮っていて**絵3枚が丸ごと無意味**だった。② `match(/.../g)` は \"7.2px\" ごと返るので `Number()` が NaN になり嘘のNG。③ 期待値を \">= 18px\" と思い込みで決めて、また嘘のNG（続き1039 と同じ）。**3件とも計器ではなく台が間違っていた。**",
+    ],
+  },
+  {
+    date: "2026-12-09",
     fixes: [
       "不具合報告の「送信する」が変な場所に出ていたのを直しました。",
       "小さいスマホの横向きで「送信する」が画面の外に出ていたのを直しました。",

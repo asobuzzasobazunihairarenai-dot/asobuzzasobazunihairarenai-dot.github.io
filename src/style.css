@@ -5720,6 +5720,81 @@ body.reduce-glow .lock-slot.is-just-robbed {
       0 0 3.2rem #ffd54a;
   }
 }
+/* 🔴🔴【#1002・続き1046】**スマホでは、この光が 0.478倍に縮んでいた。**
+   ユーザー報告「光ってるコマをタップする時だけど、いまいち光が弱くわかりづらいです！」。
+   報告は 932x430 ＝スマホ。この画面は 1600x900 の舞台を **0.478倍**に縮めて出しているので、
+   上の `0 0 1.3rem` は**実画面では 7.6px**（内側の 0.55rem は **3.4px**）にしかならない
+   ——しかも**駒そのものが実画面で 21x17px**。**#982（字が小さい）・#989（モーダルが小さい）と
+   まったく同じ家族**で、「光が弱い」のではなく**縮んでいた**。
+   ⇒ ①指の端末だけ**縮みを打ち消して**設計どおりの濃さに戻し（8.8px / 20.8px）、
+     ②候補でない駒をもっと暗く（0.3 → 0.18）、
+     ③🔴 **候補の駒の足元に光の輪**を出す。
+   🔴 ③が要る理由: **盤は明るい石の絵**なので、金の光だけでは地に溶ける（#1000 で名札が
+     読めなかったのと同じ理由）。絵を3枚（いま／光だけ戻す／輪も出す）撮って並べ、
+     **ユーザーが輪のある案を選んだ**。
+   ⚠ **PC は1pxも変わらない**（指の端末にだけ当てる。PC では報告も起きていない）。
+   ⚠ 輪は `.piece` の中の疑似要素。`.piece` は preserve-3d なので **filter は使わない**
+     （教訓1）。当たり判定を奪わないよう `pointer-events: none`。
+   台: scratchpad/_p1002b.mjs（報告と同じ 932x430 で撮る） */
+body.is-phone-device .piece.is-effect-target-piece :is(.piece-face, .piece-glow),
+body.is-tablet-device .piece.is-effect-target-piece :is(.piece-face, .piece-glow) {
+  box-shadow:
+    0 0 calc(0.55rem / var(--stage-scale, 1)) #ffd54a,
+    0 0 calc(1.3rem / var(--stage-scale, 1)) #ffd54a;
+  animation: effect-target-piece-touch 1.1s ease-in-out infinite;
+}
+/* ⚠ **別の名前のアニメが要る。** animation は合成されず後勝ちで丸ごと上書きになる
+   （教訓10 の家族）ので、元の `effect-target-piece` の中身を端末ごとに変えることはできない。 */
+@keyframes effect-target-piece-touch {
+  0%, 100% {
+    box-shadow:
+      0 0 calc(0.45rem / var(--stage-scale, 1)) #ffd54a,
+      0 0 calc(1rem / var(--stage-scale, 1)) #ffd54a;
+  }
+  50% {
+    box-shadow:
+      0 0 calc(0.9rem / var(--stage-scale, 1)) #fff3c4,
+      0 0 calc(2.1rem / var(--stage-scale, 1)) #ffd54a,
+      0 0 calc(3.2rem / var(--stage-scale, 1)) #ffd54a;
+  }
+}
+body.is-phone-device.so7-picking-pieces .piece:not(.is-effect-target-piece) :is(.piece-face, .piece-glow),
+body.is-tablet-device.so7-picking-pieces .piece:not(.is-effect-target-piece) :is(.piece-face, .piece-glow) {
+  opacity: 0.18;
+}
+/* 足元の輪。盤の明るい地の上でも、どの駒を押すのかが一目で分かる。 */
+body.is-phone-device .piece.is-effect-target-piece::after,
+body.is-tablet-device .piece.is-effect-target-piece::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(2.6rem / var(--stage-scale, 1));
+  height: calc(2.6rem / var(--stage-scale, 1));
+  transform: translate(-50%, -50%);
+  border: calc(0.16rem / var(--stage-scale, 1)) solid #ffd54a;
+  border-radius: 50%;
+  box-shadow: 0 0 calc(0.7rem / var(--stage-scale, 1)) #ffd54a;
+  pointer-events: none;
+  animation: effect-target-piece-ring 1.1s ease-in-out infinite;
+}
+@keyframes effect-target-piece-ring {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.9; }
+  50% { transform: translate(-50%, -50%) scale(1.25); opacity: 0.3; }
+}
+/* 🔴 動きを控える設定では**脈打たせない**（下の reduce-glow と同じ考え）。輪は消さない
+   ——消すと「分かりづらい」という報告そのものが戻るので、止まった輪を出す。 */
+body.reduce-glow.is-phone-device .piece.is-effect-target-piece::after,
+body.reduce-glow.is-tablet-device .piece.is-effect-target-piece::after {
+  animation: none;
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 0.85;
+}
+body.reduce-glow.is-phone-device .piece.is-effect-target-piece :is(.piece-face, .piece-glow),
+body.reduce-glow.is-tablet-device .piece.is-effect-target-piece :is(.piece-face, .piece-glow) {
+  animation: none;
+  box-shadow: 0 0 calc(0.7rem / var(--stage-scale, 1)) #ffd54a;
+}
 body.reduce-glow .piece.is-effect-target-piece :is(.piece-face, .piece-glow) {
   animation: none;
   box-shadow: 0 0 0.5rem #ffd54a;
