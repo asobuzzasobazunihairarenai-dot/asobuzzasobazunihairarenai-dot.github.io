@@ -53,6 +53,22 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-09",
+    fixes: [
+      "カウンターロックで接触を防いだあと、ロックする手札を選ぶ時の案内が出ていませんでした。",
+    ],
+    fixesEn: [
+      "After a Counter Lock blocked a contact, the prompt telling you to pick a card to lock did not appear.",
+    ],
+    devItems: [
+      "ユーザー報告 #1004。🔴 行動ログで正体が出た（diag-counter-lock use-start: defender=A / attacker=C / **priorityPlayer=C**）。",
+      "🔴🔴 **候補は光るのに案内だけ出ない形。** 手札を選ばせる所は、光らせる判定を `isCpuSelectingNow(player)`＝手札の持ち主で正しく見ているのに、**案内の方へ player を渡していなかった**。渡さないと既定の**優先権の持ち主**で判断される（続き746）ので、相手の手番に割り込んで選ぶ場面では「CPUが選んでいる」と誤判定され、案内が丸ごと抑えられていた。",
+      "🔴 **続き814 がまったく同じ形を警告していた**のに、あの回では呼び出し側だけ直してここが残っていた。⇒ 手札の所に `player`、マス選択を一度だけ行う所にも `pickerOwner(options.owner)` を渡した（2行）。",
+      "実測 `scratchpad/_p1004rig.mjs` OK 5 / NG 0・本番への通信0件。🔴 A/B: main.js を HEAD に戻すと**候補は2枚光るのに案内が出ない**＝報告の形が再現。",
+      "🔴 台のミス（記録）: ①最初の台は CPU戦の旗を立てていなかったので `isCpuSelectingNow` が常に false ＝「誤判定は起きない」という嘘が出て、**見立てを一度取り消しかけた**。②盤面の札の置き場が回ごとに変わるので、借りる元を決め打ちすると手札0枚のまま測って嘘のNGが出た。",
+    ],
+  },
+  {
+    date: "2026-12-09",
     summary: [
       "パソコンでも、選べる駒の足元に光の輪が出るようになりました",
     ],

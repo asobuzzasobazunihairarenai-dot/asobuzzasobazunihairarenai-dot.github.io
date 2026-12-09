@@ -10495,7 +10495,10 @@ function requestCellChoiceForEffectOnce(candidates, hint, options = {}) {
       // 【#383】駒を選ばせる効果では、その駒自身も光らせる。
       if (options.pickTarget === "piece") setEffectTargetPieces(pieceIdsOnCells(candidates));
     }
-    if (hint) showEffectPickerHint(hint); // showEffectPickerHint内でCPU中は自動スキップ
+    // 🔴【#1004・続き1048】**案内の方にも「誰が選ぶのか」を渡す**（すぐ上の cpuSelecting と
+    //   同じ pickerOwner(options.owner)）。渡さないと既定の「優先権の持ち主」で判断され、
+    //   相手の手番に割り込んで選ぶ場面では優先権が相手（CPU）なので案内だけ消える。
+    if (hint) showEffectPickerHint(hint, pickerOwner(options.owner));
     if (options.allowSkip && !cpuSelecting) showEffectSkipButton(options.skipLabel ?? t("game.pick.noMore"));
     // 🔴【#744 / #765・続き801】「おまかせ」。**眠っていた showEffectAutoButton を使う**
     //   （2026-09-28 に作られたまま、どこからも呼ばれていなかった）。
@@ -10614,7 +10617,15 @@ function requestHandCardChoiceForEffect__inner(player, hint, tokenIdFilter, opti
       }
       document.body.classList.add("card-effect-picking-hand");
     }
-    if (hint) showEffectPickerHint(hint);
+    // 🔴🔴【#1004・続き1048】**ここが報告の正体。** すぐ上の光らせる判定は
+    //   isCpuSelectingNow(player)＝「手札の持ち主が選ぶ主体」で正しく見ているのに、
+    //   案内の方へ player を渡していなかった。渡さないと既定の**優先権の持ち主**で
+    //   判断される（続き746）。カウンターロックで接触を防いだ後の「ロックする手札を
+    //   選択してください」は**相手の手番の最中**で、行動ログの実測でも
+    //   priorityPlayer は攻めてきた CPU だった ⇒ 「CPUが選んでいる」と誤判定され、
+    //   **候補は光るのに案内だけ出ない**（ユーザー報告 #1004「案内モーダルが全然なくて
+    //   どうしたらいいかわかりづらい」）。続き814 が**まったく同じ形を警告していた**。
+    if (hint) showEffectPickerHint(hint, player);
     activeEffectPicker = {
       type: "hand",
       owner: player,
