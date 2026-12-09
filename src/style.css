@@ -13430,9 +13430,19 @@ body.is-tablet-device .bug-report-status {
    sticky なら巻いても常に見えるので、どの端末でも押せる。
    ⚠ background: inherit で箱と同じ地を敷く（明暗2テーマとも親が持っている色をそのまま使う
    ＝**教訓15**。色を決め打ちすると片方のテーマで浮く）。
-   ⚠ PCとタブレット縦（so7-report-portrait）は別の規則なので関係しない。 */
-body.is-phone-device .bug-report-actions,
-body.is-tablet-device .bug-report-actions {
+   🔴🔴【#998・続き1041】**縦向き（so7-report-portrait）では当てない。**
+   ここに元々「縦は別の規則なので関係しない」と書いていたが、**それが間違いだった**——
+   `so7-report-portrait` も `is-phone-device` も**同じ body に付く印**なので、両方効く。
+   ⇒ 縦向きの iPhone で、**送信ボタンの列が入力欄より上に飛んだ**（ユーザー報告 #998 の絵）。
+   🔴 **Safari（WebKit）だけで起きる。** 貼り付く相手（スクロールする箱）が**自分の親そのもの**
+   の時、WebKit は貼り付く位置を巻く前の場所から測るらしく、箱の上の方で止まる。
+   Chromium では正しく下に貼り付くので、**Chromium で測っている限り永久に気づけない**
+   （実測: webkit 縦 送信y=241・入力欄y=254 ＝上に飛ぶ／chromium 縦 送信y=791 ＝正しい）。
+   ⚠ 縦向きは入力欄が高く（32vh）、箱も 92vh あるので**貼り付けなくても困らない**
+   （続き967 からずっとこの形で、縦向きの苦情は来ていない）。
+   台: scratchpad/_p998wk2.mjs（webkit と chromium の両方・縦横） */
+body.is-phone-device:not(.so7-report-portrait) .bug-report-actions,
+body.is-tablet-device:not(.so7-report-portrait) .bug-report-actions {
   position: sticky;
   bottom: 0;
   background: inherit;
