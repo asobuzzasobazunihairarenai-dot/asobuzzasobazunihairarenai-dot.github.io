@@ -54,6 +54,26 @@ export const CHANGELOG = [
   {
     date: "2026-12-09",
     summary: [
+      "パソコンでも、選べる駒の足元に光の輪が出るようになりました",
+    ],
+    items: [
+      "ひとつ前のお知らせでスマホに足した「選べる駒の足元の光の輪」を、**パソコンでも出す**ようにしました。パソコンでも分かりづらい、というご指摘をいただいたためです。輪の大きさは駒に合わせて決まるので、どの画面でも同じ見え方になります。",
+    ],
+    summaryEn: [
+      "The ring under a selectable piece now shows on desktop too",
+    ],
+    itemsEn: [
+      "The ring of light under a selectable piece, added for phones in the previous note, **now also appears on desktop** — it turned out to be just as hard to spot there. The ring is sized relative to the piece, so it looks the same on every screen.",
+    ],
+    devItems: [
+      "ユーザー要望「足元の輪はpcにも出そう！pcでもわかりづらいです！」⇒ 端末の区別をやめた。",
+      "🔴🔴 **大きさは「実画面px」ではなく「駒の何倍か」で決める。** 最初は `calc(2.6rem / var(--stage-scale))` ＝どの画面でも実画面 42px に揃う形にしたが、**絵を見たら PC で輪が駒より小さかった**（駒 33.6px に対して輪 41.6px ＝ 1.24倍。スマホは 2.6倍だったので、あちらだけ駒を囲めていた）。⇒ `calc(var(--piece-size) * 2.6)` ＝**どの画面でも駒の 2.6倍**。⚠ スマホの見え方は**1pxも変わらない**（2.1rem × 2.6 = 5.46rem ＝ 2.6rem / 0.478 と同じ）。**数字は合格していたので、絵を見なければ気づけなかった。**",
+      "実測 `scratchpad/_p1002v.mjs` **OK 6 / NG 0**（スマホ・PC とも輪 87.36舞台px ＝ 駒の 2.6倍）。PC の絵でも駒を囲んでいることを確かめた（`scratchpad/_p1047pc.mjs`）。",
+    ],
+  },
+  {
+    date: "2026-12-09",
+    summary: [
       "スマホで、選べる駒がはっきり光るようになりました",
     ],
     items: [
