@@ -53,6 +53,28 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-09",
+    summary: [
+      "対局中は画面上の所持セヴルを出さないようにしました（マイページで見られます）",
+    ],
+    items: [
+      "対局中は、画面の上に出ていた所持セヴルのバッジを出さないようにしました。スマホだと、このバッジと「ログイン中」の表示が**奥のプレイヤーのアバターと名前にかぶって**いたためです。かわりに**マイページに所持セヴルを足した**ので、いつでもそこで確かめられます。ホーム画面に戻れば今までどおり画面の上にも出ます。あわせて、スマホの対局中だけ「ログイン中」の表示を少し左へ寄せました（部屋名が出るので、こちらは消していません）。",
+    ],
+    summaryEn: [
+      "The Sevre badge is hidden during a match (check it on My Page instead)",
+    ],
+    itemsEn: [
+      "During a match the Sevre balance badge at the top of the screen is no longer shown. On phones it — and the sign-in pill next to it — covered the far seat's avatar and name. Your balance is now shown on My Page instead, and the badge comes back as soon as you return to the home screen. The sign-in pill is also nudged left during a match on phones (it still shows the room name, so it stays).",
+    ],
+    devItems: [
+      "実測（本物の対局を起こして箱を突き合わせた・`scratchpad/_p999rig.mjs`）: スマホ横 932x430 で 所持金 470..537／奥の名前 478..557・奥のアバター 438..496 ＝**かぶり 531px² と 520px²**。ログインのピルも**アバターと 260px²**。PC 1600x900 は **かぶり 0**。",
+      "🔴 **スマホだけで起きる**のは、オプションエリアが指の端末では 1.65倍に拡大される（--option-area-scale-phone）ので、右端から左へ伸びる2つが盤の中央まで届くため。⚠ **台に isMobile を渡さないとこの印が付かず「かぶり0」という嘘が出る**（実際に出た＝台の方が間違っていた）。",
+      "🔴 「対局中」の見方で一度しくじった。`turnPlayer` が居るかで見る案を書いたが、**準備の間は turnPlayer が null** なので盤が出ているのにバッジが残る。⇒ 盤面が出ている間（全画面ページもオープニングも出ていない間）で見る形に戻した。⚠ 台で「対局中なのに消えない」と出たのも**台のせい**——`quickStart` を直に呼ぶとホーム画面を閉じる仕組みが走らず、ホームが DOM に残る（実際の遊び方ではタイルを押した時点で閉じる）。",
+      "実測 `scratchpad/_p999back.mjs` **OK 6 / NG 0**（オープニング→ホーム→マイページ→対局中→対局中にマイページ→閉じる）。かぶりは3機種とも 0。A/B で HEAD に戻すと **OK 1 / NG 2** ＝報告の形が再現。絵でも確かめた。",
+      "⚠ **マイページの所持セヴルの行だけは実測していない**（ログインが要るため）。取れなかった時は行ごと出さない作りにしてある（0 と書くと「使い切った」と読めるため）。",
+    ],
+  },
+  {
+    date: "2026-12-09",
     fixes: [
       "スマホを縦にして不具合報告を書くと、「送信する」ボタンが入力欄より上に飛んでいたのを直しました。",
     ],

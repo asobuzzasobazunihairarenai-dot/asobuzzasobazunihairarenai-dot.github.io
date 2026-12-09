@@ -3,7 +3,7 @@
 // 画面右上のオプションアイコンの隣の人マークアイコン、または左下の巨大アバターの
 // クリックで開く（main.js側で配線）。
 
-import { getCurrentUser, getSelfSeat, syncMyStatsProfile, getSelfRank, fetchMyTitleStats, fetchMyTitleKey, saveMyTitleKey, onAuthChange } from "./online.js";
+import { getCurrentUser, getSelfSeat, syncMyStatsProfile, getSelfRank, fetchMyTitleStats, fetchMyTitleKey, saveMyTitleKey, onAuthChange, getMyCurrencyBalance } from "./online.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 // ランク戦の現ランク（フェーズ4/6）。戦績システムの順位とは別物のランク戦専用のランク。
 import { rankName } from "./rank-badge.js";
@@ -482,6 +482,19 @@ export async function renderMyPageBody(body, close) {
   // ログインさえしていれば常に表示する。
   const { owned, total, percent } = getShopCompletionStats();
   statsGroup.appendChild(buildStatRow(t("mypage.L445"), `${percent}%（${owned}/${total}）`));
+
+  // 🔴【#999・続き1042】**所持セヴルをここに出す。** ユーザー要望「所持金の表示は
+  //   プレイ中はなくてもいいかも！ プレイ中無くすならマイページには欲しいかもね！」
+  //   ⇒ 対局中は画面上のバッジを隠した（style.css）ので、その行き先がここ。
+  //   ⚠ **取れなかった時は行ごと出さない**（0 と書くと「使い切った」と読めてしまう）。
+  try {
+    const 残高 = await getMyCurrencyBalance();
+    if (Number.isFinite(Number(残高))) {
+      statsGroup.appendChild(buildStatRow(t("mypage.balance"), String(Number(残高))));
+    }
+  } catch (err) {
+    console.error("getMyCurrencyBalance failed", err);
+  }
 
   let profile;
   try {
