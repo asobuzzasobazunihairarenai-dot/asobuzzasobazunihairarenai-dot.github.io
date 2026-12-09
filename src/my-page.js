@@ -459,6 +459,9 @@ export async function renderMyPageBody(body, close) {
     statusEl.innerHTML = "";
     const loginMsg = document.createElement("div");
     loginMsg.textContent = t("mypage.L425");
+    // 【#989・続き1039】スマホ・タブレットで字の大きさを個別に決めるための名前。
+    // この一文だけ他より小さめにする（大きくすると2行に折り返してしまう＝ユーザー判断）。
+    loginMsg.className = "my-page-login-note";
     loginMsg.style.cssText = "margin-bottom: 0.5rem;";
     const loginBtn = document.createElement("button");
     loginBtn.type = "button";

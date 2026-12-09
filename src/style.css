@@ -13491,6 +13491,77 @@ body.is-tablet-device #action-log-panel button {
   padding: calc(0.35rem / var(--stage-scale, 1)) !important;
   min-height: calc(2rem / var(--stage-scale, 1)) !important;
 }
+/* 👤【#989・続き1039】マイページも、スマホ・タブレットでは字が小さすぎた。
+   実測（この直しの前・932x430 倍率0.478）: 箱 581x288px（画面の62%x67%）／
+   **「＋ 称号を選ぶ」4.6px**・題6.6px・名前6.6px・着せ替えの札8.7px ＝ **11px未満が16種**。
+   🔴 **この画面には前科がある。** 2026-09（続き575〜578）に一度大きくして、ユーザーから
+   「**する前のがよかったです**」と言われて全部取り消している。あの時は**箱をそのままにして
+   字だけ上げた**ので窮屈になり、ホーム画面はスクロールするようになった（#402）。
+   ⇒ 今回は**箱を広げてから字を上げ、絵を3枚出して選んでもらった**（ユーザー選択＝「案B」）。
+   ⚠ **PCは一切変えない。** */
+body.is-phone-device #my-page-panel ,
+body.is-tablet-device #my-page-panel  {
+  /* 不具合報告と同じ式。実画面で704px、ただしステージの幅の96%まで。
+     ⚠ 見た目が my-page.js の inline style（width:100%; max-width:76rem）にあるので
+     `!important` が要る（続き577 でパネルの見た目を style.css へ移した時の事情と同じ）。 */
+  max-width: min(96rem, calc(44rem / var(--stage-scale, 1))) !important;
+  padding: calc(0.8rem / var(--stage-scale, 1)) !important;
+  /* 自前の font-size を持たない部品（行のラベル等）はここから継承する。 */
+  font-size: calc(0.96rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel .my-page-panel-title,
+body.is-tablet-device #my-page-panel .my-page-panel-title {
+  font-size: calc(1.2rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel .my-page-row-value,
+body.is-tablet-device #my-page-panel .my-page-row-value {
+  font-size: calc(0.96rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel .my-page-rank-title,
+body.is-tablet-device #my-page-panel .my-page-rank-title {
+  font-size: calc(0.96rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel .my-page-rank-none,
+body.is-tablet-device #my-page-panel .my-page-rank-none {
+  font-size: calc(0.9rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel .my-page-fav-title,
+body.is-tablet-device #my-page-panel .my-page-fav-title {
+  font-size: calc(0.96rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel .my-page-name-pencil,
+body.is-tablet-device #my-page-panel .my-page-name-pencil {
+  font-size: calc(1.02rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel .my-page-friends-btn,
+body.is-tablet-device #my-page-panel .my-page-friends-btn {
+  font-size: calc(0.96rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel button,
+body.is-tablet-device #my-page-panel button {
+  font-size: calc(1.02rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel .modal-close-x,
+body.is-tablet-device #my-page-panel .modal-close-x {
+  font-size: calc(1.2rem / var(--stage-scale, 1)) !important;
+}
+body.is-phone-device #my-page-panel input,
+body.is-tablet-device #my-page-panel input {
+  /* 🔴 16px 未満にしない（iOS は 16px 未満の入力欄に焦点が当たるとページを拡大する）。 */
+  font-size: calc(1rem / var(--stage-scale, 1)) !important;
+}
+/* 🔴 ログインの案内の一文だけは、ほかより小さめ（実画面12.5px）。
+   ユーザー判断「案Bでいいけど右上のログイン文は案Aくらいで、**一行に収めたい**」。
+   ほかと同じ15.4pxにすると右の欄では2行に折り返す。
+   🔴 **12.8px だと 932x430 でちょうど 952px ＝余裕ゼロ**だったので 12.5px にした
+   （書体の読み込み具合で折り返しが変わる幅には置かない）。
+   ⚠ **小さいスマホ（568x320）と iPad 横では、これでも2行になる。** 入れ物が狭く
+   （iPad 横はステージ基準で452px しか無い）、1行に収めるには実画面10px まで落とす必要が
+   あり、それでは読めない。**1行にしたいなら文そのものを短くするしかない**（文面の判断が要る）。 */
+body.is-phone-device #my-page-panel .my-page-login-note,
+body.is-tablet-device #my-page-panel .my-page-login-note {
+  font-size: calc(0.78rem / var(--stage-scale, 1)) !important;
+}
 /* 🚨【続き964】動かなくなった時（緊急）の逃げ道（emergency-controls.js）。
    出る所が2つある——**オプションの基本設定**（折りたたみの中）と**不具合報告の中**
    （.bug-report-emergency の折りたたみ）。作る所は1つなので、見た目もここ1か所に書く。
@@ -32001,30 +32072,34 @@ body.is-tablet-device .my-page-cosmetics {
   height: 100%;
   margin: 0;
 }
+/* 【#989・続き1039】🔴 **ここはステージ基準の rem だったので、画面が小さいほど字も縮んでいた**
+   （1.5rem ＝ 932x430 で11.5px だが **568x320 では 8.5px**）。実画面の px を固定する形へ。
+   ⚠ **着せ替えまわりの大きさはこの塊が持ち主**（#858・続き880）。マイページの他の字は
+   下の『👤【#989・続き1039】』の塊が持つ。**同じ物を2か所に書かない。** */
 body.is-phone-device .my-page-cosmetics-title,
 body.is-tablet-device .my-page-cosmetics-title {
-  font-size: 1.5rem;
-  margin-bottom: 0.9rem;
+  font-size: calc(0.9rem / var(--stage-scale, 1));
+  margin-bottom: calc(0.5rem / var(--stage-scale, 1));
 }
 body.is-phone-device .my-page-cosmetics-grid,
 body.is-tablet-device .my-page-cosmetics-grid {
-  gap: 0.9rem;
+  gap: calc(0.45rem / var(--stage-scale, 1));
 }
 body.is-phone-device .my-page-cosmetic-btn,
 body.is-tablet-device .my-page-cosmetic-btn {
-  font-size: 1.15rem;
+  font-size: calc(0.9rem / var(--stage-scale, 1));
   gap: 0.4rem;
   padding: 0.2rem 0.45rem;
 }
 body.is-phone-device .my-page-cosmetic-thumb,
 body.is-tablet-device .my-page-cosmetic-thumb {
-  width: 5.4rem;
-  height: 5.4rem;
+  width: calc(2.52rem / var(--stage-scale, 1));
+  height: calc(2.52rem / var(--stage-scale, 1));
   border-radius: 0.8rem;
 }
 body.is-phone-device .my-page-cosmetic-thumb.is-none,
 body.is-tablet-device .my-page-cosmetic-thumb.is-none {
-  font-size: 1.1rem;
+  font-size: calc(0.72rem / var(--stage-scale, 1));
 }
 
 /* 🔴【#856・続き880】パックのしくみの説明を ⓘ の中へ畳む（ユーザー案）。
