@@ -13738,6 +13738,32 @@ function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevT
   // #152: 一番上が入れ替わっていない（＝抜けたのは一番下/中間のカードで、駒が触れている
   // 一番上のカードは変わっていない）なら、新しい接触ではないので到達しない。
   const topUnchanged = prevTopTokenId !== undefined && !!top && top.id === prevTopTokenId;
+  // 🔴🔴【#997・続き1043】**前の一番上が、まだそのマスに在るなら「どいて」いない。**
+  //   報告「試練の儀式で移動したのに足元のカウンターロックの到達効果が発動してしまった」の正体。
+  //   行動ログ（#997）の筋書き:
+  //     ① 儀式が駒を (3,0) → (3,1) へ動かす（**到達効果を得ない移動**）。この時、出ていった
+  //        (3,0) に対して露出到達の判定が走る（＝一番上がどいた時のための経路）。
+  //        ⚠ **この瞬間は駒が居ないので、すぐ判定していれば何も起きなかった。**
+  //        ところが儀式は「誰かに選ばせている最中」なので**あとで流す**（続き786/811）。
+  //     ② 儀式が続き、**山札から1枚を (3,0) へ置いて、駒を (3,0) へ戻した**（元のマスへ往復）。
+  //     ③ 溜まっていた①が今ごろ流れる。**駒は居る・一番上は新しい札（カウンターロック）**
+  //        ＝「一番上が入れ替わった」と見えてしまい、**到達が起きた**。
+  //   🔴 **一番上が変わる理由は2つある。** 上の札が**どいた**（＝これが露出）か、
+  //     新しい札が**上に積まれた**か。#152 の判定は「一番上が同じidなら起きない」だけなので、
+  //     **積まれた方を見逃していた**（どいていないのに「どいた」と読んでいた）。
+  //   ⇒ **前の一番上が今もそのマスの積みの中に在るなら、何もどいていない＝露出していない。**
+  //   ⚠ これは `topUnchanged` の上位互換ではない——あちらは「一番下/中間が抜けた」場合
+  //     （一番上は同じ）を止める判定で、こちらは「上に積まれた」場合を止める。**両方要る。**
+  //   ⚠ `prevTopTokenId` が渡されない経路（undefined）と、動かす前から空だったマス（null）は
+  //     今までどおり素通しする（控えが無いので判断できない＝判定を増やさない）。
+  const prevTopStillHere =
+    prevTopTokenId !== undefined &&
+    prevTopTokenId !== null &&
+    !!location &&
+    (location.zone === "cell" || location.zone === "lock") &&
+    (getCardStackGroups().get(
+      location.zone === "cell" ? `cell-${location.row}-${location.col}` : `lock-${location.side}-${location.index}`,
+    ) ?? []).some((tk) => tk.id === prevTopTokenId);
   logAction("diag-exposed-arrival", {
     location,
     zoneOk: !!location && (location.zone === "cell" || location.zone === "lock"),
@@ -13746,8 +13772,11 @@ function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevT
     topFaceUp: top?.faceUp ?? null,
     prevTopTokenId: prevTopTokenId ?? null,
     topUnchanged,
+    prevTopStillHere,
   });
   if (topUnchanged) return Promise.resolve();
+  // 【#997】上に積まれただけ＝露出していない（上の長いコメント参照）。
+  if (prevTopStillHere) return Promise.resolve();
   if (!location || (location.zone !== "cell" && location.zone !== "lock")) return Promise.resolve();
   if (!hasPieceAt(location)) return Promise.resolve();
   // 到達（コンボ）の完全解決で解決するPromiseを返す（await可能。#85）。
