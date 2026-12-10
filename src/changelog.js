@@ -53,6 +53,30 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-10",
+    summary: [
+      "壊れたカードの割れ方が、毎回ちがういびつな形になりました",
+    ],
+    summaryEn: [
+      "Broken cards now shatter into irregular pieces that differ every time",
+    ],
+    items: [
+      "盤面のカードが壊れる時、これまではカードが**きれいな長方形**に割れていました（どの破片も同じ形・毎回同じ割れ方）。これからは**かけらが1つずつちがう、いびつな形**になり、割れるたびに形が変わります。あわせて、**散っていく動きを少しゆっくり**にしました（割れた瞬間を目で追えるように）。⚠ 一度にたくさん壊れる時だけは、端末が重くならないよう**今までの速さのまま**です。",
+    ],
+    itemsEn: [
+      "When a card on the board was destroyed it used to break into **neat rectangles** - every piece the same shape, every break identical. Now **each piece has its own ragged shape**, and the way a card breaks is different every time. The pieces also **drift apart a little more slowly**, so you can actually follow the moment it shatters. Note: when many cards break at once the speed stays as it was, to keep your device smooth.",
+    ],
+    devItems: [
+      "ユーザー報告 #1011「捨てる時や砕け散る演出ですがもう少しスローだといいかも！ あと破片はもっとランダムにいびつだといいかも！」＝続き1051 で入れたばかりの演出への感想。",
+      "🔴 いびつにする作り: 元は clip-path: inset() ＝**長方形しか作れない**。⇒ 格子の**点**を揺らして、四隅をその点から取る polygon にした。**隣どうしが同じ点を共有する**ので、どれだけ揺らしても**隙間も重なりも出ない**（1枚ずつ勝手な多角形にすると、かけらの間に絵の抜けた筋ができる）。角の4点は動かさず（外形は四角いまま）、辺の上の点は**辺に沿ってだけ**動かす。揺れ幅はマスの 0.68。",
+      "飛ぶ向きも、格子のマス目の中心ではなく**そのかけらの重心**から取る（いびつな形ほど飛ぶ向きも散る）。回る角度を 14〜40° → 12〜46°、出遅れを 0〜40ms → 0〜60ms に広げた。",
+      "🔴 ゆっくりにする作り: 760 → **1120ms**。⚠ **枚数が多い時（9枚以上）だけは 780ms のまま**——長く生きるぶん同時に画面へ残るかけらが増える。ここは落ちる不具合（#974〜）でメモリの山になっている所なので、白の意思の覚醒のように一度に何枚も捨てられる時は今までどおりにする。長さは JS が --shatter-ms で渡す（**正は main.js の BOARD_SHATTER_MS**）。片付ける時刻も Math.max(落下, 砕け) + delay + 200 へ。",
+      "実測（_p1011rig.mjs・本物の対局・本番への通信0件）: **OK 10 / NG 0**。① 1.12s ② 多い時は 0.78s ③ polygon ④ **6個とも形がちがう** ⑤ 🔴 **隣の点が 14/14 で一致**＝隙間が出ない ⑥ 外形は四角いまま ⑦ **割るたびに形が変わる** ⑧⑨⑩ 対照（DOM の数・絵の種類・入れ物の落下は続き1051 のまま）。🔴 **A/B**: HEAD に戻すと inset()・760ms。",
+      "⚠ 台のミス（記録）: 🔴 **旧の絵に破片が1つも写っておらず、「旧には破片が無い」という嘘の絵**が撮れた。原因は続き1051 で記録済みの罠——**この台は1コマで 700ms 以上飛ぶ**ので、rAF を1回待ってから止めると旧（760ms）は**止める前に終わっている**。⇒ 待たずにその場で pause してから currentTime を入れる形へ。**数字は 10/10 合格していたので、絵を見なければ気づけなかった。**",
+      "⚠ あわせて、続き1052 で作りかけていた仮の合成音（playSynthCue）を main.js から外した。見せ場の音は Suno の本物の音源で作り直すと決まったため（控えは scratchpad/_synth1052.patch）。",
+    ],
+  },
+  {
+    date: "2026-12-10",
     fixes: [
       "デイリーチャレンジの報酬を受け取ったあと、所持しているセヴルの数が「null」という文字になってしまうことがありました。正しい数が出ます。",
     ],

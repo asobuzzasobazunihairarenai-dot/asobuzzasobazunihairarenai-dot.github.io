@@ -8140,6 +8140,14 @@ function colorRgbForCard(cardId) {
 }
 
 const BOARD_DISCARD_MS = 820;
+// 🔴【#1011・続き1053】**砕けるのをもう少しゆっくりに。**（報告「捨てる時や砕け散る演出
+//   ですがもう少しスローだといいかも！」）760 → 1120ms。
+//   ⚠ **枚数が多い時だけは今までの速さのまま**——長く生きるぶん同時に画面へ残る
+//     かけらが増える。ここは落ちる不具合（#974〜）でメモリの山になっている所なので、
+//     白の意思の覚醒のように一度に何枚も捨てられる時は今までどおりにする。
+//   ⚠ CSS は var(--shatter-ms) を読むので、**この2つが唯一の正**。
+const BOARD_SHATTER_MS = 1120;
+const BOARD_SHATTER_FAST_MS = 780;
 // 【#441・2026-10-28】`options.sound: false` で音を鳴らさない。手札をまとめて捨てる時の
 // あふれ分をここへ回すようになったため——**1枚ごとに呼ばれるので、鳴らすと枚数ぶん鳴る**
 // （下の「枚数ぶん鳴らすと耳が痛いので必ず1回だけ」と同じ理由）。その場面では先頭の1枚が
@@ -8181,26 +8189,51 @@ function spawnBoardCardDiscardBurst(victims, options = {}) {
     const 列 = 多い ? 2 : 3;
     const 行 = 2;
     ghost.classList.add("is-shatter"); // 入れ物の落下は止める（二重に薄くならないよう）
+    const 砕けms = 多い ? BOARD_SHATTER_FAST_MS : BOARD_SHATTER_MS;
+    ghost.style.setProperty("--shatter-ms", `${砕けms}ms`);
     const 絵 = `url("${getBoardCardImagePath(v.cardId)}")`;
+    // 🔴【#1011・続き1053】**かけらをいびつにする。**（報告「破片はもっとランダムに
+    //   いびつだといいかも！」）。元は clip-path: inset() ＝**どのかけらも同じ長方形**で、
+    //   毎回おなじ割れ方に見えていた。
+    //   ⇒ 格子の**点**を揺らして、四隅をその点から取る四角形（polygon）にする。
+    //     🔴 **隣どうしが同じ点を共有する**ので、どれだけ揺らしても**隙間も重なりも
+    //     出ない**（1点ずつ勝手に揺らすと、かけらの間に絵の抜けた筋ができる）。
+    //   ⚠ 角の4点は動かさない（カードの外形は四角いまま）。辺の上の点は**辺に沿って
+    //     だけ**動かす（外へ出すと絵が欠け、内へ入ると外周が痩せる）。
+    const 揺x = (100 / 列) * 0.68;
+    const 揺y = (100 / 行) * 0.68;
+    const 点 = [];
+    for (let r = 0; r <= 行; r++) {
+      点[r] = [];
+      for (let c = 0; c <= 列; c++) {
+        const 上下端 = r === 0 || r === 行;
+        const 左右端 = c === 0 || c === 列;
+        let x = (c / 列) * 100;
+        let y = (r / 行) * 100;
+        if (!左右端) x += (Math.random() - 0.5) * 揺x;
+        if (!上下端) y += (Math.random() - 0.5) * 揺y;
+        点[r][c] = { x, y };
+      }
+    }
     for (let r = 0; r < 行; r++) {
       for (let c = 0; c < 列; c++) {
         const sh = document.createElement("div");
         sh.className = "board-discard-shard";
         sh.style.backgroundImage = 絵;
-        // 格子にぴったり切る（隙間も重なりも出ない＝台形や三角より確実）
-        const 上 = (r / 行) * 100;
-        const 下 = (1 - (r + 1) / 行) * 100;
-        const 左 = (c / 列) * 100;
-        const 右 = (1 - (c + 1) / 列) * 100;
-        sh.style.clipPath = `inset(${上}% ${右}% ${下}% ${左}%)`;
-        // 中心から外へ。自分の居た向きへ飛ばすので、割れ方が自然に見える。
-        const dx = (c + 0.5) / 列 - 0.5;
-        const dy = (r + 0.5) / 行 - 0.5;
-        const 距離 = Math.max(w, h) * (0.55 + Math.random() * 0.35);
+        const 四隅 = [点[r][c], 点[r][c + 1], 点[r + 1][c + 1], 点[r + 1][c]];
+        sh.style.clipPath =
+          "polygon(" + 四隅.map((q) => `${q.x.toFixed(2)}% ${q.y.toFixed(2)}%`).join(", ") + ")";
+        // 中心から外へ。**自分のかけらの重心**の向きへ飛ばすので、割れ方が自然に見える
+        // （格子のマス目の中心ではなく重心を使うので、いびつな形ほど飛ぶ向きも散る）。
+        const 重心x = (四隅[0].x + 四隅[1].x + 四隅[2].x + 四隅[3].x) / 4;
+        const 重心y = (四隅[0].y + 四隅[1].y + 四隅[2].y + 四隅[3].y) / 4;
+        const dx = 重心x / 100 - 0.5;
+        const dy = 重心y / 100 - 0.5;
+        const 距離 = Math.max(w, h) * (0.5 + Math.random() * 0.5);
         sh.style.setProperty("--sx", `${dx * 2 * 距離}px`);
         sh.style.setProperty("--sy", `${dy * 2 * 距離 + 距離 * 0.22}px`); // 少し下へ落ちる
-        sh.style.setProperty("--rot", `${(dx >= 0 ? 1 : -1) * (14 + Math.random() * 26)}deg`);
-        sh.style.animationDelay = `${delay + Math.round(Math.random() * 40)}ms`;
+        sh.style.setProperty("--rot", `${(dx >= 0 ? 1 : -1) * (12 + Math.random() * 34)}deg`);
+        sh.style.animationDelay = `${delay + Math.round(Math.random() * 60)}ms`;
         ghost.appendChild(sh);
       }
     }
@@ -8221,7 +8254,7 @@ function spawnBoardCardDiscardBurst(victims, options = {}) {
       ghost.appendChild(sp);
     }
     document.body.appendChild(ghost);
-    setTimeout(() => ghost.remove(), BOARD_DISCARD_MS + delay + 200);
+    setTimeout(() => ghost.remove(), Math.max(BOARD_DISCARD_MS, 砕けms) + delay + 200);
   }
   if (!shown) return;
   if (options.sound === false) return;
