@@ -53,6 +53,23 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-10",
+    fixes: [
+      "デイリーチャレンジの報酬を受け取ったあと、所持しているセヴルの数が「null」という文字になってしまうことがありました。正しい数が出ます。",
+    ],
+    fixesEn: [
+      "After claiming a daily challenge reward, your Sevre balance could turn into the word \"null\". It now shows the correct number.",
+    ],
+    devItems: [
+      "ユーザー報告 #1009「デイリーチャレンジを受け取ったら所持金がnullになった」（絵つき＝ホーム画面の残高バッジが文字どおり null）。",
+      "🔴🔴 原因は続き1028（#993）で入れた「コインが着くまで数字を止める」仕掛けの中。預かりを出す側の関所が `!Number.isFinite(Number(目標))` と**包んで**いたため、預かった値が null の時に `Number(null)` が **0 で有限**になって通り抜け、下で `String(null)` が書かれていた。⇒ 包まずに `!Number.isFinite(目標)` へ（預かった値は有限な数値の時だけ入るので、これが正しい）。",
+      "🔴 すぐ下のコメントが**まったく同じ罠**（`Number(null)` は 0）を「数える元」について警告していたのに、**「目標」の側に残っていた**。同じファイルの3行差。",
+      "🔴🔴 しかも稀な事故ではない: daily-ring.js は受け取りのたびに `setTimeout(解く, 3000)` の保険を必ず仕掛ける。コインが着いた時点で預かりは使い切られているので、**受け取りが成功するたび3秒後に null が書かれていた**。",
+      "実測（_p1009rig.mjs・本物の index.html・本物の currency-display.js・本番への通信0件）: **OK 5 / NG 0**。① 残高の知らせが来ないまま解く ② コインが飛ばせない時 ④ 止めている間に何も来ない ⑤ **受け取り成功 → 3秒後の保険**。🔴 **A/B**: HEAD に戻すと **4件とも表示が \"null\"** ＝報告の形が再現。",
+      "⚠ 台のミス（記録）: ①②③④ を変数名にして **SyntaxError**（丸数字は識別子に使えない＝続き1046 の「1回」と同じ家族）。⇒ 結果1〜結果5 へ。",
+    ],
+  },
+  {
+    date: "2026-12-10",
     summary: [
       "盤面のカードが壊れる時、カードが砕け散るようになりました",
     ],
