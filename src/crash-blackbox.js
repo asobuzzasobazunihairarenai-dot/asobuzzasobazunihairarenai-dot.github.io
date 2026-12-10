@@ -51,6 +51,17 @@ export function effectCanvasDpr() {
 }
 
 const KEY = "so7-blackbox-v1";
+// 🔴🔴【続き1061】**落ちる直前の数秒の足あと。**
+//   ここまでの計器は「最後の1件」しか残らない（上の KEY を毎回上書きするため）ので、
+//   報告からは**落ちた瞬間の1枚の静止画**しか読めなかった。#974 #976 #977 #986 #990
+//   #1003 #1005 #1013 の8件で、ピークも場面もバラバラ（54〜213MB）なのに原因が
+//   絞れないのはこれが理由——**どう増えて落ちたのか**が分からない。
+//   ⇒ 直近の数十件だけを輪のように残す（1件 約70バイト × 32件 ＝ 2KB強）。
+//   ⚠ 心拍を速くするのとは違う。**同じ回数のまま、履歴を持つ**だけ（続き1049 で
+//     「心拍を短くするのは筋が違う」と測って決めたのと矛盾しない）。
+const TRAIL_KEY = "so7-blackbox-trail-v1";
+const TRAIL_MAX = 32;
+let trail = [];
 const HEARTBEAT_MS = 5000;
 // 「さっきまで動いていた」とみなす猶予。これより前の記録なら、単に前回きちんと閉じて時間が
 // 経ってから開き直しただけの可能性が高いので不審扱いしない。
@@ -519,6 +530,25 @@ function writeRecord(extra) {
       ...(extra || {}),
     };
     localStorage.setItem(KEY, JSON.stringify(rec));
+    // 🔴【続き1061】足あとは**別の鍵**へ、**短い欄だけ**で。
+    //   ⚠ 上の1件（KEY）の方が大事なので**後に**書く（容量で弾かれても本体は残る）。
+    //   ⚠ 欄名を1文字にしてあるのは、32件ぶんが localStorage と行動ログの両方に乗るため。
+    try {
+      trail.push({
+        t: rec.t,
+        g: tag || null, // いま張った物の名前（noteBlackboxWeight の引数）
+        T: totalNow, // 画像＋canvas
+        A: allNow, // ＋WebGL・音・先読み
+        H: now, // JSヒープ（iOS では 0）
+        L: weight.layersMB ?? null, // 合成レイヤーの見積り（上限）
+        X: weight.gl_texMB ?? null, // WebGL のテクスチャ
+        D: weight.domNodes ?? null,
+      });
+      if (trail.length > TRAIL_MAX) trail = trail.slice(-TRAIL_MAX);
+      localStorage.setItem(TRAIL_KEY, JSON.stringify(trail));
+    } catch {
+      /* 容量で弾かれても本体の記録は残っている */
+    }
   } catch {
     /* localStorage不可（プライベートモード等）でも致命的でない */
   }
@@ -613,8 +643,26 @@ export function getBlackboxSummary() {
   };
 }
 
+// 🔴【続き1061】前回の足あと。**読むのは起動時の1回だけ**で、読んだらすぐ消す
+//   （次の回の足あとと混ざらないように）。
+function readTrail() {
+  try {
+    const a = JSON.parse(localStorage.getItem(TRAIL_KEY) || "null");
+    return Array.isArray(a) ? a.slice(-TRAIL_MAX) : null;
+  } catch {
+    return null;
+  }
+}
+
 function init() {
   const prev = readRecord();
+  const prevTrail = readTrail();
+  try {
+    localStorage.removeItem(TRAIL_KEY);
+  } catch {
+    /* 消せなくても次の setItem で上書きされる */
+  }
+  trail = [];
   const now = Date.now();
   // 前回記録があり、クリーン終了マークが無く、つい先ほど（RECENT_MS以内）まで動いていて、
   // かつ「対局中だった」か「未捕捉エラーがあった」なら、不審な落下（クラッシュ/ブラウザによる
@@ -648,6 +696,12 @@ function init() {
       // 🔴 **場面ごとの最大（画像＋canvas の合計MB）。落ちた時に何を抱えていたかはここで読む。**
       //    例: {"victory-gather-canvas":59} なら、勝利演出の全画面canvasを張っていた時に59MB。
       prevTagPeaks: prev.tagPeaks ?? null,
+      // 🔴🔴【続き1061】**落ちる直前の足あと**（古い順。1件＝1回の記録）。
+      //   t=時刻 / g=その時に張った物 / T=画像＋canvas / A=＋WebGL・音 /
+      //   H=JSヒープ / L=合成レイヤー / X=WebGLテクスチャ / D=DOMの数。
+      //   ⚠ **増え方**を読むための欄。1枚の静止画（prevPeak*）では分からなかった
+      //     「どこから急に増えたか」をここで見る。
+      prevTrail: prevTrail ?? null,
       prevImgCount: prev.imgCount ?? null,
       prevDomNodes: prev.domNodes ?? null,
       // 【#543・2026-11-10】画像・canvas に写らない量。勝利演出の後に落ちる報告が6回目で、
