@@ -53,6 +53,29 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-10",
+    summary: [
+      "続けて何枚も置く効果のテンポが速くなりました",
+    ],
+    items: [
+      "増殖する樹々・合同建設・白の意思の覚醒のように、山札から**続けて何枚も置く**効果の配置の演出を、**2枚目から速く**しました（1枚目は今までどおりの速さなので、動きの形はそのまま見えます）。ユーザー要望 #1010。⚠ 人が1枚ずつ置いている時は今までどおりの速さに戻ります。",
+    ],
+    summaryEn: [
+      "Placing several cards in a row now moves along faster",
+    ],
+    itemsEn: [
+      "Effects that place several cards from the deck in a row (Multiplying Trees, Joint Construction, Awakening of the White Will) now play the placement animation faster from the second card onward. The first card keeps its original speed, so the motion still reads clearly. Placing cards one at a time by hand is unchanged.",
+    ],
+    devItems: [
+      "ユーザー要望 #1010「増殖する木々など裏向きで複数枚裏向き置いていくような効果の時、配置する演出のテンポをもっと早くしたい！」。",
+      "🔴 **呼び出し口ごとに「速く」を渡さない。** `helpers.placeFromDeck` は engine に**12か所以上**あり、1つずつ直すと必ず取りこぼす（#477 の家族）。⇒ 着地の演出の**1か所**（`cardLandingTimingsForRun`）で「直前の着地から間が空いていないか」を見る形にしたので、**どの効果でも効く**。2枚目から glide/hold/drop を **0.45倍**（950ms → 約428ms）。管理者モードのスライダー（`--card-landing-*`）はそのまま効く（その値に掛けるだけ）。",
+      "🔴🔴 **最初の書き方は1件も速くならなかった。** 間合いを「前の着地が*始まって*から 900ms」で測っていたが、**1枚ぶんの演出が 950ms かかる**ので、どれだけ続けて置いても間合いがそれを超える＝**連続と判定されない**。⇒ 「前の着地が*終わって*から 400ms」へ。**計器を見なければ『直した』と言い切っていた。**",
+      "実測 `scratchpad/_p1010rig.mjs`（本物の index.html・本物の対局・本物の `placeFromDeckForEffect` を6回・例外0・**本番への通信0件**）: **6.1秒 → 3.4秒（−44%）**。1枚目は 1012→1002ms と**変わらず**、2枚目以降が 999→474ms。🔴 **A/B**: main.js を HEAD に戻すと6枚とも 1000ms 前後。",
+      "⚠ **正直な但し書き**: この測定は**盤面の WebGL を畳んだ状態**のもの。WebGL を出したままだと、この端末（ヘッドレス＝CPUで描く）では**1枚につき 1.3〜2秒の描き直し**が入って差が埋もれる。本物の端末の記録（#1013）では1コマ **42ms** なので、実機では描き直しは 1枚あたり 0.1秒程度＝**演出の長さが支配的**。⚠ **実機では見ていない。**",
+      "ⓘ ついでに分かったこと: 置く時間の内訳は「山札から引く **20〜40ms**」＋「着地の演出 **950ms**」で、**引く方はほぼ無料**。遅さは全部演出の長さだった（＋WebGL の描き直し）。",
+    ],
+  },
+  {
+    date: "2026-12-10",
     fixes: [
       "スマホ・タブレットで、自分のロックエリアのファーストカードやエターナルカード（ノワールを含む）を長押ししても、カードの補足が開きませんでした。",
     ],

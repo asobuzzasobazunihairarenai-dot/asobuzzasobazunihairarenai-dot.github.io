@@ -11113,6 +11113,37 @@ function cardLandingTimings() {
     liftScale: num("--card-landing-lift-scale", 1.08), // 上空の高さ＝駒の高さ×これ
   };
 }
+
+// 🔴🔴【#1010・続き1056】**続けて何枚も置く時は、2枚目から速くする。**
+//   報告「増殖する木々など裏向きで複数枚裏向き置いていくような効果の時、
+//   配置する演出のテンポをもっと早くしたい！」。
+//   置く演出は**1枚ずつ await する**（engine の `await helpers.placeFromDeck(dest)`）ので、
+//   1枚 580ms（glide300＋hold130＋drop150）× 枚数ぶん待つことになる
+//   ——増殖する樹々は最大8マスなので**4.6秒**。
+//   🔴 **呼び出し口ごとに「速く」を渡さない。** `helpers.placeFromDeck` は engine に
+//     **12か所以上**あり、1つずつ直すと必ず取りこぼす（#477 の家族）。
+//     ⇒ **ここ1か所で「直前の着地から間が空いていないか」を見る**ので、どの効果でも効く。
+//   ⚠ **1枚目は今までどおり。** 動きの形はそのまま見せて、続きだけ速くする（テンポが出る）。
+//   ⚠ 人が1枚ずつ置いている時は間が空くので、**今までどおりの速さ**に戻る。
+//   ⚠ 管理者モードのスライダー（--card-landing-*）はそのまま効く（その値に掛けるだけ）。
+//   🔴🔴 **間合いは「前の着地が*終わって*から」で測る。**
+//     最初は「前の着地が*始まって*から」で測って **1件も速くならなかった**
+//     ——1枚ぶんの演出が 950ms かかるので、どう続けて置いても間合いが 900ms を超える
+//     （＝連続と判定されない）。**計器を見なければ「直した」と言い切っていた。**
+const LANDING_RUN_GAP_MS = 400; // 前の着地が終わってからこれ以内に始まったら「続けて置いている」
+const LANDING_RUN_SCALE = 0.45; // 2枚目以降の速さ（950ms → 約428ms）
+let 直前の着地終了 = 0;
+function cardLandingTimingsForRun() {
+  const t = cardLandingTimings();
+  const 続き = performance.now() - 直前の着地終了 < LANDING_RUN_GAP_MS;
+  if (!続き) return t;
+  return {
+    ...t,
+    glide: Math.round(t.glide * LANDING_RUN_SCALE),
+    hold: Math.round(t.hold * LANDING_RUN_SCALE),
+    drop: Math.round(t.drop * LANDING_RUN_SCALE),
+  };
+}
 // 「上空」の高さ＝ほぼ駒の高さ（既定：駒の高さより ほんの少し上）。盤面の駒(.piece＝3D立方体)の
 // 投影高さ×--card-landing-lift-scale。駒が無い時はマスの約半分で保険。
 function cardLandingLiftPx(refRect) {
@@ -11206,7 +11237,7 @@ function playCardCellLanding(sourceRect, cellLocation, tokenId, landFaceUp = fal
   const boardTilt = flat2d ? "rotateX(0deg)" : `rotateX(${tiltDeg}deg)`;
   ghost.style.transform = `translate(${from.x}px, ${from.y}px) translate(-50%, -50%) rotateX(0deg) scale(${startScale})`;
   document.body.appendChild(ghost);
-  const t = cardLandingTimings();
+  const t = cardLandingTimingsForRun(); // 🔴【#1010・続き1056】続けて置いている時は2枚目から速い
   return new Promise((resolve) => {
     requestAnimationFrame(() => {
       // フェーズ1: マスの真上(上空)へ すーーっと（強めの減速でピタッと止まる感＝easeOutExpo風）。
@@ -11235,6 +11266,7 @@ function playCardCellLanding(sourceRect, cellLocation, tokenId, landFaceUp = fal
       // 実機では 60〜200ms のあいだ「箱はあるが絵が無い」＝カードが一瞬消えて見える。
       flushBoard3d();
       requestAnimationFrame(() => requestAnimationFrame(() => ghost.remove()));
+      直前の着地終了 = performance.now(); // 🔴【#1010・続き1056】次の1枚が「続き」かを測る基準
       resolve(); // 着地完了→次のアクションへ
     }, t.glide + t.hold + t.drop + 20);
   });
