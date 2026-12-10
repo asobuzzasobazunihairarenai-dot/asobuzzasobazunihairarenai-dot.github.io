@@ -6950,10 +6950,25 @@ document.addEventListener(
           if (tok && tok.location.zone === "lock" && SIDE_TO_SEAT[tok.location.side] === getSelfSeat()) {
             e.preventDefault();
             e.stopPropagation();
-            if (isHandPhaseActive()) {
-              void tryUseLockedUsableCard(cardEl.dataset.tokenId);
+            const 使う = () => {
+              if (isHandPhaseActive()) {
+                void tryUseLockedUsableCard(cardEl.dataset.tokenId);
+              } else {
+                showQuickNote(t("game.handEffect.onlyHandPhase"));
+              }
+            };
+            // 🔴🔴【#1008・続き1055】報告「対戦中にノワールを長押ししても補足が開かない」。
+            //   ここは capture フェーズで pointerdown を **stopPropagation** するので、
+            //   長押しを受け持つハンドラ（document の pointerdown）へ**一度も届いていなかった**。
+            //   ⇒ 指・ペンの時は長押しの土台へ預け、**長押しなら拡大→上へ払って補足**、
+            //     **素早いタップなら今までどおり使う**に分ける（マウスはホバー拡大と
+            //     右クリックの補足が元から在るので、今までどおりその場で使う）。
+            //   ⚠ ノワールだけの話ではない——**自分のロックエリアのファースト／エターナル全部**
+            //     （is-usable-while-locked）が同じ理由で補足を開けなかった。
+            if (e.pointerType === "touch" || e.pointerType === "pen") {
+              startTouchHoldOrDrag(e, null, { onQuickTap: 使う });
             } else {
-              showQuickNote(t("game.handEffect.onlyHandPhase"));
+              使う();
             }
             return;
           }
@@ -19897,7 +19912,13 @@ const PEEK_NOTE_SWIPE_PX = 36;
 //   計算し直していたこと——親指で上へ払うと弧を描くので、途中で「横の方が大きい」に
 //   なって**出ていた構えが消えていた**。最初に構える条件は変えていない。
 const PEEK_NOTE_KEEP_RATIO = 0.6;
-function startTouchHoldOrDrag(e, hit) {
+// 🔴🔴【#1008・続き1055】`opts.onQuickTap`: hit が null（＝掴めない札の「拡大だけ」の
+//   長押し）で、**長押しにならずに素早く離した**時に呼ぶ。
+//   自分のロックエリアのファースト／エターナルは、下の capture のハンドラが
+//   pointerdown を横取りして**その場で使ってしまう**ので、長押しが一度も始まらず
+//   補足を開けなかった（報告 #1008）。⇒ 横取り側は「使う」をここへ預けて、
+//   **長押しなら拡大・上へ払えば補足、素早いタップなら今までどおり使う**に分ける。
+function startTouchHoldOrDrag(e, hit, opts = {}) {
   const startX = e.clientX;
   const startY = e.clientY;
   let settled = false; // ドラッグ開始・タイムアウト・指離しのいずれかが起きたらtrue
@@ -19979,7 +20000,8 @@ function startTouchHoldOrDrag(e, hit) {
       // （isSameLocation判定）を通す。
       // 【B-1】hit が null＝「拡大だけ」の長押し。素早いタップでは何もしない
       //   （マスのタップは capture フェーズのハンドラが既に処理している）。
-      if (!hit) { settled = true; releaseAbortSlot(); return; }
+      // 🔴【#1008・続き1055】掴めない札の素早いタップ。預かっている「使う」があれば呼ぶ。
+      if (!hit) { settled = true; releaseAbortSlot(); opts.onQuickTap?.(); return; }
       if (hit.kind === "pile") startPileDrag(e, hit.pile);
       else startTokenDrag(e, hit.tokenId, hit.kind, hit.el);
       onDragEnd(ev);
