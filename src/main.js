@@ -253,6 +253,7 @@ import {
 } from "./contact-approval.js";
 import {
   getSkinImagePath,
+  getSkinImagePathForVariant,
   isJewelPieceSeat,
   getMyPieceColor,
   openPieceSkinPicker,
@@ -4494,6 +4495,20 @@ function declareColorsForEffect(requirement, cardId, player) {
       btn.type = "button";
       btn.className = "declare-colors-modal-swatch";
       btn.style.setProperty("--swatch-color", `var(--color-${color})`);
+      // 🔴【#1015・続き1060】ユーザー要望「色宣言時の各色に、それぞれの**色紋様**を
+      //   あしらうのはどう？」⇒「**中央の色ごとに異なる部分の紋様だけ**にするのはどう？」。
+      //   駒（キューブ）の絵の**中央の正方形**だけを色見本いっぱいに出す（拡大率は CSS 側）。
+      //   ⚠ **既定のスキン（variant 0）の紋様**を使う——買ったギアやジュエルのスキンでは
+      //     なく、**色ごとの本来の紋様**を見せる所なので。`getSkinImagePath`（席ごとの
+      //     選択を反映する方）を使わないのはこのため。
+      //   ⚠ 絵の場所は piece-skins.js が唯一の持ち主（パスをここで組み立てない＝続き886 の実害）。
+      //   🔴🔴 **相対パスのまま渡さない。** カスタムプロパティの中の `url()` は、
+      //     **それを使っている側の CSS ファイル**を基準に解決される（Chromium）ので、
+      //     `assets/pieces/red.webp` は style.css の隣＝ `/src/assets/...` を取りに行って
+      //     **7色とも 404**になる（実測。台がページへ直に差し込んだ時は document が基準に
+      //     なるので**絵が出てしまい、気づけなかった**）。⇒ document を基準に絶対URLへ。
+      const 紋様のURL = new URL(getSkinImagePathForVariant(color, 0), document.baseURI).href;
+      btn.style.setProperty("--swatch-art", `url("${紋様のURL}")`);
       btn.title = colorLabel(color) ?? color;
       btn.addEventListener("click", () => {
         // ユーザー要望2026-09-01「試練の儀式で3色宣言するとき、3色選択したらほかの色は

@@ -14138,15 +14138,37 @@ body.so7-report-portrait #bug-report-modal .modal-close-x {
   position: absolute;
   transform: translate(-50%, -50%);
 }
+/* 🔴【#1015・続き1060】色見本に、その色の紋様（駒の絵の中央の正方形）を乗せる。
+   ⚠ 元の絵は 384px 角で、中央の正方形は 129,129 から 126x126 ＝ ちょうど 1/3。
+      だから background-size: 305% で中央に寄せると**紋様だけ**が出る（実測）。
+   ⚠ `background` のショートハンドを使わない（指定しなかった値が初期値に戻る＝教訓9）。
+   ⚠ filter は使わない（この要素は 3D の階層の外だが、作法を揃える＝教訓1）。 */
 .declare-colors-modal-swatch {
   position: relative;
+  overflow: hidden;
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-  background: var(--swatch-color);
+  background-color: var(--swatch-color);
   border: 3px solid rgba(255, 255, 255, 0.3);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.declare-colors-modal-swatch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image: var(--swatch-art, none);
+  background-size: 305%;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+/* 選んだ色は紋様を薄くする。そうしないと下の ::after のチェックと重なって読めない
+   （実際に絵で確かめた＝案を出した時に一度そうなっていた）。 */
+.declare-colors-modal-swatch.is-selected::before {
+  opacity: 0.28;
 }
 .declare-colors-modal-swatch:hover {
   transform: scale(1.12);

@@ -53,6 +53,28 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-10",
+    summary: [
+      "色を宣言する画面の色見本に、その色の紋様が入りました",
+    ],
+    items: [
+      "色を宣言する時の7つの色見本に、**その色の紋様**（キューブの中央に彫られている、色ごとに違う印）を入れました。ユーザー要望 #1015。⚠ 選んだ色は紋様が薄くなって、チェックマークがはっきり読めます。",
+    ],
+    summaryEn: [
+      "The colour swatches in the declare-colour screen now carry each colour's emblem",
+    ],
+    itemsEn: [
+      "The seven swatches in the colour declaration screen now show each colour's own emblem — the mark engraved at the centre of that colour's cube. The emblem fades on a selected swatch so the check mark stays easy to read.",
+    ],
+    devItems: [
+      "ユーザー要望 #1015「色宣言時のこの各色のにそれぞれの色紋様をあしらうのはどう？」⇒ 絵を出した後に「**中央の色ごとに異なる部分の紋様だけ**にするのはどう？」。⇒ 駒の絵（384px角）の**中央の正方形**（129,129 から 126x126 ＝ちょうど 1/3）だけを色見本いっぱいに出す形にした（`background-size: 305%` ＋ 中央寄せ）。",
+      "⚠ 使うのは**既定のスキン（variant 0）の紋様**（`getSkinImagePathForVariant(色, 0)`）。席ごとの選択を反映する `getSkinImagePath` を使わないのは、ここが**色ごとの本来の紋様**を見せる所だから（買ったギアやジュエルのスキンを出す所ではない）。⚠ 絵の場所は piece-skins.js が唯一の持ち主（パスをここで組み立てない＝続き886 の実害）。",
+      "🔴🔴 **相対パスのままでは7色とも 404 になった。** カスタムプロパティの中の `url()` は、**それを使っている側の CSS ファイル**を基準に解決される（Chromium）ので、`assets/pieces/red.webp` が `/src/assets/pieces/red.webp` を取りに行っていた。⇒ `new URL(パス, document.baseURI).href` で絶対URLにしてから渡す。⚠ **案を出した時の台はページへ直に `<style>` を差し込んでいた**ので document が基準になり、**絵が出てしまって気づけなかった**——計器（404の数）が拾った。",
+      "⚠ 選んだ色は紋様を薄く（0.28）する。そうしないとチェックマークと重なって読めない（案を出した時に実際そうなっていて、**絵を見て気づいた**）。",
+      "実測 `scratchpad/_p1015rig.mjs`（本物の index.html・本物の色宣言モーダル・例外0・**本番への通信0件**）: **OK 6 / NG 0**。①7色とも違う紋様 ②拡大305%・中央 ③未選択1・選択中0.28 ④**絵の404が0件** ⑤丸からはみ出さない ⑥**対照**地色はそのまま。🔴 **A/B**: style.css と main.js を HEAD に戻すと **OK 2 / NG 4**（紋様0種）。**絵も旧新で撮って並べた。**",
+    ],
+  },
+  {
+    date: "2026-12-10",
     devItems: [
       "🔴🔴 **#1014 の説明の訂正（ユーザー指摘）**: 直前の記録に「ファーストカードも `placed` なので**全員が1色ぶん**効果でロックできなかった」と書いたが**誤り**。**ノワールは無色なので『置いているだけ』、ほかのファーストカードは『ロックしている』扱い**。コードもそのとおりで、`SETUP_ASSIGN_FIRST_CARDS` は `placed` を付けていない（ブーストの `first-blank-*` も同じ）。⇒ **今回の直しで開くのはノワールの枠だけ**で、**直しそのものは正しい**（説明だけが間違っていた）。⚠ 記録は消さず、訂正を足す形にしてある。",
     ],
