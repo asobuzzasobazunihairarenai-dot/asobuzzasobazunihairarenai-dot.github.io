@@ -54,6 +54,32 @@ export const CHANGELOG = [
   {
     date: "2026-12-10",
     summary: [
+      "盤面のカードが壊れる時、カードが砕け散るようになりました",
+    ],
+    summaryEn: [
+      "Cards destroyed on the board now shatter into pieces",
+    ],
+    items: [
+      "盤面やロックエリアのカードが壊された時、これまでは傾いて落ちながら消えるだけでした。これからは**カードが割れて、かけらが外へ飛び散ります**。割れた瞬間だけ白く光るので、「壊れた」という手応えが出ます。ワイナウェアで燃やされた時の赤、白の意思の覚醒で飛ばされた時の白も、これまでどおりかけらに乗ります。⚠ 一度にたくさん壊れる時は、端末が重くならないよう**かけらの数を控えめ**にしています。動きを控える設定では、飛ばさずその場で消えます。",
+    ],
+    itemsEn: [
+      "When a card on the board or in a lock area was destroyed, it used to just tilt, drop and fade. Now **the card breaks apart and the pieces fly outwards**, with a white flash at the moment it shatters, so a break really feels like one. The red of Wynauer's fire and the white of White Awakening still tint the pieces as before. Note: when many cards break at once we keep the number of pieces down so your device stays smooth, and with reduced motion turned on they fade in place instead of flying.",
+    ],
+    devItems: [
+      "ユーザー提案（2026-12-10）「盤面のカードを破壊する時はカードが砕け散るような演出とか？」。続き1050 の次の項目。",
+      "作り: 同じ絵の URL のまま clip-path: inset() で**格子に切り分けて**外へ飛ばす（3x2、枚数が多い時は 2x2）。絵は1枚しか読まないので**画像のメモリは増えない**（画像は幅×高さ×4バイトで効く＝#223）。",
+      "🔴 DOM の予算を実測で合わせた。旧は1枚あたり **8個**（ghost+face+火の粉6）、枚数が多い時は **5個**（火の粉3）。新は 1枚だけの時 10個（+2）、**枚数が多い時は火の粉を出さず 5個＝旧と同じ**。上限30枚・順にずらす・音は1回だけ、という既存の作法はそのまま。ここは落ちる不具合（#974〜）でメモリの山になっている所なので、見た目のために増やさない。",
+      "🔴 砕ける時は入れ物（ghost）の落下アニメを止める（.is-shatter）。両方動かすと二重に薄くなり、かけらが飛ぶ前に消える。",
+      "🔴 火（is-fire）・光（is-light）の色づけは .board-discard-face に付いていたので、**かけら側にも足さないと黙って消える**。:is(.board-discard-face, .board-discard-shard) で両方に当てた。",
+      "🔴 キーフレームの区切りごとに曲線が掛かり直すので、薄くする区切りを早い所に置くと走っている時間のほとんどが見えない（実測: 760ms のうち 300ms で既に不透明度 0.12 ＝ 絵に何も写らなかった）⇒ 64% まで濃いまま保つ区切りを足した。",
+      "⚠ body.reduce-motion という名前を一度書いたが、**このアプリに存在しない**（grep で自分が足した1件だけ）。本物は reduce-glow。新しいクラス名を使う前に grep する。",
+      "実測 _p1051rig.mjs（本物の対局・本番への通信0件）: OK 10 / NG 0。A/B: HEAD に戻すと かけら0・面1のまま。絵は**アニメの時計を自分で合わせて**（Web Animations の currentTime）90/300/560ms の3点で撮り、散らばり 3→29→34・濃さ 0.99→0.93→0.38 を確かめた。",
+      "🔴 台のミス3件（記録）: ①setTimeout のラベルを信じて「420ms で幽霊が消えた」と読んだが、**本当の経過を記録していなかった**。測り直すと画面が1コマで 127ms→849ms へ飛んでおり（720ms 止まっていた）、何も壊れていなかった。⇒ 絵も数字も**実時刻を記録する**か、アニメの時計を自分で合わせる。②DOM の期待値を「元は7個」と**推測で**書いて嘘の合格を出した（実測は8個/5個）＝続き1039・1046 と同じ過ち。⇒ A/B で旧を実測してから比べる。③python がこの端末で動かず、置換が当たっていないのに node が古い台を走らせた（「直した」が出ていないのに先へ進んだ）。",
+    ],
+  },
+  {
+    date: "2026-12-10",
+    summary: [
       "カード効果でカードを置いた時の光が、そのカードの色になりました",
     ],
     summaryEn: [

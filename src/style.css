@@ -2412,16 +2412,67 @@ body.reduce-glow .rainbow-lock-sweep {
   box-shadow: 0 0 0.5rem 0.05rem rgba(var(--discard-rgb, 226, 232, 240), 0.55);
 }
 /* 火（ワイナウエア）は下から炙られたように、光（白の意思）は白く飛ばす。 */
-.board-discard-ghost.is-fire .board-discard-face {
+/* 🔴【続き1051】**かけらにも同じ味を乗せる。** 火（ワイナウェア）・光（白の意思）の色づけは
+   元は .board-discard-face に付いていたが、砕ける形ではその要素を使わなくなったので、
+   かけら側にも同じ指定を足す（足し忘れると**火と光の演出が黙って消える**）。
+   ⚠ 影は後から書いた方が丸ごと上書きする（教訓10）ので、1つの box-shadow にまとめて書く。 */
+.board-discard-ghost.is-fire :is(.board-discard-face, .board-discard-shard) {
   box-shadow: 0 0 0.7rem 0.1rem rgba(255, 96, 48, 0.8), inset 0 -0.5rem 0.7rem rgba(255, 60, 0, 0.6);
 }
-.board-discard-ghost.is-light .board-discard-face {
+.board-discard-ghost.is-light :is(.board-discard-face, .board-discard-shard) {
   box-shadow: 0 0 1rem 0.22rem rgba(255, 255, 255, 0.95);
+}
+/* かけらは元の面と同じ縁の光を持つ（面側の指定を引き継がないため、ここにも書く）。 */
+.board-discard-shard {
+  box-shadow: 0 0 0.4rem 0.04rem rgba(var(--discard-rgb, 226, 232, 240), 0.5);
 }
 @keyframes board-discard-fall {
   0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); filter: brightness(1); }
   22% { opacity: 1; transform: translate(0, -6%) rotate(-3deg) scale(1.05); filter: brightness(1.5); }
   100% { opacity: 0; transform: translate(0, 26%) rotate(9deg) scale(0.72); filter: brightness(0.7); }
+}
+
+/* 🔴【続き1051・ユーザー要望】**盤面のカードを壊す時は、カードが砕け散る。**
+   （「盤面のカードを破壊する時はカードが砕け散るような演出とか？」）
+   作り: カードの絵を同じ URL のまま**格子に切って**（clip-path: inset）、
+   それぞれを外へ飛ばす。絵は1枚しか読まないので**画像のメモリは増えない**。
+   ⚠ **DOM の数を増やさない。** 元は「面1個＋火の粉6個＝7個」。砕ける時は
+     「かけら6個＋火の粉3個＝9個」に収め、**枚数が多い時はかけら4個＋粒2個＝6個**
+     （＝元より少ない）まで落とす。白の意思の覚醒のように一度に何枚も捨てられる
+     ことがあり、ここは**落ちる不具合（#974〜）でメモリの山になっている所**なので、
+     見た目のために重くしない。
+   ⚠ 砕ける時は**入れ物の落下は止める**（.is-shatter）。両方動かすと二重に薄くなり、
+     かけらが飛ぶ前に消えてしまう。
+   ⓘ ここは盤面の3D階層の**外**（body直下・position:fixed）なので filter を使ってよい
+     （教訓1 が効くのは preserve-3d の中だけ。既存の board-discard-fall も使っている）。*/
+.board-discard-ghost.is-shatter {
+  animation: none;
+  opacity: 1;
+}
+.board-discard-shard {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  border-radius: 0.1rem;
+  animation: board-discard-shard 760ms cubic-bezier(0.18, 0.6, 0.3, 1) forwards;
+}
+@keyframes board-discard-shard {
+  /* 割れた瞬間だけ白く光らせる（別の DOM を足さずに「ひび」の手応えを出す）。
+     🔴 **濃さは最後まで保つ。** 区切りごとに曲線が掛かり直すので、薄くする区切りを
+     早い所に置くと**走っている時間のほとんどが見えない**（実測: 760ms のうち 300ms の
+     時点で既に不透明度 0.12 ＝ 絵に何も写らなかった）。64% までは濃いまま飛ばす。 */
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); filter: brightness(2.1); }
+  9% { opacity: 1; transform: translate(calc(var(--sx) * 0.06), calc(var(--sy) * 0.06)) rotate(calc(var(--rot) * 0.08)) scale(1.04); filter: brightness(1.35); }
+  64% { opacity: 0.92; }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) rotate(var(--rot)) scale(0.72); filter: brightness(0.55); }
+}
+/* 動きを控える設定では、飛ばさずその場で色を落として消す（消すと何が起きたか分からなくなる）。 */
+body.reduce-glow .board-discard-shard {
+  animation-duration: 420ms;
+  --sx: 0px;
+  --sy: 0px;
+  --rot: 0deg;
 }
 /* 散る火の粉。--ex/--ey は JS が1粒ずつ向きを決める。 */
 .board-discard-ember {

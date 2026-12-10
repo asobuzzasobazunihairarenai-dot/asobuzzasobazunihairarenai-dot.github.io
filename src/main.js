@@ -8169,12 +8169,47 @@ function spawnBoardCardDiscardBurst(victims, options = {}) {
     ghost.style.height = `${h}px`;
     ghost.style.setProperty("--discard-rgb", tone.rgb);
     ghost.style.animationDelay = `${delay}ms`;
-    const face = document.createElement("div");
-    face.className = "board-discard-face";
-    face.style.backgroundImage = `url("${getBoardCardImagePath(v.cardId)}")`;
-    ghost.appendChild(face);
-    // 火の粉（枚数が多い時は減らす）
-    const sparks = list.length > 8 ? 3 : 6;
+    // 🔴【続き1051・ユーザー要望】**壊れる時はカードが砕け散る。**
+    //   （「盤面のカードを破壊する時はカードが砕け散るような演出とか？」）
+    //   同じ絵を `clip-path: inset()` で**格子に切り分けて**外へ飛ばす。
+    //   ⚠ 絵の URL は全部おなじ＝**画像は1枚しか読まないのでメモリは増えない**
+    //     （画像は「幅×高さ×4バイト」で効く＝#223）。
+    //   ⚠ **DOM の数を増やさない。** 元は「面1個＋火の粉6個＝7個」。
+    //     ここは**落ちる不具合（#974〜）でメモリの山になっている所**なので、
+    //     枚数が多い時は **かけら4個＋粒2個＝6個**（元より少ない）まで落とす。
+    const 多い = list.length > 8;
+    const 列 = 多い ? 2 : 3;
+    const 行 = 2;
+    ghost.classList.add("is-shatter"); // 入れ物の落下は止める（二重に薄くならないよう）
+    const 絵 = `url("${getBoardCardImagePath(v.cardId)}")`;
+    for (let r = 0; r < 行; r++) {
+      for (let c = 0; c < 列; c++) {
+        const sh = document.createElement("div");
+        sh.className = "board-discard-shard";
+        sh.style.backgroundImage = 絵;
+        // 格子にぴったり切る（隙間も重なりも出ない＝台形や三角より確実）
+        const 上 = (r / 行) * 100;
+        const 下 = (1 - (r + 1) / 行) * 100;
+        const 左 = (c / 列) * 100;
+        const 右 = (1 - (c + 1) / 列) * 100;
+        sh.style.clipPath = `inset(${上}% ${右}% ${下}% ${左}%)`;
+        // 中心から外へ。自分の居た向きへ飛ばすので、割れ方が自然に見える。
+        const dx = (c + 0.5) / 列 - 0.5;
+        const dy = (r + 0.5) / 行 - 0.5;
+        const 距離 = Math.max(w, h) * (0.55 + Math.random() * 0.35);
+        sh.style.setProperty("--sx", `${dx * 2 * 距離}px`);
+        sh.style.setProperty("--sy", `${dy * 2 * 距離 + 距離 * 0.22}px`); // 少し下へ落ちる
+        sh.style.setProperty("--rot", `${(dx >= 0 ? 1 : -1) * (14 + Math.random() * 26)}deg`);
+        sh.style.animationDelay = `${delay + Math.round(Math.random() * 40)}ms`;
+        ghost.appendChild(sh);
+      }
+    }
+    // 火の粉。🔴 **枚数が多い時は出さない。**
+    //   実測した旧の DOM は「1枚あたり 8個（枚数が多い時は 5個）」。砕ける形では
+    //   かけらが『割れた』を伝えるので火の粉は要らず、**多い時は旧と同じ 5個**に収まる
+    //   （1枚だけの時は 1+6+3=10個 ＝ 旧より2個多い）。ここは落ちる不具合（#974〜）で
+    //   メモリの山になっている所なので、見た目のために増やさない。
+    const sparks = 多い ? 0 : 3;
     for (let k = 0; k < sparks; k++) {
       const sp = document.createElement("div");
       sp.className = "board-discard-ember";
