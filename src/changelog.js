@@ -52,6 +52,32 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-10",
+    summary: [
+      "カード効果でカードを置いた時の光が、そのカードの色になりました",
+    ],
+    summaryEn: [
+      "The glow when an effect places a card now matches that card's colour",
+    ],
+    items: [
+      "カード効果で盤面にカードを置いた時、「ここに置いたよ」と光るマスの色が、これまではどのカードでも同じ金色でした。これからは**使ったカードの色**で光ります（赤いカードなら赤、青いカードなら青）。どの効果で置かれたのかが、ひと目で分かります。黒や noir のカードは、そのままだと盤の上で見えないので、少し明るい色にしてあります。なないろの欠片だけは色が虹なので、これまでどおりの金色です。手で置いた時も金色のままです。",
+    ],
+    itemsEn: [
+      "When a card effect placed a card on the board, the cell that lit up to show \"it went here\" was always the same gold, whatever the card. Now it glows in **the colour of the card you used** (red for a red card, blue for a blue one), so you can tell at a glance which effect placed it. Black and noir cards are lightened a little, because those colours are invisible against the board. Rainbow Shard keeps the old gold, since its colour is a rainbow, and so does placing a card by hand.",
+    ],
+    devItems: [
+      "ユーザー提案（2026-12-10）「カード効果による盤面へのカード配置時のエフェクトをその効果カードの色にするとか？」。",
+      "🔴 呼び出し口ごとに色を渡さない: markPlacedLocation は card-effect-engine に8か所以上あり、1つずつ渡すと必ず取りこぼす（#477 の家族）。いま走っている効果カードを1か所で持っている currentEffectCardIdForReason から引く形にした。",
+      "🔴 色はマスごとに持つ（justPlacedLocations を Set → Map へ）。1個の変数だと、3秒の余韻が重なった時に先に置いたマスまで後の効果の色に変わる。",
+      "🔴 JS に色の表を作らない: BOOST_COLOR_HEX / MDB_COLOR_HEX / MDL_COLOR_HEX が既に3つ在るので4つ目を作らず、JS は data-placed-color の印だけを出して CSS 側で既存の --color-<色> を引く。濃淡は color-mix（style.css で既に34か所の実績あり）。",
+      "⚠ --color-rainbow は色ではなく linear-gradient なので outline-color に使えない ⇒ rainbow は印を出さず金のまま。",
+      "🔴 黒(#1e293b)と noir(#4b3f66)はそのままでは盤の上で見えない。この光は「どこに置いたか分かるように」という要望で足した物なので、暗い色で見えなくするのは本末転倒（#453 の家族）⇒ 明るい方へ寄せた（実測の明るさ 0.57 / 0.58）。",
+      "実測 _p1050rig.mjs（本物の対局・本番への通信0件）: OK 6 / NG 0。10色とも光が全部ちがう・効果の外と rainbow は金のまま。🔴 A/B: HEAD に戻すと全部おなじ金（1種）＝変更が効いていることの裏打ち。絵でも旧新を並べて確かめた。",
+      "⚠ 台のミス5件（記録）: ①カードidを綴りで決め打ちして6色が null になり「コードが悪い」と読みかけた（本物のidは cards-data.js から取る）。②置換スクリプトが2つ目の印で process.exit したため、1つ目の成功分まで書かれずに捨てられていた ⇒ 当たった分は必ず書く。③アニメの途中の outline を読んでいたので同じ色でも値がばらつき「全部ちがう」という嘘のOKが出た ⇒ body.reduce-glow でアニメを止めてから読む。④getComputedStyle はカスタムプロパティを解決せず文字のまま返すので、--placed-glow では色の判定にならない ⇒ outlineColor を読む。⑤明るさの判定を3回間違えた（oklab を RGB と思って足す → srgb の中の rgb を拾って 0.5 を返す → やっと本物）。",
+      "⚠ 絵を見なければ気づけなかった: 数字が 6/6 合格した後の絵で、7マスとも金色のまま＝撮る側の台が古いidのままだと分かった（測る側だけ直して撮る側を直し忘れていた）。続き1047 と同じ教訓。",
+    ],
+  },
+  {
     date: "2026-12-09",
     fixes: [
       "ハンドフェイズで自分の足元にカードを置いて到達効果が始まったのに、そのままムーブフェイズへ進んで駒が勝手に動いてしまうことがありました。到達効果が終わるまで、ほかの行動は始まりません。",

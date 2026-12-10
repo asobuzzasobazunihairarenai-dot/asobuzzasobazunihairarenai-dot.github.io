@@ -6644,7 +6644,15 @@ let pendingPlacementLocations = new Set();
 // Locationsは「これから置く場所」（置く前）の目印だが、こちらは「今まさに置いた場所」
 // （置いた後）の目印で、効果全体の完了を待たず一定時間で自動的に消える（数秒で消える他の
 // 演出と同じ考え方、対象マスは複数になり得るためSetで持つ）。
-let justPlacedLocations = new Set();
+// 🔴【続き1050・ユーザー要望】**置いた光を「その効果カードの色」にする**
+//   （「カード効果による盤面へのカード配置時のエフェクトをその効果カードの色にするとか？」）。
+//   🔴 **色はマスごとに持つ**（Set ではなく Map）。1個の変数で持つと、3秒の余韻が重なった時に
+//     **先に置いたマスまで後の効果の色に変わる**（同じ効果の中なら揃うが、別の効果が続くとズレる）。
+let justPlacedLocations = new Map();
+//   ⚠ **呼び出し口ごとに色を渡さない。** markPlacedLocation の呼び出しは card-effect-engine に
+//     8か所以上あり、1つずつ渡すと必ずどれか取りこぼす（#477 の家族）。いま走っている効果カードは
+//     `currentEffectCardIdForReason` が**1か所で**持っているので、そこから引く。
+//   ⚠ 効果の外（手で置いた時）は null ＝ **今までどおりの金色**に落ちる。
 let justPlacedClearTimer = null;
 
 // 画面を覆って返事を待つモーダルの背景が、いま実際に出ているか。
@@ -10897,7 +10905,11 @@ const JUST_PLACED_HIGHLIGHT_MS = 3000;
 // （実機ログで最大9秒待っていた）ので、その頃には光が消えていて、文面の「光っているマスの」が
 // 何も指していなかった（ユーザー報告「ワイナウェアで捨てたマスがどこかわからなかった」）。
 function markEffectJustPlaced(location, options) {
-  justPlacedLocations.add(`${location.row},${location.col}`);
+  // 🔴【続き1050】いま走っている効果カードの色を、**そのマスに**覚える（上の説明を参照）。
+  //   ⚠ `rainbow` は色ではなく虹のグラデーション（--color-rainbow）なので outline-color に使えない
+  //     ⇒ 印を出さず、今までどおりの金色にする。
+  const 効果の色 = getCardDefinition(currentEffectCardIdForReason)?.color ?? null;
+  justPlacedLocations.set(`${location.row},${location.col}`, 効果の色 && 効果の色 !== "rainbow" ? 効果の色 : null);
   clearTimeout(justPlacedClearTimer);
   justPlacedClearTimer = setTimeout(() => {
     justPlacedLocations.clear();
@@ -16695,10 +16707,15 @@ function render() {
   }
   // ユーザー要望「配置後ここに配置したよがわかるように配置場所をしっかりハイライト
   // してください。マスの枠だけでなくカードの面もね」。
-  for (const key of justPlacedLocations) {
+  for (const [key, 色] of justPlacedLocations) {
     const [row, col] = key.split(",").map(Number);
     const targetEl = findLocationElement(table, { zone: "cell", row, col });
-    if (targetEl) targetEl.classList.add("card-effect-just-placed");
+    if (!targetEl) continue;
+    targetEl.classList.add("card-effect-just-placed");
+    // 🔴【続き1050】色は CSS 側の `--color-<色>` を引くための印だけを渡す
+    //   （JS に色の表を作らない＝既に BOOST_COLOR_HEX 等が3つ在るので4つ目を作らない）。
+    if (色) targetEl.dataset.placedColor = 色;
+    else delete targetEl.dataset.placedColor;
   }
   fitTableToViewport();
   // 「手札を画面下に固定する」設定がONなら、自分の手札(扇＋公開ドロー)を盤面ズームの外側の

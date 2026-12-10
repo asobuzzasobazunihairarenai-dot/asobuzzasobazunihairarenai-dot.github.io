@@ -14294,20 +14294,45 @@ body.is-phone-device .declare-colors-modal.is-peeking {
    filter/opacity系の罠を避けるため、既存のphase-move-highlight-pulseと同じ手法を流用）、
    カードの面はbox-shadow（.board-card自体は3D立体では無いためfilter系でも問題無いが、
    card-effect-target-cellの既存の光り方と揃える）。 */
+/* 🔴【続き1050・ユーザー要望】**置いた光を「その効果カードの色」にする**
+   （「カード効果による盤面へのカード配置時のエフェクトをその効果カードの色にするとか？」）。
+   仕組み: JS は `data-placed-color="<色>"` の**印だけ**を付ける（色の値は渡さない）。
+   ここで既にある `--color-<色>` を引いて `--placed-base` を差し替え、濃淡はそこから作る。
+   ⚠ **JS に色の表を作らない**（BOOST_COLOR_HEX / MDB_COLOR_HEX / MDL_COLOR_HEX が既に3つ在る
+     ＝4つ目を作ると #477 の家族になる）。
+   ⚠ `--placed-base` を後から差し替えても濃淡が追いつくのは、カスタムプロパティの置換が
+     **要素ごとに使う時点**で起きるため（下の色ごとの規則が勝つ）。
+   ⚠ 印が無い時（手で置いた・なないろの欠片）は **今までどおりの金色**。*/
 @keyframes card-effect-just-placed-pulse {
-  0%, 100% { outline-color: rgba(250, 204, 21, 0.9); }
-  50% { outline-color: rgba(250, 204, 21, 0.35); }
+  0%, 100% { outline-color: var(--placed-glow); }
+  50% { outline-color: var(--placed-glow-dim); }
 }
 .cell.card-effect-just-placed {
-  outline: 3px solid rgba(250, 204, 21, 0.9);
+  --placed-base: #facc15; /* 既定＝これまでの金 */
+  --placed-glow: color-mix(in srgb, var(--placed-base) 90%, transparent);
+  --placed-glow-dim: color-mix(in srgb, var(--placed-base) 35%, transparent);
+  outline: 3px solid var(--placed-glow);
   outline-offset: -3px;
   animation: card-effect-just-placed-pulse 1.4s ease-in-out infinite;
 }
+.cell.card-effect-just-placed[data-placed-color="red"] { --placed-base: var(--color-red); }
+.cell.card-effect-just-placed[data-placed-color="orange"] { --placed-base: var(--color-orange); }
+.cell.card-effect-just-placed[data-placed-color="yellow"] { --placed-base: var(--color-yellow); }
+.cell.card-effect-just-placed[data-placed-color="green"] { --placed-base: var(--color-green); }
+.cell.card-effect-just-placed[data-placed-color="blue"] { --placed-base: var(--color-blue); }
+.cell.card-effect-just-placed[data-placed-color="pink"] { --placed-base: var(--color-pink); }
+.cell.card-effect-just-placed[data-placed-color="purple"] { --placed-base: var(--color-purple); }
+.cell.card-effect-just-placed[data-placed-color="white"] { --placed-base: var(--color-white); }
+/* 🔴 黒と noir は**そのままでは盤の上で見えない**（#1e293b / #4b3f66 ＝暗い）。
+   この光は「どこに置いたか分かるように」という要望で足した物なので、
+   暗い色で見えなくするのは本末転倒（#453 の家族）⇒ 明るい方へ寄せる。*/
+.cell.card-effect-just-placed[data-placed-color="black"] { --placed-base: color-mix(in srgb, var(--color-black) 40%, #cbd5e1); }
+.cell.card-effect-just-placed[data-placed-color="noir"] { --placed-base: color-mix(in srgb, var(--color-noir) 55%, #e9d5ff); }
 body.reduce-glow .cell.card-effect-just-placed {
   animation: none;
 }
 .cell.card-effect-just-placed .board-card {
-  box-shadow: 0 0 1.2rem 0.4rem rgba(250, 204, 21, 0.85);
+  box-shadow: 0 0 1.2rem 0.4rem color-mix(in srgb, var(--placed-base) 85%, transparent);
 }
 
 /* 7色ロック達成時の勝利モーダル。金色のグロー＋トロフィーで祝う演出。 */
