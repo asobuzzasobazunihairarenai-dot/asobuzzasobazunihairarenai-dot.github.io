@@ -26447,6 +26447,25 @@ body.reduce-glow .gomennasai-declare-card { box-shadow: none; }
   100% { translate: 0 0; }
 }
 
+/* 🔴【続き1062】**接触の決着（決まった側）。** 防いだ側には上の一式（盾・衝撃波・よろけ・
+   画面の「防いだ！」）が在るのに、**接触が成立した瞬間は到達の光の柱だけ**だった——
+   それは2秒前の「気合を入れる」とまったく同じ絵なので、見せ場になっていなかった。
+   ⇒ ①上の .block-shockwave を**色だけ変えて使い回す**（新しいアニメを増やさない＝
+   このファイルには既に219個ある） ②相手の駒がのけぞる（ここ） ③ヒットストップ（JS側）。
+   ⚠ のけぞりは `transform` ではなく **`translate`** で書く——駒の transform は立方体の
+     組み立てと突進で使っているので、上書きすると駒が崩れる（上の .is-block-recoil が
+     同じ理由でこう書かれている）。
+   ⚠ 向きは突進の向き（--knock-x / --knock-y）。JS が実際のベクトルから入れる。 */
+.piece.is-contact-knock {
+  animation: contact-knockback 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+@keyframes contact-knockback {
+  0% { translate: 0 0; }
+  24% { translate: var(--knock-x, 0px) var(--knock-y, 0px); }
+  58% { translate: calc(var(--knock-x, 0px) * -0.22) calc(var(--knock-y, 0px) * -0.22); }
+  100% { translate: 0 0; }
+}
+
 /* 画面中央の「防いだ！」。盤面の外（body直下・position:fixed）なので、ステージ変形にも
    WebGL描画のON/OFFにも左右されない。操作を邪魔しないよう pointer-events は無し。 */
 .board-flash-label {

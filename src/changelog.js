@@ -52,6 +52,34 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-11",
+    summary: [
+      "接触が決まった瞬間を、見せ場にしました",
+      "防がれた時の「よろける」動きが、見えるようになりました",
+    ],
+    summaryEn: [
+      "The moment a contact lands is now a real highlight",
+      "The stagger when a contact is blocked is now actually visible",
+    ],
+    items: [
+      "体当たりが決まった瞬間に、**ぶつかった所から衝撃波が広がり**、**ぶつかられた駒がのけぞる**ようになりました。ぶつかった瞬間には**一拍だけ時間が止まります**（当たりが重く見えるように）。⚠ 演出全体の長さは今までと同じです（止める一拍は、もともと決着の後にあった待ち時間を割り直したものです）。",
+      "あわせて、**カウンターロックで防いだ時に「攻めた側の駒がよろける」動き**が、実は多くの端末で見えていなかったのを直しました（盤面の絵の描き方の都合で、動いているのが見えない箱の方だったため）。",
+    ],
+    itemsEn: [
+      "The instant a tackle lands, a **shockwave now spreads from the point of impact** and the **piece that was hit recoils**. There is also a **single beat of hit-stop** at the moment of contact, so the blow reads as heavier. ⚠ The animation is not any longer overall - the pause is carved out of a wait that already existed after the hit.",
+      "While we were there we also fixed the **attacker's stagger when a contact is blocked by a counter lock**: on most devices it was never actually visible, because the thing being moved was the invisible box rather than the piece you see.",
+    ],
+    devItems: [
+      "🔴 **決着の瞬間が「気合を入れる」とまったく同じ絵だった。** 接触の演出は ①間 → ②気合（到達の光の柱）→ ③助走 → ④突進 → **⑤決着** の順だが、⑤で出していたのが **②とまったく同じ `spawnArrivalBurst`** だけだったので、いちばん盛り上がる所が2秒前と見分けられなかった。⇒ 防いだ側には一式（盾・衝撃波・よろけ・画面の「防いだ！」）が在ったので、**同じ部品で**決まった側にも出す。",
+      "⚠ **新しいアニメは作っていない**（style.css には既に219個ある）。`.block-shockwave` を**色だけ変えて使い回す**（決着の色＝攻めた側の色）。足したのは**のけぞり1つだけ**（`contact-knockback`）。",
+      "🔴 **のけぞりは `transform` ではなく `translate` プロパティで書く。** 駒の transform は立方体の組み立てと突進で使っているので、上書きすると駒が崩れる（既にある `.is-block-recoil` が同じ理由でそう書かれていた）。向きは突進のベクトルを JS から `--knock-x` / `--knock-y` で渡し、量は**駒の大きさに比例**させた（実画面pxの決め打ちにすると、スマホでは駒より大きく PC では見えない量になる＝続き1047 の教訓）。",
+      "🔴🔴 **ここが今回いちばんの収穫。** WebGL が駒を描いている時（既定）、DOM の駒の絵は `background-image: none !important` で剥がされている。つまり **CSS で DOM の駒を動かしても、動くのは見えていない箱**で画面は1pxも変わらない（#381/#387/#451 で3回踏んだ形）。⇒ のけぞりも**突進と同じ道**（`handLungeToDom` → `trackBoard3dAnim`）に乗せた。**そして同じ穴が `playBlockedEffect` の「攻めた側がよろける」に開いていた**——追従を頼んでいなかったので、**既定の設定では誰も見ていなかった**ことになる。こちらも同じ道に乗せた。",
+      "実測 `scratchpad/_p1062rig3.mjs`（本物の index.html・本物の対局・覗き口から**本物の `spawnContactKnockback`** を本物の駒に対して呼ぶ。src は1バイトも触らない）: **OK 6 / NG 0**・例外0・**本番への通信0件**。のけぞりは 0ms=0 → **100ms=9.6px** → 240ms=2.1px（戻りの揺り返し）→ 420ms=0・道=`webgl`・追いかけ1つ・後片付けで印も変数も追従も残らない。🔴 **A/B**: main.js と style.css を HEAD に戻すと **OK 0 / NG 6**。別の台（`_p1062rig2.mjs`）で**本物の接触プレビュー**を走らせ、決着の衝撃波が**2つ**出ること・色が攻めた側の色であること・後片付けも確かめた。",
+      "🔴🔴 **台のミス3件（この回のいちばんの反省）。** ①最初の台は見張りの輪が重すぎ（駒ごとに DOMMatrix と `debugProjectElement`）1周に200ms以上かかり、**420ms のけぞりを2コマしか拾えず嘘のNGが3件**出た。②次の台は**本物の関数の 460ms の後片付けと競走していた**（アニメは止めても `setTimeout` は実時間で進む）ので、撮った2枚はどちらも「のけぞりが終わった後」だった。③`debugProjectElement` は**追従中は null を返す**ので「板が動いたか」は地図から読めず、絵で比べようとしたら **render() が駒を作り直す**たびに変わって一致しなかった。⇒ 続き1051 と同じ手（**アニメの時計を自分で合わせる**）に切り替え、⑤は「突進とまったく同じ道に乗っているか」で測った。**3件とも計器ではなく台が間違っていた。**",
+      "⚠ **ヒットストップは 110ms**。元からあった決着後の 300ms を **110 + 190** に割り直しただけなので**全体の長さは変わらない**（接触の演出は過去に「長い」と言われて短くしてある）。⚠ この台は1コマ200ms以上なので、**110ms の差そのものは測れていない**（コードの上での割り直し）。",
+    ],
+  },
+  {
     date: "2026-12-10",
     devItems: [
       "🔴🔴 **落ちる件（#974 #976 #977 #986 #990 #1003 #1005 #1013 の8件）のための計器を1つ足した。** ここまでの記録は**最後の1件しか残らない**（同じ鍵を毎回上書きするため）ので、報告から読めるのは**落ちた瞬間の静止画1枚**だけだった。8件ともピークも場面もバラバラ（54〜213MB）で原因が絞れないのは、**どう増えて落ちたのか**が分からないから。⇒ **直近32件だけを輪のように残す**（`so7-blackbox-trail-v1`）。",

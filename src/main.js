@@ -7973,6 +7973,50 @@ function playInterruptDeclaration(cardId, declareText) {
   });
 }
 
+// 🔴【続き1062】**接触が成立した瞬間（決着）の見せ場。**
+//   それまでは到達の光の柱（spawnArrivalBurst）だけで、**2秒前の「気合を入れる」と
+//   まったく同じ絵**だった＝いちばん盛り上がる所が助走と見分けられない。
+//   ⇒ 防いだ側の一式（playBlockedEffect）と**同じ部品**で、決まった側にも輪を出す。
+//   ⚠ 新しいアニメは作らない（style.css には既に219個ある）。.block-shockwave を
+//     色だけ変えて使い回す＝見た目の作法も防いだ時とそろう。
+function spawnContactImpact(hostEl, color) {
+  if (!hostEl) return;
+  for (const extra of ["", " is-delayed"]) {
+    const wave = document.createElement("div");
+    wave.className = "block-shockwave" + extra;
+    wave.style.setProperty("--block-color", color || "#f6c945");
+    appendEffectHost(hostEl, wave, BLOCK_EFFECT_MS);
+  }
+}
+
+// 🔴【続き1062】**相手の駒をのけぞらせる（突進の向きへ）。**
+//   ⚠ WebGL が駒を描いている時（既定）、DOM の駒の絵は `background-image: none !important`
+//     で剥がされている（board-3d.js）。つまり **CSS で DOM の駒を動かしても、動くのは
+//     見えていない箱**で、画面は1pxも変わらない。⇒ 突進と同じ道（handLungeToDom →
+//     trackBoard3dAnim）で「この駒だけ毎コマ追いかけて」と頼む。**ここを忘れると、
+//     ログ上は演出が走ったのに見た目は何も起きない**（#381/#387/#451 で3回踏んだ形）。
+//   ⚠ 片付けは必ず行う（追従を解除し忘れると、その駒だけ重なり順が戻らない）。
+function spawnContactKnockback(pieceEl, ux, uy, pieceScreenPx) {
+  if (!pieceEl) return;
+  // のけぞる量は駒の大きさに比例させる（実画面pxで決め打ちにすると、スマホでは
+  // 駒より大きく、PC では見えない量になる＝続き1047 の教訓）。
+  const 量 = Math.max(6, (pieceScreenPx || 24) * 0.34);
+  pieceEl.style.setProperty("--knock-x", (ux * 量).toFixed(2) + "px");
+  pieceEl.style.setProperty("--knock-y", (uy * 量).toFixed(2) + "px");
+  const 追従 = handLungeToDom(pieceEl);
+  pieceEl.classList.add("is-contact-knock");
+  setTimeout(() => {
+    pieceEl.classList.remove("is-contact-knock");
+    pieceEl.style.removeProperty("--knock-x");
+    pieceEl.style.removeProperty("--knock-y");
+    try {
+      追従.restore();
+    } catch (e) {
+      /* 後片付けの失敗で演出を止めない */
+    }
+  }, 460);
+}
+
 async function playBlockedEffect(defenderSeat, attackerSeat) {
   if (isArrivalEffectDisabled()) return; // 「演出をやめる」設定を尊重
   beginBoardAnimation();
@@ -7996,8 +8040,19 @@ async function playBlockedEffect(defenderSeat, attackerSeat) {
       const atk = getState().tokens.find((tk) => tk.kind === "piece" && tk.player === attackerSeat);
       const atkEl = atk ? document.getElementById("game-table")?.querySelector(`.piece[data-token-id="${atk.id}"]`) : null;
       if (atkEl) {
+        // 🔴【続き1062】**ここも追従が無いと見えていなかった。** WebGL が駒を描いている時
+        //   （既定）、DOM の駒の絵は剥がされているので、CSS で動かしても画面は変わらない
+        //   ——「攻めた側がよろける」演出は、**既定の設定では誰も見ていなかった**ことになる。
+        const 追従 = handLungeToDom(atkEl);
         atkEl.classList.add("is-block-recoil");
-        setTimeout(() => atkEl.classList.remove("is-block-recoil"), 560);
+        setTimeout(() => {
+          atkEl.classList.remove("is-block-recoil");
+          try {
+            追従.restore();
+          } catch (e) {
+            /* 後片付けの失敗で演出を止めない */
+          }
+        }, 560);
       }
     }
     // 画面中央の「防いだ！」。既に出ているものがあれば作り直す（連続で防いだ時に重ならない）。
@@ -14648,8 +14703,18 @@ async function playContactLunge__inner({ attackerEl, defenderFromRect, attackerR
   await lunge.waitStep(tackleMs);
   playSound("arrivalEffect");
   const hostEl = table ? findLocationElement(table, defenderFromLocation) : null;
-  if (hostEl) spawnArrivalBurst(hostEl, attackerColor);
-  await wait(300);
+  // 🔴【続き1062】**ヒットストップ**（ぶつかった瞬間に一拍止める）。格闘ゲームと同じ理屈で、
+  //   止まった分だけ当たりが重く見える。⚠ **全体の長さは増やしていない**——元からあった
+  //   決着後の 300ms を 110 + 190 に割り直しただけ（接触の演出は過去に「長い」と言われて
+  //   短くしてあるので、ここを伸ばさない）。
+  await wait(110);
+  if (hostEl) {
+    spawnArrivalBurst(hostEl, attackerColor);
+    spawnContactImpact(hostEl, attackerColor);
+  }
+  // 🔴 相手の駒をのけぞらせる（突進の向きへ）。駒は hostEl の中に在る。
+  spawnContactKnockback(hostEl ? hostEl.querySelector(".piece") : null, ux, uy, attackerRect.width || 0);
+  await wait(190);
 
   // 突進した駒を元の位置へ戻す。呼び出し元がこの直後にrespondContact()→render()で
   // DOMを作り直す前に、戻りきるまで待つ（途中で作り直すと戻りアニメが切れて見える）。
