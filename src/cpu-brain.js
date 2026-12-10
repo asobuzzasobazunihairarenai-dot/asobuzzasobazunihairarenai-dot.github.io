@@ -25,6 +25,9 @@ import { isMovementBoostActiveThisTurn, getMoveCandidates } from "./card-effect-
 // カードを直した時にズレる。card-effects.js は葉に近いデータ（ui-text と wealth だけを読む）で、
 // card-effect-engine.js 経由で既に読み込まれているので新しい輪は作らない。
 import { CARD_EFFECTS } from "./card-effects.js";
+// 🔴【#1012・続き1057】「捨てられるロック」の数え方は**ここで写さない**
+//   （ファースト／エターナルは他の効果の対象にならない＝#477 の家族を作らない）。
+import { isTargetableToken } from "./untargetable-cards.js";
 import { logAction } from "./action-log.js"; // 値踏みで転んだ時に、黙らせずに記録する（#745）
 
 // カードごとの「そのマスに着地して到達効果を受けるのが得か損か」の大まかな評価値。
@@ -638,9 +641,12 @@ const OPTION_RANK = {
   "1st-red-unrest": { yes: 0, no: 1 },
   // 🔴【続き882】志炎を募る白塔。**同じ札に2択が2つ**あるので id を分けてある。
   //   ・直下に置く: 手札1枚を出して**2枚ドロー**＝得。必ず置く。
-  //   ・壊す: **ロックを1枚捨てる**＝勝利条件そのものを削る。ふつうは壊さない。
-  //     ⚠ 「塔の下に積み上がった到達コンボを動かす」という狙いは CPU には読めないので、
-  //       いまは素直に「損だからしない」。遊んで調整する余地はここ。
+  //   ・壊す: **ロックを1枚捨てる**＝ふつうは勝利条件そのものを削るので壊さない。
+  //     🔴🔴【#1012・続き1057】報告「CPUが白塔の下にカードが大量に溜まっていて
+  //       白塔を破壊すれば大量に到達コンボ起こせるのに破壊しないのなんで？」。
+  //       **そのとおりだった**——到達した札は**既定で手札に入る**ので下の札が次の一番上になり、
+  //       表向きが続く限り**到達が連鎖する**（ユーザーの指摘 2026-12-10）。
+  //       ⇒ 下の `rankOf` で**割に合う時だけ**この 0 を上書きする（表はそのまま＝既定は壊さない）。
   "new-white-tower": { "place-yes": 1, "place-no": 0, "break-yes": 0, "break-no": 1 },
   "1st-black-depression": { yes: 0, no: 1 },
   // 🔴【続き922】今回撃てるようにした札の2択（登録が無いと**コイン投げ**になる＝#115/#855）。
@@ -749,6 +755,56 @@ function 自ゲートの侵入者を動かせる(state, driveSeat, opt) {
   return 席たち.some((p) => p && p !== driveSeat && 自ゲートへの距離(myGate, 駒, p) === 0);
 }
 
+// 🔴🔴【#1012・続き1057】志炎を募る白塔を「壊す」と、どれだけ到達が続くか。
+//   到達した札は**既定で手札に入る**ので、下の表向きが次の一番上になって**また到達する**
+//   （移動系で駒がそのマスを離れた時だけ止まる）。＝ **表向きが続いている枚数**が取り分。
+//   ⚠ 塔は**自分が今いるマス**の一番上に在る（到達効果を処理している最中なので）。
+//   ⚠ 裏向きに当たったらそこで止める（めくられないので連鎖しない）。
+function 白塔を壊した時の到達の数(state, seat) {
+  const 駒 = pieceCellOf(state, seat);
+  if (!駒) return 0;
+  const 積み = (state.tokens || []).filter(
+    (t) => t.kind === "card" && t.location?.zone === "cell" && t.location.row === 駒.row && t.location.col === 駒.col
+  );
+  if (積み.length < 2) return 0;
+  if (積み[積み.length - 1].cardId !== "new-white-tower") return 0;
+  let 数 = 0;
+  for (let i = 積み.length - 2; i >= 0; i--) {
+    if (!積み[i].faceUp) break;
+    数++;
+  }
+  return 数;
+}
+// 捨てても**色が減らない**ロックが在るか（同じ色を2枚以上ロックしている＝重複）。
+//   ⚠ 7色勝利は**色の種類**で数えるので、重複の1枚を捨てても勝利条件は1ミリも減らない。
+//   ⚠ ファースト／エターナルは他の効果の対象にならないので、そもそも捨てられない
+//     （数え方は isTargetableToken ＝ engine と同じ入口を通す）。
+function 捨てても色が減らないロック(state, seat) {
+  const side = SEAT_TO_SIDE[seat];
+  const 札 = (state.tokens || []).filter(
+    (t) => t.kind === "card" && t.location?.zone === "lock" && t.location.side === side && isTargetableToken(t)
+  );
+  const 色ごと = new Map();
+  for (const t of 札) {
+    const c = getCardDefinition(t.cardId)?.color;
+    if (!c) continue;
+    色ごと.set(c, (色ごと.get(c) || 0) + 1);
+  }
+  return 札.filter((t) => {
+    const c = getCardDefinition(t.cardId)?.color;
+    return c && (色ごと.get(c) || 0) >= 2;
+  });
+}
+// 【#1012・続き1057】ロックを1枚捨てる時、**色が減らない1枚**を選ぶ（選べる罠でも効く）。
+//   ⚠ 重複が無ければ今までどおり無作為（＝不発にしない＝善処の原則）。
+export function chooseLockedToDiscard(candidates, driveSeat, state, rand) {
+  const 安全 = 捨てても色が減らないロック(state, driveSeat);
+  const 安全な場所 = candidates.filter((c) =>
+    安全.some((t) => t.location.side === c.side && t.location.index === c.index)
+  );
+  return rand(安全な場所.length > 0 ? 安全な場所 : candidates);
+}
+
 export function chooseEffectOption(cardId, usableCandidates, driveSeat) {
   if (!usableCandidates || usableCandidates.length === 0) return null;
   const rankMap = OPTION_RANK[cardId];
@@ -760,6 +816,14 @@ export function chooseEffectOption(cardId, usableCandidates, driveSeat) {
   const state = getState();
   const rankOf = (opt) => {
     let r = rankMap[opt.id] ?? 0;
+    // 🔴🔴【#1012・続き1057】志炎を募る白塔の「壊す」。既定は 0（損だからしない）だが、
+    //   **① 捨てても色が減らないロックが在り、② 下に表向きが1枚以上ある**時だけ上へ。
+    //   その時の取り分は「下の表向きの枚数ぶんの到達」で、到達した札は手札に入る＝**ただの得**。
+    //   ⚠ 色が減る捨て方しか無い時は**今までどおり壊さない**（勝利条件を削らない）。
+    if (cardId === "new-white-tower" && opt.id === "break-yes") {
+      const 到達 = 白塔を壊した時の到達の数(state, driveSeat);
+      if (到達 >= 1 && 捨てても色が減らないロック(state, driveSeat).length > 0) r = 3;
+    }
     // ゲート侵攻重視（ユーザー要望2026-08-08）:
     // ・パーティの「1マス移動」で相手ゲートに乗れるなら、拾うより移動を優先（侵攻セットアップ）。
     if (cardId === "pink-party" && opt.id === "move" && canReachOpponentGateInOneStep(state, driveSeat)) r = 5;
@@ -898,6 +962,8 @@ export function chooseEffectCell(candidates, driveSeat, purpose, cardId) {
   const state = getState();
   const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
   if (purpose === "destroy") return chooseCellToDestroy(candidates, driveSeat, state, rand);
+  // 【#1012・続き1057】ロックを1枚捨てる所（選べる罠・白塔）。色が減らない1枚を選ぶ。
+  if (purpose === "discard-locked") return chooseLockedToDiscard(candidates, driveSeat, state, rand);
   if (purpose === "place") return chooseCellToPlace(candidates, driveSeat, state, rand, cardId);
   if (purpose === "move") return chooseMoveDestinationCell(candidates, driveSeat) ?? rand(candidates);
   // 🔴【#945・続き1006】パーティの「相手1人を1マス移動させる」専用の2つ。

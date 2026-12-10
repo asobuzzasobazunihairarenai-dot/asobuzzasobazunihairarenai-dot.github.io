@@ -54,6 +54,33 @@ export const CHANGELOG = [
   {
     date: "2026-12-10",
     summary: [
+      "CPUが志炎を募る白塔を壊して到達コンボを狙うようになりました",
+      "CPUがロックを1枚捨てる時、色が減らない札を選ぶようになりました",
+    ],
+    items: [
+      "ユーザー相談 #1012「CPUが白塔の下にカードが大量に溜まっていて、白塔を破壊すれば大量に到達コンボ起こせるのに破壊しないのなんで？」。**ご指摘のとおりでした**——到達したカードは既定で手札に入るので、下の表向きが次の一番上になって**また到達し、連鎖します**。⇒ **割に合う時だけ壊す**ようにしました（① 捨てても色が減らないロックを持っていて、② 塔の下に表向きのカードが1枚以上ある時）。⚠ 色が減る捨て方しか無い時は**今までどおり壊しません**（7色の勝利条件を削らないため）。",
+      "CPU が「ロックしているカードを1枚捨てる」時（選べる罠・白塔）、**同じ色を2枚持っている方の1枚**を選ぶようになりました。7色の勝利は色の種類で数えるので、重複の1枚なら捨てても勝利条件が減りません。⚠ 重複が無い時は今までどおりです。",
+    ],
+    summaryEn: [
+      "The CPU now breaks the White Tower to set off an arrival chain",
+      "When the CPU discards a locked card, it now picks one that costs no colour",
+    ],
+    itemsEn: [
+      "Report #1012 asked why the CPU never breaks the White Tower even when many cards are stacked beneath it. That was right: an arrived card goes to your hand by default, so the card below becomes the new top and arrives in turn, chaining down the stack. The CPU now breaks the tower when it pays off: when it holds a locked card whose colour it has twice (so discarding costs no colour) and at least one face-up card sits under the tower. If every locked card it could discard would cost a colour, it still refuses, as before.",
+      "When the CPU has to discard one of its locked cards (Choosable Trap, White Tower), it now picks a card whose colour it holds twice. The seven-colour win counts distinct colours, so discarding a duplicate costs it nothing. With no duplicate, behaviour is unchanged.",
+    ],
+    devItems: [
+      "ユーザー相談 #1012。行動ログで**CPUは2回とも『壊さない』を選んでいた**（19:02 と 19:06）。偶然ではなく、続き882 で私が `OPTION_RANK` に `{\"break-yes\": 0, \"break-no\": 1}` と書いた**固定の規則**だった。当時のコメントにも「塔の下に積み上がった到達コンボを動かす、という狙いは CPU には読めないので、いまは素直に『損だからしない』。**遊んで調整する余地はここ**」と書いてあった。",
+      "🔴 **私は最初『壊しても到達は下の1枚だけ』と答えて間違えた**（総合ルール603.4「一番上の原則」だけを見ていた）。**到達したカードは既定で手札に入る**ので一番上が次々に入れ替わる＝**連鎖する**（ユーザーの指摘）。engine 側も `wrappedHelpers.discardAndSync` が自分自身の捨て場所を控えて `triggerExposedArrival` を起こす形（#353）になっていて、**白塔もその経路に乗っている**ことを読んで確かめた。",
+      "直し①: `chooseEffectOption` の `rankOf` に上書きを足した（表そのものは触らない＝**既定は今までどおり壊さない**）。条件は `白塔を壊した時の到達の数() >= 1` かつ `捨てても色が減らないロック().length > 0` で、その時だけ 3（＝`break-no` の 1 より上）。⚠ 「到達の数」は**塔の下に表向きが続いている枚数**（裏向きに当たったら止める＝めくられないので連鎖しない）。⚠ 塔が**自分のいるマスの一番上**でなければ 0。",
+      "直し②: `DISCARD_ONE_LOCKED_CARD` の `pickLocation` に `purpose: \"discard-locked\"` を渡し、`chooseEffectCell` から新しい `chooseLockedToDiscard` へ。**同じ色を2枚以上ロックしている色の1枚**を選ぶ（重複が無ければ今までどおり無作為＝不発にしない）。⚠ 選べる罠にも効く（色を失うより重複を失う方が軽い＝`OPTION_RANK` のスラム街と同じ考え方）。⚠ 候補の数え方は engine と同じ `isTargetableToken` を import して使う（ファースト／エターナルは対象外。#477 の家族を作らない）。",
+      "実測 `scratchpad/_p1012rig.mjs`（本物の index.html・本物の対局・本物の `chooseEffectOption` / `chooseEffectCell`・例外0・**本番への通信0件**）: **OK 7 / NG 0**。①重複あり＋下に表向き2枚で30回とも break-yes ②対照「置く」の2択は place-yes のまま ③重複なし→break-no ④下が裏向き→break-no ⑤塔が自分のマスでない→break-no ⑥捨てるロックは重複の枠だけ ⑦対照: 重複が無ければ候補から選ぶ。🔴 **A/B**: cpu-brain.js を HEAD に戻すと **OK 5 / NG 2**（①が30回とも break-no・⑥が色の減る枠まで選ぶ）＝報告の形が再現。",
+      "⚠ 台のつまずき: `2択` を変数名にして SyntaxError（**数字で始まる識別子は作れない**＝続き1052 の丸数字と同じ家族）。⚠ **実機では見ていない**（1600x900 の台と A/B まで）。⚠ 本物の対局で CPU に実際に白塔へ到達させてはいない——ログから分かった**同じ形**を本物の判断に食わせて確かめた。",
+    ],
+  },
+  {
+    date: "2026-12-10",
+    summary: [
       "続けて何枚も置く効果のテンポが速くなりました",
     ],
     items: [

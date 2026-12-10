@@ -3998,7 +3998,12 @@ async function runAction(action, ctx, helpers) {
       );
       if (lockedTokens.length === 0) return false;
       const candidates = lockedTokens.map((t) => t.location);
-      const dest = candidates.length === 1 ? candidates[0] : await helpers.pickLocation(candidates, t("ce.L1479"));
+      // 【#1012・続き1057】CPU が選ぶ時は「捨てても色が減らない1枚」を選ばせる
+      //   （purpose を見るのは cpu-brain の chooseEffectCell だけ。人の候補・ハイライトは変わらない）。
+      const dest =
+        candidates.length === 1
+          ? candidates[0]
+          : await helpers.pickLocation(candidates, t("ce.L1479"), { purpose: "discard-locked" });
       if (!dest) return false;
       const chosen = lockedTokens.find((t) => t.location.side === dest.side && t.location.index === dest.index);
       if (!chosen) return false;
