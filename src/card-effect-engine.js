@@ -1846,9 +1846,36 @@ function getOwnEmptyLockSlotCandidates(player) {
 //   true ＝ #186（ユーザー確定2026-08-28）: カウンターロックの「あなたの手札を１枚ロック
 //   してもよい」にはその制限文が無いため、最後の1色もロックできる（呼び出し側で通常の
 //   ロック宣言と同じ全員承認フロー＝requestFinalLock に載せること）。
+// 🔴🔴【#1014・続き1058】「置いている」だけの札は**スロットを塞がない**。
+//   報告「カウンターロックでロックする時、青と黄を持っていて**青もロックできるのに
+//   勝手に黄がロックされた**」。行動ログの `diag-counter-lock {lockableCount:1}` が正体で、
+//   その席は**ノワール**（`APPLY_SEAT_NOIR`）＝ `placed:true` の札が青のスロットに座っていた。
+//   🔴 ロックフェイズの判定（phase-automation.js の `isLockSlotOccupied`）は **`!t.placed`**
+//     ＝「置いているだけ」の札は空き扱い（ユーザー訂正 2026-08-15「ノワールのロックエリアへの
+//     ロックフェイズでのロックは可能。ロック不可とはどこにも書いていない」）。
+//     ⇒ **効果のロックだけが食い違っていた。**
+//   ⚠ ファーストカードも `placed` なので、**ノワールだけの話ではない**——全員、自分の
+//     ファーストカードの色だけは効果でロックできなかった（セレナーデ・貴族の特権・
+//     桃のジュエル・カウンターロック）。
+//   ⚠ **誘惑の黒の烙印・にじいろの呪いは今までどおり塞ぐ扱いのまま**にする——あちらは
+//     「その色へロックするには余分な手札2枚／同色が2枚以上必要」という**コスト**を持ち
+//     （#434・続き789）、ロックフェイズ側はそのコストを払えるかの関所を通している。
+//     効果のロックにはその関所が無いので、ここを開けると**コストを払わずに**ロックできて
+//     しまう。別件として扱う（カードの文を引いて、関所ごと移すのが筋）。
+function 置いているだけのスロット(player) {
+  const side = SEAT_TO_SIDE[player];
+  const 守りのある札 = ["black-contract-brand", "0th-black-rainbow-curse"];
+  return COLORS.map((_, index) => ({ zone: "lock", side, index })).filter((slot) => {
+    const 札 = getState().tokens.filter(
+      (t) => t.kind === "card" && t.location.zone === "lock" && t.location.side === side && t.location.index === slot.index
+    );
+    if (札.length === 0) return false; // 元から空き（getOwnEmptyLockSlotCandidates が返す）
+    return 札.every((t) => t.placed && !守りのある札.includes(t.cardId));
+  });
+}
 export function getLockableHandTokensExceptFinal(player, opts = {}) {
   const allowFinal = !!opts.allowFinal;
-  const emptySlots = getOwnEmptyLockSlotCandidates(player).filter(
+  const emptySlots = [...getOwnEmptyLockSlotCandidates(player), ...置いているだけのスロット(player)].filter(
     (slot) => allowFinal || !wouldCompleteLockWithNewIndex(player, slot.index)
   );
   const candidateSlotsFor = (token) => {

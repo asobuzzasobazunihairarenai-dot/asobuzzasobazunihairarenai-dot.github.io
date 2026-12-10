@@ -53,6 +53,23 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-10",
+    fixes: [
+      "カードの効果でロックする時、ファーストカード（ノワールを含む）と同じ色がロックできなかったのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed: when an effect let you lock a card, the colour of your First card (including the noir) was never offered.",
+    ],
+    devItems: [
+      "報告 #1014「カウンターロックでロックする時、**青と黄を持っていて青もロックできるのに勝手に黄がロックされた**」。行動ログの `diag-counter-lock {\"phase\":\"before-confirm\",\"lockableCount\":1}` が正体。候補が1枚だと `lockableTokens.length === 1 ? lockableTokens[0] : requestHandCardChoiceForEffect(...)` で**何も聞かずに決まる**ので「勝手にロックされた」という形になる。",
+      "🔴🔴 **判定が2つあって食い違っていた。** ロックフェイズ（`phase-automation.js` の `isLockSlotOccupied`）は **`!t.placed`** ＝「置いているだけ」の札はスロットを塞がない（ユーザー訂正 2026-08-15「ノワールのロックエリアへのロックフェイズでのロックは可能」）。一方**効果のロック**（`getLockableHandTokensExceptFinal` → `getOwnEmptyLockSlotCandidates`）は **placed を見ていなかった**ので、置いているだけの札が座っている色を「埋まっている」と読んでいた。報告の席は行動ログの `APPLY_SEAT_NOIR {\"seat\":\"A\"}` ＝**ノワール**で、その placed の札が青のスロットに座っていた。",
+      "🔴 **ノワールだけの話ではなかった。** ファーストカードも `placed` なので、**全員が自分のファーストカードの色だけ**、効果でロックできなかった（カウンターロック・セレナーデ・貴族の特権・桃のジュエル）。",
+      "⚠ **誘惑の黒の烙印・にじいろの呪いは今までどおり塞ぐ扱いのまま**にした——あちらは「その色へロックするには余分な手札2枚／同色が2枚以上必要」という**コスト**（#434・続き789）を持ち、ロックフェイズ側はそれを払えるかの関所を通している。効果のロックにはその関所が無いので、ここを開けると**コストを払わずにロックできてしまう**。別件として扱う。",
+      "⚠ **共有の `getOwnEmptyLockSlotCandidates` は触っていない**——あれは黒の契約の烙印の「置き先」にも使われており（#783・続き806 の戒め）、そちらまで変えると烙印をノワールの上に置けてしまう。`getLockableHandTokensExceptFinal` の中で「置いているだけのスロット」を**足し戻す**形にした。",
+      "実測 `scratchpad/_p1014rig.mjs`（本物の index.html・本物の対局・`applySeatNoir` で報告と同じ形・例外0・**本番への通信0件**）: **OK 5 / NG 0**。①ノワールの色＋別の色で2枚とも候補 ②**対照**本物のロックで埋まった色は候補外 ③**対照**烙印のスロットは候補外（コストの抜け道を開けていない） ④**対照**無色（白）は候補外 ⑤ノワールの色だけでも候補になる。🔴 **A/B**: engine を HEAD に戻すと **OK 0 / NG 5**——ノワールの色（この回は赤）が**一度も候補に出ず**、⑤では候補が**0枚**＝「ロックしますか？」が出ることすら無い。報告の形がそのまま再現。",
+    ],
+  },
+  {
+    date: "2026-12-10",
     summary: [
       "CPUが志炎を募る白塔を壊して到達コンボを狙うようになりました",
       "CPUがロックを1枚捨てる時、色が減らない札を選ぶようになりました",
