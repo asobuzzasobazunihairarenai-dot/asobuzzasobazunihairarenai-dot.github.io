@@ -28,7 +28,10 @@ import { generateVictorySummaryCanvas } from "./victory-summary-image.js";
 //   （写しが `!t.placed` を落としていた＝続き1059 と同じ家族。ノワールは無色＝「置いているだけ」
 //   なので7色勝利には数えない）。⚠ victory.js → このモジュール → victory.js の輪になるが、
 //   呼ぶのは関数の中（画面を出す時）だけなので評価順の問題は起きない。
-import { getLockedCount } from "./victory.js";
+import { getLockedCount, isColorSlotStillFilled } from "./victory.js";
+// 【続き1064】ユーザー選択の案B「7色を主役に」。ロックした色を**その色の玉**で見せる。
+//   ⚠ COLORS[index] がロックエリアのスロットの色（board-layout.js が唯一の正）。
+import { COLORS } from "./board-layout.js";
 import { getCardImagePath, getCardDefinition } from "./cards-data.js";
 import { showCardFace } from "./card-face-display.js";
 import { getCardName } from "./card-text.js"; // UI英語化フェーズ13: 表示用のカード名
@@ -225,10 +228,25 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
         nameEl.textContent = `${entry.seat === winnerSeat ? "🏆 " : ""}${getPlayerName(entry.seat)}`;
         row.appendChild(nameEl);
 
-        const lockedEl = document.createElement("div");
-        lockedEl.className = "match-personal-result-locked";
-    lockedEl.textContent = t("mpr.lockedN", { n: entry.locked });
-        row.appendChild(lockedEl);
+        // 【続き1064】ロックした色を玉で見せる（ユーザー選択の案B）。
+        // 🔴 色の集合は victory.js の isColorSlotStillFilled（7色勝利の数え方そのもの）で引く。
+        //   ここに写しを作らない——同じ画面の中で数が食い違う（続き1063 の実害・rules-facts.md）。
+        // ⚠ 点いていない玉は「破線の輪」＝色だけに頼らずに見分けられる形にしてある。
+        const chipsEl = document.createElement("div");
+        chipsEl.className = "match-personal-result-chips";
+        // ⚠ 数字は消さずにここへ残す（読み上げと、PC でホバーした時に読める）。
+        chipsEl.title = t("mpr.lockedN", { n: entry.locked });
+        chipsEl.setAttribute("aria-label", chipsEl.title);
+        for (let i = 0; i < COLORS.length; i++) {
+          const chip = document.createElement("span");
+          const 点いている = isColorSlotStillFilled(entry.seat, i);
+          chip.className = "match-personal-result-chip" + (点いている ? "" : " is-off");
+          if (点いている) chip.style.setProperty("--chip-color", "var(--color-" + COLORS[i] + ")");
+          chipsEl.appendChild(chip);
+        }
+        // ⚠ 右端にあった「n/7色」は外した。玉を足したぶん幅が足りず、**名前が切れた**
+        //   （実測 PC 6px・スマホ 39px）。玉7個がその数そのものなので情報は減らない。
+        row.appendChild(chipsEl);
 
         list.appendChild(row);
         rowEls.push(row);

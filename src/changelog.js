@@ -54,6 +54,42 @@ export const CHANGELOG = [
   {
     date: "2026-12-11",
     summary: [
+      "対戦結果の画面を、アプリの装丁に合わせて作り直しました",
+      "誰がどの色をロックしたのかが、結果の画面で分かるようになりました",
+    ],
+    summaryEn: [
+      "The match-result screen now matches the rest of the app",
+      "The result screen now shows which colours each player locked",
+    ],
+    items: [
+      "対戦結果の画面だけ、**紫のグラデーション**のまま他の画面と違う見た目で残っていました。ほかのモーダルと同じ**墨色の地・金の細い枠・明朝の見出し**に揃えています。「この対局の見どころ」は金の罫で囲んだ札に、勝者の行には金の帯を敷きました。",
+      "順位表の各プレイヤーの行に、**7つの色の玉**が並ぶようになりました。ロックした色はその色で点り、まだの色は点線の輪のままです。これまでは `3/7色` という数字だけで、**どの色を取ったのかは結果の画面に一度も出ていませんでした**。⚠ 玉を入れたぶん幅が足りず名前が切れてしまうので、右端にあった数字は外しました（数字はパソコンで玉にカーソルを合わせると出ます）。",
+    ],
+    itemsEn: [
+      "The match-result screen was the only one still wearing a purple gradient. It now uses the same dressing as every other panel: ink ground, a thin gold frame and a serif heading. The highlights sit in a gold-ruled card, and the winner's row has a gold band.",
+      "Each row of the standings now carries **seven colour beads**. A colour you locked lights up in that colour; the rest stay as dotted rings. Until now the screen only said `3/7`, and never showed *which* colours were taken. The number on the right was removed to make room for names — hover a row on a computer to read it.",
+    ],
+    fixes: [
+      "同じ色数で並んで終わった対局で、見どころが画面にいない「2位」を指していたのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed the highlights naming a \"2nd place\" that is not on screen when the match ends level.",
+    ],
+    devItems: [
+      "ユーザーの問い「この対戦結果のUIってもっとオシャレにできそう？」から。🔴 **調べたら「できそう」どころか、このモーダルだけが取り残されていた**——地は紫のグラデ（`#4c1d95`→`#1e1b4b`）＋紫の強い光で、アプリの標準は**墨 `rgba(15,23,32,.98)`＝47か所・金の細枠 `rgba(176,141,63,.5)`＝45か所・明朝の見出し**。🔴 しかも **2026-11（続き1020）に段位昇格のモーダルで同じ指摘を受けて同じ直しをしている**（「なんかモーダルの背景がアプリに合ってない気がする」）。**あの時の取りこぼしだった。**",
+      "⚠ A/B で分かったこと: HEAD でも**枠の色は既に金**だった（v2 の装丁が全モーダルに当たっているため、`border: 2px solid #a78bfa` の色だけ上書きされていた）。**地と見出しと中の罫だけが紫のまま**という、いちばん分かりにくい取り残され方をしていた。",
+      "🔴 **案を3枚の絵（いま／装丁を揃える／7色を主役に）で出して、ユーザーが③を選んだ。** 絵は3枚とも**同じ見本の数字**にして、装丁だけを比べられるようにした（`scratchpad/_p1064mock.mjs`）。",
+      "🔴 **色の集合は victory.js の `isColorSlotStillFilled` で引く**（`lockedColorIndexes` と同じ正＝無色と `placed` を外す）。ここに写しを作らない——**続き1063 で実際に同じ画面の中で数が食い違った**（rules-facts.md に1行書いてある戒め）。玉の並びは `board-layout.js` の `COLORS`（`COLORS[index]` がロックエリアのスロットの色＝唯一の正）。",
+      "⚠ **点いていない玉は破線の輪**にしてある＝色だけに頼らず形でも見分けられる（台の④で見ている）。⚠ 玉は `flex-shrink: 0`——縮むと7個の並びが崩れて数えられなくなる（#453 の家族）。⚠ 勝者の行の金の帯は `background` で敷いた。**`box-shadow` は使わない**——出てきた時の sheen が box-shadow を使っており、合成されず後勝ちで消える（教訓10）。",
+      "🔴 **玉を足したら名前が切れた**（実測 **PC 6px・スマホ 39px**）。⇒ 右端の「n/7色」を外した（玉7個がその数そのものなので情報は減らない）。**数字は消さずに `title` と `aria-label` へ移した**＝読み上げと、PC のホバーで読める。⚠ `.match-personal-result-name` に `min-width: 0` が要る——flex の子は既定で中身より小さくなれないので、無いと玉に押し出される。⚠ 使わなくなった `.match-personal-result-locked` の規則は**消さずに残した**（経緯のコメントつき。数字を戻したくなった時にそのまま戻せるように）。",
+      "実測 `scratchpad/_p1064rig.mjs`（本物の index.html・本物の対局・本物の結果モーダル。src は1バイトも触らない）: **OK 11 / NG 0**・例外0・**本番への通信0件**。①玉が7個ずつ ②**点いた数が `getLockedCount` と一致** ③点いた玉に色が入っている ④消えた玉は破線 ⑤名前が切れていない ⑥地が墨（紫のグラデではない） ⑦枠が金の細線 ⑧見出しが明朝＋金 ⑨見どころが金の札 ⑩同数の時「2位」を名指ししない ⑪**対照**スマホの幅でも名前が切れない。🔴 **A/B**: 3ファイルを HEAD に戻すと **OK 4 / NG 7**（玉0個・紫のグラデ・紫の見出し・「2位と同じ色数での決着」）。🔴 **絵でも確かめた**（`scratchpad/_p1064_real.png`）。",
+      "🔴 **不具合（fixes の1件）は、ユーザーが送ってくれた実機（iPhone 1290x2796）の絵から見つかった。** 4人とも同数で終わった対局では順位表に**「2位」が1人も出ない**（同数＝同順位）のに、見どころだけが「2位と同じ色数での決着」と**画面にいない順位を名指し**していた。⇒ ja「同じ色数で並んでの決着」／en \"Finished level at the top\" へ。⚠ `closeFinish`（差1）は**本当に2位がいる**ので今までどおり。",
+      "⚠ **残した判断**: 最後が同数でも `comeback`（「4ターン目から逆転」）は今までどおり出る。**データとしては正しい**（4ターン目までは誰かが厳密に多かった）が、言い回しとしては強いかもしれない——**直すかどうかはユーザー判断として残してある**。",
+    ],
+  },
+  {
+    date: "2026-12-11",
+    summary: [
       "対局が終わったあとに「この対局の見どころ」が出るようになりました",
       "対局の結果を、1枚の画像で保存・共有できるようになりました",
     ],

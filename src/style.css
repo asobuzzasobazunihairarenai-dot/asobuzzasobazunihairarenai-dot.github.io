@@ -15199,23 +15199,32 @@ body.victory-celebration-active #option-area {
   max-height: 47.813rem; /* 85vh相当 */
   overflow-y: auto;
   padding: 1.6rem 1.4rem;
-  border-radius: 1rem;
-  background: linear-gradient(160deg, #4c1d95, #1e1b4b);
-  border: 2px solid #a78bfa;
-  box-shadow: 0 0 2.5rem 0.4rem rgba(167, 139, 250, 0.5), 0 20px 60px rgba(0, 0, 0, 0.7);
+  border-radius: 0.55rem;
+  /* 🔴【続き1064】ユーザー「この対戦結果のUIってもっとオシャレにできそう？」。
+     ⇒ 調べたら**このモーダルだけ紫のグラデで取り残されていた**。アプリの装丁は
+     墨の地 rgba(15,23,32,.98)＝47か所・金の細枠 rgba(176,141,63,.5)＝45か所。
+     🔴 2026-11（続き1020）に段位昇格のモーダルで**同じ指摘を受けて同じ直しをしている**
+        （「なんかモーダルの背景がアプリに合ってない気がする」）。その時の取りこぼし。
+     ⚠ 嬉しさは中身（金の罫・7色の玉・1行ずつ出る動き）が出す。地の色では出さない。 */
+  background: rgba(15, 23, 32, 0.98);
+  border: 1px solid rgba(176, 141, 63, 0.5);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
   text-align: center;
   z-index: 10531;
   font-family: sans-serif;
-  color: #f5f3ff;
+  color: #f0ece3;
   animation: match-personal-result-modal-pop-in 0.4s ease-out;
   box-sizing: border-box;
 }
 .match-personal-result-title {
-  font-size: 1.15rem;
-  font-weight: bold;
+  /* 見出しは明朝＋金（v2 の装丁。ui-v2.css の --v2-gold-light 相当）。 */
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 1.25rem;
   margin-bottom: 0.9rem;
-  letter-spacing: 0.03em;
-  color: #c4b5fd;
+  padding-bottom: 0.6rem;
+  letter-spacing: 0.14em;
+  color: #e4c88a;
+  border-bottom: 1px solid rgba(176, 141, 63, 0.35);
 }
 .match-personal-result-standings {
   display: flex;
@@ -15228,22 +15237,29 @@ body.victory-celebration-active #option-area {
   align-items: center;
   gap: 0.6rem;
   padding: 0.4rem 0.6rem;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(176, 141, 63, 0.18);
   text-align: left;
 }
 .match-personal-result-row.is-self {
-  background: rgba(167, 139, 250, 0.28);
-  border: 1px solid #c4b5fd;
+  background: rgba(176, 141, 63, 0.14);
+  border-color: rgba(176, 141, 63, 0.65);
+}
+/* 勝者の行には金の帯を敷く。⚠ box-shadow は使わない——出てきた時の sheen が
+   box-shadow を使っており、合成されずに後勝ちで消える（教訓10）。 */
+.match-personal-result-row.is-winner {
+  background: linear-gradient(90deg, rgba(176, 141, 63, 0.22), rgba(176, 141, 63, 0.06));
+  border-color: rgba(228, 200, 138, 0.65);
 }
 .match-personal-result-rank {
   font-weight: bold;
   font-variant-numeric: tabular-nums;
   min-width: 2.2rem;
-  color: #ddd6fe;
+  color: #cfc6b4;
 }
 .match-personal-result-row.is-winner .match-personal-result-rank {
-  color: #facc15;
+  color: #e4c88a;
 }
 .match-personal-result-avatar {
   width: 2rem;
@@ -15263,24 +15279,55 @@ body.victory-celebration-active #option-area {
   object-fit: cover;
 }
 .match-personal-result-name {
-  flex: 1;
+  flex: 1 1 auto;
+  /* ⚠ flex の子は既定で中身より小さくなれない。これが無いと玉に押されて名前が切れる。 */
+  min-width: 0;
   font-size: 0.9rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 🔴【続き1064】ロックした色を「その色の玉」で見せる（ユーザー選択の案B）。
+   それまで `3/7色` という数字だけで、**どの色を取ったかが結果画面に一度も出ていなかった**。
+   ⚠ 点いていない玉は破線の輪にしてある＝色だけに頼らず形でも見分けられる。
+   ⚠ 玉は縮ませない（flex-shrink: 0）。縮むと7個の並びが崩れて数えられなくなる。 */
+.match-personal-result-chips {
+  display: flex;
+  margin-left: auto;
+  gap: 0.16rem;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.match-personal-result-chip {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background-color: var(--chip-color, transparent);
+  box-shadow: 0 0 0 1px rgba(176, 141, 63, 0.45);
+}
+.match-personal-result-chip.is-off {
+  background-color: transparent;
+  border: 1px dashed rgba(176, 141, 63, 0.4);
+  box-shadow: none;
+}
+/* ⚠【続き1064】いまこの規則を使っている所は無い（右端の「n/7色」を玉に置き換えたため）。
+   ⚠ 消さずに残す——数字を戻したくなった時に、この見た目へそのまま戻せるように。 */
 .match-personal-result-locked {
-  font-size: 0.85rem;
+  flex: 0 0 auto;
+  font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
-  color: #ddd6fe;
+  color: #cfc6b4;
 }
 .match-personal-result-self {
   padding-top: 0.8rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid rgba(176, 141, 63, 0.28);
 }
+/* 小見出しは明朝＋金。⚠ 本文は色を指定せず継承させる（教訓15）。 */
 .match-personal-result-self-title {
-  font-size: 0.85rem;
-  color: #c4b5fd;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  color: #b08d3f;
   margin-bottom: 0.3rem;
 }
 .match-personal-result-self-stats {
@@ -15289,14 +15336,14 @@ body.victory-celebration-active #option-area {
 }
 .match-personal-result-self-stats-sub {
   font-size: 0.85rem;
-  color: #ddd6fe;
+  color: #cfc6b4;
   margin-top: 0.3rem;
 }
 /* MVPカード（全体・自分、対戦終了時の個人結果モーダル）。 */
 .match-personal-result-mvp {
   padding-top: 0.8rem;
   margin-top: 0.8rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid rgba(176, 141, 63, 0.28);
 }
 .match-personal-result-mvp-row {
   display: flex;
@@ -15311,9 +15358,10 @@ body.victory-celebration-active #option-area {
   gap: 0.3rem;
 }
 .match-personal-result-mvp-label {
-  font-size: 0.8rem;
-  color: #fbbf24;
-  font-weight: bold;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: #b08d3f;
 }
 .match-personal-result-mvp-card {
   position: relative;
@@ -15323,7 +15371,8 @@ body.victory-celebration-active #option-area {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.4rem;
+  border-radius: 0.25rem;
+  border: 1px solid rgba(176, 141, 63, 0.5);
   box-shadow: 0 0.3rem 0.9rem rgba(0, 0, 0, 0.5);
 }
 .match-personal-result-mvp-name {
@@ -15336,9 +15385,12 @@ body.victory-celebration-active #option-area {
 /* 【続き1063】この対局の見どころ（match-highlights.js が決めた順番で1行ずつ）。
    ⚠ 文字色は決め打ちしない——このモーダルが自分で色を持っているので継承させる（教訓15）。 */
 .match-personal-result-highlights {
-  padding-top: 0.8rem;
-  margin-top: 0.8rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  /* 【続き1064】金の罫で囲んだ小さな札にする（ここが対局の主役なので）。 */
+  margin-top: 0.9rem;
+  padding: 0.7rem;
+  border: 1px solid rgba(176, 141, 63, 0.3);
+  border-radius: 0.3rem;
+  background-color: rgba(176, 141, 63, 0.07);
 }
 .match-personal-result-highlight {
   font-size: 0.92rem;
@@ -15347,26 +15399,27 @@ body.victory-celebration-active #option-area {
 }
 .match-personal-result-highlight::before {
   content: "✦ ";
-  opacity: 0.75;
+  color: #b08d3f;
 }
 /* 結果を画像で共有／保存するボタン。 */
 .match-personal-result-share {
   padding-top: 0.9rem;
   margin-top: 0.9rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid rgba(176, 141, 63, 0.28);
 }
 .match-personal-result-share-btn {
   font-size: 0.9rem;
   font-weight: bold;
   color: #f5f3ff;
   padding: 0.5rem 1.1rem;
-  border-radius: 0.55rem;
-  border: 1px solid rgba(196, 181, 253, 0.75);
-  background: rgba(124, 58, 237, 0.45);
+  border-radius: 0.3rem;
+  letter-spacing: 0.06em;
+  border: 1px solid rgba(176, 141, 63, 0.6);
+  background: rgba(176, 141, 63, 0.12);
   cursor: pointer;
 }
 .match-personal-result-share-btn:hover:not(:disabled) {
-  background: rgba(139, 92, 246, 0.6);
+  background: rgba(176, 141, 63, 0.26);
 }
 .match-personal-result-share-btn:disabled {
   opacity: 0.6;
@@ -15375,7 +15428,7 @@ body.victory-celebration-active #option-area {
 .match-personal-result-chart {
   padding-top: 0.8rem;
   margin-top: 0.8rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid rgba(176, 141, 63, 0.28);
 }
 .match-lock-chart-wrap {
   margin-top: 0.4rem;
