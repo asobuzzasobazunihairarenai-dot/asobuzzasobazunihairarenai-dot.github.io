@@ -54,6 +54,44 @@ export const CHANGELOG = [
   {
     date: "2026-12-11",
     summary: [
+      "対局が終わったあとに「この対局の見どころ」が出るようになりました",
+      "対局の結果を、1枚の画像で保存・共有できるようになりました",
+    ],
+    summaryEn: [
+      "The match-result screen now tells you the highlights of that match",
+      "You can now save or share the result as a single image",
+    ],
+    items: [
+      "対戦結果の画面に **✨ この対局の見どころ** が付きました。「4ターン目から逆転」「2位とたった1色差」「接触 3回」のように、**その対局で何が起きたか**を最大3つ、短い言葉で出します。⚠ 新しく記録を取り始めたわけではありません——もともと数えていたもの（ターンごとのロック色数・接触の回数・かかったターン数）から出しているだけなので、対局が重くなることはありません。",
+      "同じ画面に **🖼️ 結果を画像で保存** のボタンが付きました。押すと、盤面・全員のロックエリア・勝者・プレイ時間に**見どころ**も入った1枚の画像ができます。スマホでは共有メニューがそのまま開き、パソコンでは画像が保存されます。⚠ 画像は**ボタンを押した時にだけ**作ります（勝つたびに作ることはしません）。",
+    ],
+    itemsEn: [
+      "The match-result screen now has a **✨ Highlights of this match** block. It calls out up to three short things that actually happened — \"Came back from behind on turn 4\", \"Just 1 colour ahead of 2nd place\", \"3 contacts\". Nothing new is being recorded: these are read off numbers the game already kept (colours locked per turn, contacts, turns played), so matches do not get any heavier.",
+      "The same screen now has a **🖼️ Save as an image** button. It builds a single picture with the board, everyone's lock area, the winner, the play time and the highlights. On a phone it opens the share sheet; on a computer it saves the image. The picture is only built when you press the button — never automatically after a win.",
+    ],
+    fixes: [
+      "ノワールの席だけ、対戦結果の順位と色数が1多く出ていたのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed the match result showing one colour too many for a seat playing Noir.",
+    ],
+    devItems: [
+      "演出強化の⑤（ユーザーが続き1050 で選んだ最後の1つ＝「対局後のハイライト・共有画像」）。**まず「いま何が在るか」を数えた**: 対戦終了時の個人結果モーダルには既に 順位表・自分のスタッツ・MVPカード（全体/自分）・ターンごとのロック枚数の折れ線まで在り、戦績システムへ登録する**証拠画像**（`victory-summary-image.js`）も在った。**本当に無かったのは2つ**——「見どころ（何が起きたか）」と「プレイヤーが自分で持ち出せる画像」。",
+      "🔴 **見どころは葉（`src/match-highlights.js`）に切り出した**——DOM も i18n も state も触らない純粋な関数。こうしておくと、**画面のバッジと共有画像の文字が同じ順番・同じ中身**になる（2か所で作り直すと必ず食い違う＝#477 の家族）。言葉は**測ったことだけ**を言う（「独走」のような解釈語は使わず、数えているとおり「一度も追い抜かれなかった」）。",
+      "⚠ **逆転の判定は「他の誰かが勝者より*厳密に*多かった最後のターン」**。同数を追い抜きに含めると、序盤は全員0なので**毎回「逆転」になる**。⚠ ロック枚数の履歴が無い対局では逆転も独走も**言わない**（分からないことを言わない）。⚠ 差0と差1は key を分けた（`tiedFinish` / `closeFinish`）——呼ぶ側に「0なら別の文」を書かせると画面と画像で食い違う。",
+      "🔴 **共有画像は、戦績の証拠画像と同じ関数**（`generateVictorySummaryCanvas`）を使う。写しは作らない。`highlightLines` を渡した時だけ**下に見どころの帯が増える**ので、**戦績へ登録する画像は 622x714 のまま1pxも変わらない**（台の⑦で対照にした）。帯には公開URL（seven.asobuzz.net）も小さく入れた＝共有された画像から遊びに来られるように。",
+      "🔴 **画像は押した時にだけ作り、作り終わったら必ず捨てる**（`canvas.width = 0`）。画像はファイル容量ではなく**幅×高さ×4バイト**でメモリを食う（#223）ので、落ちる不具合（#974〜）の重さに足さないため。ダウンロードの道の objectURL も必ず解く。共有シートを自分で閉じた（AbortError）のは失敗扱いにしない。",
+      "🔴 **不具合（fixes の1件）: 順位表が `!t.placed` を見落とした写しを持っていた。** ロックした色数の数え方は victory.js の `getLockedCount` が唯一の正なのに、このモーダルが**写し**を持っていて `!t.placed` を落としていた ⇒ ノワールの「置いているだけ」の札を1色と数え、**順位表・自分の結果・グラフの最後の点だけが1多く**出ていた（グラフの履歴の方は victory.js を使っているので、**同じグラフの中で食い違っていた**）。⇒ 写しを消して victory.js を呼ぶ形へ。**続き1059 とまったく同じ家族**（ノワールは無色＝置いているだけ）。",
+      "⚠ victory.js → このモジュール → victory.js の輪になるが、呼ぶのは**関数の中**（画面を出す時）だけなので評価順の問題は起きない（match-stats-tracker.js のコメントにある TDZ の事故は、**モジュールの評価中**に `let` を触った形で別物）。",
+      "実測 `scratchpad/_p1063rig.mjs`（本物の index.html・本物の対局・本物の `showMatchPersonalResultModal` と `generateVictorySummaryCanvas`。src は1バイトも触らない）: **OK 13 / NG 0**・例外0・**本番への通信0件**。①ノワールの席を含め順位表が victory.js と一致 ②③見どころが出て文も引けている ④⑤共有ボタンを**実際に押して** PNG が1枚落ちる（784KB） ⑥帯が +99px ⑦**対照**見どころ無しは 622x714 のまま ⑧どちらも PNG にできる ⑨〜⑬葉の判定（逆転のターン・同数は追い抜きではない・上限3件・履歴なしでは言わない）。🔴 **A/B**: 5ファイルを HEAD に戻すと **OK 7 / NG 6**——①が **A: 画面1 / 正0** ＝ノワールの席が1多い形がそのまま再現し、見どころもボタンも帯も消える。⚠ ⑨〜⑬は新しい葉なので A/B では変わらない（そう読める形で記録した）。",
+      "🔴 **数字が 13/0 合格した後、絵を見て置き場所の間違いが分かった**（続き1047・1050・1053 と同じ教訓）。共有ボタンを一番下に置いたら、このモーダルは**中身 1078 / 箱 761** ＝はみ出して閉じるので、**ボタンの上端が見えている下端から 317px 下**に沈んでいた（スクロールしないと見えない）。⇒ **見どころの直後**へ移して 473px（＝ひと目に入る）。⚠ 貼り付け（sticky）は使わない——WebKit は「貼り付く相手が自分の親そのもの」の時に当てにならない（続き1045）。",
+      "⚠ スマホの CSS で、ボタンの字を `--stage-scale` で割ろうとして**一度書いてから取り消した**——このモーダルは `scale(--center-modal-scale-phone)` で**既に拡大されている**ので、割ると二重に効く。中の他の項目も割っていない。",
+      "ⓘ ついでに足した: `getLocalMatchDurationMinutes()`（対局開始からの経過分）。オンラインの `duration_minutes` は online.js が**サーバーの created_at** から数えており戦績に登録する正の値なので、それを置き換える物ではない——**1人用・CPU戦の画像にプレイ時間を出すためだけ**の控え。",
+    ],
+  },
+  {
+    date: "2026-12-11",
+    summary: [
       "接触が決まった瞬間を、見せ場にしました",
       "防がれた時の「よろける」動きが、見えるようになりました",
     ],

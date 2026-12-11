@@ -21,6 +21,11 @@ let stats = {}; // { [seat]: { contactsMade, cardsUsed, cardUsage: {cardId:count
 // ため、この履歴はbroadcastせず各クライアントがローカルに記録する（cardUsage等の
 // broadcast集計とは違い取りこぼしの心配が無い）。 [{ turn, counts: {seat:n} }]
 let lockHistory = [];
+// 【続き1063】対局が始まった時刻。共有画像の「プレイ時間」に使う。
+// 🔴 オンライン対戦の duration_minutes は online.js が **サーバーの created_at** から
+//    数えており（戦績に登録する正の値）、ここはそれを置き換える物ではない——
+//    1人用・CPU戦には created_at が無いので、**画像に出すためだけ**の控え。
+let 対局の始まり = null;
 
 function ensureSeat(seat) {
   if (!stats[seat]) stats[seat] = { contactsMade: 0, cardsUsed: 0, cardUsage: {} };
@@ -32,6 +37,13 @@ function ensureSeat(seat) {
 export function resetMatchStats() {
   stats = {};
   lockHistory = [];
+  対局の始まり = Date.now();
+}
+
+// 対局開始からの経過分数（最低1分）。始まりが分からなければ null。
+export function getLocalMatchDurationMinutes() {
+  if (対局の始まり == null) return null;
+  return Math.max(1, Math.round((Date.now() - 対局の始まり) / 60000));
 }
 
 // 各ターン遷移時に、その時点の全プレイヤーのロック枚数を記録する（main.jsのターン変化

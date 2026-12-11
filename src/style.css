@@ -15333,6 +15333,45 @@ body.victory-celebration-active #option-area {
   line-height: 1.4;
 }
 /* ターンごとのロック枚数の折れ線グラフ（対戦終了時の個人結果モーダル）。 */
+/* 【続き1063】この対局の見どころ（match-highlights.js が決めた順番で1行ずつ）。
+   ⚠ 文字色は決め打ちしない——このモーダルが自分で色を持っているので継承させる（教訓15）。 */
+.match-personal-result-highlights {
+  padding-top: 0.8rem;
+  margin-top: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+.match-personal-result-highlight {
+  font-size: 0.92rem;
+  font-weight: bold;
+  line-height: 1.5;
+}
+.match-personal-result-highlight::before {
+  content: "✦ ";
+  opacity: 0.75;
+}
+/* 結果を画像で共有／保存するボタン。 */
+.match-personal-result-share {
+  padding-top: 0.9rem;
+  margin-top: 0.9rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+.match-personal-result-share-btn {
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #f5f3ff;
+  padding: 0.5rem 1.1rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(196, 181, 253, 0.75);
+  background: rgba(124, 58, 237, 0.45);
+  cursor: pointer;
+}
+.match-personal-result-share-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.6);
+}
+.match-personal-result-share-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 .match-personal-result-chart {
   padding-top: 0.8rem;
   margin-top: 0.8rem;
@@ -20408,11 +20447,18 @@ body.is-phone-device #match-personal-result-modal .match-personal-result-title {
 body.is-phone-device #match-personal-result-modal .match-personal-result-standings,
 body.is-phone-device #match-personal-result-modal .match-personal-result-self,
 body.is-phone-device #match-personal-result-modal .match-personal-result-mvp,
+body.is-phone-device #match-personal-result-modal .match-personal-result-highlights,
 body.is-phone-device #match-personal-result-modal .match-personal-result-chart {
   flex: 0 1 auto;
   min-width: 11rem;
   max-width: 19rem;
 }
+/* 【続き1063】共有ボタンは横いっぱい＝押す的を小さくしない（#453 の家族）。 */
+body.is-phone-device #match-personal-result-modal .match-personal-result-share {
+  flex-basis: 100%;
+}
+/* ⚠ ボタンの大きさは割らない——このモーダル自体が scale(--center-modal-scale-phone) で
+   既に拡大されており（上の規則）、中の字も一緒に大きくなる。割ると二重に効く。 */
 body.is-phone-device .card-received-modal {
   transform: translate(-50%, -50%) scale(calc(0.85 * var(--center-modal-scale-phone, 1)));
 }

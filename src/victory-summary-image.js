@@ -47,6 +47,14 @@ const LOCK_SLOT = 48;
 const LOCK_GAP = 3;
 const LOCK_STRIP_LEN = COLORS.length * LOCK_SLOT + (COLORS.length - 1) * LOCK_GAP;
 const TITLE_H = 92;
+// 【続き1063】共有画像だけに付ける「見どころ」帯の寸法。
+// 🔴 **戦績システムへ登録する証拠画像は1pxも変えない**——highlightLines を渡した時だけ
+//    画像の下にこの帯が増える（渡さなければ height も中身も今までと完全に同じ）。
+const FOOTER_TITLE_H = 30;
+const FOOTER_LINE_H = 19;
+const FOOTER_BOTTOM_PAD = 12;
+// 共有された画像から遊びに来られるように、公開URLを小さく入れる（共有画像のみ）。
+const SITE_LINE = "seven.asobuzz.net";
 
 function loadImage(src, { crossOrigin } = {}) {
   return new Promise((resolve) => {
@@ -313,14 +321,18 @@ function drawLockSlot(ctx, state, img, seat, colorIndex, x, y) {
 // 「全体を正方形に」）: 盤面を中央に据え、各プレイヤーのロックエリア・アバター・
 // 手札枚数を、そのプレイヤーのゲートがある辺（SEAT_TO_SIDE）の外側の帯に配置する
 // 十字型レイアウト。以前の「盤面＋右カラム」という横長2カラム構成をやめた。
-export async function generateVictorySummaryCanvas({ activePlayers, winnerSeat, durationMinutes }) {
+// 【続き1063】highlightLines: 「この対局の見どころ」の文（match-highlights.js が決めた
+//   順番のまま、呼ぶ側が t() で文にした物）。**共有ボタンから呼ぶ時だけ渡す**。
+export async function generateVictorySummaryCanvas({ activePlayers, winnerSeat, durationMinutes, highlightLines = [] }) {
   const state = getState();
   const seats = SEAT_ORDER.filter((s) => activePlayers.includes(s));
   const { cache: images, avatarCache, backgroundImg } = await preloadImages(state, seats);
   const img = (url) => images.get(url) ?? null;
 
   const width = PAD * 2 + BAND * 2 + BOARD_PX;
-  const height = TITLE_H + PAD + BAND * 2 + BOARD_PX + PAD;
+  const 見どころ = Array.isArray(highlightLines) ? highlightLines.filter((x) => typeof x === "string" && x) : [];
+  const footerH = 見どころ.length ? FOOTER_TITLE_H + 見どころ.length * FOOTER_LINE_H + FOOTER_BOTTOM_PAD : 0;
+  const height = TITLE_H + PAD + BAND * 2 + BOARD_PX + PAD + footerH;
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -421,6 +433,27 @@ export async function generateVictorySummaryCanvas({ activePlayers, winnerSeat, 
       boardX,
       boardY,
     });
+  }
+
+  // 見どころ帯（共有画像のみ）。1件1行＝折り返しの計算が要らない（文は短く作ってある）。
+  if (見どころ.length) {
+    const y0 = height - footerH + 4;
+    drawTextPanel(ctx, PAD - 10, y0, width - (PAD - 10) * 2, footerH - 12, 8);
+    ctx.fillStyle = "#c4b5fd";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(t("vsi.highlights"), PAD, y0 + 20);
+    ctx.font = "13px sans-serif";
+    ctx.fillStyle = "#f1f5f9";
+    見どころ.forEach((line, i) => {
+      ctx.fillText("・" + line, PAD, y0 + FOOTER_TITLE_H + 14 + i * FOOTER_LINE_H);
+    });
+    // 公開URLは右下へ小さく（見どころの文とぶつからないよう右寄せ）。
+    ctx.save();
+    ctx.textAlign = "right";
+    ctx.font = "12px sans-serif";
+    ctx.fillStyle = "rgba(203, 213, 225, 0.85)";
+    ctx.fillText(SITE_LINE, width - PAD, y0 + 20);
+    ctx.restore();
   }
 
   return canvas;

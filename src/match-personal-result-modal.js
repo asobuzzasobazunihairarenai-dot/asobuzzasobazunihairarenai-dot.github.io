@@ -14,9 +14,21 @@ import { createBackdrop, createModalCloseX } from "./ui-helpers.js";
 import { getState } from "./state.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
 import { getSelfSeat } from "./online.js";
-import { SEAT_TO_SIDE } from "./board-layout.js";
+// 【続き1063】SEAT_TO_SIDE は、ロック色数の写し（getLockedCountForSeat）を victory.js へ
+// 寄せた時に使う所が無くなったので外した。
 import { applyAvatarContent } from "./avatar-render.js";
-import { getMatchStats, getMostUsedCardOverall, getMostUsedCardForSeat, getLockHistory } from "./match-stats-tracker.js";
+import { getMatchStats, getMostUsedCardOverall, getMostUsedCardForSeat, getLockHistory, getLocalMatchDurationMinutes } from "./match-stats-tracker.js";
+// 【続き1063】この対局の見どころ（葉。DOM も i18n も触らない純粋な関数）。
+import { buildMatchHighlights } from "./match-highlights.js";
+// 【続き1063】共有画像。戦績システムへ登録する証拠画像と**同じ関数**を使う
+//   （写しを作らない＝#477 の家族）。見どころを渡した時だけ下に帯が増える。
+import { generateVictorySummaryCanvas } from "./victory-summary-image.js";
+// 🔴【続き1063】ロックした色数の数え方は victory.js が**唯一の正**。ここに写しを持っていた
+//   ために、ノワールの席で**順位表・グラフの最後の点だけが1色多く**出ていた
+//   （写しが `!t.placed` を落としていた＝続き1059 と同じ家族。ノワールは無色＝「置いているだけ」
+//   なので7色勝利には数えない）。⚠ victory.js → このモジュール → victory.js の輪になるが、
+//   呼ぶのは関数の中（画面を出す時）だけなので評価順の問題は起きない。
+import { getLockedCount } from "./victory.js";
 import { getCardImagePath, getCardDefinition } from "./cards-data.js";
 import { showCardFace } from "./card-face-display.js";
 import { getCardName } from "./card-text.js"; // UI英語化フェーズ13: 表示用のカード名
@@ -120,22 +132,11 @@ function buildLockLineChart(activePlayers, winnerSeat) {
 
 const AUTO_CLOSE_MS = 7000;
 
-// 無色カード（白・黒）はロックエリアに「置く」ことはできてもロックではない（victory.jsと
-// 同じ扱い）。順位・グラフの集計でも無色を数えない。
-function isColorlessLockCard(cardId) {
-  const color = getCardDefinition(cardId)?.color;
-  return color === "white" || color === "black";
-}
+// ロックした色数は victory.js の getLockedCount（7色勝利の数え方そのもの）を使う。
+// ⚠ ここに写しを置かない——無色（白・黒）と「置いているだけ」(placed) の扱いが
+//   1つでも食い違うと、順位表とグラフが別の数を出す（続き1063 で実際に起きていた）。
 function getLockedCountForSeat(seat) {
-  const side = SEAT_TO_SIDE[seat];
-  const lockedIndexes = new Set(
-    getState()
-      .tokens.filter(
-        (t) => t.kind === "card" && t.location.zone === "lock" && t.location.side === side && !isColorlessLockCard(t.cardId)
-      )
-      .map((t) => t.location.index)
-  );
-  return lockedIndexes.size;
+  return getLockedCount(seat);
 }
 
 function getHandCountForSeat(seat) {
@@ -159,6 +160,22 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
       return { ...entry, rank };
     });
     const selfEntry = ranked.find((e) => e.seat === selfSeat);
+
+    // 【続き1063】この対局の見どころ。**新しい記録は取っていない**——既に在る物
+    // （ロック枚数の履歴・接触回数・通算ターン数）から数えるだけ。
+    const 接触の合計 = activePlayers.reduce((n, seat) => n + (getMatchStats(seat).contactsMade || 0), 0);
+    const 最終の色数 = {};
+    for (const e of ranked) 最終の色数[e.seat] = e.locked;
+    const 見どころ = buildMatchHighlights({
+      activePlayers,
+      winnerSeat,
+      lockHistory: getLockHistory(),
+      contactsTotal: 接触の合計,
+      finalCounts: 最終の色数,
+      turnNumber: getState().turnNumber,
+    });
+    // 画面のバッジと共有画像で**同じ文**を出す（2か所で作り直さない）。
+    const 見どころの文 = 見どころ.map((h) => t("mh." + h.key, h.params));
 
     const modal = document.createElement("div");
     modal.id = "match-personal-result-modal";
@@ -218,6 +235,95 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
       }
       modal.appendChild(list);
     }
+
+    if (見どころの文.length) {
+      const hiBlock = document.createElement("div");
+      hiBlock.className = "match-personal-result-highlights";
+      const hiTitle = document.createElement("div");
+      hiTitle.className = "match-personal-result-self-title";
+      hiTitle.textContent = t("mh.title");
+      hiBlock.appendChild(hiTitle);
+      for (const line of 見どころの文) {
+        const row = document.createElement("div");
+        row.className = "match-personal-result-highlight";
+        // ⚠ 文字色は決め打ちしない（このモーダルが自分で持っている色を継承する＝教訓15）。
+        row.textContent = line;
+        hiBlock.appendChild(row);
+      }
+      modal.appendChild(hiBlock);
+    }
+
+    // 🔴 置き場所は「見どころの直後」。一番下に置くと、このモーダルは中身がはみ出して
+    //    閉じる（実測: 中身 1078 / 箱 761）ので、**スクロールしないと見えない**所に沈む。
+    // 【続き1063】結果を画像で共有／保存。🔴 **押した時にだけ**作る
+    //   （勝ったら毎回作る形にすると、落ちる不具合（#974〜）の重さに足してしまう）。
+    const shareRow = document.createElement("div");
+    shareRow.className = "match-personal-result-share";
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "match-personal-result-share-btn";
+    // スマホは OS の共有シート、PC は画像のダウンロード。canShare はファイルを渡して聞く
+    // （存在するだけでは画像を共有できるとは限らないため、押した時にもう一度確かめる）。
+    const 共有できる = typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function";
+    const 既定の文 = t(共有できる ? "mpr.shareBtn" : "mpr.saveBtn");
+    shareBtn.textContent = 既定の文;
+    let 作成中 = false;
+    shareBtn.addEventListener("click", async () => {
+      if (作成中) return;
+      作成中 = true;
+      shareBtn.disabled = true;
+      shareBtn.textContent = t("mpr.shareBusy");
+      let canvas = null;
+      try {
+        canvas = await generateVictorySummaryCanvas({
+          activePlayers,
+          winnerSeat,
+          durationMinutes: getLocalMatchDurationMinutes(),
+          highlightLines: 見どころの文,
+        });
+        const blob = await new Promise((ok, ng) =>
+          canvas.toBlob((b) => (b ? ok(b) : ng(new Error("PNG変換に失敗"))), "image/png")
+        );
+        const 名 = "so7-result-" + new Date().toISOString().slice(0, 10) + ".png";
+        let 共有した = false;
+        if (共有できる) {
+          const file = new File([blob], 名, { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: t("vsi.header") });
+            共有した = true;
+          }
+        }
+        if (!共有した) {
+          // ダウンロードの道。objectURL は放っておくと画像ぶんのメモリを掴み続けるので必ず解く。
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = 名;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }
+        shareBtn.textContent = 既定の文;
+      } catch (err) {
+        // 共有シートを自分で閉じた（AbortError）のは失敗ではない＝何も言わない。
+        if (err && err.name === "AbortError") shareBtn.textContent = 既定の文;
+        else {
+          console.error("share result image failed", err);
+          shareBtn.textContent = t("mpr.shareFail");
+        }
+      } finally {
+        // 🔴 画像はファイル容量ではなく**幅×高さ×4バイト**でメモリを食う（#223）。必ず捨てる。
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+        作成中 = false;
+        shareBtn.disabled = false;
+      }
+    });
+    shareRow.appendChild(shareBtn);
+    modal.appendChild(shareRow);
 
     if (selfEntry) {
       const { contactsMade, cardsUsed } = getMatchStats(selfSeat);
