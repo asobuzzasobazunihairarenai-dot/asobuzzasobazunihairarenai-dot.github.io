@@ -3481,6 +3481,36 @@ export const CASES = [
     ],
   },
   {
+    // 🔴【#1017・#1022・続き1071】報告「試練の儀式でCPUが、同じマスを行ったり来たりしてる！」。
+    //   CPU は「他に候補があるなら選ばない」マス（avoidCells）を見て選ぶので、儀式が
+    //   **通ったマスを覚えて渡しているか**をここで固定する。⚠ 人の選択は今までどおり全候補。
+    name: "試練の儀式: 繰り返す時、通ったマスを「なるべく選ばないマス」として渡す（#1017）",
+    kind: "arrival",
+    cardId: "purple-trial-ritual",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "purple-trial-ritual", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+      ],
+      // 山札は末尾から引く。1枚目 red-jump-pad（赤＝宣言色に当たる→繰り返す）、
+      // 2枚目 yellow-gamble（黄＝外れ→終了）。⇒ pickLocation は2回呼ばれる。
+      piles: { deck: ["yellow-gamble", "red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "purple-trial-ritual", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { colors: [["red", "blue", "green"], ["red", "blue", "green"]], location: [{ row: 3, col: 4 }, { row: 3, col: 5 }] },
+    expect: [
+      { kind: "pieceAt", player: "A", row: 3, col: 5 },
+      { kind: "cardAtCell", row: 3, col: 4, faceUp: true },
+      { kind: "cardAtCell", row: 3, col: 5, faceUp: true },
+      { kind: "deckLen", n: 0 },
+      // 1回目も2回目も「出発したマス」を避ける候補として渡している
+      { kind: "called", name: "pickLocationAvoidCell", arg: "3,3", n: 2 },
+      // 🔴 2回目には「さっき置いて来たマス」も入っている＝行ったり来たりしない
+      { kind: "called", name: "pickLocationAvoidCell", arg: "3,4", n: 1 },
+    ],
+  },
+  {
     name: "試練の儀式(手札・inheritsArrival): 自身を捨て→3色宣言→置いて移動（1回で終了）",
     kind: "hand",
     cardId: "purple-trial-ritual",

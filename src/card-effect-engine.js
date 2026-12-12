@@ -5423,6 +5423,16 @@ async function runAction(action, ctx, helpers) {
       let placedAny = false;
       let successCount = 0; // 宣言色に当たった回数（試練は必ずハズレで終わるので、最後にまとめて祝う）
       const MAX_ITERATIONS = 300;
+      // 🔴【#1017・#1022・続き1071】報告「試練の儀式でCPUが、**同じマスを行ったり来たり**
+      //   してる！なんで？」。この pickLocation は**用途を渡していなかった**ので、CPU は
+      //   chooseEffectCell の既定＝「拾う/乗る」用の判断で選んでいた。儀式は進むたびに
+      //   その場へ札を置くので、**今いるマスの隣には必ず『表向きの札があるマス』＝さっき
+      //   来たマス**があり、そこが毎回いちばん魅力的に見えて往復していた。
+      //   ⇒ **通ったマスを覚えて「なるべく選ばないマス」として渡す**（#336 の仕組み）。
+      //   ⚠ avoidCells は**弱い指定**で、他に候補が無ければ今までどおり選ばれる
+      //     ＝**効果が不発にならない**（善処の原則）。
+      //   ⚠ **人の選択には一切影響しない**（人には今までどおり候補が全部出る）。
+      const 通ったマス = [{ row: ctx.pieceLocation.row, col: ctx.pieceLocation.col }];
       // ユーザー要望2026-08-08: 試練の緊張感を出すため心臓の鼓動を鳴らし、最後（結果表示前）に止める。
       helpers.startSuspenseSound?.();
       for (let i = 0; i < MAX_ITERATIONS; i++) {
@@ -5434,7 +5444,7 @@ async function runAction(action, ctx, helpers) {
         const dest =
           adjacentCandidateCells.length === 1
             ? adjacentCandidateCells[0]
-            : await helpers.pickLocation(adjacentCandidateCells, t("ce.L1697"));
+            : await helpers.pickLocation(adjacentCandidateCells, t("ce.L1697"), { avoidCells: 通ったマス });
         if (!dest) break;
         // ユーザー要望2026-08-08「CPUの色選択後から移動・カード捲りまでが早すぎる」。宣言色が
         // 決まってから実際に置いて捲るまで、鼓動とともに“ため”を作る（読みやすさと緊張感）。
@@ -5470,6 +5480,7 @@ async function runAction(action, ctx, helpers) {
         // （remote-move-animator.js）が誤って到達を再現しないようにする。
         await helpers.moveAndSync(ctx.pieceTokenId, dest, undefined, true);
         ctx.pieceLocation = { row: dest.row, col: dest.col };
+        通ったマス.push({ row: dest.row, col: dest.col });
         // ユーザー要望2026-08-08「移動先をしっかり周知した後、じらしフリップで」。駒が移動先へ
         // 進んだ姿を一拍見せて（周知）から、中央のじらしフリップで踏んだカードを公開する。
         await helpers.delay?.(500);

@@ -14176,12 +14176,16 @@ body.so7-report-portrait #bug-report-modal .modal-close-x {
       だから background-size: 305% で中央に寄せると**紋様だけ**が出る（実測）。
    ⚠ `background` のショートハンドを使わない（指定しなかった値が初期値に戻る＝教訓9）。
    ⚠ filter は使わない（この要素は 3D の階層の外だが、作法を揃える＝教訓1）。 */
+/* 🔴【#1019・続き1071】ユーザー要望「色のボタンですが、**丸じゃなくて四角がいいかも**！
+   あと**紋様をもっと薄めで**いいかも！紋様の存在感をもう少し弱めで！」。
+   ⚠ 四角にするのは筋が通る——**実物のキューブ（駒）が四角い**ので、色見本も四角の方が
+     「その色のキューブを選んでいる」ことが伝わる。角は少しだけ丸めて硬くしすぎない。 */
 .declare-colors-modal-swatch {
   position: relative;
   overflow: hidden;
   width: 3rem;
   height: 3rem;
-  border-radius: 50%;
+  border-radius: 0.4rem;
   background-color: var(--swatch-color);
   border: 3px solid rgba(255, 255, 255, 0.3);
   cursor: pointer;
@@ -14191,7 +14195,9 @@ body.so7-report-portrait #bug-report-modal .modal-close-x {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 50%;
+  border-radius: inherit;
+  /* 紋様は**色を邪魔しない濃さ**まで下げる（#1019）。地の色が主役で、紋様は手ざわり。 */
+  opacity: 0.42;
   background-image: var(--swatch-art, none);
   background-size: 305%;
   background-position: center;
@@ -14201,7 +14207,7 @@ body.so7-report-portrait #bug-report-modal .modal-close-x {
 /* 選んだ色は紋様を薄くする。そうしないと下の ::after のチェックと重なって読めない
    （実際に絵で確かめた＝案を出した時に一度そうなっていた）。 */
 .declare-colors-modal-swatch.is-selected::before {
-  opacity: 0.28;
+  opacity: 0.16;
 }
 .declare-colors-modal-swatch:hover {
   transform: scale(1.12);

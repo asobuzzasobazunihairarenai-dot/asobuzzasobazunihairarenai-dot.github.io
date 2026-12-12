@@ -53,6 +53,37 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-12",
+    summary: [
+      "色を宣言する画面の色見本を、四角くして紋様を控えめにしました",
+    ],
+    summaryEn: [
+      "The colour swatches when declaring colours are now square, with a subtler engraving",
+    ],
+    items: [
+      "色を宣言する画面の**色見本を四角**にしました。**実物のキューブ（駒）が四角い**ので、こちらの方が「その色のキューブを選んでいる」ことが伝わります。角はほんの少しだけ丸めてあります。\\n\\nあわせて、昨日入れた**紋様を控えめ**にしました。**地の色が主役で、紋様は手ざわり**くらいの濃さです。選んだ色の紋様はさらに薄くなり、チェックマークが読みやすくなっています。",
+    ],
+    itemsEn: [
+      "The colour swatches on the declare-colours screen are now **square**, which matches the real cubes, so it reads as \\\"picking that colour's cube\\\". The corners are only slightly rounded.\\n\\nThe engraving added yesterday is now **much fainter** — the colour itself leads and the engraving is just texture. On a selected colour it fades further so the tick mark stays readable.",
+    ],
+    fixes: [
+      "試練の儀式で、CPUが同じマスを行ったり来たりしていたのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed the CPU pacing back and forth between the same two squares during the Trial Ritual.",
+    ],
+    devItems: [
+      "【続き1071・#1019】ユーザー要望「色のボタンですが、丸じゃなくて四角がいいかも！あと紋様をもっと薄めでいいかも！紋様の存在感をもう少し弱めで！」。`border-radius: 50%` → `0.4rem`（紋様の器も `inherit`）。紋様は既定 1 → **0.42**、選んだ色は 0.28 → **0.16**。⚠ 四角は筋が通る——**実物のキューブが四角い**。実測 `scratchpad/_p1019rig.mjs` **OK 11 / NG 0**（7つ／四角 6.4px／0.42→0.16／7色とも違う紋様／絵の404が0件／地の色はそのまま／選べる）。🔴 **A/B**: style.css を HEAD に戻すと **OK 9 / NG 2**（50%・濃さ1）。🔴 **絵も並べた**。",
+      "【続き1071・#1017・#1022】報告「試練の儀式でCPUが、同じマスを行ったり来たりしてる！なんで？」。🔴 **原因**: 儀式の `pickLocation` は**用途を渡していなかった**ので、CPU は `chooseEffectCell` の既定＝「拾う/乗る」用の判断で選んでいた。儀式は進むたびにその場へ札を置くため、**今いるマスの隣には必ず「表向きの札があるマス」＝さっき来たマス**があり、そこが毎回いちばん魅力的に見えて往復していた。",
+      "🔴 **新しい仕組みを作らず、既にある「なるべく選ばないマス」（`avoidCells`・#336）に乗せた**: 儀式の中で**通ったマスを覚えて**渡す。⚠ `avoidCells` は**弱い指定**で、他に候補が無ければ今までどおり選ばれる＝**効果が不発にならない**（善処の原則）。⚠ **人の選択には一切影響しない**（人には候補が全部出る）。⚠ 回帰ネットに1件追加（`test/effect-cases.mjs`・`pickLocationAvoidCell` を数える）。🔴 **A/B**: engine を HEAD に戻すとその1件が落ちる（**308/309**）。",
+    ],
+    devItemsEn: [
+      "[Cont. 1071, #1019] Declare-colour swatches are square now (0.4rem radius) and the engraving sits at 0.42 opacity, 0.16 when selected. Rig OK 11 / NG 0; A/B against HEAD gives 9 / 2.",
+      "[Cont. 1071, #1017 and #1022] The ritual's pickLocation passed no purpose, so the CPU used the default pick-up heuristic; the cell it had just come from always had a freshly placed face-up card, which looked like the best option, so it paced back and forth.",
+      "Rather than add a new mechanism, the ritual now feeds the cells it has already visited into the existing avoidCells hint. It is a weak hint (ignored when no other candidate remains) and does not affect human choices. A regression case was added; reverting the engine makes it fail.",
+    ],
+  },
+  {
+    date: "2026-12-12",
     fixes: [
       "到達したカードが手札に入る時、画面の隅から飛んでくるように見えていたのを直しました。",
     ],
