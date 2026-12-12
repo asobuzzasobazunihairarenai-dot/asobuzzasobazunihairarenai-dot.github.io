@@ -54,6 +54,39 @@ export const CHANGELOG = [
   {
     date: "2026-12-12",
     summary: [
+      "対戦後のカードの感想を、出た札ぜんぶに絵つきで付けられるようにしました",
+    ],
+    summaryEn: [
+      "Post-match card feedback now covers every card you saw, each with its artwork",
+    ],
+    items: [
+      "対戦が終わった時の「このカード、どうでしたか？」が変わりました。**その対局に出た開発中のカードが、絵つきで1枚ずつ並びます**。カード名の右に「強すぎ／ちょうどいい／弱い」が付いているので、**気になった札だけ、その場で何枚でも**答えられます。\\n\\nこれまでは**カード名を1つ選んでから強さを選ぶ**形で、1回に1枚ぶんしか送れませんでした。押し間違えた時は**もう一度押すと取り消せます**。ひとことは今までどおり、書かなくても送れます。",
+    ],
+    itemsEn: [
+      "The end-of-match question \\\"How did this card feel?\\\" has changed. **Every in-development card you saw that match is now listed with its artwork**, and the Too strong / About right / Too weak buttons sit right beside each card name — so you can answer for **as many cards as you like, in place**.\\n\\nBefore, you picked one card name and then one verdict, so only one card could be sent at a time. Tapping a chosen verdict again clears it. The optional comment works as before.",
+    ],
+    fixes: [
+      "マイページで、右のメインデッキの列との間が大きく空いていたのを詰めました。",
+    ],
+    fixesEn: [
+      "Closed the wide empty band between the middle column and the main-deck column on My Page.",
+    ],
+    devItems: [
+      "【続き1072・#1016】報告「マイページの**この隙間**が気になるね！」（絵つき。中身の右端とメインデッキの列の間が丸で囲まれていた）。🔴 **原因**: 続き873 は「塊ごと中央に置く」ために**中身（格子）だけを左へ寄せていた**ので、**寄せた幅がそのまま、中身と列の間の空きとして残っていた**（実測 126px）。⇒ **カードごと寄せて、詰め幅（--profile-card-pad-right）を寄せた後の右端から出す**。⚠ 二段構え（次のコマで測り直す）にしたら**一度も走らなかった**ので、寄せ幅は分かっているぶん**同じ回の中で引き算する**形にした。",
+      "実測 `scratchpad/_p1016chk.mjs` **OK 10 / NG 0**（横向きスマホ 932x430・PC 1600x900。中のすきま 20px / 18px・左右の空き 239/240・64/64＝**続き873 の「塊ごと中央」は壊していない**・縦の縮小も生きている）。🔴 **A/B**: HEAD に戻すと **OK 9 / NG 1**——🔴 **PC では旧でも 21px で正しく、横長の画面（＝報告者の端末）でだけ 126px**になっていた。🔴 **絵も並べた**。",
+      "【続き1072・#1020】報告「カード名の隣にそれぞれ強い弱いとかのボタンがあるといいです！カード画像も！」。⇒ **1枚につき1行**（絵・名前・3択）にして、**出た札ぜんぶに付けられる**ようにした。評価は **Map に札ごと**に持つ（1枚ぶんの変数だと前の答えが消える）。送る文は `感想の文まとめ` で**何枚でも1通**（先頭の印 `[カード感想]` は変えない＝続き942 からの記録をまとめて探せなくなるため）。context には `cards` を足しつつ `cardId` / `強さ` は**1枚目を今までどおり**入れて前の形を壊していない。",
+      "⚠ 絵は **illustOnly（小さい版・192px）**で敷く——この大きさでは文字が読めないし、原寸を何枚も展開するとメモリの山になる（#223・#698）。⚠ 絵の右に「名前＋3択」を**1組**にした——1行に全部並べると終了パネルの幅（実測 330px）では3択が折り返して**名前だけ浮いて見えた**（🔴 **数字が合格した後、絵で気づいた**）。実測 `scratchpad/_p1020rig.mjs` **OK 13 / NG 0**。🔴 **A/B**: HEAD に戻すと **OK 4 / NG 9**——旧は3枚のうち1枚ぶんしか送れず、**別の札に押した「弱い」が選択中の札に付いていた**。",
+    ],
+    devItemsEn: [
+      "[Cont. 1072, #1016] My Page shifted only the inner grid left to centre the whole cluster, so the shift remained as a gap between the content and the main-deck column (measured 126px). The card itself is shifted now, and the right padding is derived from the shifted edge within the same pass (a second-frame re-measure never ran).",
+      "Rig OK 10 / NG 0 across landscape phone and desktop; the cluster stays centred and the vertical shrink still works. A/B against HEAD gives 9 / 1 — the gap appeared only on wide-short screens, which is the reporter device.",
+      "[Cont. 1072, #1020] Card feedback is now one row per card (artwork, name, three verdicts), rated independently via a Map and sent as a single report listing every rated card. The report prefix and the single-card context fields are preserved.",
+      "Artwork uses the 192px illustration thumbnails to avoid the full-size decode cost. The name and verdicts share a column beside the artwork, because all on one line wrapped at the panel width. Rig OK 13 / NG 0; A/B against HEAD gives 4 / 9.",
+    ],
+  },
+  {
+    date: "2026-12-12",
+    summary: [
       "色を宣言する画面の色見本を、四角くして紋様を控えめにしました",
     ],
     summaryEn: [

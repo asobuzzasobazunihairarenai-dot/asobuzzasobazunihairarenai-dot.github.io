@@ -996,6 +996,7 @@ const UI = {
     "mydeckbuilder.L205": "（補足なし）",
     // 🔴【#743・続き808】コレクションから詳細を開いた時だけ出る1行。
     "cardFeedback.lead": "このカード、どうでしたか？（開発中のカードです）",
+    "cardFeedback.leadMany": "これらのカード、どうでしたか？（開発中のカードです）",
     "cardFeedback.tooStrong": "強すぎ",
     "cardFeedback.justRight": "ちょうどいい",
     "cardFeedback.tooWeak": "弱い",
@@ -3751,6 +3752,7 @@ const UI = {
     "mydeckbuilder.L166": "📄 View card notes",
     "mydeckbuilder.L205": "(no notes)",
     "cardFeedback.lead": "How did this card feel? (It is still in development.)",
+    "cardFeedback.leadMany": "How did these cards feel? (They are still in development.)",
     "cardFeedback.tooStrong": "Too strong",
     "cardFeedback.justRight": "About right",
     "cardFeedback.tooWeak": "Too weak",

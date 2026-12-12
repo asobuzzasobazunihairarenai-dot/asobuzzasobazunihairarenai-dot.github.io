@@ -177,8 +177,6 @@ function alignProfileSideColumn() {
       const dr = 列.getBoundingClientRect();
       if (dr.width <= 0 || cr.width <= 0) return;
       const すきま = 18; // 列と中身がくっつかないぶん（ステージpx）
-      const 要る = Math.max(0, ステージpx(cr.right - dr.left)) + すきま;
-      overlayEl.style.setProperty("--profile-card-pad-right", Math.round(要る) + "px");
 
       // 🔴🔴【#843・続き873】**塊ごと中央に置く。**
       //   ユーザー指摘「マイページですが**右下に向かってギュッと少し全体が縮小されてる**
@@ -193,22 +191,37 @@ function alignProfileSideColumn() {
       //     縮小が使っている（上書きすると縮小が消える）。`position: relative` + `left` なら喧嘩しない。
       //   ⚠ **いまの寄せ幅を足して決める**ので、1回で決まってそれ以上動かない
       //     （測った空きには寄せた分が入っているため。引き算だけだと毎回0に戻って揺れる）。
+      // 🔴🔴【#1016・続き1072】**寄せるのは中身ではなくカードごと。**
+      //   続き873 は中身（格子）だけを左へ寄せていたので、**寄せた幅がそのまま、
+      //   中身の右端と列の間の空きとして残っていた**（報告の丸の所。実測 126px）。
+      //   ⇒ カードごと寄せて、**その後で**詰め幅を測り直す（下の2段目）。
+      const もとの寄せ = parseFloat(overlayEl.style.getPropertyValue("--profile-card-shift")) || 0;
+      let 寄せた幅 = もとの寄せ;
       const 格子 = overlayEl.querySelector(".profile-v2");
       if (格子) {
         const pr = overlayEl.getBoundingClientRect();
         const gr = 格子.getBoundingClientRect();
         if (gr.width > 0) {
-          const いま = parseFloat(overlayEl.style.getPropertyValue("--profile-grid-shift")) || 0;
           const 左の空き = ステージpx(gr.left - pr.left);
           const 右の空き = ステージpx(pr.right - dr.right);
-          let 寄せ = いま + (左の空き - 右の空き);
+          let 寄せ = もとの寄せ + (左の空き - 右の空き);
           // ⚠ 右へは寄せない（列にぶつかる）。左へ行きすぎて画面から出ないよう歯止め。
-          寄せ = Math.max(0, Math.min(寄せ, 左の空き + いま - 8));
-          if (Math.abs(寄せ - いま) > 2) {
-            overlayEl.style.setProperty("--profile-grid-shift", Math.round(寄せ) + "px");
+          寄せ = Math.max(0, Math.min(寄せ, 左の空き + もとの寄せ - 8));
+          寄せた幅 = Math.round(寄せ);
+          if (Math.abs(寄せ - もとの寄せ) > 2) {
+            overlayEl.style.setProperty("--profile-card-shift", 寄せた幅 + "px");
+          } else {
+            寄せた幅 = もとの寄せ;
           }
         }
       }
+      // 🔴【#757・続き816 → #1016・続き1072】**3列目のぶんの空きは「寄せた後の右端」から出す。**
+      //   ⚠ もう一度コマを待って測り直す形にしたら**一度も走らなかった**ので、
+      //     **同じ回の中で計算する**ことにした（寄せ幅は分かっているので測り直す必要はない）。
+      //   ⚠ `cr.right` には**いまの寄せ**が既に入っているので、差し引くのは追加で動く分だけ。
+      const 追加で動く = 寄せた幅 - もとの寄せ;
+      const 要る = Math.max(0, ステージpx(cr.right - dr.left) - 追加で動く) + すきま;
+      overlayEl.style.setProperty("--profile-card-pad-right", Math.round(要る) + "px");
     } catch { /* 空きの調整のためにマイページを壊さない */ }
   });
 }

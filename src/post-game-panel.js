@@ -48,7 +48,8 @@ import { setCpuBattleActive } from "./cpu-battle-state.js";
 // 【続き923】CPU戦の戦績を終了パネルに出す（cpu-record.js は pref-registry だけを読む葉）。
 import { getCpuLevelStat } from "./cpu-record.js";
 // 🔴【続き942】カードの感想（何を聞くかは葉が1か所で決める）。
-import { クラファン限定の名簿, クラファン限定の出た札, 今日もう聞いたか, 聞いたことにする, 強さの選択肢, 感想の文 } from "./card-feedback.js";
+import { クラファン限定の名簿, クラファン限定の出た札, 今日もう聞いたか, 聞いたことにする, 強さの選択肢, 感想の文まとめ } from "./card-feedback.js";
+import { paintCardFace } from "./card-face-display.js"; // 【#1020・続き1072】感想の行にカードの絵
 import { submitBugReport, awardCardFeedback, getCachedUser } from "./online.js";
 // ⚠ cardDisplayName は main.js の中だけの関数で export されていない（実測で落ちて気づいた）。
 //   日本語の名前は cards-data.js の def.name が正、英語は card-text.js（続き779）。
@@ -447,59 +448,69 @@ function カードの感想の行(親, tone) {
       "margin: 0.2rem 0 1rem; padding: 0.7rem; border-radius: 0.5rem; border: 1px solid rgba(212,162,74,0.45);";
     const 見出し = document.createElement("div");
     見出し.style.cssText = "font-size: 0.8rem; font-weight: bold; margin-bottom: 0.5rem; text-align: center;";
-    見出し.textContent = t("cardFeedback.lead");
+    見出し.textContent = t(出た.length > 1 ? "cardFeedback.leadMany" : "cardFeedback.lead");
     枠.appendChild(見出し);
 
-    // どの札か（出た札が1枚なら選ばせない＝押す回数を減らす）
-    let 選んだ札 = 出た[0];
-    if (出た.length > 1) {
-      const 札の列 = document.createElement("div");
-      札の列.style.cssText = "display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: center; margin-bottom: 0.5rem;";
-      const 札ボタン = [];
-      for (const id of 出た) {
+    // 🔴【#1020・続き1072】**1枚につき1行。絵・名前・強さの3択をその行に並べる。**
+    //   報告「カード名の隣にそれぞれ強い弱いとかのボタンがあるといいです！カード画像も！」
+    //   それまでは「①名前を1つ選ぶ → ②強さを1つ選ぶ」で、**出た札は1枚ぶんしか送れなかった**
+    //   （しかもどの札か名前だけでは分かりにくい）。
+    //   ⚠ 絵は **illustOnly**（小さい版の絵だけ）で敷く——この大きさでは文字は読めないし、
+    //     原寸を何枚も展開するとメモリの山になる（#223・#698）。
+    //   ⚠ 選んだ強さは **Map に札ごと**に持つ（1枚ぶんの変数にすると前の札の答えが消える）。
+    const 評価 = new Map();
+    for (const id of 出た) {
+      // ⚠ 絵の右に「名前＋3択」を**1組**にして置く。1行に全部並べると、終了パネルの幅
+      //   （実測 330px）では3択が勝手に折り返して**名前だけ浮いて見える**（絵で気づいた）。
+      const 行 = document.createElement("div");
+      行.style.cssText =
+        "display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem;";
+
+      const 絵 = document.createElement("div");
+      絵.style.cssText =
+        "width: 3rem; aspect-ratio: 1 / 1; flex: 0 0 auto; border-radius: 0.25rem; overflow: hidden;"
+        + " border: 1px solid rgba(148,163,184,0.45); background-size: cover; background-position: center;";
+      paintCardFace(絵, id, { illustOnly: true });
+      行.appendChild(絵);
+
+      const 右 = document.createElement("div");
+      右.style.cssText = "flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem;";
+      行.appendChild(右);
+
+      const 名 = document.createElement("div");
+      名.style.cssText = "font-size: 0.7rem; line-height: 1.2;";
+      名.textContent = 札の名前(id);
+      右.appendChild(名);
+
+      const 強さの列 = document.createElement("div");
+      強さの列.style.cssText = "display: flex; gap: 0.25rem; flex-wrap: wrap;";
+      const 強さボタン = [];
+      for (const o of 強さの選択肢) {
         const b = document.createElement("button");
         b.type = "button";
-        b.dataset.cardId = id;
-        b.textContent = 札の名前(id);
+        b.textContent = t(o.鍵);
         b.style.cssText =
-          "font: inherit; font-size: 0.7rem; padding: 0.3rem 0.5rem; border-radius: 0.3rem; cursor: pointer;"
+          "font: inherit; font-size: 0.68rem; padding: 0.25rem 0.45rem; border-radius: 0.3rem; cursor: pointer;"
           + " border: 1px solid rgba(148,163,184,0.5); background: transparent; color: inherit;";
         b.addEventListener("click", () => {
-          選んだ札 = id;
-          for (const x of 札ボタン) x.style.borderColor = x === b ? "#d4a24a" : "rgba(148,163,184,0.5)";
+          // ⚠ もう一度押したら取り消す（間違えた時に戻せないと、送るのをやめてしまう）。
+          const いま = 評価.get(id);
+          if (いま === o.値) 評価.delete(id);
+          else 評価.set(id, o.値);
+          const これ = 評価.get(id);
+          for (const x of 強さボタン) {
+            const 選ばれている = x === b && これ === o.値;
+            x.style.borderColor = 選ばれている ? "#d4a24a" : "rgba(148,163,184,0.5)";
+            x.style.background = 選ばれている ? "rgba(212,162,74,0.18)" : "transparent";
+          }
+          if (これ !== o.値) { b.style.borderColor = "rgba(148,163,184,0.5)"; b.style.background = "transparent"; }
         });
-        札ボタン.push(b);
-        札の列.appendChild(b);
+        強さボタン.push(b);
+        強さの列.appendChild(b);
       }
-      札ボタン[0].style.borderColor = "#d4a24a";
-      枠.appendChild(札の列);
-    } else {
-      const 名 = document.createElement("div");
-      名.style.cssText = "font-size: 0.75rem; text-align: center; margin-bottom: 0.5rem; color: " + tone.sub + ";";
-      名.textContent = 札の名前(選んだ札);
-      枠.appendChild(名);
+      右.appendChild(強さの列);
+      枠.appendChild(行);
     }
-
-    // 強さの3択（これだけで送れる＝指2回で終わる）
-    let 選んだ強さ = "";
-    const 強さの列 = document.createElement("div");
-    強さの列.style.cssText = "display: flex; gap: 0.3rem; justify-content: center; margin-bottom: 0.5rem;";
-    const 強さボタン = [];
-    for (const o of 強さの選択肢) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = t(o.鍵);
-      b.style.cssText =
-        "font: inherit; font-size: 0.72rem; padding: 0.3rem 0.6rem; border-radius: 0.3rem; cursor: pointer;"
-        + " border: 1px solid rgba(148,163,184,0.5); background: transparent; color: inherit;";
-      b.addEventListener("click", () => {
-        選んだ強さ = o.値;
-        for (const x of 強さボタン) x.style.borderColor = x === b ? "#d4a24a" : "rgba(148,163,184,0.5)";
-      });
-      強さボタン.push(b);
-      強さの列.appendChild(b);
-    }
-    枠.appendChild(強さの列);
 
     const 一言 = document.createElement("textarea");
     一言.rows = 2;
@@ -518,7 +529,7 @@ function カードの感想の行(親, tone) {
       + " border: 1px solid rgba(212,162,74,0.7); background: rgba(212,162,74,0.18); color: inherit;";
     送る.addEventListener("click", () => {
       // 🔴 何も選んでいない・書いていない時は送らない（空の感想は読む側にも意味が無い）。
-      if (!選んだ強さ && !一言.value.trim()) {
+      if (評価.size === 0 && !一言.value.trim()) {
         送る.textContent = t("cardFeedback.needOne");
         return;
       }
@@ -528,17 +539,28 @@ function カードの感想の行(親, tone) {
       const 出発の札 = { getBoundingClientRect: () => 出発 };
       送る.disabled = true;
       聞いたことにする();
-      const 文 = 感想の文({
-        cardId: 選んだ札,
-        名前: 札の名前(選んだ札),
-        強さ: 選んだ強さ,
+      const 付けた = [...評価.entries()].map(([id, 強さ]) => ({ cardId: id, 名前: 札の名前(id), 強さ }));
+      const 文 = 感想の文まとめ({
+        行: 付けた,
         一言: 一言.value.trim(),
         セット: getCardSet(),
         版: APP_VERSION,
       });
       void (async () => {
         try {
-          await submitBugReport({ comment: 文, actionLog: "", consoleLog: "", context: { cardFeedback: true, cardId: 選んだ札, 強さ: 選んだ強さ } });
+          // ⚠ 何枚ぶんでも**1通**（お礼も1回＝サーバーが1日1回で止める）。
+          //   cardId / 強さ は**1枚目を今までどおり**入れておく（前の形で読む道を壊さない）。
+          await submitBugReport({
+            comment: 文,
+            actionLog: "",
+            consoleLog: "",
+            context: {
+              cardFeedback: true,
+              cardId: 付けた[0]?.cardId ?? 出た[0],
+              強さ: 付けた[0]?.強さ ?? "",
+              cards: 付けた.map((x) => ({ cardId: x.cardId, 強さ: x.強さ })),
+            },
+          });
           const r = await awardCardFeedback();
           if (r && r.sevre > 0) {
             try { flyCurrencyToBalance(出発の札, r.sevre); } catch (err) { console.error("セヴルの演出", err); }
