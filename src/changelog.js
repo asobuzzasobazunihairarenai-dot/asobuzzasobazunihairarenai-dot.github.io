@@ -57,6 +57,35 @@ export const CHANGELOG = [
   {
     date: "2026-12-12",
     summary: [
+      "起動の時に、あとどれくらいかが見えるようになりました",
+    ],
+    summaryEn: [
+      "The loading screen now shows how far along it is",
+    ],
+    items: [
+      "アプリを開いた直後の「読み込み中…」に、**どこまで進んだかの帯**と、いくつ届いたかの数を出すようにしました。これまでは「読み込み中…」とだけ出ていたので、待っている間に**止まっているのか進んでいるのか分からない**時間がありました。\n\n全部届いた後は**組み立ての時間**に入ります。ここは残りがどれくらいかを測れないので、割合のふりはせず「組み立てています…」と出して、帯はゆっくり光らせています。どちらも**動いていること**が見えるようにしたかった所です。",
+    ],
+    itemsEn: [
+      "The \"Loading\" screen you see right after opening the app now has a **progress bar** and a count of how many pieces have arrived. Until now it only said \"Loading\", so there was a stretch where you could not tell whether anything was still happening.\n\nOnce everything has arrived, the app moves on to **putting itself together**. There is no honest way to measure how much of that is left, so instead of faking a percentage the screen says so and the bar glows slowly. Either way, you can see that it is still moving.",
+    ],
+    devItems: [
+      "🔴 【続き1078】**既に読み込み画面そのものは在った**（2026-10-08）。無かったのは「どこまで進んだか」の方。⚠ 私は最初 `進捗表示は0件` と書いた申し送りを真に受けかけたが、index.html を読んだら立派な画面が在った——**部品を数える時は、名前の当て方を複数試す**（続き1065 と同じ教訓）。",
+      "🔴 **分母は推測しない。** `tools/check-boot-modules.mjs`（検査46本目）が main.js から**静的な import だけ**をたどって数え（235個）、index.html の `BOOT_MODULE_TOTAL` と突き合わせる。ずれたら落ちて正しい数を教える。⚠ 動的 import は数えない（後から読まれるので起動の分母ではない）。実測で**本物の起動は 236個**＝静的な235に、動的に1つ足された形。",
+      "🔴 **資源の記録は既定で250件まで**しか残らず、起動では297件読むので**取りこぼす**（数が途中で止まって見える）。⇒ ①`setResourceTimingBufferSize(2000)` で枠を広げ、②数えるのは `PerformanceObserver`（`buffered: true`）で届いた端から足す。実測で記録は295件＝取りこぼしなし。",
+      "⚠ 置き場所は**今までどおり index.html の中**（インラインのCSSとスクリプト）。モジュールに書くと、**遅れている当のものを待つ**ことになる。⚠ 新しいタイマーは増やしていない（既にある120msの輪に相乗り）。⚠ 画像も webfont も使わない。⚠ 消す時に見張りを外す（残すと遊んでいる間ずっと数え続ける）。",
+      "実測（本物の index.html を枠の中で開いて追った）: 0.9秒で `123 / 235`（帯52%）→ 1.3秒で `216 / 235`（92%）→ 2.0秒で「組み立てています…」（光る）→ 2.5秒で覆いが消える。帯の幅は数と一致（105/235=44.7% に対し 67.68/150.40=45.0%）。最後まで通して**覆いは残らず・見張りも外れ・タイトル画面が出た**。🔴 **絵も見た。** 🔴 **A/B**: 直す前の index.html に `boot-loading-bar` は**0件**。検査そのものも、分母をわざと999にすると落ちて正解235を出すことを確かめた。",
+    ],
+    devItemsEn: [
+      "🔴 [#1078] **The loading screen itself already existed** (2026-10-08); what was missing was the progress. ⚠ I nearly took the handover note `no progress display` at face value — reading index.html showed a well-built screen. **Try more than one spelling when counting parts** (same lesson as #1065).",
+      "🔴 **The denominator is not guessed.** `tools/check-boot-modules.mjs` (check #46) walks **static imports only** from main.js (235 files) and compares with `BOOT_MODULE_TOTAL` in index.html, failing with the right number when they drift. ⚠ Dynamic imports are not counted. Measured: the real boot fetches **236** — the 235 static ones plus one dynamic.",
+      "🔴 **Resource timing keeps only 250 entries by default** and boot fetches 297, so entries were being dropped (the count would stall). ⇒ raise the buffer to 2000 and count with a `PerformanceObserver` (`buffered: true`). Measured 295 entries recorded — nothing dropped.",
+      "⚠ It stays **inline in index.html**: in a module it would wait on the very thing it is reporting. ⚠ No new timer (it rides the existing 120 ms loop). ⚠ No images, no webfonts. ⚠ The observer is disconnected when the overlay goes.",
+      "Measured by opening the real index.html in a frame: 0.9 s `123 / 235` (bar 52%) → 1.3 s `216 / 235` (92%) → 2.0 s \"putting it together\" (glowing) → 2.5 s overlay gone. The bar matches the count (105/235 = 44.7% vs 67.68/150.40 = 45.0%). End to end the overlay is removed, the observer is disconnected and the title screen appears. 🔴 **Looked at the picture.** 🔴 **A/B**: the previous index.html contains `boot-loading-bar` **zero** times. The check itself was verified by setting the denominator to 999 — it fails and prints 235.",
+    ],
+  },
+  {
+    date: "2026-12-12",
+    summary: [
       "「見た目の重さ」を3段から選べるようになりました",
     ],
     summaryEn: [

@@ -238,6 +238,47 @@
     .boot-loading-title { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.08em; }
     .boot-loading-sub { margin-top: 0.6rem; font-size: 0.82rem; line-height: 1.7; opacity: 0.8; }
     .boot-loading-en { margin-top: 0.35rem; font-size: 0.74rem; line-height: 1.6; opacity: 0.6; }
+    /* 🔴【続き1078】どこまで進んだか。ここまでは「読み込み中…」とだけ出していたので、
+       待っている人には**止まっているのか進んでいるのか分からなかった**。
+       数えているのは「起動の時に読むファイルのうち、何個まで届いたか」で、
+       分母は tools/check-boot-modules.mjs が main.js からたどって見張っている。
+       ⚠ 画像も webfont も使わない（ここは「まだ何も読めていない」時間）。 */
+    .boot-loading-bar {
+      width: 9.4rem;
+      height: 3px;
+      margin: 1.1rem auto 0;
+      background: rgba(246, 237, 220, 0.16);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .boot-loading-bar > i {
+      display: block;
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #c70025, #ee781f 17%, #fabe00 33%, #22ac38 50%, #1bb8ce 67%, #f19ec2 83%, #915da3);
+      transition: width 180ms linear;
+    }
+    /* 全部届いた後は「組み立て」の時間。どれだけ残っているかは測れないので、
+       割合のふりはせず、**流れる光**で「動いている」ことだけを見せる。 */
+    .boot-loading-bar.is-building > i {
+      width: 100% !important;
+      animation: boot-loading-build 1.3s ease-in-out infinite;
+    }
+    @keyframes boot-loading-build {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    .boot-loading-count {
+      margin-top: 0.45rem;
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      opacity: 0.55;
+      min-height: 1em; /* 文が入れ替わっても高さが跳ねない */
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-loading-bar > i { transition: none; }
+      .boot-loading-bar.is-building > i { animation: none; opacity: 0.8; }
+    }
     @media (prefers-reduced-motion: reduce) {
       /* 点滅が苦手な人には動かさない。7色はそのまま見える（印として成立する）。 */
       .boot-loading-cubes > i { animation: none; opacity: 0.85; }
@@ -250,6 +291,8 @@
         <i style="--c:#c70025;--d:0s"></i><i style="--c:#ee781f;--d:.1s"></i><i style="--c:#fabe00;--d:.2s"></i><i style="--c:#22ac38;--d:.3s"></i><i style="--c:#1bb8ce;--d:.4s"></i><i style="--c:#f19ec2;--d:.5s"></i><i style="--c:#915da3;--d:.6s"></i>
       </div>
       <div class="boot-loading-title">読み込み中…</div>
+      <div class="boot-loading-bar" id="boot-loading-bar"><i></i></div>
+      <div class="boot-loading-count" id="boot-loading-count"></div>
       <div class="boot-loading-sub">最初の読み込みに10秒ほどかかることがあります。<br>そのままお待ちください。</div>
       <div class="boot-loading-en">Loading. The first load can take about ten seconds.</div>
     </div>
@@ -263,13 +306,54 @@
       function hide() {
         if (done) return;
         done = true;
+        // 【続き1078】進み具合の見張りを外す（残すと、遊んでいる間ずっと数え続ける）。
+        try { if (window.__so7BootObserver) { window.__so7BootObserver.disconnect(); window.__so7BootObserver = null; } } catch (e) {}
         el.classList.add("is-gone");
         setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
       }
       window.__so7HideBootLoading = hide; // アプリ側から早めに消したい時のための出口
+      // 🔴【続き1078】どこまで進んだか。
+      //   **分母は推測しない**——main.js から静的な import をたどって数えた実数で、
+      //   ずれたら tools/check-boot-modules.mjs が落ちて正しい数を教えてくれる。
+      var BOOT_MODULE_TOTAL = 235;
+      //   🔴 資源の記録は**既定で250件まで**しか残らない（起動で297件読むので取りこぼす）。
+      //     ⇒ ①枠を広げる ②数えるのは見張り（PerformanceObserver）で、届いた端から足す。
+      try { performance.setResourceTimingBufferSize(2000); } catch (e) {}
+      var 届いた数 = 0;
+      var 見張り = null;
+      try {
+        見張り = new PerformanceObserver(function (list) {
+          var es = list.getEntries();
+          for (var i = 0; i < es.length; i++) {
+            if (/\/src\/[^?]*\.js(\?|$)/.test(es[i].name)) 届いた数++;
+          }
+        });
+        見張り.observe({ type: "resource", buffered: true });
+        window.__so7BootObserver = 見張り; // hide() で外せるように
+      } catch (e) { 届いた数 = -1; } // 見張れない端末では、進み具合を出さない（今までどおりの画面）
+      var 帯 = document.getElementById("boot-loading-bar");
+      var 数の行 = document.getElementById("boot-loading-count");
+      if (届いた数 < 0 && 帯) 帯.style.display = "none";
+      var 組み立て中 = false;
+      function 進み具合を描く() {
+        if (届いた数 < 0 || !帯 || !数の行 || 組み立て中) return;
+        if (届いた数 < BOOT_MODULE_TOTAL) {
+          var 割 = Math.min(99, Math.round((届いた数 / BOOT_MODULE_TOTAL) * 100));
+          帯.firstChild.style.width = 割 + "%";
+          数の行.textContent = 届いた数 + " / " + BOOT_MODULE_TOTAL;
+          return;
+        }
+        // 全部届いた。ここから先（組み立て）は、どれだけ残っているか測れない。
+        // 🔴 割合のふりはしない——流れる光で「動いている」ことだけを見せる。
+        組み立て中 = true;
+        帯.classList.add("is-building");
+        数の行.textContent = "組み立てています…  Putting it together…";
+      }
+      進み具合を描く();
       // 保険②: オープニング画面か盤面の中身が出たのを見たら消す。
       var iv = setInterval(function () {
         try {
+          進み具合を描く();
           var op = document.getElementById("opening-screen");
           var tbl = document.getElementById("game-table");
           var ready = (op && op.getBoundingClientRect().height > 1) || (tbl && tbl.children.length > 0);

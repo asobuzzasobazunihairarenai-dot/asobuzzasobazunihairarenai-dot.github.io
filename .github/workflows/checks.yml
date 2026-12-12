@@ -124,6 +124,8 @@ jobs:
         run: node tools/check-multi-cell-confirm.mjs
       - name: 場の表向きのカードを対象にする効果が１番上の原則を守っているか
         run: node tools/check-faceup-top.mjs
+      - name: 読み込み画面の進み具合の分母が実物とずれていないか
+        run: node tools/check-boot-modules.mjs
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs
