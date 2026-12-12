@@ -54,6 +54,33 @@ export const CHANGELOG = [
   {
     date: "2026-12-12",
     summary: [
+      "マイページに「総プレイ時間」が出るようになりました",
+    ],
+    summaryEn: [
+      "My Page now shows your total play time",
+    ],
+    items: [
+      "マイページの実績に**総プレイ時間**を足しました。アカウントに貯まるので、**PCでもスマホでも合算**されます。\\n\\n**画面を放置している時間は数えません**。「アプリが前面にあって、直近3分以内に触っている」時だけ進みます。長考やCPUの手番を眺めている時間はちゃんと数え、席を立った時は止まります。\\n\\n⚠ 数え始めるのは**この更新から**なので、これまで遊んだぶんは入っていません。",
+    ],
+    itemsEn: [
+      "**Total play time** has been added to the stats on My Page. It is stored on your account, so **desktop and phone are added together**.\\n\\n**Time spent idle is not counted** — the clock only runs while the app is in front and you have touched it within the last three minutes. Long thinks and watching a CPU turn still count; walking away does not.\\n\\nNote: counting starts **from this update**, so earlier sessions are not included.",
+    ],
+    devItems: [
+      "【続き1073】ユーザー要望「マイページに『総プレイ時間』の項目入れませんか？ なおその場合**画面を放置している時間は除きます**」＋判断「**アカウントに貯める／放置は3分**」。",
+      "🔴 **数えるのは画面側**（新しい葉 `src/play-time.js`）。サーバーの `last_seen_at` の差分で数えると**開きっぱなしの放置が全部プレイ時間になる**（要望と逆）。条件は「前面にある ＋ 直近3分以内に触っている」。⚠ **送る道は増やしていない**——ログイン中は既に2分おきに走っている合図（`touchPresence`）に相乗りさせた。⚠ **まだ送れていない端数は端末に残す**ので、タブを閉じても次に開いた時に送られる。⚠ 1回の刻みで足せる上限を 20秒にしてある（端末が眠っていた実時間をそのまま足さない）。",
+      "🔴 **読む所は専用の小さなクエリ**にした——他の設定を読む SELECT へ列を足すと、**列が1つ無いだけで SELECT 全体が失敗**して他の設定まで読めなくなる（`sound_volume_bgm` で踏んだ罠）。読めなければ**行ごと出さない**（所持セヴルと同じ作り）。🔴 **計器が本当の不具合を1件拾った**: `Number(null)` は **0** になるので、列が無い時にも「0分」の行が出てしまっていた（null を先に外した）。",
+      "実測 `scratchpad/_p1073rig.mjs` **OK 13 / NG 0**・例外0・**本番への通信0件**（時計をこちらで進めて: 60秒ぶん貯まる／最後に触ってから3分で止まる／触ると再開／裏に回ると数えない／眠っていた30分は足さない／取り出すと控えが空／送れなければ戻る／端末に残る／行が出る・出ない／1分未満／英語）。🔴 **A/B**: play-time.js を 404 にして2ファイルを HEAD に戻すと **OK 1 / NG 12**。⚠ **SQL は実際には走らせていない**（この端末で Docker が動いていない）。静的な検査（全文再実行・grant）は通過。",
+    ],
+    devItemsEn: [
+      "[Cont. 1073] Total play time on My Page, per user request, excluding idle time; stored on the account with a three-minute idle threshold.",
+      "Counting happens client-side in a new leaf (visible plus input within three minutes), because a server-side last_seen_at delta would count an idle open tab as play. The existing two-minute presence heartbeat carries the seconds; unsent seconds persist in local storage, and each tick adds at most 20 seconds so a sleeping device adds nothing.",
+      "The total is read with its own small query, since adding a column to the shared preferences SELECT breaks every setting when the column is missing. The row is omitted when it cannot be read. The rig caught a real bug: Number(null) is 0, so the row appeared as zero when the column was absent.",
+      "Rig OK 13 / NG 0 with a controlled clock; A/B without the leaf gives 1 / 12. The SQL itself has not been executed anywhere (no local Postgres on this machine); the static checks pass.",
+    ],
+  },
+  {
+    date: "2026-12-12",
+    summary: [
       "対戦後のカードの感想を、出た札ぜんぶに絵つきで付けられるようにしました",
     ],
     summaryEn: [

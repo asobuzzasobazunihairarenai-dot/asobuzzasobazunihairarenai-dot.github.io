@@ -5583,3 +5583,35 @@ end;
 $$;
 revoke execute on function so7_join_room(text, text) from public;
 grant execute on function so7_join_room(text, text) to authenticated;
+
+-- ==========================================================================
+-- 【続き1073・2026-12-12】マイページの「総プレイ時間」。
+-- ユーザー要望「マイページに『総プレイ時間』の項目入れませんか？ なおその場合
+-- 画面を放置している時間は除きます」＋判断「アカウントに貯める／放置は3分」。
+--
+-- ⚠ 数えるのは**クライアント**（画面が前面にある＋直近3分以内に操作がある時だけ秒を足す）。
+--   サーバーは「足された秒を受け取って積む」だけ——last_seen_at の差分で数えると、
+--   開きっぱなしの放置が全部プレイ時間になってしまう（要望と逆）。
+-- ⚠ 1回に積める上限を 900秒（15分）にしてある。送るのは2分おきなので十分な余裕があり、
+--   数え間違い・いたずらで一気に増えるのを止められる。
+-- ⚠ 列が無い間もアプリは壊れない（クライアントは専用の小さなクエリで読み、
+--   取れなければ行ごと出さない＝所持セヴルと同じ作り）。
+-- ==========================================================================
+alter table so7_user_profiles add column if not exists play_seconds bigint not null default 0;
+
+create or replace function so7_add_play_seconds(p_seconds integer)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if auth.uid() is null then return; end if;
+  if p_seconds is null or p_seconds <= 0 then return; end if;
+  update so7_user_profiles
+     set play_seconds = coalesce(play_seconds, 0) + least(p_seconds, 900)
+   where user_id = auth.uid();
+end;
+$$;
+revoke execute on function so7_add_play_seconds(integer) from public;
+grant execute on function so7_add_play_seconds(integer) to authenticated;

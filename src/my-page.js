@@ -3,7 +3,8 @@
 // 画面右上のオプションアイコンの隣の人マークアイコン、または左下の巨大アバターの
 // クリックで開く（main.js側で配線）。
 
-import { getCurrentUser, getSelfSeat, syncMyStatsProfile, getSelfRank, fetchMyTitleStats, fetchMyTitleKey, saveMyTitleKey, onAuthChange, getMyCurrencyBalance } from "./online.js";
+import { getCurrentUser, getSelfSeat, syncMyStatsProfile, getSelfRank, fetchMyTitleStats, fetchMyTitleKey, saveMyTitleKey, onAuthChange, getMyCurrencyBalance, fetchMyPlaySeconds, flushPlaySeconds } from "./online.js";
+import { getPendingPlaySeconds } from "./play-time.js"; // 【続き1073】まだ送っていないぶん
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 // ランク戦の現ランク（フェーズ4/6）。戦績システムの順位とは別物のランク戦専用のランク。
 import { rankName } from "./rank-badge.js";
@@ -223,6 +224,16 @@ function buildEditableNameRow(seat) {
 
   renderView();
   return row;
+}
+
+// 遊んだ時間の見せ方。1時間未満は「分」だけ、1分未満は「1分未満」。
+// ⚠ 日と時間には分けない（「2日3時間」は長く遊んだ自慢になりにくい＝時間で見せる方が伝わる）。
+function 遊んだ時間の表示(秒) {
+  const 全部の分 = Math.floor(Math.max(0, Number(秒) || 0) / 60);
+  if (全部の分 < 1) return t("mypage.playTimeLess");
+  const h = Math.floor(全部の分 / 60);
+  const m = 全部の分 % 60;
+  return h > 0 ? t("mypage.playTimeHm", { h, m }) : t("mypage.playTimeM", { m });
 }
 
 function buildStatRow(label, value) {
@@ -494,6 +505,25 @@ export async function renderMyPageBody(body, close) {
     }
   } catch (err) {
     console.error("getMyCurrencyBalance failed", err);
+  }
+
+  // 🔴【続き1073】**総プレイ時間。** ユーザー要望「マイページに『総プレイ時間』の項目
+  //   入れませんか？ なおその場合**画面を放置している時間は除きます**」。
+  //   ⚠ 数えているのは play-time.js（前面にある＋直近3分以内に触っている時だけ）。
+  //   ⚠ **開いた時にいったん送る**（そうしないと、たった今遊んだぶんが出ない）。
+  //   ⚠ **取れなかった時は行ごと出さない**（所持セヴルと同じ。列を足す SQL がまだの間は
+  //     何も出ないだけで、マイページは今までどおり開く）。
+  try {
+    await flushPlaySeconds();
+    const 秒 = await fetchMyPlaySeconds();
+    // ⚠ `秒 === null` は「列がまだ無い／読めなかった」。**Number(null) は 0 になって
+    //   しまう**ので、null を先に外す（台がここを拾った）。
+    if (秒 !== null && Number.isFinite(Number(秒))) {
+      // まだ送れていないぶんも足して見せる（画面の数字が2分遅れて見えないように）。
+      statsGroup.appendChild(buildStatRow(t("mypage.playTime"), 遊んだ時間の表示(Number(秒) + getPendingPlaySeconds())));
+    }
+  } catch (err) {
+    console.error("fetchMyPlaySeconds failed", err);
   }
 
   let profile;

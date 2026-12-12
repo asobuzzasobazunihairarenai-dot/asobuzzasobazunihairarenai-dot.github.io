@@ -25,7 +25,8 @@ import {
   resetGame,
   drawFromMyDeckLocal,
 } from "./state.js";
-import { t } from "./ui-text.js"; // UI英語化フェーズ11
+import { t } from "./ui-text.js";
+import { startPlayTimeTracking, takePendingPlaySeconds, putBackPlaySeconds } from "./play-time.js"; // 【続き1073】遊んだ時間 // UI英語化フェーズ11
 import { SEAT_ORDER } from "./board-layout.js";
 import { markSelfHandled } from "./self-handled-tokens.js";
 import { 送れる形に整える } from "./bug-payload.js"; // 🔴【#805・続き822】バイトで整える
@@ -928,8 +929,13 @@ if (client) {
   // したい」。訪問ログの記録は上のonAuthStateChange内（セッション解決後）へ移動した
   // （ここで呼ぶとcachedUserがまだnullでuser_idが常に空になっていたため）。ログイン中は
   // 数分おきに「まだ見ている」ことを記録し直す（so7_touch_presence、「ログイン中」判定用）。
+  // 🔴【続き1073】**遊んだ時間を数え始める。**（ログインしていなくても数える——
+  //   後でログインした時に、貯まっていたぶんがそのまま送られる。）
+  startPlayTimeTracking();
   setInterval(() => {
     if (cachedUser) touchPresence().catch((err) => console.error("touchPresence failed", err));
+    // ⚠ **送る道は増やさない**。この2分おきの合図に相乗りさせる。
+    if (cachedUser) void flushPlaySeconds();
   }, 120000);
 }
 
@@ -1729,6 +1735,40 @@ export async function touchPresence() {
   if (!client || !cachedUser) return;
   const { error } = await client.rpc("so7_touch_presence");
   if (error) console.error("touchPresence failed (未実行のsupabase_setup_so7.sql追加分がある可能性)", error);
+}
+
+// 🔴【続き1073】**遊んだ時間。** 数えるのは play-time.js（画面が前面にある＋直近3分以内に
+//   触っている時だけ秒を足す）。ここは「貯まった秒をサーバーへ積む」「合計を読む」だけ。
+//   ⚠ 送れなかったぶんは**控えへ戻す**（次の合図で送り直す＝秒を落とさない）。
+//   ⚠ 列・関数がまだ無い環境でも**ログインや対局を壊さない**（握りつぶして戻すだけ）。
+export async function flushPlaySeconds() {
+  if (!client || !cachedUser) return;
+  const 秒 = takePendingPlaySeconds();
+  if (秒 <= 0) return;
+  const { error } = await client.rpc("so7_add_play_seconds", { p_seconds: 秒 });
+  if (error) {
+    putBackPlaySeconds(秒);
+    console.error("flushPlaySeconds failed (未実行のsupabase_setup_so7.sql追加分がある可能性)", error);
+  }
+}
+
+// 総プレイ時間（秒）。🔴 **専用の小さなクエリ**にしてある——他の設定を読む SELECT へ
+//   列を足すと、**列が1つ無いだけで SELECT 全体が失敗**して他の設定まで読めなくなる
+//   （supabase_setup_so7.sql の sound_volume_bgm の所に同じ罠が書いてある）。
+//   読めなければ null を返し、呼ぶ側は**行ごと出さない**（所持セヴルと同じ作り）。
+export async function fetchMyPlaySeconds() {
+  if (!client || !cachedUser) return null;
+  const { data, error } = await client
+    .from("so7_user_profiles")
+    .select("play_seconds")
+    .eq("user_id", cachedUser.id)
+    .maybeSingle();
+  if (error) {
+    console.error("fetchMyPlaySeconds failed (未実行のsupabase_setup_so7.sql追加分がある可能性)", error);
+    return null;
+  }
+  const n = Number(data?.play_seconds);
+  return Number.isFinite(n) ? n : null;
 }
 
 // 所持済みの駒スキン/カード裏面/プレイマット/背景等のitem_key（例:
