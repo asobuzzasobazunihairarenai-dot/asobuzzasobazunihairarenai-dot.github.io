@@ -49,8 +49,40 @@ import { createBackdrop } from "./ui-helpers.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 import { getLang } from "./i18n.js";
 import { markChangelogRead } from "./changelog-signature.js";
+// 【続き1075】本文に書かれている印（**強調** ・`コード` ・\n）を画面で読める形にする。
+// 🔴 それまで textContent にそのまま入れていたので、印が記号のまま画面に出ていた（2310文）。
+import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
+  {
+    date: "2026-12-12",
+    summary: [
+      "お知らせの文章が読みやすくなりました",
+    ],
+    summaryEn: [
+      "The update notes are easier to read now",
+    ],
+    items: [
+      "この「お知らせ」の文章の中に、**このような記号**がそのまま出てしまっていました。これからは、強調したいところが**太字**で、プログラムの名前のようなところが `こういう形` で出ます。段落の区切りでちゃんと行も変わります。過去の回もすべて同じように読みやすくなっています。",
+    ],
+    itemsEn: [
+      "These update notes used to show **marks like this** as raw characters. From now on, emphasis appears in **bold**, program names appear like `this`, and paragraphs break where they should. Every past entry is easier to read too.",
+    ],
+    devItems: [
+      "🔴 【続き1075】お知らせの本文は `textContent` にそのまま入れていたので、**強調の印が記号のまま画面に出ていた**。数えたら **245エントリ・6351文のうち 2310文**がこの状態で、ずっと前からそうだった。`\\n` と書いた12文も「バックスラッシュn」という2文字のまま出ていた。⇒ 新しい葉 `src/notice-markup.js`（`card-text-markup.js` と同じ流儀＝**タグは1種も通さない**・`innerHTML` を1か所も使わない）を足し、画面側の3か所（本文・要約の見出し・詳細）から呼ぶ形にした。**記録そのものは1文字も直していない。**",
+      "🔴 **斜体（単独の `*`）は実装しない。** 数えたら単独の `*` は **63件**あり、中身は `--card-landing-*` や `h*1.6`、`calc(… * 2.6)` ＝**掛け算やCSSの名前**だった。斜体として解釈すると、これらが壊れる。**数えてから決めた。**",
+      "🔴🔴 **改行に直すのは「コードの外」だけ。** リテラルの `\\n` 12文は2種類あり、8文は段落の区切りのつもり（items）だが、**4文は `\\n` という文字そのものの話をしている**（devItems「印を `\\n` のまま書いていた」等）。数えたら4文とも**バッククォートの中**だったので、コードの中では改行に直さないことで両方正しく出る。実測でも**コードの外に残った `\\n` は0件**。",
+      "⚠ 入れ子は**左から順に読み、先に出てきた印を優先する**形にした。**太字の中にコード**（`**\u0060avoidCells\u0060 に乗せた**` ＝369文）と**コードの中の `**`**（2文）の両方が正しく出る。印の閉じ忘れ（`**` が奇数＝2文、バッククォートが奇数＝1文）は**印をそのまま字として出す**（文が欠ける方が悪い）。",
+      "実測 `scratchpad/_p1075mark.mjs` **OK 12 / NG 0**。🔴 **全6351文で「字が1文字も失われない」**ことを確かめた（印とバッククォートと改行を両側から外して突き合わせる）。本物の index.html でも確認: 245エントリを描いて **`**` の残り0件**・`\\n` の残りは**コードの中の5か所だけ**・`script`/`iframe`/`a`/`img` は**0個**。🔴 **絵も見た**（暗いテーマ・明るいテーマの両方。文字色は決め打ちせず地だけ敷いた＝教訓15）。",
+    ],
+    devItemsEn: [
+      "🔴 [#1075] Update-note text went straight into `textContent`, so **the emphasis marks showed up as raw characters** — 2310 of 6351 strings across 245 entries, and it had been that way for a long time. The 12 strings written with `\\n` showed a literal backslash-n. Added a small leaf `src/notice-markup.js` (same discipline as `card-text-markup.js`: **not a single tag is allowed**, `innerHTML` is never used) and called it from the three render sites. **No past entry was edited** — those are records.",
+      "🔴 **No italics (single `*`).** Counting found **63** single asterisks, and they were things like `--card-landing-*`, `h*1.6` and `calc(… * 2.6)` — multiplications and CSS names. Treating them as italics would break them.",
+      "🔴🔴 **Line breaks are applied outside code spans only.** Of the 12 strings with a literal `\\n`, 8 meant a paragraph break but **4 are talking about the characters themselves**. All 4 sit inside backticks, so skipping conversion inside code spans gets both right. Measured: **0 stray `\\n` outside code**.",
+      "⚠ Nesting is resolved left to right, first marker wins, so **code inside bold** (369 strings) and **`**` inside code** (2 strings) both render correctly. Unclosed markers (2 strings for `**`, 1 for a backtick) are printed literally rather than swallowing the rest of the sentence.",
+      "Rig `scratchpad/_p1075mark.mjs` **OK 12 / NG 0**, plus a **no-character-is-lost** invariant over all 6351 strings. Verified in the real index.html: 245 entries rendered, **0 remaining `**`**, `\\n` left only in the 5 code spans that discuss it, and **0** `script`/`iframe`/`a`/`img` nodes. 🔴 **Looked at the picture too**, in both the dark and the parchment theme.",
+    ],
+  },
   {
     date: "2026-12-12",
     summary: [
@@ -9753,7 +9785,7 @@ export function openChangelogModal({ admin = false } = {}) {
         ul.className = className;
         for (const item of texts) {
           const li = document.createElement("li");
-          li.textContent = item; // textContentで安全に表示
+          renderNoticeText(li, item); // 【続き1075】印を解釈する（タグは1種も通さない）
           ul.appendChild(li);
         }
         section.appendChild(ul);
@@ -9779,11 +9811,11 @@ export function openChangelogModal({ admin = false } = {}) {
           const li = document.createElement("li");
           const head = document.createElement("div");
           head.className = "changelog-summary-head";
-          head.textContent = sumTexts[i]; // textContentで安全に表示
+          renderNoticeText(head, sumTexts[i]); // 【続き1075】印を解釈する
           li.appendChild(head);
           const detail = document.createElement("div");
           detail.className = "changelog-summary-detail";
-          detail.textContent = itemTexts[i];
+          renderNoticeText(detail, itemTexts[i]); // 【続き1075】印を解釈する
           detail.hidden = true;
           li.appendChild(detail);
           details.push(detail);
