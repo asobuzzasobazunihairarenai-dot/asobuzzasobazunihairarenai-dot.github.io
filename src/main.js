@@ -11657,6 +11657,14 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
   const 中 = { x: (上空.x + to.x) / 2 + nx * 向き * 弧, y: (上空.y + to.y) / 2 + ny * 向き * 弧 };
   // 膨らむ側へ倒れ込むように回し、手札で真っ直ぐに戻る。⚠ Z軸（画面の中で回る向き）だけ。
   const 回し = nx * 向き < 0 ? -11 : 11;
+  // 🔴🔴【#1021・続き1070】**置く前に、飛び元の位置を必ず与える。**
+  //   報告「到達効果の後、そのカードが手札に加わる時、何故か山札から加わるような演出に
+  //   なっちゃってる」。続き1067 でこの関数のフェーズ2を書き換えた時、**この1行を落として
+  //   いた**。位置の無いゴーストは**ステージの左上**に現れ、そこからフェーズ1の transition で
+  //   上空へ滑る＝「画面の隅（山札のあたり）から出てくる」ように見えていた。
+  //   ⚠ transition は「今の見た目」から始まるので、**置く前の1フレームの姿がそのまま
+  //     出発点になる**。ここを書き忘れると、動きだけ正しくて出発点だけが嘘になる。
+  ghost.style.transform = `translate(${from.x}px, ${from.y}px) translate(-50%, -50%) ${boardTilt} scale(1)`;
   document.body.appendChild(ghost);
   const t = cardLandingTimings();
   return new Promise((resolve) => {

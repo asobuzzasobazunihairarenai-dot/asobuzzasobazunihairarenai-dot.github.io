@@ -54,6 +54,29 @@ export const CHANGELOG = [
   {
     date: "2026-12-12",
     fixes: [
+      "到達したカードが手札に入る時、画面の隅から飛んでくるように見えていたのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed a card arriving into your hand looking as if it flew in from the corner of the screen.",
+    ],
+    devItems: [
+      "【続き1070・#1021】報告「到達効果の後、そのカードが手札に加わる時、何故か山札から加わるような演出になっちゃってる」。🔴🔴 **続き1067 で入れた私の回帰**——`playCardLiftToHand` に弧を足す書き換えの時、**`ghost.style.transform = translate(from…)` の1行を落としていた**。位置の無いゴーストは**ステージの左上**に現れ、そこからフェーズ1の transition で上空へ滑る＝「画面の隅（山札のあたり）から出てくる」ように見えていた。⚠ **transition は『今の見た目』から始まる**ので、`appendChild` する前の1フレームの姿がそのまま出発点になる。**動きだけ正しくて出発点だけが嘘**という、いちばん気づきにくい壊れ方。",
+      "🔴 **推測で広げず、どちらのゴーストが飛ぶかを見た**: `.card-draw-ghost`（山札から引く）か `.card-landing-ghost`（マス→手札）か。飛んでいたのは**正しい方**（マスから）で、**出発点だけ**が間違っていた——報告の「山札から」は見え方の表現で、呼んでいる関数は正しかった。",
+      "実測（`scratchpad/_p1021rig.mjs` **OK 7 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html・本物の対局で、本物の `moveAndSyncForEffect` に「マス→手札」をさせ、出てきたゴーストを時間を追って測った。飛び始めのズレ **678px → 0px**。🔴 **A/B**: 続き1065 の前（HEAD~3）に戻すと **24px**＝**元から正しかった**（＝私が壊した）。",
+      "⚠ **同じ書き忘れが他に無いか数えた**: 駒の飛翔（`piece-hop-ghost` / `piece-hop-shadow`）も、続き1066 で作り直した引く演出（`card-draw-ghost`）も、**置く前に位置を与えている**。落ちていたのは `playCardLiftToHand` の1か所だけ。",
+      "⚠ **台のミス1件**: 最初は MutationObserver が拾った**挿入直後の rect** をそのまま出発点として使い、「左上に出た」とだけ分かって**それが本当に見えているのか判断できなかった**（位置は挿入の後に入ることもある）⇒ **時間を追って40点測る**形へ。",
+    ],
+    devItemsEn: [
+      "[Cont. 1070, #1021] A regression from cont. 1067: rewriting playCardLiftToHand to add the arc dropped the line that gives the ghost its starting transform before appendChild, so it appeared at the stage origin and slid in from the corner. A CSS transition starts from whatever the element currently looks like.",
+      "The rig watched which ghost class actually flew; it was the correct one, only its origin was wrong.",
+      "Rig: OK 7 / NG 0, start offset 678px to 0px. A/B against the pre-change build shows 24px, confirming the behaviour was correct before.",
+      "Checked the other ghosts (piece hop, hop shadow, deck draw) — all of them set their transform before being appended. Only this one was missing it.",
+      "Rig mistake recorded: reading the rect at insertion time instead of sampling over the flight.",
+    ],
+  },
+  {
+    date: "2026-12-12",
+    fixes: [
       "不具合報告にスクリーンショットを添える時の端末の負担を、大きく減らしました（落ちやすさの対策）。",
     ],
     fixesEn: [
