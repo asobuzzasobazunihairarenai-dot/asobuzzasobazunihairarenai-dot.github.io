@@ -54,6 +54,33 @@ export const CHANGELOG = [
   {
     date: "2026-12-12",
     summary: [
+      "盤面のカードが手札に戻る時、弧を描いて回りながら入るようになりました",
+    ],
+    summaryEn: [
+      "Cards returning from the board to your hand now curve and turn as they go",
+    ],
+    items: [
+      "盤面のカードが手札に加わる時、**ゆるい弧を描きながら、くるりと向きを戻して**手札へ入るようになりました（今までは上空へ持ち上がったあと、手札まで一直線でした）。回るのは画面の中だけなので、カードの裏が見えてしまうことはありません。持ち上がりの速さや高さは今までどおりです。",
+    ],
+    itemsEn: [
+      "A card returning from the board to your hand now **curves gently and turns upright** as it travels, instead of sliding in a straight line after the lift. The turn happens within the screen plane, so the card's back is never exposed. The lift itself is unchanged.",
+    ],
+    devItems: [
+      "【続き1067】ユーザー発案「盤面のカードが手札に加わる時、少し弧を描くように回転しながら加わるとカッコ悪い？」。`playCardLiftToHand` のフェーズ2（上空→手札）を**一直線の CSS transition** から **Web Animations の3点**（上空 → 弧の頂き → 手札）へ。⚠ **回すのは Z軸（`rotate()`）だけ**——Y軸で回すと**裏面が一瞬見える**（この札は表を見せたまま手札へ入る）。計器では **m31**（Y軸回転が入ると0でなくなる欄）を41点とも見て0を確認した。⚠ 傾きは **±11度 → 0度**（膨らむ側へ倒れ込み、手札で真っ直ぐに戻る）。⚠ 弧も角も**札の大きさと飛ぶ距離から決める**（実画面pxの決め打ちは、スマホで大きすぎ PC で見えない＝続き1047）。⚠ **フェーズ1（ストンと持ち上がる）と管理者モードのつまみ（`--card-landing-*`）は今までどおり**。⚠ Web Animations が使えない所では今までどおり一直線で飛ぶ（try/catch の控え）。",
+      "🔴 **膨らませる向きは「上へ」ではなく「進む向きと直角」**。最初は上へ膨らませたが、**自分の手札はたいてい真下**なので**ほとんど直線のまま**だった（実測で弧が **9.1px** しか出ず、計器が拾った）。直角にしたら **45.9px**。⚠ できるだけ上側へ膨らむ向きを選び、真下へ飛ぶ時は横へ膨らむ。",
+      "実測（`scratchpad/_p1067lift.mjs` **OK 16 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html・本物の対局で、**本物の `playCardLiftToHand`** を本物のマスと本物の手札トークンに対して呼んだ（src は1バイトも触らず、配る時にだけ覗き口を足す）。弧45.9px／飛び始め11度／弧の頂きで4.7度／手札で0度／**傾きは戻る一方**／**Y軸回転は41点とも0**／回帰（盤面の傾き0.74→1・着地150px＝手札1枚と一致）／**対照**2D表示では傾けないが弧と回転は効く（36.6px・11度）／動きオフで飛ばさない／片付けで0。🔴 **A/B**: main.js を HEAD に戻すと **OK 12 / NG 4**（弧0px・傾き0度）。🔴 **絵でも並べた**（旧＝真っ直ぐな札が一直線／新＝傾いた札が左へ膨らむ）。",
+      "⚠ **台のミス2件（記録）**: ①**マスの要素を握ったまま**にして、`render()` に作り直された後は rect が全部0になり、2回目の測定が丸ごと嘘になった（**続き1065 ①とまったく同じ罠**）⇒ 毎回引き直す。②**「時計の50%＝道のりの半分」と見なした**——`cubic-bezier(0.16,1,0.3,1)` は 50% の時点で**既に9割進んでいる**ので、弧を −233.8px と誤って記録した ⇒ **時計を0→1まで41点なめて、直線からいちばん離れた所**を弧とする形へ（続き1066 ⑤と同じ家族＝**曲線や長さを決め打ちで測らない**）。",
+    ],
+    devItemsEn: [
+      "[Cont. 1067] Phase 2 of `playCardLiftToHand` (lift point to hand) moved from a straight CSS transition to a three-keyframe Web Animation with a bowed midpoint and a Z-axis lean of 11deg settling to 0. Z only: a Y-axis turn would expose the card back. Phase 1 and the admin timing sliders are untouched.",
+      "The bow is perpendicular to travel, not upward: the player's own hand is almost straight below the board, so an upward bow measured only 9.1px. Perpendicular gives 45.9px.",
+      "Rig `scratchpad/_p1067lift.mjs`: OK 16 / NG 0, 0 exceptions, 0 production requests. A/B against HEAD: OK 12 / NG 4. Screenshots compared as well.",
+      "Two rig mistakes recorded: a held board-cell reference went stale after render() (same trap as cont. 1065), and sampling at 50% of the clock was mistaken for half the path under an ease-out curve.",
+    ],
+  },
+  {
+    date: "2026-12-12",
+    summary: [
       "山札からカードを引く演出を作り直しました",
     ],
     summaryEn: [

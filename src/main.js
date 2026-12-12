@@ -11639,7 +11639,24 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
   // 続き215: 盤面のカード（＝盤面の傾き）から持ち上がるので、上空の間は盤面と同じ角度で寝かせ、
   // 手札へ着く時に平らに戻す。2D表示中は盤面カードも平らなので傾けない。
   const boardTilt = flat2d ? "rotateX(0deg)" : `rotateX(${tiltDeg}deg)`;
-  ghost.style.transform = `translate(${from.x}px, ${from.y}px) translate(-50%, -50%) ${boardTilt} scale(1)`;
+  // 🔴【続き1067】ユーザー発案「盤面のカードが手札に加わる時、少し弧を描くように
+  //   回転しながら加わるとカッコいいのでは」。それまでは**上空→手札が一直線・回転ゼロ**だった。
+  //   ⚠ **回すのは Z軸（画面の中でくるりと回る向き）だけ**。Y軸で回すと**裏面が一瞬見えて**
+  //     しまう（この札は表を見せたまま手札へ入るものなので）。
+  //   ⚠ 弧の高さも回す角も**札の大きさと飛ぶ距離から決める**（実画面pxの決め打ちは、
+  //     スマホで大きすぎ PC で見えない＝続き1047 の教訓）。
+  const 上空 = { x: from.x, y: from.y - liftLocal };
+  const 飛距離 = Math.hypot(to.x - 上空.x, to.y - 上空.y) || 1;
+  const 弧 = Math.min(stageDelta(baseH) * 0.95, 飛距離 * 0.24);
+  // 🔴 膨らませる向きは **進む向きと直角**。「上へ」だと、真下の手札へ飛ぶ時
+  //   （＝自分の手札はたいてい真下）**ほとんど直線のまま**になる（実測で弧が9pxしか出なかった）。
+  //   直角なら、どの席の手札へ飛んでも同じだけ膨らむ。
+  const nx = -(to.y - 上空.y) / 飛距離;
+  const ny = (to.x - 上空.x) / 飛距離;
+  const 向き = ny > 0 ? -1 : 1; // できるだけ「上側」へ膨らませる（真下へ飛ぶ時は横へ）
+  const 中 = { x: (上空.x + to.x) / 2 + nx * 向き * 弧, y: (上空.y + to.y) / 2 + ny * 向き * 弧 };
+  // 膨らむ側へ倒れ込むように回し、手札で真っ直ぐに戻る。⚠ Z軸（画面の中で回る向き）だけ。
+  const 回し = nx * 向き < 0 ? -11 : 11;
   document.body.appendChild(ghost);
   const t = cardLandingTimings();
   return new Promise((resolve) => {
@@ -11649,9 +11666,28 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
       ghost.style.transform = `translate(${from.x}px, ${from.y - liftLocal}px) translate(-50%, -50%) ${boardTilt} scale(1)`;
     });
     setTimeout(() => {
-      // フェーズ2: 手札へ すーーっと（減速＝ease-out）。上空で一拍(HOLD)止めてから戻す。手札で平らに。
-      ghost.style.transition = `transform ${t.glide}ms cubic-bezier(0.16, 1, 0.3, 1)`;
-      ghost.style.transform = `translate(${to.x}px, ${to.y}px) translate(-50%, -50%) rotateX(0deg) scale(${scale})`;
+      // フェーズ2: 手札へ **弧を描きながら、くるりと戻って**すーーっと（減速＝ease-out）。
+      // 🔴 CSS の transition では**途中の点（弧の頂き）を置けない**ので Web Animations にした
+      //    （#1066 の引く演出と同じ作法）。管理者モードの長さ（t.glide）はそのまま効く。
+      const 形 = (p, tilt, z, sc) =>
+        `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) rotateX(${tilt}deg) rotate(${z}deg) scale(${sc})`;
+      const 盤角 = flat2d ? 0 : tiltDeg;
+      ghost.style.transition = "none";
+      const 終形 = 形(to, 0, 0, scale);
+      try {
+        ghost.animate(
+          [
+            { transform: 形(上空, 盤角, 回し, 1), offset: 0 },
+            { transform: 形(中, 盤角 * 0.38, 回し * 0.42, (1 + scale) / 2), offset: 0.5 },
+            { transform: 終形, offset: 1 },
+          ],
+          { duration: t.glide, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }
+        );
+      } catch (err) {
+        // 念のため（Web Animations が使えない所では今までどおり一直線で飛ぶ）
+        ghost.style.transition = `transform ${t.glide}ms cubic-bezier(0.16, 1, 0.3, 1)`;
+      }
+      ghost.style.transform = 終形;
     }, t.drop + t.hold);
     setTimeout(() => {
       if (cardEl) cardEl.style.visibility = "";
