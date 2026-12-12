@@ -53,6 +53,41 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-12",
+    summary: [
+      "山札からカードを引く演出を作り直しました",
+    ],
+    summaryEn: [
+      "Rebuilt the card-draw animation",
+    ],
+    items: [
+      "山札から手札へ飛ぶカードが、**弧を描いて飛び、途中で表に返って**手札へ収まるようになりました。収まる瞬間に金色の光が一度だけ走ります。自分が引いたカードは、飛んでいる間に絵と文章が読めます（ほかのプレイヤーが引いたカードは、今までどおり裏のままです）。演出を切っている時は金色の光は出ません。",
+    ],
+    itemsEn: [
+      "A card drawn from the deck now **flies along an arc and flips face-up on the way** before settling into your hand, with a single gold shimmer as it lands. You can read your own draw while it is still in the air (cards drawn by other players stay face-down, as before). The shimmer is skipped when effects are turned off.",
+    ],
+    fixes: [
+      "山札から引いたカードが、手札のカードより大きいまま着地していたのを直しました。",
+    ],
+    fixesEn: [
+      "A card drawn from the deck used to land larger than the cards in your hand.",
+    ],
+    devItems: [
+      "【続き1066】演出強化①＋⑦（ユーザー要望「引く演出をもう少しカッコよくしたい」「引いた札を表で見せるのを見てみたい」）。`flyDrawnCardToHand` を `flyGhost` の**直線500ms・裏向きのまま**から作り直した: 弧（`min(h*1.6, 距離*0.3)`）＋ `rotateY` のめくり＋着地の金の線、Web Animations 3本（本体・めくり・線）。長さは `CARD_DRAW_FLY_MS = 560`。CSS は `.card-draw-ghost` / `-flip` / `-face`（`.is-front` / `.is-back`）/ `-sheen` の4つだけ（**新しい @keyframes は足していない**——style.css には既に224個ある）。⚠ 教訓1: preserve-3d の層に `filter` を付けない（影は box-shadow）。⚠ 教訓9: 絵は**ロングハンド**（`background-image`）で敷く。⚠ 教訓7: 裏表は `backface-visibility: hidden`。⚠ 教訓3: `z-index: 9996` を明示（駒の飛翔 9998 / その影 9997 の下）。",
+      "🔴🔴 **いちばん気をつけた所＝相手の手札が漏れないこと。** `drawCardsForEffect` は「全員が1枚引く」効果で**相手の席も同じ関数を通る**ので、無条件に表へ返すと手札が漏れる。⇒ 「その席の手札の中身が見えるか」の式を **`isHandFaceVisibleForSeat(seat)` 1か所に切り出し**、render（観戦の判定）と引く演出の**両方が同じものを使う**形にした（2か所に写すと必ず食い違う＝#477 の家族）。⚠ 観戦中は `getSpectateMode() === \"all\"` かつ（`isSpectateOneHand()` なら見ている席だけ）。",
+      "🔴 **着地の大きさも直した**（報告は無かったが絵で分かった）: 倍率を `toRect`（＝**手札エリア**）の幅から取っていたので、**手札の枚数が増えるほど大きく着地**していた。実測で手札5枚の時 **363px**（手札1枚は153px）＝2.4倍。⇒ **手札1枚の幅**から取る形へ（実測 153px でぴったり一致）。⚠ 手札0枚の時はそこしか測れないので今までどおり手札エリアの幅。",
+      "実測（`scratchpad/_p1066draw.mjs` **OK 20 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html で本物の対局を起こし、本物の `drawFromPile` で両方の席に5枚ずつ配ってから**本物の `flyDrawnCardToHand`** を呼んだ（src は1バイトも触らず、配る時にだけ覗き口を足す）。弧49px・自分は最後に表（m11>0.9）・**相手は裏のまま**・相手の表の面には**中身を入れていない**・金の線は0.91・線は**見えている面の子**・着地ズレ0px・着地幅153px＝手札1枚と一致・演出オフで線0・動きオフで飛ばさない・片付けで0。🔴 **A/B**: main.js と style.css を HEAD に戻すと **OK 8 / NG 12**（弧0px・めくり無し・線無し・着地363px）。🔴 **絵でも並べた**（`_p1066_old_62.png` ＝裏向きの大きな札が直線で滑る／`_p1066_new_62.png` ＝手札と同じ大きさの表向きの札が弧を描く）。",
+      "⚠ **台のミス5件（記録）**: ①設定の関数名を**推測で**書いた（正は `setArrivalEffectDisabled` / `setFlightAnimationDisabled`。`setFlightAnimationEnabled` は存在しない）②**手札0枚のまま対照にしていた**（走っていない対照を対照と呼ばない＝続き1048・1055 と同じ家族）③増減の**引き算で −1** が出た（走っている別の飛翔が片付いた瞬間に数が減る）⇒ **呼ぶ前に在った要素を覚えて、新しく増えた物だけ**数える形へ ④片付けを1.2秒しか待たず嘘のNG（**この台は1コマ700ms超**なので rAF 2コマが待てない）⑤**長さを560ms決め打ち**にして測ったため、HEAD（500ms）では56%の位置を「真ん中」と呼び、**旧の弧を −53.7px** と誤って記録した ⇒ **実物のアニメから長さを読む**形へ（正しくは 0px＝直線）。",
+    ],
+    devItemsEn: [
+      "[Cont. 1066] Presentation pass (1) and (7). `flyDrawnCardToHand` was rebuilt from `flyGhost`'s straight 500ms face-down slide into an arc + `rotateY` flip + landing sheen, driven by three Web Animations. `CARD_DRAW_FLY_MS = 560`. Four new CSS rules only; no new @keyframes.",
+      "The important guard: `drawCardsForEffect` runs for every seat, so flipping unconditionally would leak opponents' hands. The 'is this seat's hand face-up for me' test was extracted into a single `isHandFaceVisibleForSeat(seat)` used by both render and the draw animation.",
+      "Also fixed the landing size: the scale came from the hand AREA width, so it grew with hand size (measured 363px against a 153px hand card). It now comes from a hand card's width.",
+      "Rig `scratchpad/_p1066draw.mjs`: OK 20 / NG 0, 0 exceptions, 0 production requests. A/B against HEAD: OK 8 / NG 12. Screenshots compared as well.",
+      "Five rig mistakes recorded: guessed pref setter names; empty hands used as a control; subtraction-based deltas went negative; cleanup waited only 1.2s on a rig whose frames exceed 700ms; a hard-coded 560ms made HEAD's straight path look like a -53.7px arc.",
+    ],
+  },
+  {
+    date: "2026-12-12",
     fixes: [
       "カメラが寄っている間に駒が動くと、駒の着地する場所がずれることがあったのを直しました。",
     ],

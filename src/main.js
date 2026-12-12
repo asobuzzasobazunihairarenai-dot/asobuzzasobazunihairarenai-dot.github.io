@@ -935,6 +935,22 @@ function buildMyDeckHandMark(token, origin) {
   return el;
 }
 
+// 🔴【続き1066】**その席の手札の中身が、この端末で見えるか。**
+//   それまで判定は buildPlayerZone の中にだけ在った。引く演出で「表にめくる」ようにすると
+//   **同じ判定が2か所**になり、必ずズレる（#477 の家族）ので、ここ1か所に出す。
+//   ⚠ ふだんの対局は「自分の席か」。**観戦中の getSelfSeat() は『見ている席』**を返すので
+//     （online.js 参照）、そのまま「視点の人か」として使える。
+//   ⚠ ルールは1ミリも変えていない——buildPlayerZone が持っていた式をそのまま移しただけ
+//     （buildPlayerZone の isSelf は呼び出し元が `self === seat` で渡している＝同じもの）。
+function isHandFaceVisibleForSeat(seat) {
+  if (isSpectatingGame()) {
+    // 観戦中は「自分の座席」の概念を使わない。all は全員の手札を表向き（god-view）、
+    // public は全て裏向き。「視点の人の手札だけ」が ON なら見ている席だけ。
+    return getSpectateMode() === "all" && (!isSpectateOneHand() || getSelfSeat() === seat);
+  }
+  return getSelfSeat() === seat;
+}
+
 function buildPlayerZone(side, player, isSelf) {
   const zone = document.createElement("div");
   zone.className = `zone zone-${side} player-zone`;
@@ -1038,14 +1054,13 @@ function buildPlayerZone(side, player, isSelf) {
     // 自分の手札は常に中身が見える（物理カードを自分で持っているのと同じ）。
     // 他プレイヤーの手札は中身を明かさず、常に裏向きの見た目にする。
     // カード画像自体にタイトル・色・効果まで描かれているので、背景画像を敷くだけでよい。
-    const spectateAll = isSpectatingGame() && getSpectateMode() === "all";
     if (isSpectatingGame()) {
       // 観戦中は「自分の座席」の概念を使わない。allモードは全プレイヤーの手札を表向き
       // （god-view）、publicモードは全て裏向き（公開情報のみ）。自分専用の演出は付けない。
       // 「視点の人の手札だけ」がONなら、表向きにするのは見ている席だけにする。
       // isSelf は buildPlayerZone(side, seat, self === seat) 由来で、**観戦中の self は
       // 『見ている席』**（online.js の getSelfSeat 参照）＝ここでは「視点の人か」と同じ意味。
-      if (spectateAll && token.cardId && (!isSpectateOneHand() || isSelf)) {
+      if (token.cardId && isHandFaceVisibleForSeat(player)) {
         cardEl.className = "hand-card is-self";
         showCardFace(cardEl, token.cardId, getCardImagePath(token.cardId));
       } else {
@@ -11255,6 +11270,26 @@ async function flyBoardCardToHand(tokenId, player) {
 // 加わるアニメが欲しい」。裏向きの私的ドローのため、飛んでいる間は常に裏面画像
 // （setup-animation.jsの初回配布演出と同じ考え方）。移動アニメーションを減らす設定
 // （motion-prefs.js）中は演出自体をスキップする。
+// ═══ 【2026-12-12・続き1066】山札から引く演出 ═══════════════════════════════════
+// 🔴 ユーザー要望①「引く演出をもう少しカッコよくしたい」＋⑦「引いた札を表で見せるのを
+//   見てみたい」。それまでは **flyGhost の直線・500ms・裏向きのまま**で、置く方
+//   （手札→マス＝playCardCellLanding）が「すーっと滑る→ピタッと止まる→ストンと落ちる＋
+//   着地のホコリ」の3段なのに対し、**引く方は一本の直線だけ**だった。しかも
+//   **飛んでいる間ずっと裏向き**なので「何を引いたか」の見せ場が無かった。
+// ⇒ ①弧を描いて飛ぶ ②真ん中で表にめくれる ③手札に収まる瞬間に金の線が走る。
+//
+// 🔴🔴 **表にめくるのは「その手札の中身が見える席」だけ**（isHandFaceVisibleForSeat）。
+//   全員が引く効果（白のカード等）では**相手の分もこの関数を通る**ので、無条件にめくると
+//   **相手の手札が漏れる**。見えない席は今までどおり**裏向きのまま**飛ぶ。
+// 🔴 **canvas は使わない。** 1回の引きで作る DOM は**4個**（入れ物＋めくり＋表＋裏。
+//   金の線はもう1個）。引きは毎ターン必ず起きるので、落ちる不具合（#974〜）の山に足さない。
+// ⚠ 「移動アニメーション」オフなら今までどおり飛ばさない。金の線は**演出オフなら出さない**。
+// ⚠ 3Dのハマりどころ: めくりの層に `filter` を付けない（preserve-3d が平坦化する＝教訓1）。
+//   影は box-shadow。裏表は backface-visibility: hidden（教訓7）。絵はロングハンドで敷く
+//   （background ショートハンドは background-size を初期値に戻す＝教訓9）。
+// ⚠ 長さは 500 → 560ms（12%）。弧とめくりと金の線を入れるため。**連続で引く効果**
+//   （2枚引く等）は1枚ずつ待つので、2枚で 1.12秒。
+const CARD_DRAW_FLY_MS = 560;
 async function flyDrawnCardToHand(player, cardId) {
   if (isFlightAnimationDisabled()) return;
   const deckEl = document.querySelector('.stack[data-pile="deck"]');
@@ -11262,8 +11297,101 @@ async function flyDrawnCardToHand(player, cardId) {
   if (!deckEl || !handArea) return;
   const fromRect = deckEl.getBoundingClientRect();
   const toRect = handArea.getBoundingClientRect();
-  const { done } = flyGhost(fromRect, toRect, getCardBackImagePath(cardId), "setup-fly-card is-facedown", 500);
-  await done;
+  // 【#195】display:none や画面外の要素は矩形が全部0で返る。その0から飛ばすと画面の
+  //   左上隅から飛んできて見える。測れない時は飛ばさない（flyGhost と同じ考え方）。
+  if (!(fromRect.width > 0) || !(toRect.width > 0)) return;
+
+  const 表に返す = !!cardId && isHandFaceVisibleForSeat(player);
+  const from = stageClientToLocal(fromRect.left + fromRect.width / 2, fromRect.top + fromRect.height / 2);
+  const to = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
+  const w = stageDelta(fromRect.width);
+  const h = stageDelta(fromRect.height);
+  // 🔴【続き1066】**着く大きさは「手札エリア」ではなく「手札1枚」に合わせる。**
+  //   それまでは手札エリアの幅で割っていたので、実測で **山47px → 218px** まで大きくなり、
+  //   **手札1枚（135px）より 1.6倍大きいまま着地**して、実カードが描かれた瞬間に
+  //   ガクンと縮んでいた（HEAD も同じ。報告は無かったが絵で分かった）。
+  //   ⚠ 手札が0枚の時は今までどおり手札エリアの幅（そこしか測れないので）。
+  const 手札1枚 = handArea.querySelector(".hand-card");
+  const 着く幅 = 手札1枚 ? 手札1枚.getBoundingClientRect().width : 0;
+  const scale = (着く幅 > 1 ? 着く幅 : toRect.width) / fromRect.width; // 実画面座標同士の比＝倍率に依らない
+
+  // 弧の高さは**飛ぶ距離に比例**させる（実画面pxの決め打ちだと、スマホで大げさ・PCで
+  // 見えない＝続き1047 の教訓）。上限は札の高さ1.6枚ぶん（持ち上げすぎると盤面を隠す）。
+  const 距離 = Math.hypot(to.x - from.x, to.y - from.y);
+  const 弧 = Math.min(h * 1.6, 距離 * 0.3);
+  const 中 = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 弧 };
+
+  const ghost = document.createElement("div");
+  ghost.className = "card-draw-ghost";
+  ghost.style.width = `${w}px`;
+  ghost.style.height = `${h}px`;
+  const flip = document.createElement("div");
+  flip.className = "card-draw-flip";
+  const 裏 = document.createElement("div");
+  裏.className = "card-draw-face is-back";
+  裏.style.backgroundImage = `url("${getCardBackImagePath(cardId)}")`;
+  const 表 = document.createElement("div");
+  表.className = "card-draw-face is-front";
+  // 【#660・#884 の家族】生の絵のURLを敷かない。**手札とまったく同じ描き方**にする
+  //   （文字が焼かれていない札＝0th拡張・1st・志炎者などは、アプリが文字を描く）。
+  if (表に返す) showCardFace(表, cardId, getCardImagePath(cardId));
+  flip.appendChild(表);
+  flip.appendChild(裏);
+  ghost.appendChild(flip);
+  // 金の線は、着地の瞬間に**見えている面の上**を走らせる（面の子にするので、めくりの
+  // 3D の重なり順に悩まなくてよい＝教訓3 を避ける作り）。
+  let 線 = null;
+  if (!isArrivalEffectDisabled()) {
+    線 = document.createElement("div");
+    線.className = "card-draw-sheen";
+    (表に返す ? 表 : 裏).appendChild(線);
+  }
+  ghost.style.transform = `translate(${from.x}px, ${from.y}px) translate(-50%, -50%) scale(1) rotate(-7deg)`;
+  if (!表に返す) flip.style.transform = "rotateY(180deg)"; // めくらない席は裏のまま
+  document.body.appendChild(ghost);
+
+  const MS = CARD_DRAW_FLY_MS;
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      ghost.animate(
+        [
+          { offset: 0, transform: `translate(${from.x}px, ${from.y}px) translate(-50%, -50%) scale(1) rotate(-7deg)` },
+          { offset: 0.5, transform: `translate(${中.x}px, ${中.y}px) translate(-50%, -50%) scale(${(1 + scale) / 2}) rotate(3deg)` },
+          { offset: 1, transform: `translate(${to.x}px, ${to.y}px) translate(-50%, -50%) scale(${scale}) rotate(0deg)` },
+        ],
+        { duration: MS, easing: "ease-in-out", fill: "forwards" },
+      );
+      if (表に返す) {
+        // 180deg＝裏が見えている状態から 0deg＝表へ。上空に居る間にめくる。
+        flip.animate(
+          [
+            { offset: 0, transform: "rotateY(180deg)" },
+            { offset: 0.2, transform: "rotateY(180deg)" },
+            { offset: 0.62, transform: "rotateY(0deg)" },
+            { offset: 1, transform: "rotateY(0deg)" },
+          ],
+          { duration: MS, easing: "ease-in-out", fill: "forwards" },
+        );
+      }
+      if (線) {
+        線.animate(
+          [
+            { offset: 0, opacity: 0, transform: "translateX(-130%)" },
+            { offset: 0.66, opacity: 0, transform: "translateX(-130%)" },
+            { offset: 0.78, opacity: 1, transform: "translateX(-40%)" },
+            { offset: 1, opacity: 0, transform: "translateX(130%)" },
+          ],
+          { duration: MS, easing: "linear", fill: "forwards" },
+        );
+      }
+    });
+    setTimeout(() => {
+      // flyGhost と同じ作法: 先に resolve して呼び出し側に render() させ、実カードが
+      // 描かれてからゴーストを消す（先に消すと1フレームだけ空白になってちらつく）。
+      resolve();
+      requestAnimationFrame(() => requestAnimationFrame(() => ghost.remove()));
+    }, MS + 20);
+  });
 }
 
 // 手札→手札の飛翔（ある席の手札エリアから別の席の手札エリアへカード1枚ぶんのゴーストを飛ばす）。
