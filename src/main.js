@@ -7340,13 +7340,46 @@ async function playSwapSlideInBoard(aId, bId, durationMs) {
   }
 }
 
+// ═══ 【2026-12-12・続き1065】飛んでいる駒のゴーストをカメラに追従させる ═══════════
+// 🔴 ユーザー報告「駒の移動はアグレッシブカメラとの組み合わせで不安定な時がある」。
+//   **正体**: ゴースト（.piece-hop-ghost / .piece-hop-shadow）は `position: fixed` で
+//   **body（＝ステージ）**の上に置かれ、**カメラ変形は #game-table にしか掛かっていない**。
+//   出発点・着地点は**作る瞬間に1回だけ**測るので、**飛んでいる間にカメラが動くと
+//   盤面だけがずれて、ゴーストは古い座標のまま着地する**（続き608 と同じ罠の家族）。
+//   実測（scratchpad/_p1065cam.mjs）: カメラが行き先のマスを 80.5px 動かすと**着地も
+//   ちょうど 80.5px ずれる**＝ゴーストはカメラを一切知らない。動かさない対照は 0px。
+//   ⚠ 続き700（#656）で直したのは「**カメラが先に戻ってしまう**」方（戻りを待たせた）。
+//     ゴースト自身がカメラを追いかける仕組みは、今まで入っていなかった。
+// ⇒ 勝利演出の疑似キューブ（syncVictoryCubeToCamera）と**まったく同じ作法**にする——
+//   カメラが #game-table の変形を**書いたその場で**、出発・着地の両方を**マスの要素から
+//   測り直して**アニメを貼り替える（時計は引き継ぐので動きは途切れない）。
+//   🔴 **マスから測り直すのが肝**: 寄り（zoom）だけでなく**左右の振り（yaw）と傾き（tilt）も
+//     既定で入っている**（effectMoveYaw -5 / effectMoveTilt 4）ので、平行移動と倍率の計算で
+//     合わせると yaw・tilt のぶんが残る。**マスの実測が唯一の正。**
+//   ⚠ 直すのは**位置と大きさだけ**。立方体そのものの向き（rotateX の傾き・yaw）は
+//     今までどおり作った時の値のまま＝見た目を作り直した経緯（4回）に触らない。
+//   ⚠ カメラが書く経路は3つ（applyNormalFit / applyBoardZoomFit / カメラ演出）あるが、
+//     **3つとも writeTableTransform() を通る**ので、合図はそこ1か所で足りる。
+const pieceGhostCameraSyncs = new Set();
+function syncPieceGhostsToCamera() {
+  if (pieceGhostCameraSyncs.size === 0) return;
+  for (const fn of [...pieceGhostCameraSyncs]) {
+    try {
+      fn();
+    } catch (err) {
+      console.error("syncPieceGhostsToCamera failed", err);
+    }
+  }
+}
+
 function playPieceHopGhost(fromRect, toRect, token, durationMs, opts = {}) {
   const style = pieceMoveStyleOf(opts.style);
   const isWarp = opts.style === "warp";
-  const from = stageClientToLocal(fromRect.left + fromRect.width / 2, fromRect.top + fromRect.height / 2);
-  const to = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
-  const w = stageDelta(fromRect.width);
-  const h = stageDelta(fromRect.height);
+  // 🔴【続き1065】カメラが動いたら測り直して書き換えるので let（下の 追従 参照）。
+  let from = stageClientToLocal(fromRect.left + fromRect.width / 2, fromRect.top + fromRect.height / 2);
+  let to = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
+  let w = stageDelta(fromRect.width);
+  let h = stageDelta(fromRect.height);
   const tiltRaw = getComputedStyle(document.documentElement).getPropertyValue("--table-tilt").trim();
   const tiltDeg = parseFloat(tiltRaw) || 42;
 
@@ -7422,28 +7455,116 @@ function playPieceHopGhost(fromRect, toRect, token, durationMs, opts = {}) {
   if (ghostRect.width > 1 && toRect.width > 1) {
     sizeFix = Math.min(4, Math.max(0.25, toRect.width / ghostRect.width));
   }
-  const sizeFixCss = sizeFix === 1 ? "" : ` scale(${sizeFix.toFixed(4)})`;
-  outer.style.transform = `translate(${from.x}px, ${from.y}px) translate(-50%, -50%)${sizeFixCss}`;
+  // 🔴【続き1065】ここから下は **CSS の transition をやめて Web Animations にした**。
+  //   理由: カメラが動いた時に**時計を引き継いだまま**キーフレームだけ差し替えたいから。
+  //   transition だと「いまどこまで進んだか」を引き継げず、残り時間に合う曲線も作れない
+  //   （貼り替えると曲線の途中から別の曲線が始まる）。animate なら currentTime を入れ直す
+  //   だけで、**まったく同じ曲線の同じ時刻**から続けられる。曲線の値は今までと同じ。
+  const EASE = "cubic-bezier(0.32, 0, 0.24, 1)";
+  const 外形 = (p) =>
+    `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)` + (sizeFix === 1 ? "" : ` scale(${sizeFix.toFixed(4)})`);
+  const 影形 = (p) => `translate(${p.x}px, ${p.y + h * 0.34}px) translate(-50%, -50%)`;
+  // 作った時の寸法を控える。カメラで行き先のマスが 倍 になったら、**どれも 倍 を1回だけ**
+  // 掛ける（w や sizeFix を測り直すと倍率が二重に掛かる＝影だけ大きくなる）。
+  const w0 = w;
+  const h0 = h;
+  const sizeFix0 = sizeFix;
+  const 基準幅 = toRect.width;
+  const 影W0 = w * 0.72 * sizeFix;
+  const 影H0 = h * 0.3 * sizeFix;
+  const 跳高0 = Math.round(h * style.height);
+  outer.style.transform = 外形(from);
   if (shadow) {
-    shadow.style.width = `${w * 0.72 * sizeFix}px`;
-    shadow.style.height = `${h * 0.3 * sizeFix}px`;
+    shadow.style.width = `${影W0}px`;
+    shadow.style.height = `${影H0}px`;
   }
   lift.classList.add("is-animating"); // 測り終わったので跳ね・潰れを始める
 
+  let 外アニメ = null;
+  let 影アニメ = null;
+  let ワープ済み = false;
+  const 走らせる = (時計) => {
+    try {
+      外アニメ?.cancel();
+      影アニメ?.cancel();
+    } catch (err) {
+      /* 既に終わっていてもよい */
+    }
+    if (isWarp) {
+      // ワープは「消えている一瞬で瞬間移動」なので曲線を持たない。位置を直に書く。
+      outer.style.transform = 外形(ワープ済み ? to : from);
+      外アニメ = null;
+      影アニメ = null;
+      return;
+    }
+    外アニメ = outer.animate([{ transform: 外形(from) }, { transform: 外形(to) }], {
+      duration: durationMs,
+      easing: EASE,
+      fill: "forwards",
+    });
+    if (shadow) {
+      影アニメ = shadow.animate([{ transform: 影形(from) }, { transform: 影形(to) }], {
+        duration: durationMs,
+        easing: EASE,
+        fill: "forwards",
+      });
+    }
+    if (時計 > 0) {
+      try {
+        外アニメ.currentTime = 時計;
+        if (影アニメ) 影アニメ.currentTime = 時計;
+      } catch (err) {
+        /* 時計を入れられなくても動き続ける */
+      }
+    }
+  };
+
+  // 🔴 カメラが動いた時だけ測り直す。行き先・出発点の**場所**を貰えていない呼び出し
+  //   （remote-move-animator 等）は今までどおり追従しない＝1ミリも挙動が変わらない。
+  let 前の鍵 = "";
+  const 追従 =
+    !opts.fromLocation || !opts.toLocation
+      ? null
+      : () => {
+          const table = document.getElementById("game-table");
+          const 元 = findLocationElement(table, opts.fromLocation);
+          const 先 = findLocationElement(table, opts.toLocation);
+          if (!元 || !先) return;
+          const 元R = 元.getBoundingClientRect();
+          const 先R = 先.getBoundingClientRect();
+          if (!(元R.width > 1) || !(先R.width > 1) || !(基準幅 > 1)) return;
+          const 鍵 = `${Math.round(元R.left)},${Math.round(元R.top)},${Math.round(先R.left)},${Math.round(先R.top)},${Math.round(先R.width)}`;
+          if (鍵 === 前の鍵) return; // 変わっていなければ触らない
+          前の鍵 = 鍵;
+          const 倍 = 先R.width / 基準幅;
+          if (!(倍 > 0.05) || !(倍 < 20)) return; // 測り損じ（0や極端な値）は捨てる
+          from = stageClientToLocal(元R.left + 元R.width / 2, 元R.top + 元R.height / 2);
+          to = stageClientToLocal(先R.left + 先R.width / 2, 先R.top + 先R.height / 2);
+          w = w0 * 倍;
+          h = h0 * 倍;
+          sizeFix = Math.min(4, Math.max(0.25, sizeFix0 * 倍));
+          outer.style.width = `${w}px`;
+          outer.style.height = `${h}px`;
+          lift.style.setProperty("--piece-hop-height", `${Math.round(跳高0 * 倍)}px`);
+          if (shadow) {
+            shadow.style.width = `${影W0 * 倍}px`;
+            shadow.style.height = `${影H0 * 倍}px`;
+          }
+          走らせる(Number(外アニメ?.currentTime) || 0);
+        };
+  if (追従) pieceGhostCameraSyncs.add(追従);
+
   const done = new Promise((resolve) => {
     if (isWarp) {
-      // 消えている一瞬（真ん中）で、位置だけを瞬間移動させる。
+      走らせる(0);
       setTimeout(() => {
-        outer.style.transform = `translate(${to.x}px, ${to.y}px) translate(-50%, -50%)${sizeFixCss}`;
+        ワープ済み = true;
+        走らせる(0);
       }, Math.round(durationMs * 0.5));
     } else {
       requestAnimationFrame(() => {
-        const ease = "cubic-bezier(0.32, 0, 0.24, 1)";
-        outer.style.transition = `transform ${durationMs}ms ${ease}`;
-        outer.style.transform = `translate(${to.x}px, ${to.y}px) translate(-50%, -50%)${sizeFixCss}`;
+        走らせる(0);
         if (shadow) {
-          shadow.style.transition = `transform ${durationMs}ms ${ease}`;
-          shadow.style.transform = `translate(${to.x}px, ${to.y + h * 0.34}px) translate(-50%, -50%)`;
           shadow.classList.add("is-flying"); // 浮いている間だけ小さく薄くする（CSSアニメ）
           shadow.style.animationDuration = `${durationMs}ms`;
         }
@@ -7455,6 +7576,7 @@ function playPieceHopGhost(fromRect, toRect, token, durationMs, opts = {}) {
       resolve();
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
+          if (追従) pieceGhostCameraSyncs.delete(追従); // 🔴 必ず外す（溜めると毎回のカメラが重くなる）
           outer.remove();
           shadow?.remove();
         });
@@ -8571,13 +8693,13 @@ async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {
         // 動かせなかった時はゴーストに落とす（WebGLが止まっている端末など）。
         setSetupPendingTokenIds(new Set([pieceId]));
         render();
-        const { done } = playPieceHopGhost(fromRect, toRect, token, durationMs, { style: styleName, trail: chained });
+        const { done } = playPieceHopGhost(fromRect, toRect, token, durationMs, { style: styleName, trail: chained, fromLocation, toLocation: to });
         await done;
         setSetupPendingTokenIds(new Set());
         render();
       }
     } else {
-      const { done } = playPieceHopGhost(fromRect, toRect, token, durationMs, { style: styleName, trail: chained });
+      const { done } = playPieceHopGhost(fromRect, toRect, token, durationMs, { style: styleName, trail: chained, fromLocation, toLocation: to });
       await done;
     }
   } finally {
@@ -17324,6 +17446,9 @@ function writeTableTransform(override) {
   // カメラが動くと取り残される（続き608 と同じ罠）。**書いたその場で**一緒に動かす。
   // 追従していない間は中で何もしないので、普段のカメラ操作に費用は掛からない。
   syncVictoryCubeToCamera();
+  // 【2026-12-12・続き1065】飛んでいる駒のゴーストも**同じ理由で**カメラの外に居る。
+  // 追従していない間は中で何もしないので、普段のカメラ操作に費用は掛からない。
+  syncPieceGhostsToCamera();
   // 【2026-10-06】カメラが原点へ**戻り切った瞬間**に、画面に合わせる計算をやり直す。
   // 寄っている間は手札の寄せとミニロックエリアを止めてあるので（#370・#373）、戻った時に
   // 1回だけ正しい画角で測り直す必要がある。**ここが全てのカメラ変更が通る1か所**なので、

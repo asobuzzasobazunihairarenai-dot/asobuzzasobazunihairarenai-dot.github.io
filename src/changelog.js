@@ -52,6 +52,27 @@ import { markChangelogRead } from "./changelog-signature.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-12",
+    fixes: [
+      "カメラが寄っている間に駒が動くと、駒の着地する場所がずれることがあったのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed pieces landing in the wrong place when the camera moved while they were in flight.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1065】ユーザー報告「駒の移動はアグレッシブカメラとの組み合わせで不安定な時がある」。**正体は「飛んでいる駒のゴーストがカメラの外に居る」こと**——`.piece-hop-ghost` / `.piece-hop-shadow` は `position: fixed` で **body（＝ステージ）**の上に置かれ、**カメラ変形は `#game-table` にしか掛かっていない**。出発点・着地点は**作る瞬間に1回だけ**測るので、**飛んでいる間にカメラが動くと盤面だけがずれて、ゴーストは古い座標のまま着地する**（続き608 と同じ罠の家族）。⚠ **続き700（#656）で直したのは別の経路**——あちらは「カメラが先に戻ってしまう」方で、戻りを `isBoardAnimationPlaying()` で待たせた。**ゴースト自身がカメラを追いかける仕組みは、今まで一度も入っていなかった。** ⇒ 勝利演出の疑似キューブ（`syncVictoryCubeToCamera`）と**まったく同じ作法**にした: カメラが `#game-table` の変形を**書いたその場で** `syncPieceGhostsToCamera()` を呼び、出発・着地の両方を**マスの要素から測り直して**アニメを貼り替える。🔴 **マスから測り直すのが肝**——寄り（zoom）だけでなく**左右の振り（yaw −5）と傾き（tilt +4）も既定で入っている**（`effectMoveYaw` / `effectMoveTilt`）ので、平行移動と倍率の計算で合わせると yaw・tilt のぶんが残る。**マスの実測が唯一の正。** 🔴 **CSS の transition をやめて Web Animations にした**——transition では「いまどこまで進んだか」を引き継げず、残り時間に合う曲線も作れない（貼り替えると曲線の途中から別の曲線が始まる）。`animate()` なら `currentTime` を入れ直すだけで**まったく同じ曲線の同じ時刻**から続く。⚠ **カメラが書く経路は3つ**（`applyNormalFit` / `applyBoardZoomFit` / カメラ演出）あるが**3つとも `writeTableTransform()` を通る**ので合図は1か所で足りる（#943・続き1005 でここを1つへまとめてあったのが効いた）。⚠ **直したのは位置と大きさだけ**——立方体そのものの向き（rotateX の傾き・yaw）は作った時の値のまま＝見た目を4回作り直した経緯に触らない。⚠ **場所（fromLocation / toLocation）を渡さない呼び出しは追従しない**＝ remote-move-animator 等は1ミリも変わらない（対照で確認）。⚠ 片付けで見張りを必ず外す（溜めると毎回のカメラが重くなる）。",
+      "実測（`scratchpad/_p1065cam.mjs` **OK 17 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html で本物の対局を起こし、**本物の `playPieceHopGhost`** を本物のマスに対して呼んだ（配る側で main.js の末尾に覗き口を足すだけ＝src は1バイトも触らない）。🔴 **A/B**: main.js を HEAD に戻すと **OK 15 / NG 2**——カメラが行き先のマスを **80.5px** 動かすと**着地もちょうど 80.5px ずれ**、振り・傾き入りでも **83.7px** ずれる＝報告の形がそのまま再現。直した版は**どちらも 0px**。🔴 **回帰の数字が旧と完全に一致**: 真ん中での位置（元から168 / 先から49）・ゴースト1枚の部品数 12・立方体の面 5・出発0px・着地0px——**動きそのものは1ミリも変えていない**ことの証明。🔴 **対照3つ**: ①カメラを動かさなければ旧新とも 0px ②場所を渡さない呼び出しは旧新ともカメラの移動量ぶんずれる（＝既存経路は無改造）③片付け後にゴーストが残らない。",
+      "🔴🔴 **台のミス3件（この回の収穫）**: ①**マスの要素は `render()` のたびに作り直される**ので、握ったままだと**外れた節点**になり `getBoundingClientRect()` が全部0を返す ⇒ **788px の嘘のNG**が出た。**毎回引き直す**形へ。②**カメラの移動量を、動き終わる前に測っていた**ので「0px 動いた」＝条件を作れていないのに気づけなかった。③🔴 **`setTimeout(700)` が実時間で 14.5秒かかっていた**（この台は swiftshader の WebGL で盤面を CPU 描画しているので1コマが極端に遅い）。待っているうちにゴーストが片付けられて**標本0**になった ⇒ 飛翔を30秒にして片付けを遠ざけ、**アニメの時計を自分で終端へ送って**（Web Animations の `finish`）着地点を測る形へ（続き1051・1062 と同じ手）。**3件とも計器ではなく台が間違っていた。**",
+      "ⓘ **ついでに直した**: `src/handled-bug-reports.js` が「CLAUDE.md 続き1027④」を指していたが、続き1027 は既に `docs/dev-log.md` へ移っていた（前回の移動時の取りこぼし）。付け替えた。",
+    ],
+    devItemsEn: [
+      "Flying piece ghosts now follow the camera. The ghosts live on the stage (position: fixed on body) while the camera transform is applied only to #game-table, and their start and end points were measured once at creation — so a camera move mid-flight shifted the board but not the ghost, and it landed at the old coordinates. Measured: a camera move that shifted the destination cell by 80.5px shifted the landing by exactly 80.5px. Fixed by calling a new syncPieceGhostsToCamera() from writeTableTransform (the single place all three camera write paths go through), re-measuring both cells from the DOM and re-issuing the animation with the clock carried over. Re-measuring the cells, rather than computing a translate and scale delta, matters because the default aggressive camera also applies yaw (-5) and tilt (+4). The CSS transition was replaced with Web Animations so the clock can be carried over exactly. Only position and size are corrected; the cube's own 3D orientation is untouched. Calls that do not pass the from and to locations are unchanged.",
+      "Verified with scratchpad/_p1065cam.mjs: 17 OK / 0 NG, no exceptions, no production traffic. A/B against HEAD: 15 OK / 2 NG, with 80.5px and 83.7px landing errors reproducing the report; both are 0px after the fix. Regression figures match HEAD exactly (mid-flight position 168/49, 12 ghost nodes, 5 cube faces), so the motion itself is unchanged.",
+      "Three rig mistakes worth recording: cell elements are rebuilt on every render(), so a held reference becomes detached and returns all-zero rects (that produced a bogus 788px failure); the camera's travel was measured before the camera finished moving; and a setTimeout(700) took 14.5 seconds of wall time on this rig, so the ghost was cleaned up before sampling began. The fix was to stretch the flight to 30s and drive the animation clock directly, as in the earlier shatter and knockback rigs.",
+      "Also repointed a stale comment in src/handled-bug-reports.js from CLAUDE.md to docs/dev-log.md.",
+    ],
+  },
+  {
     date: "2026-12-11",
     summary: [
       "対戦結果の画面を、アプリの装丁に合わせて作り直しました",
