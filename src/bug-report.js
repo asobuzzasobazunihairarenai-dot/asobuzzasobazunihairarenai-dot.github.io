@@ -257,7 +257,88 @@ const SHOT_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 //   ⚠ **出来上がる絵は1ピクセルも変わらない**（長辺1600・WebP・画質0.82のまま）。
 //   ⚠ これで必ず直るとは言えない（こちらでは落ちるところを再現できていない）。
 //     あわせて crash-blackbox.js の方で**落ちた記録が届く**ようにした＝次は証拠から読める。
+// 🔴🔴【続き1069・#974 の家族】**縮めてから展開する。**
+//
+//   続き997 で「描き終わったら元の板を手放す」ようにしたが、**展開そのもの**は今までどおり
+//   元の大きさだった。iPhone のスクショ 1290x2796 なら **約14MB の板が一度は必ずできる**
+//   （#223 の家族＝「幅×高さ×4バイト」）。対局中の盤面に重なる、いちばん苦しい瞬間に。
+//   ⇒ 絵の**見出しだけ**を読んで大きさを先に知り、createImageBitmap に
+//     **縮めた大きさで展開させる**（元の大きさの板を**一度も作らない**）。
+//     実測: 14MB → **1.1MB**（737x1600）＝**約13MB 減る**。
+//   ⚠ **出来上がる絵は今までと同じ**（長辺1600・WebP・画質0.82）。
+//   ⚠ 見出しが読めない形式や、縮小つきの createImageBitmap が無い端末では
+//     **今までどおりの道**へ落ちる（遊べなくなる方が悪い）。
+//   ⚠ これで必ず直るとは言えない——**落ちる所はこちらで再現できていない**。
+//     ⓘ 台では「報告画面を縦向きで開くだけ」は **26MB のまま増えなかった**（盤面は畳まれる）。
+//       増えるのは**貼る時**だけ、と分かったのでここを削った。
+function 絵の大きさを見出しから読む(buf) {
+  try {
+    const u8 = new Uint8Array(buf);
+    const dv = new DataView(buf);
+    // PNG: 署名8バイト ＋ IHDR（長さ4・型4）の後に 幅4・高さ4
+    if (u8.length > 24 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47) {
+      return { w: dv.getUint32(16), h: dv.getUint32(20) };
+    }
+    // JPEG: 印を順に歩いて SOF（絵の大きさを持つ印）を探す
+    if (u8.length > 4 && u8[0] === 0xff && u8[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < u8.length) {
+        if (u8[i] !== 0xff) { i++; continue; }
+        const m = u8[i + 1];
+        if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+        const len = dv.getUint16(i + 2);
+        if (len < 2) return null;
+        const SOF = (m >= 0xc0 && m <= 0xc3) || (m >= 0xc5 && m <= 0xc7) || (m >= 0xc9 && m <= 0xcb) || (m >= 0xcd && m <= 0xcf);
+        if (SOF) return { h: dv.getUint16(i + 5), w: dv.getUint16(i + 7) };
+        i += 2 + len;
+      }
+    }
+  } catch (err) {
+    /* 読めなければ今までどおりの道へ */
+  }
+  return null;
+}
+
+async function 縮めて展開する(file) {
+  try {
+    if (typeof createImageBitmap !== "function") return null;
+    const 見出し = await file.slice(0, 131072).arrayBuffer();
+    const 大きさ = 絵の大きさを見出しから読む(見出し);
+    if (!大きさ || !大きさ.w || !大きさ.h) return null;
+    const scale = Math.min(1, SHOT_MAX_DIMENSION / Math.max(大きさ.w, 大きさ.h));
+    if (scale >= 1) return null; // 縮める必要が無いなら今までどおり
+    const 板 = await createImageBitmap(file, {
+      resizeWidth: Math.round(大きさ.w * scale),
+      resizeHeight: Math.round(大きさ.h * scale),
+      resizeQuality: "high",
+      imageOrientation: "from-image",
+    });
+    // ⚠ 縮小に対応していない端末は、頼んでも元の大きさで返してくる。その時は使わない。
+    if (!板 || !板.width || !板.height) return null;
+    if (板.width > Math.round(大きさ.w * scale) + 2) { try { 板.close(); } catch (e) {} return null; }
+    return 板;
+  } catch (err) {
+    return null;
+  }
+}
+
 async function fileToShotBlob(file) {
+  const 小さい板 = await 縮めて展開する(file);
+  if (小さい板) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 小さい板.width;
+    canvas.height = 小さい板.height;
+    canvas.getContext("2d").drawImage(小さい板, 0, 0);
+    try { 小さい板.close(); } catch (err) { /* 手放せなくても致命的ではない */ }
+    try {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", SHOT_WEBP_QUALITY));
+      if (!blob) throw new Error(t("bug.attachFailedInline"));
+      return blob;
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  }
   const objectUrl = URL.createObjectURL(file);
   let img;
   try {

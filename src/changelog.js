@@ -53,6 +53,29 @@ import { markChangelogRead } from "./changelog-signature.js";
 export const CHANGELOG = [
   {
     date: "2026-12-12",
+    fixes: [
+      "不具合報告にスクリーンショットを添える時の端末の負担を、大きく減らしました（落ちやすさの対策）。",
+    ],
+    fixesEn: [
+      "Attaching a screenshot to a bug report now puts far less strain on the device (crash mitigation).",
+    ],
+    devItems: [
+      "【続き1069】落ちる件（#974 #976 #977 #986 #990 #1003 #1005 #1013）の追跡。🔴 **まず計器が否定を出した**——iPhone相当（430x932・dpr3・指の端末）の台で段ごとに測ると、**不具合報告を開く → 縦向きにする → そのまま置く、はどれも 26MB のまま増えなかった**（開いた時に盤面の WebGL が畳まれ、canvas 11MB と GLのテクスチャ11＋バッファ11 が返るため）。⇒ **報告画面そのものは重くない**。続き1047 で `prevRepOpen` が 0 だったことと一致する。",
+      "🔴🔴 増えるのは**スクショを貼る時**だけ、と分かったのでそこを削った。`fileToShotBlob` は続き997 で「描き終わったら元の板を手放す」ようにしてあったが、**展開そのものは元の大きさのまま**だった（#223 の家族＝幅×高さ×4バイト）。⇒ **絵の見出しだけを読んで大きさを先に知り、`createImageBitmap` の resizeWidth/resizeHeight で縮めた大きさで展開する**形へ（元の大きさの板を**一度も作らない**）。⚠ 見出しが読めない形式・縮小つき createImageBitmap が無い端末・縮める必要が無い絵は、**今までどおりの道**へ落ちる。⚠ 頼んでも元の大きさで返してくる端末向けに、**返ってきた板が実際に小さいかを確かめてから使う**。",
+      "実測（`scratchpad/_p1069shot.mjs` **OK 9 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html で、本物の `fileToShotBlob` に 3870x8388 の PNG を食わせた（配る時にだけ覗き口を足す＝src は1バイトも触らない）。展開された板は **738x1600 ＝ 4.5MB**（元の大きさで展開すると **123.8MB**）。出来上がりは WebP・738x1600 で**旧と同じ**（11942 / 12098 バイト＝1.3%差）。🔴 **絵も並べて見た**（見分けがつかない）。🔴 **A/B**: bug-report.js を HEAD に戻すと **OK 6 / NG 0**（新しい判定3つは旧には無いので走らない＝出来上がりが同じことの確認になる）。⚠ 本物の iPhone のスクショ（1290x2796）なら **13.8MB → 4.5MB**。",
+      "⚠ **台のミス2件**: ①🔴 テンプレート文字列の中にバックティック入りのコメントを書いて SyntaxError（覚え書きに書いてある罠）②🔴 期待値を **1290x2796 と思い込みで書いた**——この台は dpr3 なので撮った PNG は **3870x8388** だった ⇒ **node 側で PNG の見出しを読んで期待値を作る**形へ（続き1068 ⑤と同じ家族）。",
+      "🔴 **これで直ったとは言えない。** こちらでは落ちる所を再現できていない。続き1061 の足あと（`bootReport.prevTrail` 32件）を**次の報告で読む**。",
+    ],
+    devItemsEn: [
+      "[Cont. 1069] Chasing the crash reports. Measuring stage by stage on an iPhone-sized rig showed the portrait bug-report screen itself stays flat at 26MB, because opening it already folds the WebGL board.",
+      "The only growth is when a screenshot is attached. fileToShotBlob now reads the image header first and decodes straight at the reduced size via createImageBitmap resize options, so the full-size bitmap is never created. Unsupported formats or devices fall back to the old path.",
+      "Rig: OK 9 / NG 0. A 3870x8388 PNG decodes to 738x1600 (4.5MB instead of 123.8MB); the resulting WebP is the same size and visually identical to before. A/B against HEAD confirms the output is unchanged.",
+      "Two rig mistakes recorded: a backtick inside a template literal, and a hard-coded expected size that ignored the rig's device pixel ratio.",
+      "This is not a proven fix; the crash has never been reproduced here. The next report's trail data is the thing to read.",
+    ],
+  },
+  {
+    date: "2026-12-12",
     summary: [
       "CPU戦を始める時に「ランク戦の相手も探しますか？」と聞くようになりました",
     ],
