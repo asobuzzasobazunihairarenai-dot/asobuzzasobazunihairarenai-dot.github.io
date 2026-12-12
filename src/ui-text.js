@@ -304,6 +304,7 @@ const UI = {
     "opt.chk.actionConfirm": "ロックやカードを使う前に確認する（うっかり操作を防ぐ）",
     "opt.chk.vibration": "スマホを振動させる（鼓動の演出に合わせて。対応端末のみ）",
     "opt.chk.cellConfirm": "マスを選んだ後に「このマスでいいですか？」と確認する",
+    "opt.chk.cpuRankedPrompt": "CPU戦を始める時に「ランク戦の相手も探すか」を聞く",
     "opt.chk.autoPaySingleCost": "追色コストに払える手札が1枚だけの時は、選ばずに自動で払う",
     "opt.sec.lockArea": "ロックエリア関連",
     "opt.chk.lockAreaBar": "ロックエリアのバーを表示する",
@@ -1367,6 +1368,17 @@ const UI = {
     "ce.newTowerBreakAsk": "ロックしているカードを1枚捨てて、志炎を募る白塔を壊しますか？",
     "ce.newTowerBreakYes": "ロックを1枚捨てて壊す",
     "ce.newTowerBreakNo": "壊さない",
+    // 🔴【続き1068】CPU戦の開始時に「ランク戦の相手も探しておきますか？」（cpu-ranked-prompt.js）
+    "cpuRanked.title": "ランク戦の相手も探しておきますか？",
+    "cpuRanked.body":
+      "CPU戦で遊びながら、裏でランク戦の相手を探しておけます。見つかったらお知らせします。\n\n⚠ 見つかった時は、遊んでいたCPU戦（段位への挑戦を含む）をそこでやめて、ランク戦に移ります（CPU戦の結果は残りません）。\n\nⓘ このアプリはまだ正式公開前なので、同じ時間に待っている人はとても少ないです。見つからないまま終わることの方が多いと思ってください。",
+    "cpuRanked.bodyGuest":
+      "ランク戦で遊ぶには、ログインが必要です。\n\nログインしておくと、CPU戦で遊びながら裏でランク戦の相手を探せます（見つかったらお知らせします）。\n\nⓘ このアプリはまだ正式公開前なので、同じ時間に待っている人はとても少ないです。",
+    "cpuRanked.waiting": "いま待っている人：{n}人",
+    "cpuRanked.off": "次回から表示しない",
+    "cpuRanked.yes": "ランク戦も探す",
+    "cpuRanked.no": "CPU戦だけ",
+    "cpuRanked.login": "ログインする",
     "noirTrial.title": "ノワールに切り替えますか？",
     "noirTrial.body": "あなたのファーストカードを「黒のキューブ ノワール」に差し替えて遊べます。駒も黒になります。\n\nⓘ これはテスト用です（{until} まで）。ノワールの効果はテストの結果で変更していくことがあります。遊んでみた感想は、画面の上の「不具合報告」（虫のしるし）からお待ちしています。",
     "noirTrial.bodyRanked": "この対局のあなたのファーストカードを「黒のキューブ ノワール」に差し替えて遊べます。駒も黒になります。\n\n⚠ フリーマッチなので、勝っても負けても段位に残ります。相手はいつもどおりの7色で遊びます。\n\nⓘ これはテスト用です（{until} まで）。ノワールの効果はテストの結果で変更していくことがあります。遊んでみた感想は、画面の上の「不具合報告」（虫のしるし）からお待ちしています。",
@@ -3054,6 +3066,7 @@ const UI = {
     "opt.chk.actionConfirm": "Ask before locking or using a card (prevents mis-taps)",
     "opt.chk.vibration": "Vibrate this device (with the heartbeat effect; supported devices only)",
     "opt.chk.cellConfirm": "Ask “Use this square?” after you pick a square",
+    "opt.chk.cpuRankedPrompt": "Ask about searching for a ranked opponent when a CPU match starts",
     "opt.chk.autoPaySingleCost": "Pay the extra-color cost automatically when only one card can pay it",
     "opt.sec.lockArea": "Lock Area",
     "opt.chk.lockAreaBar": "Show the Lock Area bar",
@@ -4092,6 +4105,17 @@ const UI = {
     "ce.newTowerBreakAsk": "Discard one of your locked cards to break the White Tower?",
     "ce.newTowerBreakYes": "Discard a locked card and break it",
     "ce.newTowerBreakNo": "Leave it standing",
+    // [Cont. 1068] "Look for a ranked opponent too?" when starting a CPU match
+    "cpuRanked.title": "Look for a ranked opponent too?",
+    "cpuRanked.body":
+      "While you play against the CPU, we can look for a ranked opponent in the background and let you know when one turns up.\n\n⚠ If someone is found, the CPU match you are playing — including a rank challenge — ends there and you move to the ranked match (the CPU result is not kept).\n\nⓘ This app has not been released yet, so very few people are waiting at any one time. Expect most searches to end without a match.",
+    "cpuRanked.bodyGuest":
+      "Ranked play requires you to sign in.\n\nOnce signed in, you can look for a ranked opponent in the background while you play against the CPU, and we will let you know when one turns up.\n\nⓘ This app has not been released yet, so very few people are waiting at any one time.",
+    "cpuRanked.waiting": "Waiting right now: {n}",
+    "cpuRanked.off": "Don't show this again",
+    "cpuRanked.yes": "Look for ranked too",
+    "cpuRanked.no": "CPU match only",
+    "cpuRanked.login": "Sign in",
     "noirTrial.title": "Switch to Noir?",
     "noirTrial.body": "Your First card is replaced with the Black Cube, Noir, and your piece turns black.\n\nThis is a test feature (until {until}). Noir's effect may change based on how it plays. Please send your impressions through the bug report button (the beetle icon) at the top of the screen.",
     "noirTrial.bodyRanked": "For this match your First card is replaced with the Black Cube, Noir, and your piece turns black.\n\nThis is a ranked Free Match, so the result still counts towards your rank. Your opponent plays with the usual seven colours.\n\nThis is a test feature (until {until}). Noir's effect may change based on how it plays. Please send your impressions through the bug report button (the beetle icon) at the top of the screen.",

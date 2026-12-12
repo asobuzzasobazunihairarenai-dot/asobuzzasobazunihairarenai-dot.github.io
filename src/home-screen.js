@@ -387,6 +387,35 @@ function closeMatchChoiceModal() {
 //   ユーザーの設定で始める。**入口を増やさない**のが肝（#647 の直し漏れと同じ轍を踏まない）。
 async function startCpuBattleFromHome(段 = null) {
   noteCpuBattlePlayed(); // 「次にやること」の段階を進める（first-steps.js）
+  // 🔴【続き1068】ユーザー発案「CPU戦の開始時に『ランク戦の待機をしますか？』的なモーダルを
+  //   出すのはどう？」。**「待っている間にCPUで練習」は前から在る**のに、入口がランク戦の
+  //   待機画面の中にしか無かった＝CPU戦から来た人は気づけない。⇒ ここで逆向きに聞く。
+  //   🔴🔴 **段位への挑戦でも聞く。** 最初は「挑戦の邪魔になる」と思って段位では聞かない
+  //     形にしたが、**ホームの「CPU戦」の札は段位の画面を開く**（#906・続き932 で
+  //     一般ユーザーの入口をそちらにした）ので、聞かないと**ほとんどの人に一度も出ない**
+  //     ——台で押してみて気づいた。⇒ 聞いた上で、**中断されることを本文に書いて**選んでもらう。
+  //   ⚠ 聞くのはここ1か所（#647 の「入口を増やさない」）。
+  try {
+    const { askRankedWhileCpu } = await import("./cpu-ranked-prompt.js");
+    const 返事 = await askRankedWhileCpu();
+    if (返事 === "login") {
+      openOnlinePanel(); // ホームは背後に残す（ログインしたらまた押してもらう）
+      return;
+    }
+    if (返事 === "ranked") {
+      const { startRankedMatchmaking } = await import("./ranked-match.js");
+      // ⚠ 人数も条件も**ふつうの道とまったく同じ式**から取る（2か所に書かない＝#586）。
+      const count = 段 ? 段.count : getCpuPlayerCount();
+      const 条件 = 段 ? { includeBlackWhite: !!段.blackWhite, boost: false, myDeck: false } : {};
+      setCurrentCpuRank(段 ? 段.n : null, 段 ? 段.difficulty : null);
+      closeHomeScreen();
+      await startRankedMatchmaking(() => openHomeScreen(), { すぐ練習: { count, 条件 } });
+      return;
+    }
+  } catch (err) {
+    // 聞けなかった時は黙って今までどおり CPU戦を始める（遊べなくなる方が悪い）。
+    console.error("askRankedWhileCpu failed", err);
+  }
   try {
     // 動的import（静的依存辺を作らないため。ファイル冒頭の import 撤去のコメント参照）。
     const { startCpuBattle, runCpuBattleSetup } = await import("./cpu-battle.js");

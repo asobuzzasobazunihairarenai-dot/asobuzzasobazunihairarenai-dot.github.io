@@ -342,7 +342,11 @@ body.is-tablet-device .opening-setup-never {
    （地・枠・明暗2テーマ・スマホの大きさを全部そろえる＝別々に書くと必ずズレる）。 */
 #account-menu-modal,
 #so7-notice-modal,
-#so7-confirm-modal {
+#so7-confirm-modal,
+/* 🔴【続き1068】CPU戦開始時の「ランク戦も探す？」。**新しい装丁を作らない**
+   ——アプリの標準（墨の地・金の細枠）に相乗りする。独自の地色を持たせると、
+   続き1020・1064 で2回直した「このモーダルだけ浮いている」をまた作ることになる。 */
+#cpu-ranked-prompt-modal {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -360,6 +364,32 @@ body.is-tablet-device .opening-setup-never {
   max-height: 50.625rem; /* 90vh相当（vh はステージ基準では小さく評価される＝続き613） */
   overflow-y: auto;
 }
+/* 🔴【続き1068】この子だけの2行。⚠ **文字色を決め打ちしない**（教訓15）
+   ——明暗2テーマがあり、箱の色は上の規則が決めている。色の濃さだけ opacity で落とす。 */
+.cpu-ranked-prompt-count {
+  margin-top: 0.7rem;
+  font-size: 0.86rem;
+  text-align: center;
+  opacity: 0.75;
+  min-height: 1.2em; /* 数が届くまで箱の高さが跳ねないように */
+}
+.cpu-ranked-prompt-off {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+  font-size: 0.78rem;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.cpu-ranked-prompt-off input { cursor: pointer; }
+body.is-phone-device .cpu-ranked-prompt-count,
+body.is-tablet-device .cpu-ranked-prompt-count { font-size: 1.5rem; }
+body.is-phone-device .cpu-ranked-prompt-off,
+body.is-tablet-device .cpu-ranked-prompt-off { font-size: 1.35rem; gap: 0.7rem; }
+body.is-phone-device .cpu-ranked-prompt-off input,
+body.is-tablet-device .cpu-ranked-prompt-off input { width: 1.5rem; height: 1.5rem; }
 .so7-notice-modal-title {
   font-size: 1.15rem;
   font-weight: bold;
@@ -399,7 +429,8 @@ body.is-tablet-device .opening-setup-never {
 }
 body.theme-light #account-menu-modal,
 body.theme-light #so7-notice-modal,
-body.theme-light #so7-confirm-modal {
+body.theme-light #so7-confirm-modal,
+body.theme-light #cpu-ranked-prompt-modal {
   background: #fdfbf5;
   border-color: rgba(176, 141, 63, 0.6);
   color: #3a3326;
@@ -415,7 +446,9 @@ body.is-tablet-device #account-menu-modal,
 body.is-phone-device #so7-notice-modal,
 body.is-tablet-device #so7-notice-modal,
 body.is-phone-device #so7-confirm-modal,
-body.is-tablet-device #so7-confirm-modal {
+body.is-tablet-device #so7-confirm-modal,
+body.is-phone-device #cpu-ranked-prompt-modal,
+body.is-tablet-device #cpu-ranked-prompt-modal {
   width: min(62rem, 94%);
   padding: 2.2rem 2.2rem 1.8rem;
   border-radius: 1rem;

@@ -80,11 +80,16 @@ let practiceBannerEl = null; // 練習中に画面隅に出す小さな「探し
 let readyPressedMatchId = null;
 let readyPressedAt = 0;
 let requeueBtnEl = null; // キューから外れた後に出す「もう一度さがす」ボタン
+let すぐ練習 = null; // 【続き1068】CPU戦から入ってきた時の { count }（入ったらすぐ練習へ）
 
 // ホームの「フリーマッチ（ランク戦）」タイルから呼ばれる入口。
 // onExit: キャンセル・失敗でホームへ戻すためのコールバック（呼び出し元がclose→この関数、
 // 戻る時はopenHomeScreen()を渡す）。home-screen.jsを直接importしないための注入。
-export async function startRankedMatchmaking(onExit) {
+// 🔴【続き1068】opts.すぐ練習 … キューに入ったら**待機画面を出さずに、そのまま CPU戦を
+//   始める**（CPU戦の開始時に「ランク戦も探す？」で「探す」を選んだ時。cpu-ranked-prompt.js）。
+//   形は { count } ＝ CPU戦の人数。⚠ 渡さなければ今までどおり（待機画面を出して待つ）。
+export async function startRankedMatchmaking(onExit, opts = {}) {
+  すぐ練習 = opts && opts.すぐ練習 ? opts.すぐ練習 : null;
   exitToHome = typeof onExit === "function" ? onExit : null;
   const user = await getCurrentUser();
   if (!user) {
@@ -154,6 +159,16 @@ async function beginQueue(resolved) {
   }
   setWaitingStatus(t("rm.L100"));
   startPolling();
+  // 🔴【続き1068】CPU戦から入ってきた時は、待機画面を見せずにそのまま CPU戦を始める
+  //   （待機画面は startPractice の中で畳まれ、隅の小さな「探し中」バナーに変わる）。
+  //   ⚠ **人数はその人の CPU 設定のまま**（ランク戦側から入った時の2人固定とは別）。
+  //   ⚠ ここ（beginQueue）だけに置く。「もう一度さがす」の方へ置くと、やめたはずの
+  //     CPU戦がまた始まってしまう。
+  if (すぐ練習) {
+    const 設定 = すぐ練習;
+    すぐ練習 = null;
+    void startPractice(設定);
+  }
   // 別タブ/別アプリを見ていると、マッチ成立（レディチェック）を見逃してキューから弾かれやすい。
   // その通知を出すために、何のための通知かを説明してから許可を求める（本物のダイアログは
   // ユーザーが「許可する」を押した時だけ出る）。非ブロッキングで、待機中に1回だけ。
@@ -273,21 +288,29 @@ function showWaitingScreen() {
 
 // ---- 待機中CPU練習 --------------------------------------------------------
 
-async function startPractice() {
+// 設定: { count } を渡すとその人数で始める（【続き1068】CPU戦から入ってきた時）。
+// 渡さなければ 1対1（ランク戦の待機画面の「CPU戦で練習」ボタンは今までどおり2人）。
+async function startPractice(設定 = null) {
   if (practicing) return;
   practicing = true;
   // 全画面の待機オーバーレイを畳んで盤面を見せ、隅に小さな「探し中」バナーを出す。
   // ポーリングは止めない（マッチ成立を裏で待ち続け、見つかったら練習を中断する）。
   try {
     const { startCpuBattle, runCpuBattleSetup } = await import("./cpu-battle.js");
-    await startCpuBattle(2); // ランク待機中の練習は1対1固定（続き226。人数設定に依らず2人）。
+    // ランク戦の待機画面から押した時は1対1固定（続き226。人数設定に依らず2人）。
+    // 【続き1068】CPU戦から入ってきた時だけ、その人の人数設定で始める。
+    const 人数 = 設定 && Number(設定.count) >= 2 ? Number(設定.count) : 2;
+    await startCpuBattle(人数);
     // 盤面が空になってから待機画面を畳む（先に畳むと、上の動的importが解決するまでの間に
     // 前の盤面が一瞬見えてしまう。ユーザー報告2026-09-03と同じ理由）。
     closeWaitingScreen();
     showPracticeBanner();
     // 盤面はもう見えている（ランク戦はホームから来ておりオープニング画面は閉じている）。
     // ホームのCPU戦と同じく、セットアップ演出は待たずに走らせる。
-    runCpuBattleSetup({ count: 2 }).catch((err) => console.error("practice runCpuBattleSetup failed", err));
+    // 【続き1068】段位への挑戦から入ってきた時は、その段の条件（黒白・ブースト・マイデッキ）も
+    //   そのまま渡す。⚠ 段そのもの（強さ）は home-screen が setCurrentCpuRank で先に渡している。
+    const 条件 = 設定 && 設定.条件 ? 設定.条件 : {};
+    runCpuBattleSetup({ count: 人数, ...条件 }).catch((err) => console.error("practice runCpuBattleSetup failed", err));
   } catch (err) {
     console.error("startPractice failed", err);
   }
@@ -299,6 +322,14 @@ async function stopPractice() {
   if (!practicing) return;
   practicing = false;
   removePracticeBanner();
+  // 【続き1068】段位への挑戦を練習にしていた場合、相手が見つかって中断した後に段位が
+  //   残らないようにする（teardownCpuBattle は段位を戻さない）。⚠ 動的 import。
+  try {
+    const { setCurrentCpuRank } = await import("./cpu-battle-state.js");
+    setCurrentCpuRank(null, null);
+  } catch (err) {
+    console.error("stopPractice setCurrentCpuRank failed", err);
+  }
   try {
     const { teardownCpuBattle } = await import("./cpu-battle.js");
     await teardownCpuBattle();

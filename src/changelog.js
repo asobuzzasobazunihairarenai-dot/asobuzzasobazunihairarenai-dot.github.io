@@ -54,6 +54,35 @@ export const CHANGELOG = [
   {
     date: "2026-12-12",
     summary: [
+      "CPU戦を始める時に「ランク戦の相手も探しますか？」と聞くようになりました",
+    ],
+    summaryEn: [
+      "Starting a CPU match now asks whether to look for a ranked opponent too",
+    ],
+    items: [
+      "CPU戦を始める時に「**ランク戦の相手も探しておきますか？**」と聞くようになりました。「探す」を選ぶと、**CPU戦で遊びながら裏で相手を探します**（見つかったらお知らせします）。いま何人が待っているかも出ます。\\n\\nⓘ もともと「ランク戦を待っている間にCPUで練習する」ことはできましたが、その入口が**待機画面の中にしかなかった**ので、CPU戦から遊び始めた人は気づけませんでした。\\n\\n⚠ 相手が見つかった時は、遊んでいたCPU戦（段位への挑戦を含む）はそこで終わってランク戦に移ります。このことも案内に書いてあります。\\n\\n⚠ まだ正式公開前で待っている人がとても少ないことも、正直に書いてあります。\\n\\n「**次回から表示しない**」で止められます。止めた後は、⚙オプションの「案内表示」から戻せます。",
+    ],
+    itemsEn: [
+      "Starting a CPU match now asks whether to **look for a ranked opponent at the same time**. Choose to search and the app keeps looking in the background while you play the CPU, and tells you when someone turns up. It also shows how many people are waiting right now.\\n\\nⓘ Practising against the CPU while waiting for a ranked match was already possible, but the only way in was from inside the waiting screen, so anyone who started from a CPU match never saw it.\\n\\n⚠ When an opponent is found, the CPU match you were playing (including a rank challenge) ends there and you move to the ranked match. The notice says so.\\n\\n⚠ It also says plainly that very few people are waiting, since the app has not been released yet.\\n\\nYou can turn it off with \\\"Don't show this again\\\", and turn it back on from Options → Guides.",
+    ],
+    devItems: [
+      "【続き1068】ユーザー発案 2026-12-12「CPU戦の開始時に『ランク戦の待機をしますか？』的なモーダルを出すのはどう？ その際には、まだこのアプリはリリースされてないのでプレイ人口はかなり少ないです的なことも案内しよう！」。**待機中CPU練習（ranked-match.js の startPractice）は前から在る**ので、足したのは**逆向きの入口**だけ。新しい葉 `src/cpu-ranked-prompt.js` は**答えを返すだけ**（\"ranked\" / \"cpu\" / \"login\"）で、キューに入る処理は書かない——書くと ranked-match.js と2本立てになって必ず食い違う（#477 の家族）。⚠ online.js は**動的 import**（静的に書くと、設定の出し入れしか要らないオプション画面まで online.js 一式を引き込む）。⚠ 待機人数は `fetchRankedWaitingCount`（数えるだけ）を使う——`pollRanked` は先頭でハートビートを打つので、ここから呼ぶと自分の古いキュー行が生き返る（#677 の実害）。",
+      "🔴🔴 **最初は「段位への挑戦では聞かない」形にしたが、台で押してみて間違いが分かった**——**ホームの「CPU戦」の札は段位の画面を開く**（#906・続き932 で一般ユーザーの入口をそちらにした）ので、段位で聞かないと**ほとんどの人に一度も出ない**。⇒ 段位でも聞き、**中断されることを本文に書いて**選んでもらう形へ。⚠ 段の条件（人数・黒白）は**ふつうの道とまったく同じ式**から取って練習へ渡す（2か所に書かない＝#586）。⚠ 中断された時に段位が残らないよう、`stopPractice` で `setCurrentCpuRank(null, null)` する（`teardownCpuBattle` は段位を戻さない）。",
+      "ユーザー判断: 頻度は**毎回＋「次回から表示しない」**（⚙オプションの「案内表示」から戻せる＝あのセクションの決まり）。未ログインには**出してログインへ誘う**。⚠ 装丁は**新しく作らず**、標準モーダル（`#so7-notice-modal` / `#so7-confirm-modal`）の規則に id を足して相乗り——独自の地色を持たせると、続き1020・1064 で2回直した「このモーダルだけ浮いている」をまた作る。",
+      "実測（`scratchpad/_p1068rig.mjs` **OK 22 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html で、本物のホーム →「CPU戦」の札 → 段位の画面 → 開いている段を押す、まで**人と同じ道**をたどった。箱が出る／聞いている間はまだ CPU戦が始まっていない／**断ると今までどおり始まる**／2回目も出る／チェックを入れると切れる／切ってある時は**箱を出さず即 cpu**／オプションから戻せる／装丁が標準モーダルと**同じ値**。🔴 **A/B**: この葉を 404 にして home-screen と options-menu を HEAD に戻すと **OK 5 / NG 17**。🔴 **絵でも見た**（PC・明るいテーマ・狭い画面の3枚）。",
+      "⚠ **台のミス4件（記録）**: ①プロパティ名を **`2回目も出た`** にして SyntaxError（**数字で始まる識別子は作れない**＝続き1052・1057 と同じ家族・3回目）②CPU戦中の印を **\"cpu-battle\"** と推測で書いた（正しくは **\"cpu-battle-mode\"**）③`options-menu.js` は `openOptionsMenu` を **export していない**（`initOptionsMenu` だけ）⇒ **本物の⚙を押す**形へ ④🔴 **`askRankedWhileCpu()` は誰かが押すまで帰ってこない**ので、台が押し忘れて**10分以上帰ってこない**のを2回やった ⇒ **どの待ちにも上限**を付け、箱が出たら必ず押す形へ。⑤装丁をリテラル（墨）で期待したが、**この台は明るいテーマ**だった ⇒ **本物の標準モーダルを1つ作って同じ値か**で見る形へ（**期待値を思い込みで書かない**）。",
+    ],
+    devItemsEn: [
+      "[Cont. 1068] New leaf `src/cpu-ranked-prompt.js` asks, when a CPU match starts, whether to queue for ranked as well. It only returns a decision; queueing itself stays in ranked-match.js. online.js is imported dynamically, and the waiting count uses the read-only RPC, not pollRanked.",
+      "The first version skipped the prompt for rank challenges; driving the real UI showed that the home CPU tile opens the rank screen, so almost nobody would have seen it. It now asks there too and says in the body that a found opponent ends the challenge.",
+      "User's choices: every time, with a \\\"don't show again\\\" checkbox restorable from Options, and show it to signed-out players with a sign-in button. The modal reuses the standard modal dressing rather than inventing its own.",
+      "Rig `scratchpad/_p1068rig.mjs`: OK 22 / NG 0, 0 exceptions, 0 production requests, driving the real home screen. A/B with the leaf 404'd and the callers reverted: OK 5 / NG 17. Screenshots checked in three sizes.",
+      "Five rig mistakes recorded, including an identifier starting with a digit (third time), a guessed body class, a non-existent export, a promise that never resolves when the rig forgets to click, and a hard-coded theme colour.",
+    ],
+  },
+  {
+    date: "2026-12-12",
+    summary: [
       "盤面のカードが手札に戻る時、弧を描いて回りながら入るようになりました",
     ],
     summaryEn: [

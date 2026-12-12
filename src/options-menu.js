@@ -5,6 +5,10 @@
 import { openAdminPanel } from "./admin.js";
 import { getLang, setLangWithNotice, SUPPORTED_LANGS, LANG_LABEL, onLangChange } from "./i18n.js";
 import { t } from "./ui-text.js";
+// 🔴【続き1068】CPU戦開始時の「ランク戦も探す？」の出し入れ。モーダルの中の
+//   「次回から表示しない」で切った人が、ここから戻せるようにする
+//   （切りっぱなしで二度と戻せない設定を作らない＝このセクションの決まり）。
+import { isCpuRankedPromptOff, setCpuRankedPromptOff } from "./cpu-ranked-prompt.js";
 import { isAutoDragRestrictionEnabled, setAutoDragRestrictionEnabled } from "./auto-drag-restriction.js";
 import { openActionLogPanel } from "./action-log.js";
 import { markCleanExit } from "./crash-blackbox.js";
@@ -1276,6 +1280,13 @@ export function initOptionsMenu() {
                 });
               })
             );
+            // 【続き1068】CPU戦を始める時に「ランク戦の相手も探しておきますか？」と聞く。
+            //   既定は出す（チェック入り）。モーダルの中の「次回から表示しない」と同じ設定。
+            content.appendChild(
+              buildCheckboxRow(t("opt.chk.cpuRankedPrompt"), !isCpuRankedPromptOff(), (checked) => {
+                setCpuRankedPromptOff(!checked);
+              })
+            );
             // 【#489】追色コストの候補が1枚しか無い時に、選ばせずに払う。既定は切。
             content.appendChild(
               buildCheckboxRow(t("opt.chk.autoPaySingleCost"), isAutoPaySingleExtraColorEnabled(), (checked) => {
@@ -1297,6 +1308,7 @@ export function initOptionsMenu() {
             onReset: () => {
               setActionConfirmEnabled(true);
               setCellConfirmEnabled(true, "options-reset");
+              setCpuRankedPromptOff(false); // 【続き1068】既定は出す
               setAutoPaySingleExtraColorEnabled(false); // #489: 既定は切
               saveMyPreference({ action_confirm_enabled: true });
               renderContent();
