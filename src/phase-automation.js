@@ -39,12 +39,16 @@ import { playSound } from "./sound.js";
 import { announceHandPickups } from "./hand-announcer.js";
 import { getPlayerName } from "./player-identity.js";
 // 🔴【続き791】`SEAT_TO_SIDE` を足した。続き789 で にじいろの呪い★ の
-//   `isSlotOccupiedOnlyByRainbowCurse` がこれを使っているのに **import していなかった**
+//   `isSlotOccupiedOnlyByRainbowCurse`（🔴 続き1079 で lock-guard-cost.js へ移した）が
+//   これを使っているのに **import していなかった**
 //   ＝ ロックの可否を見るたびに ReferenceError（実測で1回の対局に 1174件）。
 //   ⚠ 静的な検査（check-missing-import）は**ALL_CAPS の定数をまだ見ていない**ので
 //     素通りした（続き788 の申し送りに書いたとおりの穴が、そのまま実害になった）。
 import { SIDE_TO_SEAT, SEAT_TO_SIDE, COLORS, SEAT_ORDER } from "./board-layout.js";
 import { getCardDefinition } from "./cards-data.js";
+// 🔴【続き1079】烙印・呪いの関所（コスト）。**効果のロック側（card-effect-engine.js）も
+//   同じこの葉を見る**ので、条件を直す時はこの葉だけを直せばよい。
+import { getLockGuardBlockReason, hasContractBrandInSlot, canPayContractBrandLockCost, isSlotOccupiedOnlyByLockGuards } from "./lock-guard-cost.js";
 import { hasAnyoneWon } from "./victory.js";
 import { isPseudoCpuModeEnabled as isPseudoCpuModeEnabledLocal, isPseudoCpuIncludeSelf, getPseudoCpuDeadlineMs } from "./admin.js";
 import { logAction } from "./action-log.js";
@@ -677,89 +681,24 @@ export function isCardLockable(token, player) {
   if (token.cardId === "rainbow-shard") return false; // ロックフェイズでは常にロック不可
   const color = getCardDefinition(token.cardId)?.color;
   if (!color || color === "white" || color === "black") return false; // 無色は「ロックした」扱いにならない
-  // 【#434】烙印が置かれた色へロックするには、ロックする札のほかに手札が2枚必要。
-  if (hasContractBrandInSlot(player, color) && !canPayContractBrandLockCost(player, token.id)) return false;
-  // 🔴【続き789】旧0th「にじいろの呪い」★:「これの置かれたロックエリアへのロックには、
-  //   **同色のカードが２枚以上必要**になる。」烙印と**同じ形**（上の1行と対）。
-  //   ⚠ 烙印は「余分な手札2枚（色不問）」、呪いは「**同色が2枚以上**」＝ロックする札のほかに
-  //     同じ色がもう1枚手札に在ること。印字は「必要になる」＝**条件**であって捨てない。
-  if (hasRainbowCurseInSlot(player, color) && !hasAnotherCardOfColor(player, color, token.id)) return false;
+  // 🔴【#434・続き789・続き1079】烙印・呪いが置かれた色へロックするための関所（コスト）。
+  //   中身は lock-guard-cost.js（葉）に在り、**効果のロックも同じ関所を通る**。
+  if (getLockGuardBlockReason(player, color, token.id)) return false;
   if (!isLockSlotOccupied(player, color)) return true;
   // 黒の契約の烙印がその色スロットを塞いでいるだけなら、その色はロックできる（ロックすると烙印が
   // 外れる＝★(b)。ユーザー訂正2026-08-09「その色をロックしなければ烙印は外れない」）。これが無いと
   // 塞がれた色を永久にロックできず、烙印が外せない詰みになる。
   // 🔴【続き789】呪いが塞いでいる場合も同じ（塞がれたままだと**永久にロックできない詰み**になる）。
-  return isSlotOccupiedOnlyByContractBrand(player, color) || isSlotOccupiedOnlyByRainbowCurse(player, color);
+  return isSlotOccupiedOnlyByLockGuards(player, color); // 🔴【続き1079】葉へ（効果のロックも同じものを見る）
 }
-// 【#434】誘惑の黒の烙印の★(b)は「これの置かれた色のロックエリアにロックしたなら、あなたの
-// 手札を２枚捨て、これを任意のマスに裏向きで置く」。ユーザー裁定（debug #434「手札が余分に2枚
-// なかったのに誘惑の黒の烙印にロックできてしまった」）＝**2枚を払えないなら、その色へはロック
-// できない**。総合ルール 607.4（コストを支払えない場合、その効果の使用を宣言できない）と同じ
-// 考え方で、善処の原則 114.4（できる分だけ実行する）はここでは適用しない。
-//
-// 🔴 これを入れる前は、手札1枚（＝余分0枚）でも烙印の色へロックでき、runContractBrandCurseOnLock
-// の「手札が尽きたらそれ以上は捨てられない（善処）」に落ちて**コストを1枚も払わずに烙印が外れて
-// いた**（＝烙印を只で片付ける抜け道）。
-//
-// ⚠ 詰みにはならない。烙印は placed＝「置いている」だけなので他の色の勝利条件には影響せず、
-// ★(a)「ロックしないなら1枚ドローしてよい」とドローフェイズで手札は増えるので、2枚貯まれば
-// またロックできる（一時的な制限）。
-function hasContractBrandInSlot(player, color) {
-  const colorIndex = COLORS.indexOf(color);
-  if (colorIndex === -1) return false;
-  return getState().tokens.some(
-    (t) =>
-      t.kind === "card" &&
-      t.cardId === "black-contract-brand" &&
-      t.location.zone === "lock" &&
-      SIDE_TO_SEAT[t.location.side] === player &&
-      t.location.index === colorIndex
-  );
-}
-// 🔴【続き789】旧0th「にじいろの呪い」★。烙印の3つ（hasContractBrandInSlot /
-//   canPayContractBrandLockCost / isSlotOccupiedOnlyByContractBrand）と**同じ形**。
-//   ⚠ 条件の中身だけが違う（下のコメント参照）。
-function hasRainbowCurseInSlot(player, color) {
-  const colorIndex = COLORS.indexOf(color);
-  if (colorIndex === -1) return false;
-  return getState().tokens.some(
-    (t) =>
-      t.kind === "card" &&
-      t.cardId === "0th-black-rainbow-curse" &&
-      t.location.zone === "lock" &&
-      SIDE_TO_SEAT[t.location.side] === player &&
-      t.location.index === colorIndex
-  );
-}
-// 「同色のカードが２枚以上必要」＝ロックする札（excludeTokenId）の**ほかに**、同じ色が手札に1枚以上。
-// ⚠ 印字は「必要になる」＝**条件**。捨てないので、2枚目は手札に残る。
-function hasAnotherCardOfColor(player, color, excludeTokenId) {
-  return getState().tokens.some(
-    (t) =>
-      t.kind === "card" &&
-      t.location.zone === "hand" &&
-      t.location.player === player &&
-      t.id !== excludeTokenId &&
-      getCardDefinition(t.cardId)?.color === color
-  );
-}
-// 呪いだけがその色のスロットを塞いでいるか（塞がれたままだと詰みになるので、そこへはロックできる）。
-function isSlotOccupiedOnlyByRainbowCurse(player, color) {
-  const colorIndex = COLORS.indexOf(color);
-  if (colorIndex === -1) return false;
-  const side = SEAT_TO_SIDE[player];
-  const 並ぶ = getState().tokens.filter(
-    (t) => t.kind === "card" && t.location.zone === "lock" && t.location.side === side && t.location.index === colorIndex
-  );
-  return 並ぶ.length > 0 && 並ぶ.every((t) => t.cardId === "0th-black-rainbow-curse");
-}
-// ロックする札そのもの（excludeTokenId）は数えない＝「余分に2枚」。
-function canPayContractBrandLockCost(player, excludeTokenId) {
-  const spare = getState().tokens.filter(
-    (t) => t.kind === "card" && t.location.zone === "hand" && t.location.player === player && t.id !== excludeTokenId
-  ).length;
-  return spare >= 2;
-}
+// 🔴🔴【続き1079】**烙印・呪いの関所は `lock-guard-cost.js`（葉）に移した。**
+//   ここに在った6つ（hasContractBrandInSlot / hasRainbowCurseInSlot / hasAnotherCardOfColor /
+//   canPayContractBrandLockCost / isSlotOccupiedOnlyByContractBrand / isSlotOccupiedOnlyByRainbowCurse）
+//   は、**ロックフェイズの道だけ**が通る場所に居たので、効果のロック（カウンターロック・
+//   セレナーデ・貴族の特権・桃のジュエル＝card-effect-engine.js）には関所が無く、続き1058 では
+//   そのスロットを**候補から丸ごと外して**抜け道を塞いでいた。⇒ 葉へ移して**両方の道が同じ
+//   ものを通る**形にした。関所の中身（#434 の裁定・続き789 の呪いの条件）はその葉の冒頭に在る。
+//   ⚠ 条件を直す時は**葉だけ**を直す。ここに写すと必ず食い違う（続き1058 がまさにそれ）。
 // isCardLockable が偽になった理由のうち、**プレイヤーに伝えるべきもの**だけを返す。
 // 「その色は既に埋まっている」等は盤面を見れば分かるので伝えない（黙って光らせないだけ）。
 export function getLockBlockReason(token, player) {
@@ -768,23 +707,15 @@ export function getLockBlockReason(token, player) {
   if (isLockDisabledThisTurn(player)) return "lock-disabled";
   const color = getCardDefinition(token.cardId)?.color;
   if (!color) return null;
-  if (hasContractBrandInSlot(player, color) && !canPayContractBrandLockCost(player, token.id)) return "contract-brand-cost";
-  // 🔴【続き789】呪いの条件を満たさない時も**理由を出す**（出さないと「押せないのに何も出ない」）。
-  if (hasRainbowCurseInSlot(player, color) && !hasAnotherCardOfColor(player, color, token.id)) return "rainbow-curse-need-two";
-  return null;
+  // 🔴【続き1079】関所の理由は葉に聞く（contract-brand-cost / rainbow-curse-need-two）。
+  //   ⚠ 出さないと「押せないのに何も出ない」になるので、理由はそのまま呼ぶ側へ渡す。
+  return getLockGuardBlockReason(player, color, token.id);
 }
 // 【#434】ドラッグでロックスロットへ落とす経路（main.js）からも同じ判定をするための入口。
+// 🔴【続き1079】中身は葉へ移したが、**入口の名前と返り値は変えない**（main.js が2か所で使っている）。
 export function isContractBrandLockCostUnpayable(player, color, excludeTokenId) {
   if (!color) return false;
   return hasContractBrandInSlot(player, color) && !canPayContractBrandLockCost(player, excludeTokenId);
-}
-function isSlotOccupiedOnlyByContractBrand(player, color) {
-  const colorIndex = COLORS.indexOf(color);
-  if (colorIndex === -1) return false;
-  const occupants = getState().tokens.filter(
-    (t) => t.kind === "card" && t.location.zone === "lock" && SIDE_TO_SEAT[t.location.side] === player && t.location.index === colorIndex
-  );
-  return occupants.length > 0 && occupants.every((t) => t.cardId === "black-contract-brand");
 }
 function hasLockableCard(player) {
   const hand = getState().tokens.filter((t) => t.kind === "card" && t.location.zone === "hand" && t.location.player === player);

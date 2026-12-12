@@ -2382,6 +2382,11 @@ const UI = {
     "game.brand.drawAskN": "🖋 {brand}：ロックしなかったので、烙印{total}枚のうち{i}枚目のドローができます。ドローしますか？（任意）",
     "game.brand.drawAsk1": "🖋 {brand}：ロックしなかったので1枚ドローできます。ドローしますか？（任意）",
     "game.brand.drewBecauseNoLock": "{name}はロックしなかったので、{brand}の効果で1枚ドローしました。",
+    // 🔴【続き1079】にじいろの呪いの★の後半（そこへロックしたなら、これを任意のマスに裏向きで置く）。
+    //   ⚠ 呪いは**捨てない**ので、烙印の文（手札を2枚捨てます）を流用せず別に持つ。
+    "game.curse.locked": "{name}が{curse}の置かれたロックエリアにロックしました。{curse}を盤面に裏向きで置きます。",
+    "game.curse.pickCell": "{curse}を裏向きで置くマスを選択してください",
+    "game.curse.placed": "{curse}を盤面{where}に裏向きで置きました。",
     "game.myDeck.drewAnnounce": "{name}がマイデッキから1枚ドローしました。",
     "game.counterLock.cancelled": "{defender}のカウンターロックで、{attacker}の接触は無効になりました。",
     "game.blocked.label": "防いだ！",
@@ -5128,6 +5133,9 @@ const UI = {
     "game.brand.drawAskN": "🖋 {brand}: you didn’t lock, so you may draw for brand {i} of {total}. Draw? (optional)",
     "game.brand.drawAsk1": "🖋 {brand}: you didn’t lock, so you may draw 1 card. Draw? (optional)",
     "game.brand.drewBecauseNoLock": "{name} didn’t lock, so {brand} let them draw 1 card.",
+    "game.curse.locked": "{name} locked a card onto the Lock Area where {curse} sits, so {curse} is placed face-down on the board.",
+    "game.curse.pickCell": "{curse}: choose a square to place it face-down",
+    "game.curse.placed": "{curse} was placed face-down on the board{where}.",
     "game.myDeck.drewAnnounce": "{name} drew 1 card from their deck.",
     "game.counterLock.cancelled": "{defender}’s Counter Lock cancelled {attacker}’s contact.",
     "game.blocked.label": "BLOCKED!",

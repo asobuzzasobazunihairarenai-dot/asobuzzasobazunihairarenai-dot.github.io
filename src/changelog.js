@@ -55,6 +55,41 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-13",
+    summary: [
+      "烙印・にじいろの呪いが置かれた色も、カードの効果でロックできるようになりました",
+    ],
+    summaryEn: [
+      "Colours held by the Brand or the Rainbow Curse can now be locked with card effects too",
+    ],
+    items: [
+      "**誘惑の黒の烙印**や**にじいろの呪い**が置かれている色のロックエリアへ、**カードの効果でもロックできる**ようになりました。ロックフェイズでは前からできていたのに、カウンターロック・桃のキューブ セレナーデ・貴族の特権・桃のジュエルといった**効果でロックする側だけ**、その色を一切選べませんでした。烙印や呪いは**その色をロックしないと外れない**ので、手札がそういうカードばかりだと、ずっと外せないように見えていました。\n\nロックするために必要なもの（烙印は**ロックするカードのほかに手札2枚**、呪いは**同じ色がもう1枚**）は、ロックフェイズのときとまったく同じです。足りないときは今までどおりその色を選べません。",
+    ],
+    itemsEn: [
+      "You can now use **card effects** to lock onto a colour where the **Black Brand of Temptation** or the **Rainbow Curse** is sitting. The Lock Phase has always allowed it, but the effects that lock — Counter Lock, Pink Cube Serenade, Noble Privilege, Pink Jewel — could never pick that colour at all. Since a Brand or a Curse only leaves once you lock its colour, a hand made of those cards made it look like you could never get rid of it.\n\nWhat you have to pay is exactly the same as in the Lock Phase: the Brand needs **two cards in hand besides the one you lock**, and the Curse needs **another card of the same colour**. If you cannot pay, the colour stays unavailable just as before.",
+    ],
+    fixes: [
+      "にじいろの呪いの色へロックしても、呪いがその枠から外れなかったのを直しました",
+    ],
+    fixesEn: [
+      "Locking onto the Rainbow Curse\u2019s colour now removes the Curse from that slot",
+    ],
+    devItems: [
+      "🔴🔴 【続き1079】**関所が片方の道にしか無かった。** 烙印・呪いのコストの判定（#434・続き789）は `phase-automation.js` の中にあり、**ロックフェイズの道だけ**が通っていた。効果のロック（`card-effect-engine.js` の `getLockableHandTokensExceptFinal`）には関所が無いので、続き1058 ではそのスロットを**候補から丸ごと外して**抜け道を塞いだ＝宿題として残っていた。⇒ 判定を新しい葉 `src/lock-guard-cost.js` へ移し、**両方の道が同じものを通る**形にした。⚠ `card-effect-engine.js` から `phase-automation.js` は import できない（逆向きが既に在る＝循環する）ので、葉にするのが唯一の形。",
+      "🔴 **コストは「ロックする札ごと」に変わる**（烙印＝その札のほかに手札2枚／呪い＝その札のほかに同色1枚）ので、候補のスロットに足すのは無条件、払えるかは `candidateSlotsFor` の中で札ごとに見る。⚠ 開けるのは「**烙印だけ／呪いだけ**が塞いでいる」スロットだけ＝ロックフェイズが詰み回避で通しているのとまったく同じ条件。本当のロックで埋まっている色は今までどおり候補外。",
+      "🔴 **追色コストで手札が減ると、関所が払えなくなる。** セレナーデは【追色１】を**ロックより先に**払うので、宣言の時点で2枚あっても払った後に1枚になることがある（＝#584 とまったく同じ「コストだけ払って何も起きない」）。⇒ `getLockableHandTokensExceptFinal` に `ignoreTokenIds`（この札はもう手札に無いものとして数える）を足し、`hasLockableHandCardAfterCost` が**捨てる組み合わせを総当たりして、成り立つものが1つでもあるか**で宣言可否を決める形にした。⚠ こう書くと、元からあった「ロックする1枚を除けてもコストぶん払えるか」も自然に含まれる。",
+      "🔴🔴 **にじいろの呪いの★の後半が、どの経路でも走っていなかった。** 印字「…そこへロックしたなら、これを任意のマスに裏向きで置く。」の後半。`maybeAnnounceLock` は烙印（`black-contract-brand`）しか探していなかったので、呪いの色へロックしても**呪いがその枠に残り続けていた**（＝払っても外れず、毎ターン同色2枚を要求され続ける）。⇒ 関所と同じ2枚組で探し、`runContractBrandCurseOnLock` を cardId で分けた（呪いは**捨てない**）。文言は ja/en に3鍵ずつ足した。",
+      "実測（`scratchpad/_p1079rig.mjs` **OK 8 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html・本物の対局で、本物の `getLockableHandTokensExceptFinal` / `isCardLockable` / **本物のロックフェイズのクリック**を動かした。①烙印の枠が候補に出る ②対照 余分1枚なら消える ③呪いの枠が候補に出る ④対照 同色1枚なら消える ⑤対照 本物のロックで埋まった色は候補外 ⑥回帰 ロックフェイズの関所は今までどおり ⑦**呪いが盤面へ裏向きで動く** ⑧回帰 烙印は手札2枚を捨てて動く。🔴 **A/B**: 3ファイルを HEAD に戻すと ①③⑦ が落ちる——⑦は「赤が枠に入ったのに呪いは表向きのまま枠に残る」＝不具合の形がそのまま再現。回帰ネットにも4件足した（**313/313**）。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1079] **The cost gate lived on only one of the two paths.** The Brand/Curse cost checks (#434, #789) sat inside `phase-automation.js`, so only the Lock Phase went through them. The effect-lock path (`getLockableHandTokensExceptFinal` in `card-effect-engine.js`) had no gate, so #1058 closed the hole by dropping those slots from the candidate list entirely — left as homework. ⇒ The checks moved to a new leaf, `src/lock-guard-cost.js`, so **both paths run the same code**. ⚠ `card-effect-engine.js` cannot import `phase-automation.js` (the reverse edge already exists), so a leaf is the only shape that works.",
+      "🔴 **The cost depends on which card you lock** (Brand: two more cards in hand; Curse: another of that colour), so guarded slots are added to the pool unconditionally and the payability check happens per card inside `candidateSlotsFor`. ⚠ Only slots held by **Brand alone or Curse alone** open up — exactly the deadlock-avoidance condition the Lock Phase already uses. Colours filled by a real lock stay out of the list.",
+      "🔴 **Paying the extra-colour cost can make the gate unpayable.** Serenade pays its colour cost **before** the lock, so two spare cards at declaration time can become one by the time it locks (the same \"pay the cost, nothing happens\" shape as #584). ⇒ `getLockableHandTokensExceptFinal` takes `ignoreTokenIds` (treat these as already gone from hand), and `hasLockableHandCardAfterCost` now enumerates the possible discard combinations and allows the declaration if **any** of them leaves a lockable card. ⚠ This also subsumes the old \"can the cost still be paid without the card being locked\" check.",
+      "🔴🔴 **The second half of the Rainbow Curse\u2019s basic effect never ran on any path.** \"…if you lock there, place this face-down on any space.\" `maybeAnnounceLock` only looked for `black-contract-brand`, so locking the Curse\u2019s colour left the Curse sitting in that slot forever (you paid and it never left, demanding two same-colour cards every turn). ⇒ It now searches the same two-card guard set, and `runContractBrandCurseOnLock` branches on cardId (the Curse **discards nothing**). Three new ja/en strings.",
+      "Measured (`scratchpad/_p1079rig.mjs` **OK 8 / NG 0**, 0 exceptions, **0 calls to production**): real index.html, real match, driving the real `getLockableHandTokensExceptFinal` / `isCardLockable` / **the real Lock-Phase click**. ① Brand slot appears as a candidate ② control: one spare card and it disappears ③ Curse slot appears ④ control: one same-colour card and it disappears ⑤ control: a truly locked colour stays out ⑥ regression: the Lock-Phase gate is unchanged ⑦ **the Curse moves to the board face-down** ⑧ regression: the Brand still discards two and moves. 🔴 **A/B**: reverting the three files to HEAD fails ①③⑦ — ⑦ reproduces the bug exactly (the red card lands in the slot, the Curse stays face-up in it). Four cases added to the effect regression net (**313/313**).",
+    ],
+  },
+  {
     date: "2026-12-12",
     summary: [
       "起動の時に、あとどれくらいかが見えるようになりました",

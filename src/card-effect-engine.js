@@ -39,6 +39,10 @@ import { logAction } from "./action-log.js";
 // 心配はない。
 import { wouldCompleteLockWithNewIndex, getLockedCardCount } from "./victory.js";
 import { isTargetableToken } from "./untargetable-cards.js";
+// 🔴【続き1079】烙印・呪いが塞いでいる色へロックするための関所（コスト）。
+//   **ロックフェイズ（phase-automation.js）とまったく同じ葉**を見る——続き1058 では
+//   効果側に関所が無かったので、そのスロットを候補から丸ごと外して抜け道を塞いでいた。
+import { getLockGuardBlockReason, isSlotOccupiedOnlyByLockGuards } from "./lock-guard-cost.js";
 
 // ユーザー確認済み「効果自動処理は基本設定でON/OFFを選べるように」。他の「アニメーションを
 // 減らす」設定（motion-prefs.js）と同じくセッション限りの設定（ページ再読み込みで
@@ -541,6 +545,19 @@ export async function runSituationEffect(cardId, player, helpers) {
 //     払える組み合わせが1つでもあるか」で判定する（1枚でも在れば宣言してよい）。
 //   ⚠ いまコストに使われる動詞は DISCARD_SAME_COLOR（追色）だけ。**別の「捨てる」コストを
 //     足す時はここにも足すこと**（同じ断り書きが `コストで捨てる` の所にもある）。
+// 🔴【続き1079】need 枚の組み合わせを全部返す。多すぎる時は null（呼ぶ側が昔の数え方へ逃げる）。
+function コストの組み合わせ(ids, need) {
+  if (need <= 0) return [[]];
+  const out = [];
+  let 打ち切り = false;
+  const 掘る = (start, 今) => {
+    if (打ち切り) return;
+    if (今.length === need) { out.push([...今]); if (out.length > 200) 打ち切り = true; return; }
+    for (let i = start; i < ids.length; i++) { 今.push(ids[i]); 掘る(i + 1, 今); 今.pop(); if (打ち切り) return; }
+  };
+  掘る(0, []);
+  return 打ち切り ? null : out;
+}
 function hasLockableHandCardAfterCost(cardId, cardTokenId, player, option) {
   const { tokens } = getLockableHandTokensExceptFinal(player);
   if (tokens.length === 0) return false;
@@ -549,7 +566,15 @@ function hasLockableHandCardAfterCost(cardId, cardTokenId, player, option) {
   if (need <= 0) return true;
   const color = getCardDefinition(cardId)?.color;
   const コスト候補 = findSameColorDiscardCandidates(cardTokenId, color, player);
-  return tokens.some((tk) => コスト候補.filter((c) => c.id !== tk.id).length >= need);
+  if (コスト候補.length < need) return false;
+  // 🔴【続き1079】**どの札をコストに回すかは本人が選べる**ので、「成り立つ組み合わせが1つでも
+  //   あるか」で見る。烙印・呪いのスロットへのロックは**手札の中身で払うコスト**なので、
+  //   コストを払った後にまだ払えるかは「どれを捨てるか」で変わる（#584 と同じ家族の事故）。
+  //   ⚠ こう書くと、昔の「ロックする1枚を除けてもコストぶん払えるか」も自然に入る
+  //     （捨てた札は手札から外れるので、そのままロックの候補にもならない）。
+  const 組 = コストの組み合わせ(コスト候補.map((cc) => cc.id), need);
+  if (!組) return tokens.some((tk) => コスト候補.filter((cc) => cc.id !== tk.id).length >= need); // 逃げ道
+  return 組.some((ids) => getLockableHandTokensExceptFinal(player, { ignoreTokenIds: new Set(ids) }).tokens.length > 0);
 }
 
 export function findSameColorDiscardCandidates(cardTokenId, color, player) {
@@ -1873,13 +1898,43 @@ function 置いているだけのスロット(player) {
     return 札.every((t) => t.placed && !守りのある札.includes(t.cardId));
   });
 }
+// 🔴🔴【続き1079】**烙印・呪いが塞いでいるスロットも、関所を通れるなら効果でロックできる。**
+//   続き1058 ではここを「塞がっている扱い」のまま残した——効果のロック側に**コストの関所が
+//   無かった**ので、開けると**コストを払わずに**ロックできてしまうため（別件として宿題にした）。
+//   ⇒ 関所を lock-guard-cost.js（葉）へ移し、**ロックフェイズとまったく同じもの**を通すように
+//     したので、ここを開けられる。これが無いと「ロックフェイズならロックできるのに、効果では
+//     一生ロックできない色」が残る（烙印・呪いは**その色をロックしない限り外れない**ので、
+//     カウンターロック等しか持っていない手札だと詰みに見える）。
+//   ⚠ 開けるのは「**烙印だけ／呪いだけ**がその色を塞いでいる」スロットだけ（＝ロックフェイズが
+//     詰み回避で通しているのと同じ条件）。**本当のロックで埋まっている色は今までどおり候補外。**
+//   ⚠ コストは**ロックする札ごとに変わる**（烙印＝その札のほかに手札2枚／呪い＝その札のほかに
+//     同色1枚）ので、ここでは候補に**足すだけ**。払えるかは candidateSlotsFor の中で見る。
+function 関所つきスロット(player) {
+  const side = SEAT_TO_SIDE[player];
+  return COLORS.map((_, index) => ({ zone: "lock", side, index })).filter((slot) =>
+    isSlotOccupiedOnlyByLockGuards(player, COLORS[slot.index])
+  );
+}
+// 🔴【続き1079】`opts.ignoreTokenIds`: 「この札たちはもう手札に無いもの」として数える。
+//   効果のロックには**ロックより先に払う追色コスト**があり（セレナーデ＝追色1）、コストで
+//   手札が減ると烙印の「余分に2枚」／呪いの「同色が2枚以上」が払えなくなることがある。
+//   ⇒ 発動を宣言してよいかを見る時（hasLockableHandCardAfterCost）だけ、捨てる札を外して数える。
 export function getLockableHandTokensExceptFinal(player, opts = {}) {
   const allowFinal = !!opts.allowFinal;
-  const emptySlots = [...getOwnEmptyLockSlotCandidates(player), ...置いているだけのスロット(player)].filter(
+  const 無視 = opts.ignoreTokenIds && typeof opts.ignoreTokenIds.has === "function" ? opts.ignoreTokenIds : null;
+  const 関所つき = 関所つきスロット(player);
+  const 関所つきの色 = new Set(関所つき.map((s) => s.index));
+  const emptySlots = [...getOwnEmptyLockSlotCandidates(player), ...置いているだけのスロット(player), ...関所つき].filter(
     (slot) => allowFinal || !wouldCompleteLockWithNewIndex(player, slot.index)
   );
   const candidateSlotsFor = (token) => {
     if (emptySlots.length === 0) return [];
+    // 🔴【続き1079】烙印・呪いのスロットだけは、**この札で**関所（コスト）を払えるかを見る。
+    //   ⚠ 払えない時は**候補から落ちるだけ**＝今までとまったく同じ見え方になる（抜け道を開けない）。
+    const 関所を通れる = (slot) =>
+      !関所つきの色.has(slot.index) || !getLockGuardBlockReason(player, COLORS[slot.index], token.id, 無視);
+    const 通れるスロット = emptySlots.filter(関所を通れる);
+    if (通れるスロット.length === 0) return [];
     const color = getCardDefinition(token.cardId)?.color;
     // 🔴【#713・続き745】**無色（白・黒）は候補から外す。**
     //   報告「貴族の特権の効果で無色のバッドバーガーをロックエリアにおけてしまう」。
@@ -1892,16 +1947,16 @@ export function getLockableHandTokensExceptFinal(player, opts = {}) {
     //   ⚠ 虹（なないろの欠片）は**そのまま候補に残す**——あれは色を選んで本当にロックできる
     //     （#52 serenade-rainbow-shard-lock-rule）。
     if (color === "white" || color === "black") return [];
-    if (color === "rainbow") return emptySlots;
+    if (color === "rainbow") return 通れるスロット;
     const idx = COLORS.indexOf(color);
-    const matching = emptySlots.filter((s) => s.index === idx);
+    const matching = 通れるスロット.filter((s) => s.index === idx);
     return idx >= 0 ? matching : [];
   };
   // 以前はなないろの欠片を候補から一律除外していたが、ユーザー報告#52「ピンクを追色コストに
   // 払い、なないろの欠片をロックできる状況なのにセレナーデが使えない」への対応で、虹も
   // セレナーデのロック対象に含める（色は上のcandidateSlotsForでプレイヤーが選ぶ）。
   const handTokens = getState().tokens.filter(
-    (t) => t.kind === "card" && t.location.zone === "hand" && t.location.player === player
+    (t) => t.kind === "card" && t.location.zone === "hand" && t.location.player === player && !(無視 && 無視.has(t.id))
   );
   const tokens = handTokens.filter((t) => candidateSlotsFor(t).length > 0);
   return { candidateSlotsFor, tokens };

@@ -122,6 +122,10 @@ import {
   noteMyDeckDrawThisPhase,
   noteLockSubmitInFlight,
 } from "./phase-automation.js";
+// 🔴【続き1079】烙印・呪いの「関所札」の見分け。**にじいろの呪いの★の後半**
+//   （そこへロックしたなら、これを任意のマスに裏向きで置く）がどの経路でも走って
+//   いなかったので、maybeAnnounceLock で烙印と同じ所で見るために足した。
+import { isLockGuardCard } from "./lock-guard-cost.js";
 import { initHelpButton } from "./help.js";
 import { initDiscordLink } from "./discord-link.js";
 import { initBoardViewToggle } from "./board-view-toggle.js";
@@ -16292,7 +16296,10 @@ let contractBrandBusy = false;
 // 止めない）。手札2枚を捨て（CPUは自動、人間は選択。ownerはロックした本人＝turnPlayerなので
 // #58のような他者ターン誤判定は起きない）、烙印を任意マスへ裏向き（faceUpForLocationでcellは
 // 自動的に裏向き）で移す。
-async function runContractBrandCurseOnLock(player, brandId) {
+// 🔴【続き1079】**呪い（にじいろの呪い）もここを通る。** cardId で分ける:
+//   烙印＝「手札を２枚捨て、これを任意のマスに裏向きで置く」／呪い＝「これを任意のマスに
+//   裏向きで置く」（**捨てない**）。置く所の作りは同じなので、関数は2本にしない。
+async function runContractBrandCurseOnLock(player, brandId, cardId = "black-contract-brand") {
   if (contractBrandBusy) return;
   contractBrandBusy = true;
   // #117/#118: ★(b)は「手札2枚捨て＋烙印を任意マスへ裏向きで置く」を非同期（捨てる札の選択・
@@ -16304,14 +16311,17 @@ async function runContractBrandCurseOnLock(player, brandId) {
   // performPriorityTimeoutAutoActionもpicker解決の後にhandEffectBusyで早期returnするよう対にした）。
   setHandEffectBusy(true);
   try {
-    const brandName = cardDisplayName("black-contract-brand") || t("game.brand.name");
+    const 呪いか = cardId === "0th-black-rainbow-curse";
+    const brandName = cardDisplayName(cardId) || t("game.brand.name");
     // (1) 「烙印スロットにロックした→手札2枚捨てる」を明示（ユーザー要望2026-08-15
-    //     「今は何が起きたかあまりわからないまま過ぎていく」）。
+    //     「今は何が起きたかあまりわからないまま過ぎていく」）。呪いは捨てないので別の文。
     await announceEffectReasonForEffect(
-      "black-contract-brand",
-      t("game.brand.locked", { name: getPlayerName(player), brand: brandName })
+      cardId,
+      呪いか
+        ? t("game.curse.locked", { name: getPlayerName(player), curse: brandName })
+        : t("game.brand.locked", { name: getPlayerName(player), brand: brandName })
     );
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < (呪いか ? 0 : 2); i++) {
       const hand = getState().tokens.filter((t) => t.kind === "card" && t.location.zone === "hand" && t.location.player === player);
       if (hand.length === 0) break; // 手札が尽きたらそれ以上は捨てられない（善処）
       const ids = new Set(hand.map((t) => t.id));
@@ -16323,7 +16333,11 @@ async function runContractBrandCurseOnLock(player, brandId) {
     if (brand && brand.location.zone === "lock") {
       const cells = [];
       for (let r = 0; r <= 6; r++) for (let c = 0; c <= 6; c++) cells.push({ zone: "cell", row: r, col: c });
-      const dest = await requestCellChoiceForEffect(cells, t("game.brand.pickCell", { brand: brandName }), { owner: player });
+      const dest = await requestCellChoiceForEffect(
+        cells,
+        呪いか ? t("game.curse.pickCell", { curse: brandName }) : t("game.brand.pickCell", { brand: brandName }),
+        { owner: player }
+      );
       if (dest) {
         // #114（ユーザー要望2026-08-15）: ★(b)は「これを任意のマスに裏向きで置く」。ところが
         // MOVE_TOKENは「場(ロック)→場(マス)」の移動では表裏を変えない仕様（state.js参照）のため、
@@ -16352,12 +16366,13 @@ async function runContractBrandCurseOnLock(player, brandId) {
         // ユーザー要望2026-08-16「置く系の効果はどこに置いたか行動ログに記載してほしい」。烙印は
         // ロックエリアに表向きで見えていた公開カードなので、名前と座標を出してよい（revealName:true）。
         const brandCoord = actionLogCoordLabel(dest);
-        logAction("place", { player, cardId: "black-contract-brand", location: dest, faceDown: true, revealName: true, from: "self" });
+        logAction("place", { player, cardId, location: dest, faceDown: true, revealName: true, from: "self" });
         // (2) 「烙印を盤面へ裏向きで置いた」を明示。ロックエリアから外れて盤面に移ったことが
         //     一目でわからないので、移動後に別モーダルで知らせる（どのマスに置いたかも添える）。
+        const where = brandCoord ? t("game.brand.placedAt", { coord: brandCoord }) : "";
         await announceEffectReasonForEffect(
-          "black-contract-brand",
-          t("game.brand.placed", { brand: brandName, where: brandCoord ? t("game.brand.placedAt", { coord: brandCoord }) : "" })
+          cardId,
+          呪いか ? t("game.curse.placed", { curse: brandName, where }) : t("game.brand.placed", { brand: brandName, where })
         );
       }
     }
@@ -20722,17 +20737,26 @@ function maybeAnnounceLock(dropTarget, cardId, wasAlreadyLocked) {
     // だけ発火していたため、今ロックした色と“別の”烙印が先に見つかると★(b)が発火せず、烙印の
     // 上にカードがそのまま重なってしまっていた（＝烙印が外れず、見た目も崩れる）。今ロックした
     // 色スロット（side＋index）に置かれている烙印そのものを直接探すよう修正し、複数枚に対応。
-    if (cardId !== "black-contract-brand") {
-      const brand = getState().tokens.find(
+    // 🔴🔴【続き1079】**にじいろの呪いの★の後半が、どの経路でも走っていなかった。**
+    //   印字「これの置かれたロックエリアへのロックには、同色のカードが２枚以上必要になる。
+    //   **そこへロックしたなら、これを任意のマスに裏向きで置く。**」の後半。数えたら、ここは
+    //   烙印（black-contract-brand）しか探しておらず、呪いの色へロックしても**呪いがその
+    //   スロットに残り続けていた**（＝払っても外れず、毎ターン同色2枚を要求され続ける）。
+    //   ⇒ 関所と同じ「烙印・呪いの2枚組」で探す（lock-guard-cost.js の LOCK_GUARD_CARD_IDS）。
+    //   ⚠ 呪いは**手札を捨てない**（印字に「捨て」が無い＝捨てるのは烙印のコストだけ）。
+    //   ⚠ 烙印と呪いが同じスロットに混ざっている時はそこへロックできない（関所の条件）ので、
+    //     1つのスロットで見つかる関所札は最大1枚。
+    if (!isLockGuardCard(cardId)) {
+      const guard = getState().tokens.find(
         (t) =>
           t.kind === "card" &&
-          t.cardId === "black-contract-brand" &&
+          isLockGuardCard(t.cardId) &&
           t.location.zone === "lock" &&
           t.location.side === dropTarget.side &&
           t.location.index === dropTarget.index
       );
-      if (brand) {
-        runContractBrandCurseOnLock(player, brand.id); // fire-and-forget（同期のロック処理は止めない）
+      if (guard) {
+        runContractBrandCurseOnLock(player, guard.id, guard.cardId); // fire-and-forget（同期のロック処理は止めない）
       }
     }
   }

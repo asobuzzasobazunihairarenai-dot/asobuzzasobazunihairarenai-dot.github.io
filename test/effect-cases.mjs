@@ -2911,6 +2911,123 @@ export const CASES = [
     ],
   },
   {
+    // 🔴🔴【続き1079】**烙印・呪いが塞いでいる色へ、効果でもロックできる。**
+    //   続き1058 では、効果のロック側に**コストの関所が無かった**ので、烙印・呪いのスロットを
+    //   候補から丸ごと外していた（＝ロックフェイズならロックできるのに、効果では一生できない色）。
+    //   関所を lock-guard-cost.js へ移して両方が同じものを通るようにしたので、ここを開けた。
+    //   ⚠ 烙印の関所は「ロックする札のほかに手札が2枚」。セレナーデは**追色1を先に払う**ので、
+    //     払った後に2枚残るかで決まる（この盤面は self + sp1 が残る＝払える）。
+    name: "烙印が塞いでいる色: セレナーデの効果でロックできる（続き1079）",
+    kind: "hand",
+    cardId: "first-pink",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "first-pink", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "cost", kind: "card", cardId: "pink-present", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "lk", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "sp1", kind: "card", cardId: "blue-choosable-trap", faceUp: true, location: { zone: "hand", player: "A" } },
+        // 赤(index 0)の枠は烙印が塞いでいる（placed＝「置いている」だけ）
+        { id: "brand", kind: "card", cardId: "black-contract-brand", faceUp: true, placed: true, location: { zone: "lock", side: "bottom", index: 0 } },
+        // 桃(index 5)は本当のロックで埋める＝セレナーデ自身・追色の札はロックできない
+        { id: "lockedPink", kind: "card", cardId: "pink-jewel", faceUp: true, location: { zone: "lock", side: "bottom", index: 5 } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "first-pink", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { discardCost: ["cost"], handCard: ["lk"] },
+    expect: [
+      { kind: "handUsable", value: true },
+      { kind: "tokenGone", id: "cost" },
+      { kind: "tokenAtLockSlot", id: "lk", side: "bottom", index: 0 }, // 🔴 烙印の枠にロックできた
+      { kind: "tokenZone", id: "brand", zone: "lock" }, // 烙印を外すのは main.js 側（ここでは残る）
+    ],
+  },
+  {
+    // 🔴 対照: **同じ盤面から sp1 を1枚抜くだけ**。追色1を払うと手札が self と lk だけになり、
+    //   烙印の「ロックする札のほかに2枚」が払えない ⇒ **宣言そのものができない**（607.4）。
+    //   ⚠ これが無いと「ロックできた」だけの、0しか出ない検査になる。
+    //   ⚠ コストを払わせないことも見る（払ってから何も起きないのが #584 の事故）。
+    name: "烙印が塞いでいる色: 対照 — 追色を払うとコストが払えなくなるなら使えない（続き1079）",
+    kind: "hand",
+    cardId: "first-pink",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "first-pink", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "cost", kind: "card", cardId: "pink-present", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "lk", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "brand", kind: "card", cardId: "black-contract-brand", faceUp: true, placed: true, location: { zone: "lock", side: "bottom", index: 0 } },
+        { id: "lockedPink", kind: "card", cardId: "pink-jewel", faceUp: true, location: { zone: "lock", side: "bottom", index: 5 } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "first-pink", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: {},
+    expect: [
+      { kind: "handUsable", value: false },
+      { kind: "optionUsable", cardId: "first-pink", tokenId: "self", player: "A", optionId: "default", usable: false },
+      { kind: "tokenZone", id: "cost", zone: "hand", player: "A" }, // コストを払わせない
+      { kind: "tokenZone", id: "lk", zone: "hand", player: "A" },
+    ],
+  },
+  {
+    // 🔴 にじいろの呪いの関所は「**同色のカードが２枚以上**」＝ロックする札のほかに同じ色が1枚。
+    //   ⚠ 印字は「必要になる」＝**条件**なので、2枚目は手札に残る（捨てない）。
+    name: "呪いが塞いでいる色: 同色が2枚あれば効果でロックできる（続き1079）",
+    kind: "hand",
+    cardId: "first-pink",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "first-pink", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "cost", kind: "card", cardId: "pink-present", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "r1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "r2", kind: "card", cardId: "red-counter-lock", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "curse", kind: "card", cardId: "0th-black-rainbow-curse", faceUp: true, location: { zone: "lock", side: "bottom", index: 0 } },
+        { id: "lockedPink", kind: "card", cardId: "pink-jewel", faceUp: true, location: { zone: "lock", side: "bottom", index: 5 } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "first-pink", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { discardCost: ["cost"], handCard: ["r1"] },
+    expect: [
+      { kind: "handUsable", value: true },
+      { kind: "tokenGone", id: "cost" },
+      { kind: "tokenAtLockSlot", id: "r1", side: "bottom", index: 0 }, // 🔴 呪いの枠にロックできた
+      { kind: "tokenZone", id: "r2", zone: "hand", player: "A" }, // 🔴 2枚目は捨てない（条件だけ）
+    ],
+  },
+  {
+    // 🔴 対照: **同じ盤面から r2 を1枚抜くだけ**。同色が1枚しかないので関所を通れない。
+    name: "呪いが塞いでいる色: 対照 — 同色が1枚だけなら使えない（続き1079）",
+    kind: "hand",
+    cardId: "first-pink",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "first-pink", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "cost", kind: "card", cardId: "pink-present", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "r1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "curse", kind: "card", cardId: "0th-black-rainbow-curse", faceUp: true, location: { zone: "lock", side: "bottom", index: 0 } },
+        { id: "lockedPink", kind: "card", cardId: "pink-jewel", faceUp: true, location: { zone: "lock", side: "bottom", index: 5 } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "first-pink", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: {},
+    expect: [
+      { kind: "handUsable", value: false },
+      { kind: "optionUsable", cardId: "first-pink", tokenId: "self", player: "A", optionId: "default", usable: false },
+      { kind: "tokenZone", id: "cost", zone: "hand", player: "A" },
+      { kind: "tokenZone", id: "r1", zone: "hand", player: "A" },
+    ],
+  },
+  {
     name: "結ばれの一本桜/eternal-pink(手札): 追色1→相手を自分の隣へ移動",
     kind: "hand",
     cardId: "eternal-pink",
@@ -7708,6 +7825,14 @@ export function checkExpect(res, exp) {
     case "tokenAtCell":
       if (!t) return `token ${exp.id} が見つからない`;
       if (!(t.location.zone === "cell" && t.location.row === exp.row && t.location.col === exp.col)) return `token ${exp.id} は ${JSON.stringify(t.location)}（期待 cell ${exp.row},${exp.col}）`;
+      return null;
+    // 🔴【続き1079】ロックエリアの**何番の枠**に入ったか。zone だけ見ると「どこかの枠に
+    //   入った」しか言えず、烙印・呪いが塞いでいた枠にロックできたことを示せない。
+    case "tokenAtLockSlot":
+      if (!t) return `token ${exp.id} が見つからない`;
+      if (t.location.zone !== "lock") return `token ${exp.id} は zone=${t.location.zone}（期待 lock）`;
+      if (exp.side && t.location.side !== exp.side) return `token ${exp.id} は side=${t.location.side}（期待 ${exp.side}）`;
+      if (t.location.index !== exp.index) return `token ${exp.id} は index=${t.location.index}（期待 ${exp.index}）`;
       return null;
     case "tokenFaceDown":
       if (!t) return `token ${exp.id} が見つからない`;
