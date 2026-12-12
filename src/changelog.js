@@ -56,6 +56,31 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-12",
+    fixes: [
+      "勝利演出のあとや、不具合報告を書いている間にアプリが落ちてしまう件について、原因のひとつを直しました。",
+    ],
+    fixesEn: [
+      "Fixed one cause of the app shutting down after the victory sequence, or while you are writing a bug report.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1076】落ちる報告9件（#974 #976 #977 #986 #990 #1003 #1005 #1013 #1018）。ユーザーの言葉は「**落ちるのは勝利演出時と縦向き不具合報告の時だけ**」。数えたら `setBoard3dSuspended` を呼ぶのは**アプリ中でただ2か所**＝`victory-celebration.js` と `bug-report.js`。**訴えと呼び出し場所がぴったり一致した。**",
+      "🔴 **原因**: 畳む時に通る `disposeRenderer()` は `renderer.dispose()` を呼ぶが、**WebGL の文脈そのものは返していなかった**。手元の three r163 の中で `WEBGL_lose_context` を使っているのは `forceContextLoss()` の**1か所だけ**で、`dispose()` からは呼ばれない。板を DOM から外しても、ごみ集めが来るまで文脈は生きている（iOS は特に遅い）。ブラウザは同時に持てる文脈の数に上限があり（Safari で十数個）、超えると**古い方を強制的に落とす**＝#976 の記録に「WebGL context lost」が2回出ていた形。⇒ `forceContextLoss()` を `dispose()` の**前**に呼ぶようにした（拡張が無い端末では three 側で何もしないので、今までどおり）。",
+      "🔴 **JSのメモリに1バイトも写らない**のが厄介な所で、#1018 の足あとが「135秒ずっと 61〜67MB で平ら」なまま死んでいたのと辻褄が合う。測っていた計器では**見えない場所**に溜まっていた。",
+      "⚠ あわせて、**こちらから返した板の『文脈が失われた』合図は拾わない**ようにした（`e.currentTarget !== canvasEl` で見分ける＝時間に頼らない）。拾うと「文脈が失われた」と数えて**要らない作り直しを予約**し、記録も汚れる。実測で**0件**。本物の喪失は今までどおり1件として数え、復帰も走る（`ok: true` を確認）。",
+      "実測（本物の index.html・**本物のCPU対局**＝板198枚・形128・テクスチャ22）。畳んで戻すのを6回:🔴 **A/B** HEAD＝**作られた文脈6・生きている文脈6・返した0** ／ 直した版＝**作られた6・生きている1・返した5**。どちらも最後は盤面が戻る（HEAD quads 196 / 直した版 quads 192・`board-3d-on` も付く）。⚠ 台のミス1件: 最初 `import('./src/board-3d.js?ab=head')` と**問い合わせを付けて**読んだので**アプリとは別の写し**を動かしており、数字が嘘になった（素の道で取り直した）。",
+      "🔴🔴 **これで直ったとは言えない。** こちらでは落ちる所を**再現できていない**（手元は Safari ではないし、文脈の上限にも当たっていない）。**9件はどれも対処済みにしていない。** 次に落ちる報告が来たら、足あと（`bootReport.prevTrail`）の `X`（WebGLテクスチャ）が **null と数字を往復していないか**を見る——往復が消えていれば、この直しが効いている。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1076] Nine crash reports (#974 #976 #977 #986 #990 #1003 #1005 #1013 #1018). The user said crashes happen **only during the victory sequence and while writing a bug report in portrait**. Counting showed `setBoard3dSuspended` is called from **exactly two places in the whole app** — `victory-celebration.js` and `bug-report.js`. **The complaint and the call sites line up exactly.**",
+      "🔴 **Cause**: `disposeRenderer()` called `renderer.dispose()` but **never released the WebGL context itself**. In the bundled three r163, `WEBGL_lose_context` is referenced in exactly one place — `forceContextLoss()` — which `dispose()` does not call. Removing the canvas from the DOM does not free the context until GC runs (lazy on iOS). Browsers cap simultaneous contexts (about a dozen in Safari) and **force-lose the oldest** past that — matching the two 'WebGL context lost' lines in #976. Fix: call `forceContextLoss()` **before** `dispose()`. On devices without the extension three does nothing, so behaviour is unchanged.",
+      "🔴 **None of this shows up in JS memory**, which fits #1018's trail sitting flat at 61–67MB for 135 seconds before the tab died. It was accumulating somewhere our instruments could not see.",
+      "⚠ Also: a context-lost event fired by **our own** release is now ignored (matched by `e.currentTarget !== canvasEl`, so it does not depend on timing). Otherwise it would be counted as a real loss, schedule a pointless rebuild and pollute the diagnostics. Measured: **0**. A genuine loss is still counted (1) and recovery still runs (`ok: true`).",
+      "Measured on the real index.html in a **real CPU match** (198 quads, 128 shapes, 22 textures), suspending and restoring 6 times: 🔴 **A/B** HEAD = **6 contexts created, 6 still alive, 0 released**; fixed = **6 created, 1 alive, 5 released**. Both end with a working board. ⚠ One rig mistake: the first attempt imported `./src/board-3d.js?ab=head`, which loads a **second copy of the module**, so the numbers were meaningless until redone on the plain path.",
+      "🔴🔴 **This is not proof the crash is fixed.** The crash is not reproducible here (this machine is not Safari and never hit the context cap). **None of the nine reports have been marked handled.** On the next crash report, check whether `bootReport.prevTrail`'s `X` (WebGL textures) still flips between a number and null.",
+    ],
+  },
+  {
+    date: "2026-12-12",
     summary: [
       "お知らせの文章が読みやすくなりました",
     ],

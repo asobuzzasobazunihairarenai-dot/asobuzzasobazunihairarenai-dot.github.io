@@ -1814,7 +1814,24 @@ const CONTEXT_LOST_RETRY_MAX = 4;
 const RECOVERY_VERIFY_MS = 1800;
 let contextLostCount = 0;
 let contextRecoveryTimer = null;
+// 🔴🔴【続き1075・2026-12-12】**GPU側の文脈を本当に返す。**
+//   報告9件（#974 #976 #977 #986 #990 #1003 #1005 #1013 #1018）は
+//   「**勝利演出の時と、縦向きで不具合報告を書いている時だけ**落ちる」。この2つは
+//   `setBoard3dSuspended` を呼ぶ**アプリ中でただ2か所**で、どちらもここを通る。
+//   🔴 ところが `renderer.dispose()` は three.js 自身の持ち物（プログラム・描画リスト）を
+//     捨てるだけで、**WebGL の文脈そのものは返さない**（手元の three r163 の中で
+//     `WEBGL_lose_context` を使っているのは `forceContextLoss()` の**1か所だけ**）。
+//   ⇒ 畳む／戻すたびに**使われない文脈が1つずつ残る**。板を DOM から外しても、
+//     ごみ集めが来るまで文脈は生きている（iOS は特に遅い）。ブラウザは同時に持てる
+//     文脈の数に上限があり（Safari で十数個）、超えると**古い方を強制的に落とす**
+//     ＝ #976 の記録に「WebGL context lost」が2回出ていた形。そこから作り直しが走り、
+//     さらに文脈が増える。**JSのメモリには1バイトも写らない**ので、足あとが
+//     「61〜67MBで平ら」なまま死ぬ（#1018）のとも辻褄が合う。
+//   ⚠ `forceContextLoss()` は拡張が無い端末では**何もしない**（three 側で null を見ている）
+//     ので、使えない端末では今までどおり。
 function disposeRenderer() {
+  // 🔴 返すのが先、捨てるのが後（捨ててからだと renderer 越しに返せない）。
+  try { renderer?.forceContextLoss?.(); } catch (err) {}
   try { renderer?.dispose?.(); } catch (err) {}
   renderer = null;
   scene = null;
@@ -1934,10 +1951,17 @@ function ensureRenderer() {
   // 従来のCSS描画へ戻す——真っ黒な盤面のまま操作不能、という状態を作らない。
   canvasEl.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
+    // 🔴【続き1075】**こちらから返した板の合図は拾わない。**
+    //   `forceContextLoss()` の合図は後のコマで届くので、その時にはもう
+    //   この板を使っていない（畳んだ後か、作り直した後）。拾ってしまうと
+    //   「文脈が失われた」と数えて**要らない作り直しを予約**し、記録も汚れる。
+    //   いま使っている板かどうかで見分ける（時間に頼らない）。
+    if (e.currentTarget !== canvasEl) return;
     handleContextLost();
   });
   // 【#278】失われた文脈が戻ってきた時のために、こちらも拾っておく（下の自動復帰の保険）。
-  canvasEl.addEventListener("webglcontextrestored", () => {
+  canvasEl.addEventListener("webglcontextrestored", (e) => {
+    if (e.currentTarget !== canvasEl) return; // 上と同じ理由
     scheduleContextRecovery(0);
   });
   return true;
