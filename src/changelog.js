@@ -56,6 +56,33 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-12",
+    summary: [
+      "「見た目の重さ」を3段から選べるようになりました",
+    ],
+    summaryEn: [
+      "You can now pick one of three graphics levels",
+    ],
+    items: [
+      "オプション（⚙）の「詳細設定」→「動きが重い・カクつくとき」に、**いちばん軽い／軽め／標準**の3つから選べるボタンを置きました。これまでは重いと感じた時に、チェックを1つずつ外していく必要がありました。**いちばん軽い**は、動きと光を止めたうえで盤面も平らな表示にします。いちばん軽い反面、立体的な見え方ではなくなります。**軽め**は動きと光だけを止めて、盤面はそのままです。**標準**がいままでどおりで、はじめからこれが選ばれています。下の細かい切り替えも今までどおり使えて、1つでも自分で変えると「自分で選んだ設定になっています」と出ます。\n\nあわせて、このアプリがまだ最適化の途中であることも、その場に書きました。重いと感じたら遠慮なく軽くしてください。",
+    ],
+    itemsEn: [
+      "Options (⚙) → Advanced → \"If the game feels slow or stutters\" now offers three levels: **Lightest / Lighter / Standard**. Until now you had to untick the switches one by one. **Lightest** stops motion and glow and also shows the board flat — the lightest option, but the board no longer looks three-dimensional. **Lighter** stops motion and glow while keeping the 3D board. **Standard** is what you have had all along, and it stays selected by default. The individual switches below still work, and if you change any of them the panel says you are using your own mix of settings.\n\nThe panel also says plainly that the app is still being optimised, so please lighten it whenever it feels heavy.",
+    ],
+    devItems: [
+      "🔴 【続き1077】数えたら、重さに効くつまみは**6つ**あり（飛ぶ動き・到達の光・ずっと光る・盤面の描き方・平らな2D・盤面に光を当てる）、置き場所も「動きが重い・カクつくとき」の中と**管理者モード**に分かれていた。重い端末の人は、畳まれた節を開いて**3つのチェックを順に外す**必要があった。落ちる報告が9件ある以上、「いちばん軽くする」を1回で選べる方がいい。",
+      "⚠ **標準の中身は、いまの既定と1つも違わない**（段を足したことで既定が変わらないようにした。実測①で、開いた直後に選ばれているのが「標準」であることを確かめた）。段を分けているのは `lit`（盤面に光を当てる）と `flat`（平らな2D）で、どちらも元から在るつまみ。**新しい重さのつまみは1つも作っていない。**",
+      "⚠ 判断だけを持つ葉 `src/graphics-preset.js`（**import を1つも持たない**）に段の中身と判定を置き、実際に当てるのは options-menu.js（setter を全部持っているのはあちら）。⚠ **細かいつまみは消さない**——段を選んだ後に1つだけ戻したい人が必ずいる。どの段にも当てはまらない時は「自分で選んだ設定」と出す（嘘をつかない）。⚠ 保存は**1回だけ**（つまみごとに送ると1回の操作で4回通信する）。⚠ つまみの印を合わせる時は `checked` を直接書く（`click()` すると onChange が走って**二重に保存**する）。",
+      "実測（本物の index.html・本物のオプション画面を人と同じ道で開いた）: ①開いた直後は「標準」・「自分で選んだ設定」は隠れている ②「いちばん軽い」で5つの設定が全部変わり、下のつまみ3つの印も合う ③「軽め」で `lit` が戻り `flat` が外れる ④**つまみを1つだけ手で戻すと、どの段の印も消えて「自分で選んだ設定」が出る** ⑤「標準」で全部もとどおり。幅の検査: PC（箱252px・ボタン78px）とスマホ375px（箱298px・ボタン97px）で**名前も説明も切れず、横へのはみ出しも0**。🔴 **絵も見た**（明るいテーマ）。",
+    ],
+    devItemsEn: [
+      "🔴 [#1077] Counting found **six** switches that affect how heavy the app is (flight, arrival glow, continuous glow, WebGL board, flat 2D, board lighting), split between the \"If the game feels slow\" section and **admin mode**. Someone on a slow device had to open a collapsed section and untick three boxes one at a time. With nine crash reports open, being able to pick \"as light as possible\" in one tap is worth it.",
+      "⚠ **Standard is byte-for-byte the current default** — adding levels did not change what anyone gets by default (verified: the panel opens with Standard selected). The levels differ by `lit` and `flat`, both pre-existing switches. **No new weight switch was invented.**",
+      "⚠ The level definitions and matching live in a pure leaf `src/graphics-preset.js` (**zero imports**); options-menu.js applies them, since it already holds every setter. ⚠ **The individual switches stay** — someone will want to put one back. When the current state matches no level, the panel says so instead of lying. ⚠ Preferences are saved in **one** call. ⚠ Checkbox marks are synced by writing `checked` directly; calling `click()` would fire onChange and save twice.",
+      "Measured on the real index.html through the real options UI: Standard selected on open; Lightest flips all five settings and the three checkboxes; Lighter restores `lit` and clears `flat`; **changing one checkbox by hand clears every level mark and shows the \"your own mix\" line**; Standard restores everything. Width check: desktop (252px box, 78px buttons) and a 375px phone (298px box, 97px buttons) with **no clipped labels and no horizontal overflow**. 🔴 **Looked at the picture too.**",
+    ],
+  },
+  {
+    date: "2026-12-12",
     fixes: [
       "勝利演出のあとや、不具合報告を書いている間にアプリが落ちてしまう件について、原因のひとつを直しました。",
     ],

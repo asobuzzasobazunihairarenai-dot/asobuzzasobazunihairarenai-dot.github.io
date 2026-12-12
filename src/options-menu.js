@@ -106,7 +106,9 @@ import { getState, requestAutoProcessingToggle } from "./state.js";
 //   （不具合報告の中にも同じものを出すので、ここに書くと片方だけ直して食い違う）。
 import { shouldShowEmergencyControls, buildEmergencyControls, emergencyPhaseLabel } from "./emergency-controls.js";
 import { getFinalLockApprovalOrder } from "./board-layout.js";
-import { isBoard3dEnabled, setBoard3dEnabledSetting } from "./board-3d-setting.js";
+import { isBoard3dEnabled, setBoard3dEnabledSetting, isBoard3dLit, setBoard3dLit } from "./board-3d-setting.js";
+// 【続き1077】「見た目の重さ」の3段。判断だけを持つ葉（import を1つも持たない）。
+import { GRAPHICS_PRESETS, detectGraphicsPreset, getGraphicsPreset } from "./graphics-preset.js";
 
 function buildMenuItem(label, onClick) {
   const btn = document.createElement("button");
@@ -1428,25 +1430,107 @@ export function initOptionsMenu() {
       buildCollapsibleSection(
         t("opt.sec.group.heavy"),
         (content) => {
-          content.appendChild(
-            buildCheckboxRow(t("opt.chk.disableFlight"), isFlightAnimationDisabled(), (checked) => {
-              setFlightAnimationDisabled(checked);
-              saveMyPreference({ flight_animation_disabled: checked });
-            })
-          );
-          content.appendChild(
-            buildCheckboxRow(t("opt.chk.disableArrival"), isArrivalEffectDisabled(), (checked) => {
-              setArrivalEffectDisabled(checked);
-              saveMyPreference({ arrival_effect_disabled: checked });
-            })
-          );
-          content.appendChild(
-            buildCheckboxRow(t("opt.chk.disableGlow"), isContinuousGlowDisabled(), (checked) => {
-              setContinuousGlowDisabled(checked);
-              document.body.classList.toggle("reduce-glow", checked);
-              saveMyPreference({ continuous_glow_disabled: checked });
-            })
-          );
+          // 🔴【続き1077】**まとめて切り替える3段**（下の細かいつまみは、そのまま残す）。
+          //   重さに効くつまみは6つあり、置き場所も「ここ」と「管理者モード」に分かれている。
+          //   重い端末の人が、畳まれた節を開いて3つのチェックを順に外すのは遠い。
+          //   ⚠ **標準の中身は、いまの既定と1つも違わない**（段を足したことで既定を変えない）。
+          //   ⚠ どの段にも当てはまらない時は「自分で選んだ設定」と出す（嘘をつかない）。
+          const 段の行 = {};
+          const 段の箱 = document.createElement("div");
+          段の箱.className = "options-gfx";
+          const 段の見出し = document.createElement("div");
+          段の見出し.className = "options-gfx-title";
+          段の見出し.textContent = t("opt.gfx.title");
+          段の箱.appendChild(段の見出し);
+          const 段の並び = document.createElement("div");
+          段の並び.className = "options-gfx-row";
+          段の箱.appendChild(段の並び);
+          const 自分で = document.createElement("div");
+          自分で.className = "options-gfx-custom";
+          自分で.textContent = t("opt.gfx.custom");
+          段の箱.appendChild(自分で);
+          const 予告 = document.createElement("div");
+          予告.className = "options-gfx-note";
+          予告.textContent = t("opt.gfx.note");
+          段の箱.appendChild(予告);
+          const 段のボタン = new Map();
+          const いまの値 = () => ({
+            flightOff: isFlightAnimationDisabled(),
+            arrivalOff: isArrivalEffectDisabled(),
+            glowOff: isContinuousGlowDisabled(),
+            lit: isBoard3dLit(),
+            flat: isFlatten2dMode(),
+          });
+          const 段の印を更新 = () => {
+            const key = detectGraphicsPreset(いまの値());
+            for (const [k, b] of 段のボタン) {
+              b.classList.toggle("is-on", k === key);
+              b.setAttribute("aria-pressed", k === key ? "true" : "false");
+            }
+            自分で.hidden = !!key;
+          };
+          const つまみを合わせる = (行, v) => {
+            const i = 行 && 行.querySelector("input");
+            if (i) i.checked = v; // ⚠ change は起こさない（下の onChange が走ると二重に保存する）
+          };
+          const 段を当てる = (key) => {
+            const p = getGraphicsPreset(key);
+            if (!p) return;
+            setFlightAnimationDisabled(p.flightOff);
+            setArrivalEffectDisabled(p.arrivalOff);
+            setContinuousGlowDisabled(p.glowOff);
+            document.body.classList.toggle("reduce-glow", p.glowOff);
+            setBoard3dLit(p.lit);
+            setFlatten2dMode(p.flat);
+            // ⚠ 保存は**1回だけ**（つまみごとに送ると、1回の操作で4回も通信する）
+            saveMyPreference({
+              flight_animation_disabled: p.flightOff,
+              arrival_effect_disabled: p.arrivalOff,
+              continuous_glow_disabled: p.glowOff,
+              flatten_2d_mode: p.flat,
+            });
+            つまみを合わせる(段の行.flight, p.flightOff);
+            つまみを合わせる(段の行.arrival, p.arrivalOff);
+            つまみを合わせる(段の行.glow, p.glowOff);
+            つまみを合わせる(段の行.flat, p.flat);
+            段の印を更新();
+          };
+          for (const p of GRAPHICS_PRESETS) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "options-gfx-btn";
+            const 名 = document.createElement("span");
+            名.className = "options-gfx-btn-name";
+            名.textContent = t("opt.gfx." + p.key);
+            b.appendChild(名);
+            const 説 = document.createElement("span");
+            説.className = "options-gfx-btn-desc";
+            説.textContent = t("opt.gfx." + p.key + "Desc");
+            b.appendChild(説);
+            b.addEventListener("click", () => 段を当てる(p.key));
+            段のボタン.set(p.key, b);
+            段の並び.appendChild(b);
+          }
+          content.appendChild(段の箱);
+          段の行.flight = buildCheckboxRow(t("opt.chk.disableFlight"), isFlightAnimationDisabled(), (checked) => {
+            setFlightAnimationDisabled(checked);
+            saveMyPreference({ flight_animation_disabled: checked });
+            段の印を更新();
+          });
+          content.appendChild(段の行.flight);
+          段の行.arrival = buildCheckboxRow(t("opt.chk.disableArrival"), isArrivalEffectDisabled(), (checked) => {
+            setArrivalEffectDisabled(checked);
+            saveMyPreference({ arrival_effect_disabled: checked });
+            段の印を更新();
+          });
+          content.appendChild(段の行.arrival);
+          段の行.glow = buildCheckboxRow(t("opt.chk.disableGlow"), isContinuousGlowDisabled(), (checked) => {
+            setContinuousGlowDisabled(checked);
+            document.body.classList.toggle("reduce-glow", checked);
+            saveMyPreference({ continuous_glow_disabled: checked });
+            段の印を更新();
+          });
+          content.appendChild(段の行.glow);
           // 盤面の描き方（WebGL）。2026-09-05から既定ON——iPhone/iPadのチカチカ・強制終了が
           // これで解消したため。うまく描けない端末のために切れるようにしておく。設定値だけを
           // 持つ極小モジュール(board-3d-setting.js)を見て、実際の描画モジュール（three.jsを
@@ -1460,12 +1544,13 @@ export function initOptionsMenu() {
             })
           );
           // 実体はtablet-2d-mode.jsで管理者モードのトグルと共有している（同じ状態）。
-          管理者へ寄せる(
-            buildCheckboxRow(t("opt.chk.flatten2d"), isFlatten2dMode(), (checked) => {
-              setFlatten2dMode(checked);
-              saveMyPreference({ flatten_2d_mode: checked });
-            })
-          );
+          段の行.flat = buildCheckboxRow(t("opt.chk.flatten2d"), isFlatten2dMode(), (checked) => {
+            setFlatten2dMode(checked);
+            saveMyPreference({ flatten_2d_mode: checked });
+            段の印を更新(); // 【続き1077】段の印も合わせる
+          });
+          管理者へ寄せる(段の行.flat);
+          段の印を更新(); // 【続き1077】最初に出す時の印
           // 🔴【#679・2026-11-15】報告「**V2をホームに追加して起動するとV1の画面になる**」。
           //   v2 の印は localStorage なのに、**ホーム画面に追加したアプリは
           //   ブラウザとは別の入れ物**を持つ（iOS の標準の振る舞い）ので、
