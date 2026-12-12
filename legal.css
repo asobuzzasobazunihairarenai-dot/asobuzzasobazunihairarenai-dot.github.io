@@ -1,0 +1,172 @@
+/* 利用規約・プライバシーポリシーのページの装丁。terms.html / privacy.html が共有する。
+ *
+ * 🔴 わざとアプリ本体（src/style.css）から独立させてある。理由が2つある:
+ *   1. アプリが壊れていても規約は読めなければならない（法律で置いている文書なので）。
+ *   2. style.css は23万行あり、読み込むだけで重い。文章を読むだけのページには要らない。
+ * ⚠ 色は style.css の実物から取った値（墨 rgba(15,23,32,0.98) ＝48か所・
+ *    金 rgba(176,141,63,0.5) ＝47か所）。装丁を変える時は両方そろえる。
+ * ⚠ **Google フォントは読み込まない**——プライバシーポリシーのページが訪問者のIPを
+ *    外部（Google）へ送るのは筋が通らないため。端末にある明朝で組む。
+ */
+
+:root {
+  --ink: rgba(15, 23, 32, 0.98);
+  --gold: rgba(176, 141, 63, 0.5);
+  --gold-strong: #c9a227;
+  --text: #e7e2d6;
+  --text-dim: #a8a295;
+  --mincho: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  padding: 0 1rem 5rem;
+  background: #080d13;
+  background-image: radial-gradient(ellipse at 50% 0%, #16202c 0%, #080d13 70%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: sans-serif;
+  font-size: 15px;
+  line-height: 1.95;
+  letter-spacing: 0.01em;
+}
+
+/* 上の帯（アプリへ戻る／言語の切り替え） */
+.legal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem 0 0.75rem;
+  flex-wrap: wrap;
+}
+
+.legal-bar a,
+.legal-bar button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--gold);
+  border-radius: 0.3rem;
+  padding: 0.35rem 0.8rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.legal-bar a:hover,
+.legal-bar button:hover { color: var(--gold-strong); border-color: var(--gold-strong); }
+
+.legal-langs { display: flex; gap: 0.4rem; }
+
+/* 選ばれている言語。aria-pressed で示すので、見た目もそれに合わせる */
+.legal-langs button[aria-pressed="true"] {
+  color: #0d1218;
+  background: var(--gold-strong);
+  border-color: var(--gold-strong);
+  cursor: default;
+}
+
+/* 本文の器 */
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  background: var(--ink);
+  border: 1px solid var(--gold);
+  border-radius: 0.5rem;
+  padding: 2.5rem 2rem;
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 480px) {
+  main { padding: 1.75rem 1.1rem; }
+  body { font-size: 14.5px; line-height: 1.9; }
+}
+
+h1, h2, h3 {
+  font-family: var(--mincho);
+  font-weight: 700;
+  color: var(--gold-strong);
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 0.4rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--gold);
+}
+
+h2 { font-size: 1.18rem; margin: 2.6rem 0 0.7rem; }
+h3 { font-size: 1rem; margin: 1.8rem 0 0.5rem; color: var(--text); }
+
+.legal-updated {
+  margin: 0.9rem 0 2rem;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+p { margin: 0.9rem 0; }
+
+ul { margin: 0.9rem 0; padding-left: 1.4rem; }
+li { margin: 0.35rem 0; }
+
+strong { color: #fff; font-weight: 700; }
+
+a { color: var(--gold-strong); }
+
+/* 表（アカウントの作り方・預けている先） */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 14px;
+}
+
+@media (max-width: 480px) { table { font-size: 13px; } }
+
+th, td {
+  border: 1px solid rgba(176, 141, 63, 0.28);
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.7;
+}
+
+th { background: rgba(176, 141, 63, 0.1); color: var(--gold-strong); font-weight: 700; }
+
+/* 特に読んでほしい所（対戦相手の記録が届く話など） */
+.legal-callout {
+  margin: 1.4rem 0;
+  padding: 1rem 1.2rem;
+  background: rgba(176, 141, 63, 0.07);
+  border: 1px solid var(--gold);
+  border-left-width: 3px;
+  border-radius: 0.3rem;
+}
+
+.legal-callout > :first-child { margin-top: 0; }
+.legal-callout > :last-child { margin-bottom: 0; }
+
+/* 住所などの署名 */
+.legal-signature {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--gold);
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.85;
+}
+
+.legal-signature strong { color: var(--text); }
+
+/* 言語の切り替え。JSが片方を外す。JSが動かない時は両方出る（読めない方がましなので） */
+[data-legal-lang][hidden] { display: none; }

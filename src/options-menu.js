@@ -85,6 +85,7 @@ import {
   fetchAndHydrate,
   getCurrentGameId,
   isRankedGame,
+  deleteMyAccount,
 } from "./online.js";
 import { buildIconButtonContent, wireIconButtonClick, onIconLabelRefresh } from "./icon-action-button.js";
 import { openStatsPlayerLinkModal } from "./stats-player-link.js";
@@ -113,6 +114,31 @@ function buildMenuItem(label, onClick) {
   btn.textContent = label;
   btn.addEventListener("click", onClick);
   return btn;
+}
+
+// 🔴【続き1074】アカウントの削除。**2段階で聞く**——取り消せない操作なので。
+//   ⚠ プライバシーポリシー（privacy.html）に「⚙オプションから削除できる」と書いた。
+//     置き場所を変える時は**あちらの文も直す**こと（直さないとポリシーが嘘になる）。
+async function confirmAndDeleteAccount() {
+  const ok1 = await showConfirmModal(t("del.body"), { 見出し: t("del.title"), はい: t("del.yes") });
+  if (!ok1) return;
+  const ok2 = await showConfirmModal(t("del.body2"), { 見出し: t("del.title2"), はい: t("del.yes2") });
+  if (!ok2) return;
+  const { showNoticeModal } = await import("./ui-helpers.js");
+  try {
+    await deleteMyAccount();
+  } catch (err) {
+    console.error("アカウントの削除に失敗", err);
+    showNoticeModal(t("del.failed"));
+    return;
+  }
+  // 消した後の画面には前の人の名前・設定が残っているので、丸ごと読み込み直す。
+  showNoticeModal(t("del.done"), {
+    onClose: () => {
+      markCleanExit(); // 意図的な再読み込み＝ブラックボックスに「不審な落下」と誤検知させない
+      window.location.reload();
+    },
+  });
 }
 
 function buildSectionTitle(text) {
@@ -1851,6 +1877,40 @@ export function initOptionsMenu() {
         close();
         openActionLogPanel();
       })
+    );
+    // 🔴【続き1074】「このアプリについて」——利用規約・プライバシーポリシーと、
+    //   アカウントの削除。**規約のページ（terms.html / privacy.html）はアプリ本体から
+    //   独立した素のHTML**にしてある（アプリが壊れていても読めるように＝legal.css に理由）。
+    panel.appendChild(
+      buildCollapsibleSection(
+        t("opt.sec.group.about"),
+        (content) => {
+          content.appendChild(
+            buildMenuItem(t("opt.link.terms"), () => {
+              window.open("terms.html", "_blank", "noopener");
+            })
+          );
+          content.appendChild(
+            buildMenuItem(t("opt.link.privacy"), () => {
+              window.open("privacy.html", "_blank", "noopener");
+            })
+          );
+          // ⚠ 削除はログインしている人にだけ出す。getCurrentUser は非同期なので、
+          //   先に隠して作り、本人だと分かってから出す（描画を待たせない）。
+          const delBtn = buildMenuItem(t("opt.btn.deleteAccount"), () => {
+            void confirmAndDeleteAccount();
+          });
+          delBtn.classList.add("options-menu-item-danger");
+          delBtn.hidden = true;
+          content.appendChild(delBtn);
+          void getCurrentUser()
+            .then((user) => {
+              if (user) delBtn.hidden = false;
+            })
+            .catch(() => {});
+        },
+        { icon: "📄" }
+      )
     );
     // 「🐛 不具合報告」はユーザー要望でオプションメニューの外（オプションエリアのオンライン
     // アイコンの左隣、main.jsのbuildBugReportWidget）へ常設で外出ししたため、ここには置かない。

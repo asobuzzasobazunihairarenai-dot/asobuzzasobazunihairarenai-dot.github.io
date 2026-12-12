@@ -298,6 +298,34 @@ export async function signOut() {
   leaveGame();
 }
 
+// 🔴【続き1074】**アカウントの削除。** プライバシーポリシーを公開するにあたって用意した
+//   （「ご依頼ください」と書いて人の手で消すより、本人が押せる方が速く・確実で・誠実なので）。
+// ⚠ 消すのは常に**ログインしている本人**。サーバー側（so7_delete_my_account）は引数を
+//   取らず auth.uid() だけを見る＝他人のIDを渡せる形にしていない。
+// ⚠ アイコンの画像は **Storage の API で先に消す**。SQL から storage.objects の行だけを
+//   消すと、実体（置き場のファイル）が置き去りになるため。ここが失敗しても削除そのものは
+//   続ける（SQL 側に行を消す保険があり、アクセスはできなくなる）。
+// ⚠ 消した後も**アクセストークンは期限まで有効**なので、必ずサインアウトしてから戻る。
+// ⚠ 戦績管理システムの行は消さず名前を外す（サーバー側でやっている）。消すと
+//   **他のプレイヤーの対戦履歴まで壊れる**ため——相手の記録は相手のもの。
+export async function deleteMyAccount() {
+  if (!client) throw new Error(t("on.err.noClient"));
+  const user = await getCurrentUser();
+  if (!user) throw new Error(t("on.err.signIn"));
+  try {
+    await client.storage.from("avatars").remove([`${user.id}.webp`]);
+  } catch (err) {
+    console.error("アイコン画像の削除に失敗（アカウントの削除は続行）", err);
+  }
+  const { error } = await client.rpc("so7_delete_my_account");
+  if (error) throw error;
+  try {
+    await signOut();
+  } catch (err) {
+    console.error("削除後のサインアウトに失敗", err);
+  }
+}
+
 // ログイン状態が変わるたび（マジックリンクのリンクを踏んだ直後など）に呼ばれる。
 // online-ui.jsがログイン画面の表示切り替えに使う。
 export function onAuthChange(fn) {

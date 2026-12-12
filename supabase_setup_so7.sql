@@ -5615,3 +5615,66 @@ end;
 $$;
 revoke execute on function so7_add_play_seconds(integer) from public;
 grant execute on function so7_add_play_seconds(integer) to authenticated;
+
+-- ==========================================================================
+-- 【続き1074・2026-12-12】アカウントの削除。
+-- プライバシーポリシーを公開するにあたって用意した（「削除のご依頼は下記まで」と
+-- 書いて人の手で消すより、本人が押せるボタンの方が速く・確実で・誠実なので）。
+--
+-- 🔴 **引数で user_id を受け取らない。** 消すのは常に auth.uid() の本人だけ。
+--   （security definer は強い権限で走るので、他人のIDを渡せる形にしてはいけない）
+-- ⚠ 繋がりは既に正しく張られている（調べた結果）:
+--   - so7_user_profiles / so7_user_currency / so7_user_cards / so7_user_unlocks /
+--     so7_ranked_players / so7_ranked_queue / so7_friendships / so7_push_subscriptions /
+--     so7_game_seats / so7_game_stack_offers は **on delete cascade** ＝一緒に消える
+--   - so7_bug_reports / so7_visit_log / so7_match_health は **on delete set null**
+--     ＝行は残って user_id が外れる。これはプライバシーポリシーの
+--     「不具合の報告に含まれる内容は、削除後も一定期間保存することがあります」と一致する
+--     （不具合を直すために必要で、かつ誰の報告かは分からなくなる）。
+-- 🔴 戦績管理システムの players の行は **消さずに名前を外す**。
+--   消すと他のプレイヤーの対戦履歴まで壊れるため（相手の記録は相手のもの）。
+--   名前は重複しても困らないよう、行のidから作った短い接尾辞を付ける
+--   （players.name に一意制約があっても失敗しないように）。
+-- ⚠ players への更新と storage の掃除は例外を飲む。あちらの作りが変わっていても
+--   **アカウントの削除そのものは成立させる**（本人の権利の方が重い）。
+-- ⚠ アイコン画像の本体は、押した側（クライアント）が Storage の API で消す。
+--   ここで storage.objects の行を消すのは、それが失敗した時の保険。
+-- ⚠ 消した後もアクセストークンは期限まで有効なので、クライアントは直後に必ず
+--   サインアウトする（src/account-delete.js）。
+-- ==========================================================================
+create or replace function so7_delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'not_signed_in';
+  end if;
+
+  -- ① アイコンの画像（avatars バケットの {user_id}.webp。上書き保存なので1枚だけ）
+  begin
+    delete from storage.objects
+     where bucket_id = 'avatars' and name = uid::text || '.webp';
+  exception when others then null;
+  end;
+
+  -- ② 戦績管理システムの行は、消さずに名前を外す
+  begin
+    update players
+       set user_id = null,
+           name = '退会したプレイヤー#' || left(replace(id::text, '-', ''), 6),
+           avatar_url = null
+     where user_id = uid;
+  exception when others then null;
+  end;
+
+  -- ③ 本体。これで so7_* の個人データは cascade で一緒に消える
+  delete from auth.users where id = uid;
+end;
+$$;
+revoke execute on function so7_delete_my_account() from public;
+grant execute on function so7_delete_my_account() to authenticated;

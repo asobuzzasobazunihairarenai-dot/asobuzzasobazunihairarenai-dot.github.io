@@ -25369,6 +25369,8 @@ body.theme-light .cell-confirm-dontshow { color: #6b6153; }
 /* α版のお知らせ（alpha-notice.js、ユーザー要望2026-09-01）。ホーム画面(z-index:1500)より
    手前・オプションエリアの帯より奥に出す。専門知識の無い人が読む前提なので、
    1項目＝アイコン＋見出し＋やさしい説明の3点セットを大きめの行間で並べる。 */
+/* 【続き1074】規約への同意の箱も同じ装丁に乗せる（独自の地色を持たせない＝続き1020・1064）。 */
+#legal-consent-modal,
 #alpha-notice-modal {
   position: fixed;
   left: 50%;
@@ -25432,7 +25434,28 @@ body.theme-light .cell-confirm-dontshow { color: #6b6153; }
   padding: 0.1rem 0.3rem;
 }
 .alpha-notice-never:hover { color: #e2e8f0; }
-body.theme-light #alpha-notice-modal {
+/* 【続き1074】規約への同意の箱の、2つのリンク。箱そのものの装丁は
+   #alpha-notice-modal に相乗りしている（上の規則にidを足してある）。
+   ⚠ 色は明るいテーマ側も下に足してある（決め打ちにすると片方で読めなくなる＝教訓15）。 */
+.legal-consent-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.legal-consent-link {
+  flex: 1 1 10rem;
+  text-align: center;
+  font-size: 0.88rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.45rem;
+  text-decoration: none;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+.legal-consent-link:hover { background: rgba(251, 191, 36, 0.16); }
+body.theme-light .legal-consent-link {
+  color: #8a6d2f;
+  background: rgba(176, 141, 63, 0.1);
+  border-color: rgba(176, 141, 63, 0.5);
+}
+body.theme-light #legal-consent-modal,body.theme-light #alpha-notice-modal {
   background: #fdfbf5;
   border-color: rgba(176, 141, 63, 0.5);
   color: #3a3326;
@@ -25453,7 +25476,7 @@ body.theme-light .alpha-notice-never { color: #6b6153; }
    ②そのままでは文字が実画面で9.6pxしかなく読めない。他の中央モーダルと同じ
      --center-modal-scale-phone（既定2倍）に乗せる。拡大後も収まるよう幅46rem/高さ27rem。
    3つの項目は縦積みだと高さが足りないので、スマホでは横並び（3列）にする。 */
-body.is-phone-device #alpha-notice-modal {
+body.is-phone-device #legal-consent-modal,body.is-phone-device #alpha-notice-modal {
   width: 46rem;
   /* 拡大率は 0.9 倍（既定なら 1.8 倍）。2倍のままだと縦がステージ(900px)を超えて
      結局スクロールになるため、少しだけ抑えて全文が一度に見えるようにした。 */

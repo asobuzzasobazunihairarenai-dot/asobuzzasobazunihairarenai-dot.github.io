@@ -117,6 +117,7 @@ import { getTodayCpuRank } from "./cpu-rank.js";
 import { getClearedCpuRank, getTodayChallengeState } from "./cpu-record.js";
 import { setCurrentCpuRank } from "./cpu-battle-state.js";
 import { maybeShowAlphaNotice } from "./alpha-notice.js";
+import { ensureLegalConsent } from "./legal-consent.js";
 import { buildPwaInstallBanner } from "./pwa-install.js";
 // ユーザー要望2026-09-02: 管理者が投稿した「全員へのお知らせ」を、ホームで一度だけ出す。
 import { maybeShowAnnouncement } from "./announcement.js";
@@ -1369,9 +1370,14 @@ export function openHomeScreen() {
   // ユーザー要望2026-09-01「ホーム画面に行く時に、現在このアプリはα版です、デバッグに
   // 協力してください的なモーダルを素人にもわかりやすく出したい」。アプリを開くたびに1回だけ
   // 出す（ホームへ戻るたびには出さない）。詳しくは alpha-notice.js を参照。
-  maybeShowAlphaNotice();
-  // 取得は非同期。α版のお知らせと重ならないよう、少し待ってから出す（α版を閉じた頃に届く）。
-  setTimeout(() => void maybeShowAnnouncement(), 1200);
+  // 🔴【続き1074】**規約への同意が先。** まだの人には、押されるまでこの先のお知らせを
+  //   出さない（同意の箱の後ろで、お知らせが何枚も積み上がらないようにするため）。
+  //   既に同意している人には何も起きず、今までどおりすぐ下へ進む。
+  void ensureLegalConsent().then(() => {
+    maybeShowAlphaNotice();
+    // 取得は非同期。α版のお知らせと重ならないよう、少し待ってから出す（α版を閉じた頃に届く）。
+    setTimeout(() => void maybeShowAnnouncement(), 1200);
+  });
 }
 
 // ホーム画面の現ランク表示を非同期で描画する。未ログイン（getSelfRankがundefined）や

@@ -54,6 +54,45 @@ export const CHANGELOG = [
   {
     date: "2026-12-12",
     summary: [
+      "利用規約とプライバシーポリシーを公開しました",
+      "はじめる時に、1回だけ同意をお願いするようになりました",
+      "アカウントを、ご自分で削除できるようになりました",
+      "不具合報告で何が送られるかを、はっきり書きました",
+    ],
+    summaryEn: [
+      "The Terms of Service and Privacy Policy are now published",
+      "We now ask for your agreement once, when you start",
+      "You can now delete your account yourself",
+      "We now state clearly what a bug report sends",
+    ],
+    items: [
+      "利用規約とプライバシーポリシーを用意しました。オプション（⚙）の「詳細設定」→「このアプリについて」から、いつでも読めます。日本語と英語のどちらでも読めます。中身は、このアプリが実際にしていることをそのまま書いたものです。広告は出しません。アクセス解析もしません。あなたを追いかけるクッキーも使っていません。お預かりしている情報がどこに置かれているかも書きました（データベースと画像の置き場は東京にあります）。",
+      "はじめて遊ぶ時に、利用規約とプライバシーポリシーへの同意をお願いする画面が1回だけ出るようになりました。一度押していただければ、次からは出ません。",
+      "オプション（⚙）の「詳細設定」→「このアプリについて」から、ご自分でアカウントを削除できるようになりました。押してすぐ消えることはなく、2回確認します。消えるのは、ニックネームとアイコン、段位と成績、持っているカードとセヴル、友達のつながりと設定です。これまでの対戦の記録そのものは、対戦したお相手のために残りますが、あなたのお名前は外れます。",
+      "不具合報告について、はっきりお伝えしておきたいことがあります。オンライン対戦の最中に報告が送られると、同じ対戦に参加している全員の操作の記録も一緒に届きます。相手の画面で何が起きていたか分からないと直せない不具合が多いためで、前からそうしていました。届くのは操作と画面の記録だけで、他の方のスクリーンショットや文章は送られず、他のプレイヤーが見ることもできません。今回、これをプライバシーポリシーにはっきり書きました。",
+    ],
+    itemsEn: [
+      "We have written a Terms of Service and a Privacy Policy. You can read them any time from Options (⚙) → Detailed settings → About this app, in Japanese or English. They describe what this app actually does. There is no advertising. We run no analytics. We use no cookies that follow you. They also say where your information is kept (the database and image storage are in Tokyo, Japan).",
+      "The first time you play, a screen asks you to agree to the Terms of Service and the Privacy Policy. Once you have pressed it, it does not appear again.",
+      "From Options (⚙) → Detailed settings → About this app, you can now delete your own account. It is not instant: we ask twice. Deleting removes your nickname and icon, your rank and results, the cards and Sevre you own, and your friends and settings. Past match records themselves are kept for the players you played against, but your name is removed from them.",
+      "Something we want to state plainly about bug reports: when a report is sent during an online match, the action records of everyone in that match are sent too. Many bugs cannot be fixed without knowing what was happening on the other screens, and this is how it has always worked. Only action and screen records are included - never other players' screenshots or text - and other players cannot see them. We have now written this clearly into the Privacy Policy.",
+    ],
+    devItems: [
+      "規約のページ（terms.html / privacy.html）は、アプリ本体から独立した素のHTMLにしてある。理由は2つ。①アプリが壊れていても規約は読めなければならない（法律で置いている文書なので）②style.css は23万行あり、文章を読むだけのページに読ませる意味がない。装丁は legal.css（墨と金の値は style.css の実物から取った）。Googleフォントは読み込まない——プライバシーポリシーのページが訪問者のIPを外部へ送るのは筋が通らないため、端末にある明朝で組んでいる。言語の切り替えは legal.js（?lang= → localStorage の so7-lang → 既定ja の順で読む。ただしアプリの設定は書き換えない）。",
+      "同意の箱（src/legal-consent.js）は版（VERSION）を持っている。規約を実質的に変えた時はここを上げると、全員にもう一度だけ出る。字の直しでは上げないこと。装丁は #alpha-notice-modal の規則に相乗りさせた（独自の地色を持たせると続き1020・1064 の「このモーダルだけ浮いている」をまた作る）。実装中に弱点を1つ見つけて直した——開いている最中にもう一度呼ばれると2人目の約束が宙に浮き、その呼び出しの続き（α版のお知らせ・運営のお知らせ）が二度と走らなかった。待っている人を控えて、閉じる時にまとめて返す形にした。",
+      "アカウント削除は so7_delete_my_account()（security definer・引数なし・auth.uid() のみを見る）。繋がりは既に正しく張られていた——個人のデータは on delete cascade で一緒に消え、so7_bug_reports / so7_visit_log / so7_match_health は on delete set null で行が残り user_id だけ外れる（これはポリシーの「不具合の報告は削除後も一定期間保存することがある」と一致する）。戦績管理システムの players は消さずに user_id を外し、名前を伏せる——消すと他のプレイヤーの対戦履歴まで壊れるため。アイコン画像は押した側が Storage の API で消し、SQL 側は行を消す保険を持つ。消した後もトークンは期限まで有効なので、直後に必ずサインアウトする。",
+      "⚠ このSQL（supabase_setup_so7.sql の末尾）は、Supabaseのダッシュボードで手で実行するまで効かない。実行するまでは削除ボタンを押すとエラーになる。全文の再実行は安全（検査済み）。",
+    ],
+    devItemsEn: [
+      "The legal pages (terms.html / privacy.html) are plain standalone HTML, deliberately independent of the app. Two reasons: (1) the terms must be readable even when the app is broken, and (2) style.css is 230k lines and a page of prose has no need of it. Styling lives in legal.css, with the ink and gold values taken from the real style.css. No Google Fonts: it would be incoherent for a privacy policy page to send the visitor's IP to a third party, so it uses the mincho fonts already on the device. Language switching is legal.js (?lang= → localStorage so7-lang → default ja), and it never writes the app's language setting.",
+      "The consent dialog (src/legal-consent.js) carries a VERSION. Raise it when the terms change materially and everyone is asked once more; do not raise it for typo fixes. Its styling rides on the #alpha-notice-modal rules - giving it its own background colour would recreate the 'only this modal looks out of place' problem fixed twice in entries 1020 and 1064. One weakness was found and fixed while building it: if it was called again while already open, the second promise never resolved, so that call's follow-up (the alpha notice, the announcements) never ran. Waiting callers are now queued and all resolved on close.",
+      "Account deletion is so7_delete_my_account() - security definer, no arguments, acting only on auth.uid(). The foreign keys were already right: personal data cascades away, while so7_bug_reports / so7_visit_log / so7_match_health are on delete set null, so the rows stay and only user_id is detached (matching the policy line about bug reports being retained). The match-record system's players row is not deleted but detached and anonymised - deleting it would break other players' match history. The avatar image is removed client-side through the Storage API, with the SQL deleting the row as a backstop. The access token stays valid until it expires, so the client signs out immediately afterwards.",
+      "This SQL (at the end of supabase_setup_so7.sql) does nothing until it is run by hand in the Supabase dashboard. Until then, pressing the delete button returns an error. Re-running the whole file is safe (checked).",
+    ],
+  },
+  {
+    date: "2026-12-12",
+    summary: [
       "マイページに「総プレイ時間」が出るようになりました",
     ],
     summaryEn: [
