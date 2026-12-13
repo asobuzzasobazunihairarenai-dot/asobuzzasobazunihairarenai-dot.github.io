@@ -9,7 +9,8 @@ import { logAction } from "./action-log.js";
 import { getCardDefinition } from "./cards-data.js";
 // 🔴【続き1081】にじいろの呪いが座っている色スロットは、まだロックされていない
 //   （1枚目は「置いただけ」。2枚目でロックが成立し、その時に呪いが外れる）。
-import { rainbowCurseSlotIndexes } from "./lock-guard-cost.js";
+// 🔴【続き1083】数え方は葉（locked-colors.js）が持つ。ここでは内部でも使う2つを取り込む。
+import { lockedColorIndexes, getLockedCount } from "./locked-colors.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
 import { getAvatarVariant, applyAvatarContent } from "./avatar-render.js";
 import { createModalCloseX, createBackdrop, showNoticeModal, showCelebration } from "./ui-helpers.js";
@@ -158,78 +159,13 @@ subscribe(() => {
   wasGameStartedForVictoryTracking = started;
 });
 
-// ユーザー要望「残りロックエリアの数が3つになったらアバターを変更したい」用。
-// そのプレイヤーの7色のロックスロットのうち、何色ロック済みかを返す（0〜7）。
-// 無色カード（白・黒）は、ロックエリアに「置く」ことはできてもルール上「ロック」した
-// ことにはならない（docs/cards.md「『置く』は『ロック』していることにはならない」、黒の
-// 契約の烙印の補足）。従って勝利判定・ロック数の集計では無色カードを数えない。虹（なな
-// いろの欠片, color:"rainbow"）は正式なロックなのでそのまま数える。ユーザー報告「誘惑の
-// 黒の烙印でロックエリアが色の代わりになって勝ててしまう」への対応。
-function isColorlessLockCard(cardId) {
-  const color = getCardDefinition(cardId)?.color;
-  return color === "white" || color === "black";
-}
-// そのプレイヤーのロックエリアで、実際にロック（＝無色以外）されている色スロットの集合。
-function lockedColorIndexes(player) {
-  const side = SEAT_TO_SIDE[player];
-  // 🔴【続き1081】**呪いが座っている色は外す。** 呪いの枠へは「ロックの代わりに1枚置く」ので、
-  //   1枚目は置いただけ＝七色の数に入らない。2枚目が置かれるとその2枚がロックされ、
-  //   呪いは盤面へ動く（＝ここから自然に数に入る）。`placed` の印を付けないのは、
-  //   **印を付けるにはサーバー（Edge Function）の MOVE_TOKEN も直す必要がある**ため
-  //   ——同じことが「呪いが居るか」を見るだけで決まるので、状態は増やさない。
-  const 呪いの色 = rainbowCurseSlotIndexes(player);
-  return new Set(
-    getState()
-      .tokens.filter(
-        (t) =>
-          t.kind === "card" &&
-          t.location.zone === "lock" &&
-          t.location.side === side &&
-          !isColorlessLockCard(t.cardId) &&
-          !呪いの色.has(t.location.index) &&
-          // ノワール・エイドス(first-noir)は「置いている」状態(placed)の間はまだ正式にロックして
-          // いないので数えない（手札効果でロックするとplacedが外れて数えられる）。ユーザー要望#108。
-          !t.placed
-      )
-      .map((t) => t.location.index)
-  );
-}
-
-export function getLockedCount(player) {
-  return lockedColorIndexes(player).size;
-}
-
-// 【#616・2026-11-13】その色スロットが「まだ埋まっている」か（7色勝利の数え方と同じ条件）。
-// 報告「ゴメンナサイ！で相手の勝利を防いだのにもかかわらず負けた時の処理が進んだ」は、
-// 🔴 **不具合ではなかった**——奪った紫のスロットには**なないろの欠片がもう1枚**あり、
-// 7色は揃ったままだった（行動ログの attackerLocksBefore に同じ index が2つ並んでいる）。
-// 画面は「7色が揃わない」と出すので、**防げたように見えてしまう**。それを直すために要る。
-export function isColorSlotStillFilled(player, index) {
-  return lockedColorIndexes(player).has(index);
-}
-
-// カウンターロック／プレゼントの「１番少なくロックしている」判定用の“枚数”。
-// #170（ユーザー報告）: 判定に色数（getLockedCount＝スロットの集合サイズ）を使っていたため、
-// なないろの欠片の手札効果（LOCK_PAIR）で2枚を同じ色スロットへ重ねてロックした場合に
-// 「2枚→1」と過少カウントされ、プレゼントの対象がずれていた。docs/cards.mdの補足は
-// 「１番少なくロックしている」＝「ロックしている枚数が１番少ないこと」と明記しているので、
-// ここは色数ではなく枚数を数える（除外条件＝無色カード・placedプレースホルダーは
-// lockedColorIndexesと完全に同じ＝正式にロックされたカードだけ）。
-export function getLockedCardCount(player) {
-  const side = SEAT_TO_SIDE[player];
-  // 🔴【続き1081】呪いの枠に置いただけの札も「ロックしている枚数」には入らない
-  //   （lockedColorIndexes とまったく同じ除外条件にする＝元からそう書いてあった約束）。
-  const 呪いの色 = rainbowCurseSlotIndexes(player);
-  return getState().tokens.filter(
-    (t) =>
-      t.kind === "card" &&
-      t.location.zone === "lock" &&
-      t.location.side === side &&
-      !isColorlessLockCard(t.cardId) &&
-      !呪いの色.has(t.location.index) &&
-      !t.placed
-  ).length;
-}
+// 🔴🔴【続き1083】**「どの色をロックしているか」の数え方は `src/locked-colors.js`（葉）へ移した。**
+//   除外しなければならないものが3つ（無色・placed・にじいろの呪いの色）あり、**CPU の値踏み
+//   （cpu-brain.js）が4か所とも写しを持っていて全部落としていた**。あちらから victory.js は
+//   import できない（online.js・音・モーダル一式を引くので値踏みには重すぎる）ので、葉にした。
+// ⚠ ここからの再 export は**公開済みの道を変えないため**（他のモジュールは今までどおり
+//   victory.js から import している）。
+export { getLockedCount, isColorSlotStillFilled, getLockedCardCount } from "./locked-colors.js";
 
 // ランク戦のポイント反映用: 座席→順位（1-indexed）のマップを算出する。勝者=1位、以降は
 // ロック色数の多い順（同数は同順位＝競技順位。1,2,2,4 のように詰める）。ロックは常に公開情報なので

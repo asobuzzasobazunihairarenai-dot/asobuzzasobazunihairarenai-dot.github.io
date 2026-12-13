@@ -57,6 +57,35 @@ export const CHANGELOG = [
   {
     date: "2026-12-13",
     summary: [
+      "CPU が「まだ要る色」を正しく見るようになりました（打ち回しが少し自然になります）",
+    ],
+    summaryEn: [
+      "The CPU now reads which colours it still needs correctly",
+    ],
+    items: [
+      "**CPU（コンピューターの相手）が、自分のロック状況を正しく見ていませんでした。** 直したので、CPU の打ち回しが少し自然になります。\n\nCPU は「まだ要る色」を見てカードを集めますが、その数え方が**ロックエリアに何か置いてあればロック済み**という雑なものでした。そのため、**無色（白・黒）のカードが置いてあるだけの色**、**ノワールを置いているだけの色**、**にじいろの呪いの上に１枚置いただけの色**を「もう要らない」と思い込み、その色のカードを集めなくなっていました（＝呪いを外すのに要る２枚目を自分から集めない）。画面に出ている数字の方は前から正しかったので、**CPU の頭の中だけが違っていました**。",
+    ],
+    itemsEn: [
+      "**The CPU opponent was misreading its own lock progress.** Fixed, so its play should feel a little more sensible.\n\nThe CPU collects cards by looking at which colours it still needs, but it decided that by \u201Csomething is sitting in that Lock Area\u201D. So a colour merely holding a **colourless (white/black) card**, a colour where **Noir is only placed**, or a colour with **one card placed on the Rainbow Curse** all counted as done, and the CPU stopped collecting that colour \u2014 including the second card it needs to clear the Curse. The numbers shown on screen were already correct; only the CPU\u2019s own reckoning was wrong.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1083】**CPU の値踏み（cpu-brain.js）が、ロックした色の数え方を4か所とも写しで持っていた。** `lockCountBySeat` / `neededColors` / `distinctLockedColorCount` / `opponentCanWinNextTurn` のローカル集合。とくに `neededColors`（**21か所から呼ばれる値踏みの根幹**）は `COLORS[t.location.index]` ＝**スロットの位置の色**で数えていたので、**無色・`placed`・にじいろの呪いの色の3つとも落としていた**。",
+      "🔴 **数え方を葉へ移した**（`src/locked-colors.js`。import は state / board-layout / cards-data / lock-guard-cost だけ）。victory.js は**再 export するだけ**＝他のモジュールは今までどおり victory.js から import できる。⚠ **cpu-brain から victory.js は import できない**——あちらは online.js・音・モーダル一式を引くので、値踏みのためだけに持ち込むには重すぎる。続き1080 の `card-color-match.js` とまったく同じ手。",
+      "⚠ `neededColors` / `distinctLockedColorCount` / `lockCountBySeat` は**呼ぶ側（21か所）を変えないため関数の形を残し**、中身だけ葉へ寄せた（薄いラッパー）。",
+      "実測（`scratchpad/_p1083rig.mjs` **OK 5 / NG 0**・例外0・**本番への通信0件**）: 本物の対局で、呪いの枠に赤を1枚／青の枠に無色の白／緑を本物にロック、という盤面を作り、**本物の `chooseHandCardToLock`**（CPUがロックする札を選ぶ所）に「要らない緑」を**先に**並べて渡した。①赤を選ぶ ②青を選ぶ ③要る色の集合に赤と青が残り緑が消える ④⑤**回帰**画面側の数え方（色数1・枚数1）は変わらない。🔴 **A/B**: cpu-brain.js と victory.js を HEAD に戻し、葉を404にすると **OK 2 / NG 3**——①②とも**要らない緑を選ぶ**＝不具合の形がそのまま再現。④⑤は旧でも通る＝**画面の数字は前から正しく、CPU の頭の中だけが違っていた**ことの確認。",
+      "⚠ 読み込み画面の分母を 237 → **238** にした（葉が1つ増えたため）。⚠ 台のミス1件: プロパティ名を数字始まり（`404にする`）にして SyntaxError（**通算10回目の家族**）。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1083] **The CPU\u2019s evaluator (cpu-brain.js) carried four copies of the \u201Cwhich colours are locked\u201D logic**: `lockCountBySeat`, `neededColors`, `distinctLockedColorCount`, and the local set inside `opponentCanWinNextTurn`. `neededColors` in particular (**called from 21 places \u2014 the backbone of the evaluator**) counted by `COLORS[t.location.index]`, i.e. **the colour of the slot**, so it dropped all three exclusions: colourless cards, `placed`, and the Rainbow Curse\u2019s colour.",
+      "🔴 **The counting moved to a leaf** (`src/locked-colors.js`, importing only state / board-layout / cards-data / lock-guard-cost). victory.js now just **re-exports**, so every other module keeps importing from victory.js as before. ⚠ **cpu-brain cannot import victory.js** \u2014 that pulls in online.js, sound and the whole modal stack, far too much for an evaluator. Exactly the same move as `card-color-match.js` in #1080.",
+      "⚠ `neededColors` / `distinctLockedColorCount` / `lockCountBySeat` **keep their shape** (thin wrappers) so none of the 21 call sites had to change.",
+      "Measured (`scratchpad/_p1083rig.mjs` **OK 5 / NG 0**, 0 exceptions, **0 calls to production**): in a real match with one red on the Curse\u2019s slot, a colourless white on the blue slot, and a real green lock, the **real `chooseHandCardToLock`** was handed the \u201Cunneeded\u201D green **first**. ① it picks red ② it picks blue ③ the needed-colour set keeps red and blue and drops green ④⑤ control: the on-screen counting (1 colour, 1 card) is unchanged. 🔴 **A/B**: reverting cpu-brain.js and victory.js to HEAD and 404-ing the leaf gives **OK 2 / NG 3** \u2014 ①② both pick the useless green, exactly the bug. ④⑤ pass on both sides, confirming **the displayed numbers were always right and only the CPU\u2019s reckoning was wrong**.",
+      "⚠ The loading-screen denominator went 237 → **238**. ⚠ One rig bug: a property name starting with a digit (`404...`) \u2014 SyntaxError, **the tenth time in this family**.",
+    ],
+  },
+  {
+    date: "2026-12-13",
+    summary: [
       "にじいろの呪いは、カードの効果を使えば１ターンで外せます（カードの補足説明を直しました）",
     ],
     summaryEn: [

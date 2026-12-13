@@ -28,6 +28,11 @@ import { CARD_EFFECTS } from "./card-effects.js";
 // 🔴【#1012・続き1057】「捨てられるロック」の数え方は**ここで写さない**
 //   （ファースト／エターナルは他の効果の対象にならない＝#477 の家族を作らない）。
 import { isTargetableToken } from "./untargetable-cards.js";
+// 🔴🔴【続き1083】**「どの色をロックしているか」は自分で数えない。** 正は locked-colors.js（葉）。
+//   それまで cpu-brain は4か所とも写しを持っていて、無色・placed（ノワール）・にじいろの呪いの
+//   色の**3つとも落としていた**（`neededColors` は**スロットの位置の色**で数えていた）。
+//   ⚠ victory.js からは import できない（online.js・音・モーダル一式を引く）ので葉にしてある。
+import { getLockedCount, getLockedCardCount, getNeededColors } from "./locked-colors.js";
 import { logAction } from "./action-log.js"; // 値踏みで転んだ時に、黙らせずに記録する（#745）
 
 // カードごとの「そのマスに着地して到達効果を受けるのが得か損か」の大まかな評価値。
@@ -128,28 +133,24 @@ function gateSeatAt(row, col) {
   return null;
 }
 
-// 各座席のロック枚数（進行度の目安）。ロックゾーンのカードを side→seat で数える。
+// 各座席のロック枚数（進行度の目安）。
+// 🔴【続き1083】**正は locked-colors.js の getLockedCardCount**（#170 と同じ「枚数」）。
+//   それまではロックゾーンの札をそのまま数えていたので、**無色・置いているだけ・呪いの枠の
+//   1枚目まで「ロックした」と数えていた**。⚠ 呼ぶ側（21か所）を変えないため関数は残す。
 function lockCountBySeat(state) {
   const counts = {};
-  for (const t of state.tokens) {
-    if (t.kind !== "card" || t.location.zone !== "lock") continue;
-    const seat = SIDE_TO_SEAT[t.location.side];
-    if (!seat) continue;
-    counts[seat] = (counts[seat] ?? 0) + 1;
-  }
+  for (const seat of Object.values(SIDE_TO_SEAT)) counts[seat] = getLockedCardCount(seat);
   return counts;
 }
 
 // seat がまだロックしていない色の集合（着地して手札に加われば勝利へ前進する色）。
+// 🔴🔴【続き1083】**ここが一番効いていた。** それまでは `COLORS[t.location.index]`
+//   ＝**スロットの位置の色**で数えていたので、そこに何が置いてあっても「その色はロック済み」
+//   と見ていた ⇒ 無色を置かれた色・ノワールを置いているだけの色・**呪いの枠に1枚置いただけの色**
+//   を「もう要らない」と判断し、**呪いを外すのに要る2枚目を集めなくなっていた**。
+//   ⚠ この関数は21か所から呼ばれるので、形は変えずに中身だけ葉へ寄せた。
 function neededColors(state, seat) {
-  const side = SEAT_TO_SIDE[seat];
-  const locked = new Set();
-  for (const t of state.tokens) {
-    if (t.kind !== "card" || t.location.zone !== "lock" || t.location.side !== side) continue;
-    const c = COLORS[t.location.index];
-    if (c) locked.add(c);
-  }
-  return new Set(COLORS.filter((c) => !locked.has(c)));
+  return getNeededColors(seat);
 }
 
 // #340: 自分のゲートに相手の駒が迫っているか（マンハッタン距離2以内）。「自ゲートを固める」の
@@ -1384,15 +1385,10 @@ function adjacentToCardlessOpponentGate(state, seat) {
   );
 }
 // そのプレイヤーが実際にロックしている“色”の数（無色カードは除外＝勝利判定と同じ数え方）。7で勝利。
+// 🔴【続き1083】正は locked-colors.js の getLockedCount。それまでは無色こそ外していたが、
+//   **placed（ノワール）と呪いの枠の1枚目を数えていた** ⇒ 「6色＝リーチ」を読み違えていた。
 function distinctLockedColorCount(state, seat) {
-  const side = SEAT_TO_SIDE[seat];
-  const idxs = new Set();
-  for (const t of state.tokens) {
-    if (t.kind !== "card" || t.location.zone !== "lock" || t.location.side !== side) continue;
-    const col = getCardDefinition(t.cardId)?.color;
-    if (col && COLORS.includes(col)) idxs.add(t.location.index);
-  }
-  return idxs.size;
+  return getLockedCount(seat);
 }
 // 🔴🔴【続き874】**ルール上の「手札」には公開ドローエリアも含まれる。**
 //   card-effect-engine.js の `getHandTokens` と同じ定義（docs/cards.md の補足:
@@ -1419,15 +1415,8 @@ function opponentCanWinNextTurn(state, seat) {
   if (!isCpuPeekAllowed()) return false; // 相手の手札を見られない＝持っているか分からない
   for (const p of (state.activePlayers || []).filter((x) => x !== seat)) {
     if (distinctLockedColorCount(state, p) < COLORS.length - 1) continue; // 6色未満はリーチでない
-    const side = SEAT_TO_SIDE[p];
-    const locked = new Set();
-    for (const t of state.tokens) {
-      if (t.kind === "card" && t.location.zone === "lock" && t.location.side === side) {
-        const col = getCardDefinition(t.cardId)?.color;
-        if (col && COLORS.includes(col)) locked.add(col);
-      }
-    }
-    const missing = COLORS.filter((c) => !locked.has(c));
+    // 🔴【続き1083】欠けている色も葉から取る（写しを持たない）。
+    const missing = [...getNeededColors(p)];
     const hand = 手札の札(state, p);
     if (hand.some((t) => t.cardId === "rainbow-shard" || missing.includes(getCardDefinition(t.cardId)?.color))) return true;
   }
