@@ -57,6 +57,37 @@ export const CHANGELOG = [
   {
     date: "2026-12-13",
     summary: [
+      "相手の駒が動いた時、短い一行が出るようになりました",
+    ],
+    summaryEn: [
+      "A short line now announces an opponent\u2019s move",
+    ],
+    items: [
+      "**相手の駒が動いた時、短い一行が出るようになりました。**（例: 「プレイヤーBが奥へ移動」）\n\nそれまでは、カードを使った時だけ右上に大きく出て、**駒が動いたことは何も知らせていませんでした**。CPUや対戦相手が何をしたのか、盤面をずっと見ていないと分からない状態でした。\n\n移動は毎ターン必ず起きるので、カードと同じ大きさで出すと画面がうるさくなります。そこで画面の上の方に、細い帯で1.8秒だけ出す形にしました。触れないので盤面の操作の邪魔にはなりませんし、続けて動いた時は積まずに最新の一行だけが残ります。**自分の移動は出ません**（自分で動かしたので分かっているはずなので）。",
+    ],
+    itemsEn: [
+      "**When an opponent\u2019s piece moves, a short line now appears.** (e.g. \u201CPlayer B moved away from you\u201D)\n\nUntil now only card use got a readout \u2014 the large panel in the top right \u2014 and **a piece moving said nothing at all**. Unless you watched the board continuously, you could miss what a CPU or an opponent had just done.\n\nMoves happen every single turn, so showing them at card size would crowd the screen. Instead it is a thin strip near the top that stays for 1.8 seconds. It cannot be clicked, so it never gets in the way of the board, and consecutive moves replace it rather than stacking up. **Your own moves are not announced** \u2014 you made them.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1085・ユーザー要望】続き1065 でユーザーが言った「無いのは**カード以外の行動**の実況」への答え。⚠ **数えたら、無いのは移動だけだった**——ロックは `announceCardLocked`、ドローは `announceDrawCount` の**お知らせが既に出ている**。⇒ 二重に出さない。見せ方は 2026-12-13 に選んでもらった＝**「短い一行を控えめに」**。",
+      "新しい葉 `src/action-ticker.js`（**import を1つも持たない**。文字を受け取って出すだけ）＋ CSS 2規則。🔴 **state を見て切り替える**のが肝——移動はタップ経路・ドラッグ経路・カードの効果・オンラインの同期と入口が複数あり、**入口ごとに書くと必ずどれかを書き忘れる**（続き83・524・552 と同じ形）。`subscribe` で駒の cell の変化を拾う1か所だけ。",
+      "🔴 **向きの言葉を1か所に寄せた**（`moveDirectionLabel`）。確認モーダル（#442 で足した「右のマスへ移動します」）と実況が**同じものを通る**——同じ式を2か所に書くと必ず食い違う。⚠ 言葉は既存の `game.dir.*`（奥・手前・左・右）を使い回し、新しい鍵は `game.ticker.moved` の ja/en 1組だけ。",
+      "⚠ **自分の移動は出さない**／**勝利演出の間は出さない**／`pointer-events: none`／連続したら**積まずに置き換え**（移動は複数歩に分かれて届く）。⚠ z-index は **10399**＝**色者の見せ場（`.shikija-show` 10400）より下**。10400 にしたら検査が「同じ値を使う規則が増えた」と拾ったので、ずらして下に潜らせた（全画面の見せ場の上に一行が乗るのは筋が通らない）。",
+      "実測（`scratchpad/_p1085rig.mjs` **OK 9 / NG 0**・例外0・**本番への通信0件**）: 本物の対局で**本物の `moveToken`** を通して動かし、①出る ②名前と向きが入る ③触れない ④積まれない ⑤最新に入れ替わる ⑥**対照**自分の移動では出ない ⑦自分で消える ⑧**対照**勝利演出の間は出ない ⑨英語（\u201CPlayer B moved toward you\u201D）。🔴 **A/B**: 葉を404にして main.js と style.css を HEAD に戻すと **OK 2 / NG 7**（通るのは対照の2件だけ）。🔴 **絵も見た。**",
+      "⚠ 台のつまずき2件: ①**勝利演出は対局を終わらせる**ので、その確認を途中に置くと**後の測りが全部死ぬ**（嘘のNG）⇒ 最後に回した。②**Cは奥（北）の席なので row が 0 付近**で、そこへ「奥へ」を頼むと clamp で**動かない**＝一行が出ず、また嘘のNG。**動く向きを選び、戻り値も表に出す**形へ。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1085, user request] The answer to \u201Cwhat is missing is the readout for **actions other than cards**\u201D from #1065. ⚠ **Counting showed only moves were missing** \u2014 locks already announce through `announceCardLocked` and draws through `announceDrawCount`. So this does not duplicate them. The presentation was chosen by the user on 2026-12-13: **a short line, kept quiet**.",
+      "A new leaf `src/action-ticker.js` (**zero imports** \u2014 it just shows the text it is handed) plus two CSS rules. 🔴 **Driven off state**, which is the point: moves arrive through the tap path, the drag path, card effects and online sync, and **writing it per entry point guarantees missing one** (same shape as #83, #524, #552). One `subscribe` watching pieces\u2019 cells.",
+      "🔴 **Direction wording now lives in one place** (`moveDirectionLabel`), shared by the confirm dialog (the \u201Cyour piece will move right\u201D added in #442) and the readout \u2014 the same expression in two places always drifts apart. ⚠ It reuses the existing `game.dir.*` strings; the only new key is `game.ticker.moved` (ja/en).",
+      "⚠ **Your own moves are skipped** / **nothing during the victory celebration** / `pointer-events: none` / consecutive moves **replace rather than stack** (a move arrives as several steps). ⚠ z-index **10399**, deliberately **below the Shikija showcase** (`.shikija-show`, 10400): at 10400 the checker flagged a newly shared value, and a one-line strip riding on top of a full-screen showcase makes no sense.",
+      "Measured (`scratchpad/_p1085rig.mjs` **OK 9 / NG 0**, 0 exceptions, **0 calls to production**): a real match driven through the **real `moveToken`**. ① it appears ② carries name and direction ③ is click-through ④ does not stack ⑤ replaces with the newest ⑥ control: silent for your own moves ⑦ clears itself ⑧ control: silent during the celebration ⑨ English. 🔴 **A/B**: 404 the leaf and revert main.js and style.css to HEAD \u2192 **OK 2 / NG 7** (only the two controls pass). 🔴 **Screenshot checked too.**",
+      "⚠ Two rig pitfalls: ① **the victory celebration ends the match**, so checking it mid-run kills every later measurement (false failures) \u2014 moved to the end. ② **Player C sits at the far (north) edge**, so asking its piece to move further away clamps to no movement, producing another false failure. The rig now picks a direction that actually moves and prints the result.",
+    ],
+  },
+  {
+    date: "2026-12-13",
+    summary: [
       "７色目で勝った時、カメラが少し引いてから７色が灯るようになりました",
     ],
     summaryEn: [

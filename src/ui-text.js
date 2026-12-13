@@ -2418,6 +2418,8 @@ const UI = {
     "game.cardPeek.noteRelease": "指を離すと補足を開きます",
     "game.cellConfirm.moveHintOwnGate": "あなたのゲート（{dir}）へ移動します",
     "game.cellConfirm.moveHintGate": "{name}のゲート（{dir}）へ移動します",
+    // 【続き1085】カード以外の行動の実況（いまは駒の移動だけ）。方向の言葉は下の game.dir.* を使い回す。
+    "game.ticker.moved": "{name}が{dir}へ移動",
     "game.dir.up": "奥",
     "game.dir.down": "手前",
     "game.dir.left": "左",
@@ -5167,6 +5169,7 @@ const UI = {
     "game.cardPeek.noteRelease": "Release to open the details",
     "game.cellConfirm.moveHintOwnGate": "Your piece will move to your own gate ({dir})",
     "game.cellConfirm.moveHintGate": "Your piece will move to {name}'s gate ({dir})",
+    "game.ticker.moved": "{name} moved {dir}",
     "game.dir.up": "away from you",
     "game.dir.down": "toward you",
     "game.dir.left": "to the left",

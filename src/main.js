@@ -224,7 +224,9 @@ import { enqueueGateInvasionSteps, isGateInvasionQueueActive, registerOnGateInva
 import { checkForVictory, wouldCompleteLockWithNewIndex, getLockedCount, resetVictoryTracking, hasAnyoneWon, isColorSlotStillFilled } from "./victory.js";
 // 【2026-10-29・ユーザー案】勝利演出の脈動の間だけキューブへ寄る。寄せる計算は下の
 // focusCameraOnElement（画角・手動ズーム・2D表示と合流する所）にしか無いので、登録で渡す。
-import { registerVictoryCameraFocus, syncVictoryCubeToCamera } from "./victory-celebration.js";
+import { registerVictoryCameraFocus, syncVictoryCubeToCamera, isVictoryCelebrationRunning } from "./victory-celebration.js";
+// 【続き1085】カード以外の行動の実況（短い一行を画面の上の方に1.8秒）。
+import { showActionTicker } from "./action-ticker.js";
 import { formatTitle } from "./titles.js"; // 称号（続き313）
 import { recordContactMade, recordCardUsed, recordLockSnapshot, initMatchStatsTracker } from "./match-stats-tracker.js";
 import { initPseudoCpuPrompt } from "./pseudo-cpu-prompt.js";
@@ -8859,17 +8861,23 @@ async function confirmPieceLandedOnline(pieceId, location, player, サーバー�
 //   ⇒ 「このマスへ移動します」だけでなく、**どっちへ／どこへ**を文に出す。
 //   ⚠ 盤面は席によって回らない（SEAT_TO_SIDE で辺が決まるだけ）ので、
 //     画面に見えるとおりの言葉（奥・手前・左・右）で全員に通じる。
+// 🔴【続き1085】from → to の向きを**言葉**にする。確認モーダル（下の
+//   describeMoveDestination）と**実況**の両方がここを通る。同じ式を2か所に書くと
+//   必ず食い違うので、持ち主はこの関数ただ1つ。
+// ⚠ 盤面は席によって回らない（SEAT_TO_SIDE で辺が決まるだけ）ので、
+//   画面に見えるとおりの言葉（奥・手前・左・右）で全員に通じる。
+function moveDirectionLabel(from, to) {
+  if (!to || to.zone !== "cell" || !from || from.zone !== "cell") return t("game.dir.far");
+  const dr = to.row - from.row;
+  const dc = to.col - from.col;
+  if (dr === 0 && dc === 0) return t("game.dir.far");
+  if (Math.abs(dr) >= Math.abs(dc)) return dr > 0 ? t("game.dir.down") : t("game.dir.up");
+  return dc > 0 ? t("game.dir.right") : t("game.dir.left");
+}
 function describeMoveDestination(from, to) {
   try {
     if (!to || to.zone !== "cell") return t("game.cellConfirm.moveHint");
-    let dir = t("game.dir.far");
-    if (from && from.zone === "cell") {
-      const dr = to.row - from.row;
-      const dc = to.col - from.col;
-      if (dr === 0 && dc === 0) dir = t("game.dir.far");
-      else if (Math.abs(dr) >= Math.abs(dc)) dir = dr > 0 ? t("game.dir.down") : t("game.dir.up");
-      else dir = dc > 0 ? t("game.dir.right") : t("game.dir.left");
-    }
+    const dir = moveDirectionLabel(from, to);
     for (const side of Object.keys(GATE_POSITIONS)) {
       const g = GATE_POSITIONS[side];
       if (g.row !== to.row || g.col !== to.col) continue;
@@ -17908,6 +17916,43 @@ subscribe(() => {
     await focusCameraOnElement(el, { zoom: tu.gateZoom, ms: 600, yaw: tu.gateYaw, tilt: tu.gateTilt });
     scheduleCameraHome(1200);
   })();
+});
+
+// 🔴🔴【続き1085・ユーザー要望】**カード以外の行動の実況**（いまは駒の移動だけ）。
+//   続き1065 でユーザーが言った「無いのは**カード以外の行動**の実況」への答え。
+//   見せ方は 2026-12-13 に選んでもらった＝**「短い一行を控えめに」**。
+//   ⚠ カードを使った時の大きな表示（`.card-arrival-modal`・25rem・5秒）とは**別物**。
+//     移動は**毎ターン必ず**起きるので、同じ大きさで出すと画面の右上がほぼ常に埋まる。
+// 🔴 **state を見て切り替える**のが肝——移動はタップ経路・ドラッグ経路・カードの効果・
+//   オンラインの同期と入口が複数あり、**入口ごとに書くと必ずどれかを書き忘れる**
+//   （続き83・524・552 と同じ形）。
+// ⚠ **自分の移動は出さない**（自分で動かしたので知っている）。出したいのは相手の手。
+// ⚠ 勝利演出の間は出さない（他のお知らせと同じ扱い）。
+// ⚠ ロックとドローは**既にお知らせ（トースト）が出ている**ので、ここでは二重に出さない。
+let 前の駒の位置 = null;
+subscribe(() => {
+  const st = getState();
+  const いま = new Map();
+  for (const tk of st.tokens) {
+    if (tk.kind !== "piece" || tk.location?.zone !== "cell") continue;
+    いま.set(tk.id, { row: tk.location.row, col: tk.location.col, seat: tk.player });
+  }
+  const 前 = 前の駒の位置;
+  前の駒の位置 = いま;
+  if (!前) return; // 最初の観測は数えない
+  if (isVictoryCelebrationRunning()) return;
+  const 自分 = getSelfSeat();
+  for (const [id, 今] of いま) {
+    const 元 = 前.get(id);
+    if (!元) continue; // 新しく出てきた駒（配り始め）は数えない
+    if (元.row === 今.row && 元.col === 今.col) continue;
+    if (!今.seat || 今.seat === 自分) continue;
+    const dir = moveDirectionLabel(
+      { zone: "cell", row: 元.row, col: 元.col },
+      { zone: "cell", row: 今.row, col: 今.col }
+    );
+    showActionTicker(t("game.ticker.moved", { name: getPlayerName(今.seat), dir }));
+  }
 });
 
 // 【2026-09-30・続き552】決め所その5: **ロック成立**（7色目以外）。この中で**一番よく起きる**

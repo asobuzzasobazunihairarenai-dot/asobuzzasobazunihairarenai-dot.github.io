@@ -33707,3 +33707,36 @@ body.is-phone-device #codex-page-content {
 body.is-phone-device .bug-report-actions {
   margin-bottom: var(--so7-tap-safe-bottom, 0px);
 }
+
+/* 【続き1085】カード以外の行動の実況（いまは駒の移動だけ）。
+   ユーザー要望「短い一行を控えめに」。毎ターン出ても邪魔にならない大きさ・長さにする。
+   ⚠ 置き場所は**上の中ほど**（ターン表示の下）。右上はカードの大きな表示、右下はストック、
+     左下は自分のパネル、下の中ほどは「クリックでスキップ」が使っている。
+   ⚠ z-index は .card-arrival-modal（10600）より下、盤面より上。
+   ⚠ **自前の背景を持つ**ので、明暗どちらのテーマでも読める（周りの色に頼らない）。 */
+.action-ticker {
+  position: fixed;
+  top: 5.2rem;
+  left: 50%;
+  z-index: 10399; /* 色者の見せ場(.shikija-show 10400)より下・盤面より上 */
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%) translateY(-0.45rem);
+  transition: opacity 0.26s ease, transform 0.26s ease;
+  padding: 0.28rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(14, 12, 10, 0.72);
+  border: 1px solid rgba(214, 183, 122, 0.34);
+  color: #e8dcc0;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  max-width: 86vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.35);
+}
+.action-ticker.is-in {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
