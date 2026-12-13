@@ -57,6 +57,33 @@ export const CHANGELOG = [
   {
     date: "2026-12-13",
     summary: [
+      "７色目で勝った時、カメラが少し引いてから７色が灯るようになりました",
+    ],
+    summaryEn: [
+      "The camera now pulls back before the seven colours light up",
+    ],
+    items: [
+      "**７色目をロックして勝った時、カメラが少し引いてから７色が灯るようになりました。**\n\nそれまでは、最後の１色に寄ったカメラがそのままの位置で点灯が始まっていたので、ロックエリアの７つの枠が画面に入り切っていませんでした（寄り方によっては１つも見えない状態でした）。音が鳴って１色ずつ灯っていくのに、肝心の７色が見えていなかったわけです。勝利演出の最初の「間」のうちにカメラを引き切るようにしたので、７色が並んでいるところを見ながら点灯を見られます。引いたあと、キューブへ吸い込まれる場面でまた寄るので、メリハリも付きました。",
+    ],
+    itemsEn: [
+      "**When you win by locking your seventh colour, the camera now pulls back before the seven lights come up.**\n\nUntil now the camera stayed pushed in on that last lock, so the seven slots of your Lock Area were partly \u2014 sometimes entirely \u2014 off screen while they lit one by one. The chime played, but the colours it was counting were out of frame. The pull-back now finishes during the celebration\u2019s opening beat, so you watch the seven light up together, and the camera pushes in again for the gather \u2014 a bit more shape to the sequence.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1084・ユーザー要望「いまは最後のロックにズームしっぱなしで点灯する。少し引いてからのがいい」】7色目のロックは**「最後の1色」の見せ場**で `finalZoom`（既定 **1.85**）まで寄る。戻すのは `scheduleCameraHome`（最大 `finalHoldMs` ＝既定 **1.8秒後**）の**予約**なので、**寄ったまま COLORS（7色が順に灯る段）が始まっていた**。",
+      "直しは `victory-celebration.js` の **WAIT の段**（既定700ms の「間」）で `cameraHome` を呼ぶだけ。⚠ **await しない**（引く動きと BGM のフェードは並行）。⚠ `isCinematicCameraHome()` が home と言う時は呼ばない＝**寄りを切っている人には何も起きない**。⚠ 後から来る `scheduleCameraHome` の予約と競走しても結果は同じ（どちらも home。`cameraTo` は from==target なら no-op）。",
+      "実測（`scratchpad/_p1084rig.mjs` **OK 4 / NG 0**・例外0・**本番への通信0件**）: 本物の対局で7色ロック済みの盤面を作り、**本物の数字**（`getCinematicTuning().finalZoom`）でカメラを寄せてから**本物の `playVictoryCelebration`** を走らせ、`setVictoryStageListener` で **COLORS に入った瞬間**の倍率とロックスロットの位置を測った。新は**倍率 1.0・7つとも画面内**、🔴 **A/B** で HEAD に戻すと **倍率 1.85・画面内 0 個**（＝報告の形がそのまま再現）。",
+      "🔴 **台のつまずき**: 演出が始まってからのスクショは**撮る動作そのものに数百ms かかる**ので、HEAD でも「撮る直前 1.85 → 撮った直後 1.0」となり、**旧の絵が引けて見えた**。数字を撮る前後で取って初めて分かった。⇒ 絵は新だけを証拠にし、旧は **DOM から測った「画面内の枠 0/7」**で示す。⚠ もう1つ: 「今回のメンバー」の紹介は待つだけでは消えないことがあり、別の回では**絵が紹介画面**になった。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1084, user request: \u201Cright now it lights up while still zoomed in on the last lock \u2014 better to pull back a little first\u201D] The seventh lock pushes the camera to `finalZoom` (**1.85** by default) for the **final-colour beat**. It is pulled back by a `scheduleCameraHome` **reservation** (up to `finalHoldMs`, **1.8 s** by default), so **COLORS \u2014 the stage where the seven light one by one \u2014 began while still zoomed in**.",
+      "The fix is one `cameraHome` call in `victory-celebration.js`\u2019s **WAIT stage** (the 700 ms opening beat). ⚠ **Not awaited** \u2014 the pull-back runs alongside the BGM fade. ⚠ Skipped when `isCinematicCameraHome()` says we are already home, so **nothing changes for anyone who turned cinematic shots off**. ⚠ Racing the later `scheduleCameraHome` is harmless: both target home, and `cameraTo` is a no-op when from==target.",
+      "Measured (`scratchpad/_p1084rig.mjs` **OK 4 / NG 0**, 0 exceptions, **0 calls to production**): a real match with seven colours locked, the camera pushed in using the **real numbers** (`getCinematicTuning().finalZoom`), then the **real `playVictoryCelebration`**, with `setVictoryStageListener` sampling zoom and slot positions **the moment COLORS starts**. New: **zoom 1.0, all seven slots on screen**. 🔴 **A/B** against HEAD: **zoom 1.85, zero slots on screen** \u2014 exactly the reported behaviour.",
+      "🔴 **Rig pitfall**: taking a screenshot mid-celebration **costs hundreds of ms by itself**, so even on HEAD it read \u201C1.85 just before the shot \u2192 1.0 just after\u201D and **the old screenshot looked pulled back**. Only sampling zoom either side of the capture revealed it. The picture is therefore evidence for the new behaviour only; the old one is shown by the **DOM measurement (0 of 7 slots on screen)**. ⚠ Also: the \u201Ctoday\u2019s members\u201D intro does not always clear by waiting, and one run captured that screen instead.",
+    ],
+  },
+  {
+    date: "2026-12-13",
+    summary: [
       "CPU が「まだ要る色」を正しく見るようになりました（打ち回しが少し自然になります）",
     ],
     summaryEn: [

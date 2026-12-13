@@ -57,7 +57,7 @@ import { getState } from "./state.js";
 // カメラは cinematic-camera.js（import を1つも持たない葉モジュール）から直に使う。
 // ただし「この要素を画面の中央へ」の計算は main.js 側にしか無いので、そこだけ登録で受け取る
 // （main.js を import すると循環 import になる＝続き573 で実際に TDZ で落ちている）。
-import { cinematicAllows, cameraHome } from "./cinematic-camera.js";
+import { cinematicAllows, cameraHome, isCinematicCameraHome } from "./cinematic-camera.js";
 import { buildCardBox } from "./card-face-display.js";
 import { getCardImagePath } from "./cards-data.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
@@ -323,6 +323,24 @@ export async function playVictoryCelebration(player, opts = {}) {
     document.body.classList.add("victory-celebration-active");
     try { stopGameBgm(ms(BASE.hush)); } catch (e) {}
     root.classList.add("is-hushed");
+    // 🔴🔴【続き1084・ユーザー要望】**7色が灯る前にカメラを引く。**
+    //   7色目のロックは「最後の1色」の見せ場で finalZoom（既定 1.85）まで寄っている。
+    //   戻すのは `scheduleCameraHome`（最大 finalHoldMs ＝既定1.8秒後）の**予約**なので、
+    //   **寄ったまま COLORS の点灯が始まり、7つのスロットのうち1つしか画面に入らなかった**
+    //   （ユーザー「いまは最後のロックにズームしっぱなしで点灯する。少し引いてからのがいい」）。
+    //   ⇒ WAIT の間（既定 700ms）に引き切る。寄り→引き→（PULSE で）また寄る、という
+    //     メリハリにもなる。
+    // ⚠ **await しない**——引く動きと BGM のフェードは並行に進めたい。
+    // ⚠ 既に引いている時は呼んでも動かない（cameraTo は from==target なら no-op）ので、
+    //   寄りを切っている人にも影響しない。それでも判定を1つ挟むのは、**後から来る
+    //   scheduleCameraHome の予約と競走させない**ため（あちらも home なので結果は同じ）。
+    if (!isCinematicCameraHome()) {
+      try {
+        void cameraHome(Math.max(200, ms(BASE.hush + BASE.hushHold) - 120));
+      } catch (e) {
+        /* カメラが無い環境（テスト・プレビュー）では引かないだけ */
+      }
+    }
     await step(ms(BASE.hush) + ms(BASE.hushHold));
 
     // --- COLORS: 7色が順に発光 → 最後に同時発光 -----------------------------------
