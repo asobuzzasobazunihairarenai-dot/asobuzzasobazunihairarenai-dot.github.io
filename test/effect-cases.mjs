@@ -2976,7 +2976,7 @@ export const CASES = [
   {
     // 🔴 にじいろの呪いの関所は「**同色のカードが２枚以上**」＝ロックする札のほかに同じ色が1枚。
     //   ⚠ 印字は「必要になる」＝**条件**なので、2枚目は手札に残る（捨てない）。
-    name: "呪いが塞いでいる色: 同色が2枚あれば効果でロックできる（続き1079）",
+    name: "呪いの枠: 効果で1枚置ける（同色がもう1枚手札にある場合・続き1079→1081）",
     kind: "hand",
     cardId: "first-pink",
     state: {
@@ -3006,7 +3006,7 @@ export const CASES = [
     //   （★これはすべての色である）。上のケースの r2（赤）を欠片に替えただけ。
     //   ⚠ 判定は card-color-match.js の cardMatchesColor 1か所を通るので、
     //     ロックフェイズでも同じように数えられる。
-    name: "呪いが塞いでいる色: なないろの欠片も同色として数える（続き1080）",
+    name: "呪いの枠: なないろの欠片も置ける（★すべての色である・続き1080）",
     kind: "hand",
     cardId: "first-pink",
     state: {
@@ -3031,8 +3031,11 @@ export const CASES = [
     ],
   },
   {
-    // 🔴 対照: **同じ盤面から r2 を1枚抜くだけ**。同色が1枚しかないので関所を通れない。
-    name: "呪いが塞いでいる色: 対照 — 同色が1枚だけなら使えない（続き1079）",
+    // 🔴🔴【続き1081・ユーザー判断 2026-12-13】**呪いは「コスト」ではなく「2枚置く」。**
+    //   上のケースから r2（同色のもう1枚）を抜いただけ。続き1079/1080 の読み方ではここで
+    //   「使えない」だったが、正しくは**手札に同色がもう1枚なくても1枚置ける**
+    //   （置いただけ＝七色の数には入らない。2枚目が置かれた時にその2枚がロックされる）。
+    name: "呪いの枠: 手札に同色がもう1枚なくても、効果で1枚置ける（続き1081）",
     kind: "hand",
     cardId: "first-pink",
     state: {
@@ -3048,12 +3051,12 @@ export const CASES = [
       piles: { deck: [], eternal: [], first: [], discard: [] },
     },
     ctx: { player: "A", cardId: "first-pink", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
-    picks: {},
+    picks: { discardCost: ["cost"], handCard: ["r1"] },
     expect: [
-      { kind: "handUsable", value: false },
-      { kind: "optionUsable", cardId: "first-pink", tokenId: "self", player: "A", optionId: "default", usable: false },
-      { kind: "tokenZone", id: "cost", zone: "hand", player: "A" },
-      { kind: "tokenZone", id: "r1", zone: "hand", player: "A" },
+      { kind: "handUsable", value: true },
+      { kind: "tokenGone", id: "cost" },
+      { kind: "tokenAtLockSlot", id: "r1", side: "bottom", index: 0 }, // 🔴 置けた（ロックはまだ）
+      { kind: "tokenZone", id: "curse", zone: "lock" }, // 🔴 1枚目では呪いは外れない
     ],
   },
   {

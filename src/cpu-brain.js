@@ -1964,7 +1964,7 @@ function handEffectValueFor(card, seat, state, handCount) {
       if (最大 < 2) return 0;
       return 最大 >= 5 ? 4 : 3; // 相手が勝ちに近いほど重い
     }
-    case "0th-black-rainbow-curse": // にじいろの呪い: 最多ロックの相手が★を背負う（その色が2枚必要になる）
+    case "0th-black-rainbow-curse": // にじいろの呪い: 最多ロックの相手が★を背負う（続き1081: その色はロックの代わりに1枚ずつ置く形になり、2枚そろうまでロックにならない＝実質2ターン遅らせる）
       return !自分が単独最多ロックか(state, seat) && 相手の最大ロック色数(state, seat) >= 2 ? 3 : 0;
     case "1st-blue-robbery":        // 強盗: 【財力≦2】最多ロックの相手のロック1枚を手札に（ターン終了）
       return !自分が単独最多ロックか(state, seat) && 相手の最大ロック色数(state, seat) >= 2 ? 3 : 0;

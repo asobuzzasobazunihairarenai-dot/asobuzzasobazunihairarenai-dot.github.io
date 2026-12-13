@@ -7,6 +7,9 @@ import { getState, isOnlineMode, subscribe } from "./state.js";
 import { COLORS, SEAT_TO_SIDE } from "./board-layout.js";
 import { logAction } from "./action-log.js";
 import { getCardDefinition } from "./cards-data.js";
+// 🔴【続き1081】にじいろの呪いが座っている色スロットは、まだロックされていない
+//   （1枚目は「置いただけ」。2枚目でロックが成立し、その時に呪いが外れる）。
+import { rainbowCurseSlotIndexes } from "./lock-guard-cost.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
 import { getAvatarVariant, applyAvatarContent } from "./avatar-render.js";
 import { createModalCloseX, createBackdrop, showNoticeModal, showCelebration } from "./ui-helpers.js";
@@ -169,6 +172,12 @@ function isColorlessLockCard(cardId) {
 // そのプレイヤーのロックエリアで、実際にロック（＝無色以外）されている色スロットの集合。
 function lockedColorIndexes(player) {
   const side = SEAT_TO_SIDE[player];
+  // 🔴【続き1081】**呪いが座っている色は外す。** 呪いの枠へは「ロックの代わりに1枚置く」ので、
+  //   1枚目は置いただけ＝七色の数に入らない。2枚目が置かれるとその2枚がロックされ、
+  //   呪いは盤面へ動く（＝ここから自然に数に入る）。`placed` の印を付けないのは、
+  //   **印を付けるにはサーバー（Edge Function）の MOVE_TOKEN も直す必要がある**ため
+  //   ——同じことが「呪いが居るか」を見るだけで決まるので、状態は増やさない。
+  const 呪いの色 = rainbowCurseSlotIndexes(player);
   return new Set(
     getState()
       .tokens.filter(
@@ -177,6 +186,7 @@ function lockedColorIndexes(player) {
           t.location.zone === "lock" &&
           t.location.side === side &&
           !isColorlessLockCard(t.cardId) &&
+          !呪いの色.has(t.location.index) &&
           // ノワール・エイドス(first-noir)は「置いている」状態(placed)の間はまだ正式にロックして
           // いないので数えない（手札効果でロックするとplacedが外れて数えられる）。ユーザー要望#108。
           !t.placed
@@ -207,12 +217,16 @@ export function isColorSlotStillFilled(player, index) {
 // lockedColorIndexesと完全に同じ＝正式にロックされたカードだけ）。
 export function getLockedCardCount(player) {
   const side = SEAT_TO_SIDE[player];
+  // 🔴【続き1081】呪いの枠に置いただけの札も「ロックしている枚数」には入らない
+  //   （lockedColorIndexes とまったく同じ除外条件にする＝元からそう書いてあった約束）。
+  const 呪いの色 = rainbowCurseSlotIndexes(player);
   return getState().tokens.filter(
     (t) =>
       t.kind === "card" &&
       t.location.zone === "lock" &&
       t.location.side === side &&
       !isColorlessLockCard(t.cardId) &&
+      !呪いの色.has(t.location.index) &&
       !t.placed
   ).length;
 }

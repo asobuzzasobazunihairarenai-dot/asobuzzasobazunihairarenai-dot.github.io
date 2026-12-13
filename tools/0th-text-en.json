@@ -96,7 +96,7 @@
     "flavor": "Every color is mine. (the Greedy Palette)"
   },
   "0th-black-rainbow-curse": {
-    "basic": "Locking onto the Lock Area where this is placed requires 2 or more cards of that color (only 1 card may be placed there per turn during the Lock Phase). If you lock there, place this face-down on any space.",
+    "basic": "Instead of locking onto the Lock Area where this is placed, place 1 card of that color there. Once 2 cards of that color have been placed, those 2 become locked and this is placed face-down on any space.",
     "arrival": "Place this face-up on an empty Lock Area of yours.",
     "hand": "Choose 1 player who has locked the most. That player gains the Arrival Effect above.",
     "flavor": "Misfortune makes a powerful weapon."

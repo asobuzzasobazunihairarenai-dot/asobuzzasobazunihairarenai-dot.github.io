@@ -69,12 +69,15 @@ export function canPayContractBrandLockCost(player, excludeTokenId, ignoreTokenI
   return spare >= 2;
 }
 
-// 呪いのコスト: 「同色のカードが２枚以上必要」＝ロックする札のほかに、同じ色が手札に1枚以上。
-// 🔴【続き1080】**なないろの欠片は同色として数える**（ユーザー判断 2026-12-13）。
-//   あれは **★これはすべての色である** ので、呪いの色＋欠片の2枚でロックできる。
-//   ⚠ 判定は `card-color-match.js` の `cardMatchesColor` に任せる（書き写すと欠片の例外が
-//     片方だけ欠ける＝#878・続き895 で3か所破れた形）。**ロックフェイズも効果のロックも
-//     この1か所を通るので、食い違いは起きない。**
+// 🔴🔴【続き1081・ユーザー判断 2026-12-13】**呪いは「コスト」ではなく「2枚置く」だった。**
+//   ユーザーの説明:「ロックフェイズの1枚ロックの代わりに呪いの上にカードを1枚**置く**
+//   イメージで、別のターンで2枚目を**置く**と今まで置いたその2枚はロックされる」。
+//   ⇒ **手札に同色をもう1枚持っている必要は無い**（続き1079/1080 はその読み方だった）。
+//     下の `hasAnotherCardOfColor` は**もう関所からは呼ばない**。消さずに残すのは、
+//     「同色がもう1枚あるか」を見たい所が後で出た時にまた書き写されないため。
+// （以下、続き1080 の覚え書き）なないろの欠片は同色として数える。判定は
+//   `card-color-match.js` の `cardMatchesColor` に任せる（書き写すと欠片の例外が
+//   片方だけ欠ける＝#878・続き895 で3か所破れた形）。
 export function hasAnotherCardOfColor(player, color, excludeTokenId, ignoreTokenIds) {
   const 無視 = 外す(ignoreTokenIds);
   return getState().tokens.some(
@@ -86,6 +89,31 @@ export function hasAnotherCardOfColor(player, color, excludeTokenId, ignoreToken
       !(無視 && 無視.has(t.id)) &&
       cardMatchesColor(t.cardId, color)
   );
+}
+
+// 🔴🔴【続き1081】**呪いの枠は「2枚置かれるまで開いている」。**
+//   1枚目は「置いただけ」（七色勝利の数に入らない＝victory.js が呪いの居る色を外す）。
+//   2枚目が置かれた時にその2枚がロックされ、呪いは盤面へ裏向きで動く（main.js）。
+//   ⚠ **数えるのは関所札でない札**（呪い自身・万一混ざっている烙印は数に入れない）。
+export const RAINBOW_CURSE_NEEDED = 2;
+// 🔴 七色勝利の数え方（victory.js）が使う: 呪いが座っている色は、何枚置いてあっても
+//   **まだロックされていない**（2枚目が置かれた瞬間に呪いが外れ、そこで初めて数に入る）。
+export function rainbowCurseSlotIndexes(player) {
+  const side = SEAT_TO_SIDE[player];
+  return new Set(
+    getState()
+      .tokens.filter(
+        (t) => t.kind === "card" && t.cardId === "0th-black-rainbow-curse" && t.location.zone === "lock" && t.location.side === side
+      )
+      .map((t) => t.location.index)
+  );
+}
+export function countPlacedOnRainbowCurse(player, color) {
+  return slotOccupants(player, color).filter((t) => !isLockGuardCard(t.cardId)).length;
+}
+export function isRainbowCurseSlotOpen(player, color) {
+  if (!hasRainbowCurseInSlot(player, color)) return false;
+  return countPlacedOnRainbowCurse(player, color) < RAINBOW_CURSE_NEEDED;
 }
 
 // 烙印だけ／呪いだけがその色を塞いでいるか。塞がれたままだと**永久にロックできない詰み**に
@@ -101,8 +129,11 @@ export function isSlotOccupiedOnlyByRainbowCurse(player, color) {
 // 🔴 ロックフェイズは「烙印だけ」か「呪いだけ」を別々に見ている（＝**混ざっていたら不可**）。
 //   その形をそのまま残す——混在（本気エイドスの烙印2枚＋呪い等）で何が正しいかはルールの話で、
 //   いま決める話ではない。両方の道がこの1つを通るので、食い違いは起きない。
+// 🔴【続き1081】呪いの側は `isSlotOccupiedOnlyByRainbowCurse`（＝呪いしか無い）ではなく
+//   `isRainbowCurseSlotOpen`（＝まだ2枚置かれていない）を見る。1枚置いた後もそこへ
+//   置けなければ、2枚目を置く道が無くなるため。
 export function isSlotOccupiedOnlyByLockGuards(player, color) {
-  return isSlotOccupiedOnlyByContractBrand(player, color) || isSlotOccupiedOnlyByRainbowCurse(player, color);
+  return isSlotOccupiedOnlyByContractBrand(player, color) || isRainbowCurseSlotOpen(player, color);
 }
 
 // 🔴 関所の入口。その色へ excludeTokenId の札をロックするのに**払えないコスト**があるなら、
@@ -112,7 +143,8 @@ export function getLockGuardBlockReason(player, color, excludeTokenId, ignoreTok
   if (!color) return null;
   if (hasContractBrandInSlot(player, color) && !canPayContractBrandLockCost(player, excludeTokenId, ignoreTokenIds))
     return "contract-brand-cost";
-  if (hasRainbowCurseInSlot(player, color) && !hasAnotherCardOfColor(player, color, excludeTokenId, ignoreTokenIds))
-    return "rainbow-curse-need-two";
+  // 🔴【続き1081】**呪いには払うものが無い**（1枚置くだけ。2枚目でロックが成立する）ので、
+  //   ここで止めない。止めていたのは続き1079/1080 の読み方（手札に同色がもう1枚要る）。
+  //   ⚠ 文言 "rainbow-curse-need-two" は**もう返さない**（main.js の受け口は残してある）。
   return null;
 }

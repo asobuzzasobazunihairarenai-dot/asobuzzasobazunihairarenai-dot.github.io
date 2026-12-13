@@ -57,6 +57,37 @@ export const CHANGELOG = [
   {
     date: "2026-12-13",
     summary: [
+      "にじいろの呪いは「ロックの代わりに１枚ずつ置き、２枚そろうとロック」になりました",
+    ],
+    summaryEn: [
+      "The Rainbow Curse now works as \"place 1 at a time; 2 of a color lock together\"",
+    ],
+    items: [
+      "**にじいろの呪い**（旧0th EDITION・黒）の効果を、カードのデザイナー（本人）の意図どおりに直しました。\n\n**これから**: 呪いが置かれたロックエリアには**ロックできません**。代わりに、ロックフェイズの「１枚ロック」を使って**同じ色のカードを１枚「置く」**だけになります。置いただけのカードは**７色勝利の数に入りません**。別のターンに**２枚目**を置くと、そこで初めて**その２枚がロックされ**、呪いは盤面のマスへ裏向きで移ります。カードの効果（カウンターロック・桃のキューブ セレナーデ・貴族の特権・桃のジュエル）でロックする場合も同じで、「置く」になります。なないろの欠片は★すべての色なので、その色の１枚として置けます。\n\n**これまで**: 手札に同じ色がもう１枚あれば、その１ターンでロックが成立していました（そのもう１枚は手札に残ったまま）。カードの補足説明には「同色２枚をそろえるには２ターンかかる」と書いてあったので、**書いてあることと動きが食い違っていました**。\n\n★の効果文も書き直しました。",
+    ],
+    itemsEn: [
+      "The **Rainbow Curse** (old 0th EDITION, black) now works the way the game\u2019s designer intended.\n\n**From now on**: you cannot lock onto a Lock Area holding the Curse. Instead, your one lock for the turn lets you **place** 1 card of that color there. A placed card does **not** count towards the seven-color win. On a later turn, placing a **second** card of that color is what finally **locks both of them**, and the Curse then moves face-down onto a space on the board. Effects that lock (Counter Lock, Pink Cube Serenade, Noble Privilege, Pink Jewel) also just place. The Rainbow Shard is \u2605 every color, so it counts as one of the two.\n\n**Before**: holding a second card of that color in hand was enough to complete the lock in a single turn (and that second card stayed in your hand). The card\u2019s own supplementary note says it takes two turns, so **the card and the game disagreed**.\n\nThe \u2605 effect text has been rewritten to match.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1081・ユーザー判断 2026-12-13】**続き1079/1080 の読み方が誤っていた。** 印字「ロックには同色のカードが２枚以上必要になる」を「**手札に**同色がもう1枚要る（コスト）」と読んで実装していたが、デザイナーの意図は「**ロックフェイズの1枚ロックの代わりに呪いの上に1枚*置く*。別のターンで2枚目を*置く*と、置いたその2枚がロックされる**」だった。⚠ 🔴 **カード自身の補足に「同色２枚をそろえるには２ターンかかる」と書いてあり、どう実装しても2ターンにならなかった**——**食い違いは最初から画面に出ていた**。印字の「**ロック完了後**、このカードを任意のマスに裏向きで置く」（`tools/0th-text-source.json` の印字欄）もこの読み方と合う。**正本を引けば分かった。**",
+      "🔴 **状態（`placed` の印）を増やさずに済ませた。** 1枚目を「置いただけ」にするには `placed:true` を付けるのが素直だが、**印を付けるにはサーバー（Edge Function）の MOVE_TOKEN も直す必要がある**（オンラインでは state の作り方が2か所にある）。⇒ **「呪いがその色に座っているか」を見るだけで同じことが決まる**ので、`victory.js` の `lockedColorIndexes` / `getLockedCardCount` が呪いの色を外す形にした。**SQL も Edge Function も変更なし＝再デプロイ不要。**",
+      "🔴 **関所の葉（`lock-guard-cost.js`）は、呪いについては「払うもの」ではなく「枠がまだ開いているか」を見る形へ**（`isRainbowCurseSlotOpen` ＝関所札でない札が2枚未満）。1枚置いた後もそこへ置けないと2枚目を置く道が無くなる。⚠ 烙印（`black-contract-brand`）は**1ミリも変えていない**（手札2枚のコストで1枚でロック成立）。⚠ 使わなくなった `hasAnotherCardOfColor` は**消さずに残した**（また書き写されないため）。",
+      "⚠ **お知らせの文を分けた**（`announceCardPlacedOnCurse`）。同じ「ロックしました」を出すと七色の数に入ったと誤解される。**刻印（LOCK の焼き付け）も1枚目では出さない**（ロックしていないのに出ると嘘になる）。文は `tools/0th-text-source.json`（＝正）と `tools/0th-text-en.json` を直して `node tools/gen-0th-text.mjs` で生成し直した——🔴 `src/card-text-0th.*.js` は**生成物**なので手で直すと次の生成で消える（ファイルの頭にそう書いてあった）。",
+      "実測（`scratchpad/_p1081rig.mjs` **OK 8 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html・本物の対局で、**本物のロックフェイズのクリックを2回**（間に本物の `nextTurn()`）通した。①手札に同色がもう1枚なくても1枚置ける ②1枚目では呪いは外れない ③1枚目は七色の数に入らない ④「ロックしている枚数」にも入らない ⑤2枚目で呪いが盤面へ裏向きで動く ⑥2枚そろうと色数+1・枚数+2 ⑦**対照**烙印は今までどおり ⑧★の文。🔴 **A/B**: 5ファイルを HEAD に戻すと **OK 3 / NG 5**——③④が「**1枚目で色数 0→1**」、⑤が「**1枚目で呪いが盤面へ出る**」＝旧の読み方がそのまま再現。回帰ネットも 314/314（呪いの3件を新しい決まりに書き直した）。",
+      "⚠ **台のミスを1件見つけた（昨日の台から引き継いでいたもの）**: `setTurnPhase` は**第1引数がプレイヤー**（`setTurnPhase(player, phase)`）なのに、台は `setTurnPhase(\"lock\")` と呼んでいた＝`turnPhase` は**ずっと null** だった。フェイズの機械は自前で張るので1枚目は通っていたが、**2枚目は通らなかった**（1枚置くとその**ターンのロックは使い切る**＝機械は hand へ進む）。⇒ **本物の `nextTurn()` で新しいターンにする**形へ（「別のターンで2枚目を置く」というユーザーの説明そのまま）。**印は実物から取る。**",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1081, user decision 2026-12-13] **#1079/#1080 read the card wrong.** \"Locking there requires 2 or more cards of that color\" was implemented as \"you must hold a second card of that color\" (a cost). The designer meant: **your one lock for the turn places 1 card on the Curse; on a later turn a second placement locks both.** ⚠ 🔴 The card\u2019s own note says it takes two turns, which the old implementation could never produce \u2014 **the contradiction was on screen from the start**. The printed text (\"after the lock is completed, place this face-down\", in `tools/0th-text-source.json`) agrees. **Reading the source of truth would have caught it.**",
+      "🔴 **No new state was added.** Marking the first card `placed:true` would be the obvious move, but the flag would also have to be set by the server\u2019s MOVE_TOKEN (state is built in two places for online play). ⇒ Since \"is the Curse still sitting on that color\" decides the same thing, `lockedColorIndexes` / `getLockedCardCount` in `victory.js` simply exclude the Curse\u2019s color. **No SQL and no Edge Function change \u2014 no redeploy.**",
+      "🔴 **The gate leaf now asks \"is the slot still open\" for the Curse** (`isRainbowCurseSlotOpen`: fewer than 2 non-guard cards), not \"can you pay\". Without it there would be no way to place the second card. ⚠ The Brand is **completely unchanged**. ⚠ The now-unused `hasAnotherCardOfColor` was **kept** so nobody copies the color test again.",
+      "⚠ **A separate toast** (`announceCardPlacedOnCurse`): reusing \"locked\" would imply the color counts. **The LOCK sear/stamp is also skipped** for the first placement. Text was changed in `tools/0th-text-source.json` (the source of truth) and `tools/0th-text-en.json`, then regenerated with `node tools/gen-0th-text.mjs` \u2014 🔴 `src/card-text-0th.*.js` are **generated** and hand edits are overwritten (as the file header warns).",
+      "Measured (`scratchpad/_p1081rig.mjs` **OK 8 / NG 0**, 0 exceptions, **0 calls to production**): real index.html, real match, **two real Lock-Phase clicks** with a real `nextTurn()` in between. ① places without a second card in hand ② the Curse stays after the first ③ the first does not count towards seven colors ④ nor towards locked-card count ⑤ the second sends the Curse face-down to a space ⑥ two cards give +1 color and +2 cards ⑦ control: the Brand is unchanged ⑧ the \u2605 text. 🔴 **A/B**: reverting five files to HEAD gives **OK 3 / NG 5** \u2014 ③④ show the first placement counting (0\u21921) and ⑤ shows the Curse leaving after one card, exactly the old reading. Effect regression net: 314/314 (the three Curse cases rewritten).",
+      "⚠ **One rig bug inherited from yesterday**: `setTurnPhase` takes **the player first** (`setTurnPhase(player, phase)`), but the rig called `setTurnPhase(\"lock\")`, so `turnPhase` was **always null**. The phase machine sets its own phase, so the first click worked \u2014 but the second never did, because placing one card **uses up the turn\u2019s lock** and the machine moves to the hand phase. ⇒ The rig now calls the real `nextTurn()`. **Read the real signature, do not guess it.**",
+    ],
+  },
+  {
+    date: "2026-12-13",
+    summary: [
       "にじいろの呪いの色をロックするとき、なないろの欠片も同じ色として数えるようになりました",
     ],
     summaryEn: [

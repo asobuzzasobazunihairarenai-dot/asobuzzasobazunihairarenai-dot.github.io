@@ -308,6 +308,24 @@ export function announceCardLocked(player, cardId) {
   );
 }
 
+// 🔴【続き1081】にじいろの呪いの上へ「置いた」時。**ロックではない**ので文を分ける
+//   （同じ見た目で「ロックしました」と出すと、七色の数に入ったと誤解される）。
+//   n ＝いま何枚置かれたか（2枚そろうとロックが成立し、呪いが盤面へ動く）。
+export function announceCardPlacedOnCurse(player, cardId, n) {
+  showToast(
+    `
+    <div class="hand-pickup-toast-title">${t("game.toast.placedOnCurse", { name: getPlayerNameOrYou(player), n })}</div>
+    <div class="hand-pickup-toast-cards">
+      <div class="hand-pickup-toast-card">
+        <div class="hand-pickup-toast-img is-locked" data-cardface-id="${cardId}"></div>
+        <div class="hand-pickup-toast-name">${cardNameOf(cardId)}</div>
+      </div>
+    </div>
+  `,
+    { icon: null, overlay: "lock", cardId, label: t("game.chip.placeOnCurse", { name: getPlayerNameOrYou(player), card: cardNameOf(cardId), n }) }
+  );
+}
+
 // #4: 「捨て」もストックに残す（ユーザー要望の獲得／捨て／ドロー／奪取のうち“捨て”）。
 // 捨て場は表向きに積む＝公開情報なので、中身は常に全員へ見せてよい。
 // reason: 「〜の効果で」等、何によって捨てたかの短い説明（省略可）。
