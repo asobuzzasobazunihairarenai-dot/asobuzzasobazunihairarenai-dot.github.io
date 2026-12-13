@@ -2227,11 +2227,22 @@ async function moveAndSyncForEffect__inner(tokenId, location, soundName, suppres
   // ⚠ 行き先が lock の時だけ。⚠ 無色（白・黒）は `maybeAnnounceLock` と同じく別の演出なので、
   //   ここでは出さない（あちらが受け持つ＝#708）。⚠ 転んでも進行は止めない。
   if (location?.zone === "lock" && movingToken?.kind === "card") {
-    try {
-      const 色 = getCardDefinition(movingToken.cardId)?.color;
-      if (色 && 色 !== "white" && 色 !== "black") await triggerLockEffect(movingToken.cardId, location);
-    } catch (e) {
-      /* 演出だけなので、転んでも効果の処理は続ける */
+    const 色 = getCardDefinition(movingToken.cardId)?.color;
+    if (色 && 色 !== "white" && 色 !== "black") {
+      // 🔴🔴【続き1082】**関所（烙印・呪い）の始末もこの道で行う**（lockGuardSettlementFor の
+      //   コメント参照）。ここに置いたのは、engine から lock へ動かす道がこの関数に全部
+      //   集まっているから（演出を足した #907・続き930 と同じ理由）。
+      // ⚠ お知らせ・行動ログ・割り込みの窓は今までどおり出さない（効果の処理中のため）。
+      // ⚠ 置いただけ（呪いの1枚目）の時は刻印を焼き付けない＝ロックしていないのに
+      //   「LOCK」の印が出ると嘘になる（続き1081 と同じ扱い）。
+      // ⚠ 始末は try の外（演出が転んでも関所は外す＝こちらはゲームの処理）。
+      const 始末 = lockGuardSettlementFor(location, movingToken.cardId);
+      fireLockGuardSettlement(SIDE_TO_SEAT[location.side], 始末);
+      try {
+        await triggerLockEffect(movingToken.cardId, location, 始末.置いただけ ? { placedOnly: true } : {});
+      } catch (e) {
+        /* 演出だけなので、転んでも効果の処理は続ける */
+      }
     }
   }
 }
@@ -20698,6 +20709,41 @@ function findDropTarget(clientX, clientY, kind) {
 // カードをロックエリアへ「置く」ことはルール上ロックしたことにはならない
 // （docs/cards.mdの黒カード補足参照）ため、トースト・演出とも対象外とする。ロック演出は
 // そのマスのDOM要素（render()済みであること）が必要なため、この関数はrender()の後に呼ぶこと。
+// 🔴🔴【続き1082・ユーザー指摘 2026-12-13】**ロックエリアへカードが着いた後の「関所（烙印・呪い）の
+//   始末」は、手で置く道と効果でロックする道の両方が通る。** 数えたら
+//   `runContractBrandCurseOnLock` を呼んでいるのは maybeAnnounceLock の1か所だけで、
+//   **カードの効果でロックする道（moveAndSyncForEffect）は1件も通っていなかった**
+//   ＝効果で烙印・呪いの色をロックしても**関所札が外れない**（呪いは2枚そろっても枠に
+//   表向きのまま残り、victory.js がその色を外し続けるので**その色は永久に七色に数え
+//   られない**）。続き1079 で効果側の関所を開けた時の取りこぼし。実測で再現した
+//   （ロックフェイズで1枚＋セレナーデの効果で1枚＝2枚そろえても、呪い lock・表 true・色数+0）。
+// 🔴 **判定と発火を分けてある**のは、maybeAnnounceLock 側の順序（お知らせ → 割り込みの窓 →
+//   関所の発火）を変えないため。烙印は手札を2枚捨ててマスを選ぶモーダルを出すので、先に
+//   発火させるとお知らせより前に画面が出てしまう。
+// ⚠ 2か所に書くと必ず食い違う（#477 の家族）ので、判定はここ1か所だけに置く。
+function lockGuardSettlementFor(location, cardId) {
+  const 同じ枠 = (t) =>
+    t.kind === "card" &&
+    t.location.zone === "lock" &&
+    t.location.side === location.side &&
+    t.location.index === location.index;
+  const 呪い = isLockGuardCard(cardId)
+    ? null
+    : getState().tokens.find((t) => t.cardId === "0th-black-rainbow-curse" && 同じ枠(t));
+  const 置いた数 = 呪い ? countPlacedOnRainbowCurse(SIDE_TO_SEAT[location.side], COLORS[location.index]) : 0;
+  const 置いただけ = !!呪い && 置いた数 < RAINBOW_CURSE_NEEDED;
+  const guard =
+    isLockGuardCard(cardId) || 置いただけ
+      ? null
+      : getState().tokens.find((t) => isLockGuardCard(t.cardId) && 同じ枠(t));
+  return { 置いた数, 置いただけ, guard };
+}
+
+// 関所札（烙印・呪い）を実際に外す。fire-and-forget（同期のロック処理は止めない）。
+function fireLockGuardSettlement(player, 始末) {
+  if (始末?.guard) runContractBrandCurseOnLock(player, 始末.guard.id, 始末.guard.cardId);
+}
+
 function maybeAnnounceLock(dropTarget, cardId, wasAlreadyLocked) {
   if (!dropTarget || dropTarget.zone !== "lock") return;
   const def = getCardDefinition(cardId);
@@ -20727,18 +20773,10 @@ function maybeAnnounceLock(dropTarget, cardId, wasAlreadyLocked) {
     //   置かれた時にその2枚がロックされ、呪いが盤面へ裏向きで動く。
     //   ⚠ **お知らせの文を分ける**——同じ「ロックしました」を出すと、数に入ったと誤解される。
     //   ⚠ 数えるのは**この札が着いた後**（この関数はロックの処理の後に呼ばれる）。
-    const 呪い = isLockGuardCard(cardId)
-      ? null
-      : getState().tokens.find(
-          (t) =>
-            t.kind === "card" &&
-            t.cardId === "0th-black-rainbow-curse" &&
-            t.location.zone === "lock" &&
-            t.location.side === dropTarget.side &&
-            t.location.index === dropTarget.index
-        );
-    const 置いた数 = 呪い ? countPlacedOnRainbowCurse(player, COLORS[dropTarget.index]) : 0;
-    const 置いただけ = !!呪い && 置いた数 < RAINBOW_CURSE_NEEDED;
+    // 🔴【続き1082】判定は lockGuardSettlementFor 1か所（効果でロックする道と同じもの）。
+    const 始末 = lockGuardSettlementFor(dropTarget, cardId);
+    const 置いた数 = 始末.置いた数;
+    const 置いただけ = 始末.置いただけ;
     if (isPreHiddenEternal) {
       logAction("diag-gate-invasion-lock-defer", { cardId, player, side: dropTarget.side, index: dropTarget.index });
     } else if (置いただけ) {
@@ -20770,19 +20808,7 @@ function maybeAnnounceLock(dropTarget, cardId, wasAlreadyLocked) {
     //   ⚠ 烙印と呪いが同じスロットに混ざっている時はそこへロックできない（関所の条件）ので、
     //     1つのスロットで見つかる関所札は最大1枚。
     //   ⚠【続き1081】呪いの枠は**2枚そろった時だけ**外れる（1枚目では何も起きない）。
-    if (!isLockGuardCard(cardId) && !置いただけ) {
-      const guard = getState().tokens.find(
-        (t) =>
-          t.kind === "card" &&
-          isLockGuardCard(t.cardId) &&
-          t.location.zone === "lock" &&
-          t.location.side === dropTarget.side &&
-          t.location.index === dropTarget.index
-      );
-      if (guard) {
-        runContractBrandCurseOnLock(player, guard.id, guard.cardId); // fire-and-forget（同期のロック処理は止めない）
-      }
-    }
+    fireLockGuardSettlement(player, 始末); // 🔴【続き1082】発火も1か所（上のコメント参照）
     // 🔴 置いただけの時は**刻印を焼き付けない**（ロックしていないのに「LOCK」の印が出ると嘘になる）。
     if (置いただけ) {
       triggerLockEffect(cardId, dropTarget, { placedOnly: true });

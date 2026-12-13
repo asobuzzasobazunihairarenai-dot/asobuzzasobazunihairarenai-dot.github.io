@@ -57,6 +57,43 @@ export const CHANGELOG = [
   {
     date: "2026-12-13",
     summary: [
+      "にじいろの呪いは、カードの効果を使えば１ターンで外せます（カードの補足説明を直しました）",
+    ],
+    summaryEn: [
+      "The Rainbow Curse can be cleared in one turn with card effects (its note has been corrected)",
+    ],
+    items: [
+      "**にじいろの呪い**は、**カードの効果によるロックを使えば１ターンで外せます**。ロックフェイズでロックできるのは１ターンに１枚までですが、**カードの効果によるロックはその制限を受けません**。たとえば、ロックフェイズで１枚目を置いて、同じターンのハンドフェイズに桃のキューブ セレナーデの効果で２枚目を置けば、その場で２枚がロックされて呪いが外れます。\n\nカードの補足説明には「同色２枚をそろえるには２ターンかかる」と書いてありましたが、これは**ロックフェイズだけでそろえる場合**の話でした。言い切りになっていたので、補足の文を直しました。",
+    ],
+    itemsEn: [
+      "You can get rid of the **Rainbow Curse in a single turn** by locking with a **card effect**. The Lock Phase allows only one lock per turn, but **locks made by card effects are not subject to that limit**. Place the first card with your Lock Phase, then place the second with, say, the Pink Cube Serenade during the same turn\u2019s Hand Phase, and both cards lock right there and the Curse leaves.\n\nThe card\u2019s supplementary note said \u201Cit takes two turns to gather two cards of the colour\u201D, but that was only true if you use the Lock Phase alone. The note has been corrected.",
+    ],
+    fixes: [
+      "カードの効果でロックしたとき、烙印やにじいろの呪いがその色から外れなかったのを直しました",
+    ],
+    fixesEn: [
+      "Fixed: locking with a card effect did not remove the Brand or the Rainbow Curse from that colour",
+    ],
+    devItems: [
+      "🔴🔴 【続き1082・ユーザー指摘 2026-12-13】**関所札を外す処理が、効果でロックする道にだけ無かった。** 数えたら `runContractBrandCurseOnLock` を呼んでいるのは `maybeAnnounceLock`（手で置く道）の**1か所だけ**で、**カードの効果でロックする道（`moveAndSyncForEffect`）は1件も通っていなかった**。続き1079 で効果側の関所を開けた時の取りこぼし。⇒ 判定（`lockGuardSettlementFor`）と発火（`fireLockGuardSettlement`）を main.js に1組だけ置き、**両方の道から同じものを通す**（2か所に書くと必ず食い違う＝#477 の家族）。⚠ **判定と発火を分けてある**のは、maybeAnnounceLock 側の順序（お知らせ → 割り込みの窓 → 関所の発火）を変えないため——烙印はマスを選ぶモーダルを出すので、先に発火させるとお知らせより前に画面が出る。",
+      "🔴 **実測で再現した。** 本物の対局で「ロックフェイズで赤を1枚置く → 同じターンのハンドフェイズに本物の桃のキューブ セレナーデで赤をもう1枚ロックする」を通すと、**2枚そろっているのに呪いは枠に表向きのまま残り**、`victory.js` がその色を外し続けるので**色数は増えなかった**（色数 1→1・赤が数に入る false）。烙印の方は**手札2枚を払わないまま外れもしない**のに、無色なので**色だけは数えられていた**（ロハでロックできていた＝#434 の裁定の逆方向の穴）。",
+      "実測（`scratchpad/_p1082rig.mjs` **OK 8 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html・本物の4人対局で、**本物のロックフェイズのクリック**と**本物のロックエリアのカードのタップ（手札効果）**を人と同じ道で通した。①1枚目が置ける ②セレナーデを押せた ③効果で2枚目が置かれた ④**呪いが盤面へ裏向きで動く** ⑤**その色が七色の数に入る（色数 1→2・枚数 1→3）** ⑥⑦⑧**対照**烙印（ロックフェイズは青で消化し、赤へは効果だけでロック）も外れて色が数に入る。🔴 **A/B**: main.js を HEAD に戻すと **OK 5 / NG 3**（④⑤⑦が落ちる＝不具合の形がそのまま再現）。",
+      "⚠ **回帰ネット（`test/effects.mjs`）には入れられない。** あちらは helpers を差し替えて engine だけを回すので、**main.js の `moveAndSyncForEffect` は走らない**（＝この穴は原理的に見えない）。だからブラウザの台で測った。",
+      "⚠ **台のつまずき3件**: ①手札・候補の札は扇に重なるので中心を押すと別の札が一番上になる（教訓19）⇒ その要素が一番上になる点を中から探してから押す。②**ロックフェイズのままではロックエリアのカードをタップしても手札効果が使えない**ので、ハンドフェイズに入るまで待つ形へ（烙印の対照では**青を1枚ロックしてロックフェイズを消化**してから、赤へは効果だけでロックした）。③その青の分で色数が+2になるのに期待値を+1のまま書いて**嘘のNG**を1件出した。",
+      "⚠ カードの補足（`tools/0th-text-source.json` の notes ＝正）を直して `node tools/gen-0th-text.mjs` で生成し直した。**★の効果文そのものは変えていない**（「ロックの代わりに同色のカードを１枚置く」は効果でロックする場合も含んでおり、回数の制限は書いていないため）。総合ルールの引用も実物を引いて確かめた（**503.3**「ロックフェイズにロックできるのは1枚までである。カードの効果によるロックはこの制限を受けない（→702）」）。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1082, user note 2026-12-13] **Clearing the lock guards only ever ran on the manual path.** `runContractBrandCurseOnLock` was called from exactly **one** place, `maybeAnnounceLock` (the hand-placed path); the **card-effect path (`moveAndSyncForEffect`) never reached it** \u2014 a gap left behind when #1079 opened the effect side of the cost gate. ⇒ The decision (`lockGuardSettlementFor`) and the firing (`fireLockGuardSettlement`) now live in exactly one pair of functions in main.js, and **both paths go through them** (writing it twice always drifts \u2014 the #477 family). ⚠ They are **split in two** so that maybeAnnounceLock keeps its order (toast → interrupt window → guard), because the Brand opens a space-picking modal and firing first would put that on screen before the toast.",
+      "🔴 **Reproduced by measurement.** In a real match, \u201Clock one red in the Lock Phase, then lock a second red with the real Pink Cube Serenade in the same turn\u2019s Hand Phase\u201D left the Curse **face-up in the slot even with both cards placed**, and since `victory.js` keeps excluding that colour, **the colour count did not move** (1→1, colour-counts false). The Brand neither charged its two cards nor left \u2014 yet being colourless, **the colour did count**, i.e. the lock went through for free (the mirror image of the #434 ruling).",
+      "Measured (`scratchpad/_p1082rig.mjs` **OK 8 / NG 0**, 0 exceptions, **0 calls to production**): real index.html, real four-player match, driven through the human path \u2014 real Lock-Phase clicks and a real tap on the Lock-Area card to use its hand effect. ① first card places ② Serenade opens ③ the effect places the second ④ **the Curse goes face-down to a space** ⑤ **the colour now counts (1→2 colours, 1→3 cards)** ⑥⑦⑧ control: the Brand (Lock Phase spent on blue, red locked by effect only) also leaves and its colour counts. 🔴 **A/B**: reverting main.js to HEAD gives **OK 5 / NG 3** \u2014 ④⑤⑦ fail, exactly the reported shape.",
+      "⚠ **This cannot go in the effect regression net (`test/effects.mjs`).** That harness swaps out the helpers and exercises the engine alone, so **main.js\u2019s `moveAndSyncForEffect` never runs** and this gap is invisible to it by construction. Hence the browser rig.",
+      "⚠ **Three rig bugs**: ① hand and candidate cards overlap in a fan, so clicking the centre hits a different card (lesson 19) ⇒ search inside the element for a point where it is actually topmost. ② **A Lock-Area card\u2019s hand effect cannot be used while still in the Lock Phase**, so the rig waits for the Hand Phase (and for the Brand control it **spends the Lock Phase on blue**, locking red by effect only). ③ That blue lock makes the colour count rise by 2, but the expectation still said +1 \u2014 one **false NG**.",
+      "⚠ The card\u2019s supplementary note was changed in `tools/0th-text-source.json` (the source of truth) and regenerated with `node tools/gen-0th-text.mjs`. **The ★ effect text itself is unchanged** (\u201Cplace 1 card of that colour instead of locking\u201D already covers effect locks and states no per-turn limit). The comprehensive rule was checked against the real document (**503.3**: only one lock per Lock Phase; locks from card effects are not subject to that limit).",
+    ],
+  },
+  {
+    date: "2026-12-13",
+    summary: [
       "にじいろの呪いは「ロックの代わりに１枚ずつ置き、２枚そろうとロック」になりました",
     ],
     summaryEn: [
