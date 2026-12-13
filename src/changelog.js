@@ -57,6 +57,41 @@ export const CHANGELOG = [
   {
     date: "2026-12-13",
     summary: [
+      "HUERISE の紙が、7色の光で7つに裁たれるようになりました",
+    ],
+    summaryEn: [
+      "The HUERISE page is now cut into seven by blades of colour",
+    ],
+    items: [
+      "**HUERISE を押した時の演出を作り直しました。**\n\nそれまでは紙が中心から燃え広がって、燃え抜けた穴からタイトル画面が現れる形でした。これを **「色の光が次々に紙を走って、7つに裁ち切る」** に変えました。走った光の跡はそのまま切り口の色として残り、7枚になった紙がそれぞれ少しずつ違う速さと角度で斜めにずれ落ちて、その隙間からタイトル画面が現れます。色はこのゲームの7色から、起動のたびに並びが変わります。\n\n待たされる時間も **3.8秒から2.6秒** に短くなりました。炎のような細かい模様の計算を一切していないので、端末への負担も軽くなっています（「燃える演出がカクカクする」というご報告をいただいていた所です）。",
+    ],
+    itemsEn: [
+      "**The HUERISE opening has been rebuilt.**\n\nIt used to burn outward from the centre, with the title showing through the hole. Now **blades of colour sweep across the page one after another and cut it into seven**. Each blade leaves its colour along the cut, and the seven pieces slide away at slightly different speeds and angles, revealing the title screen through the gaps. The colours come from the game\u2019s seven, shuffled on every launch.\n\nThe wait is also shorter \u2014 **2.6 seconds instead of 3.8** \u2014 and nothing flame-like is being computed per frame any more, so it is lighter on the device (this was the subject of the \u201Cthe burn stutters\u201D reports).",
+    ],
+    devItems: [
+      "🔴🔴 【続き1088・ユーザー要望】「**ヒュライズからのタイトル画面とかもっとカッコよくしたいです！燃えていく感じ以外でもっとかっこいい演出案ある？？**」⇒ 4案（①カードが裏返る ②7色のインクが滲む ③人魂が文字に吸い込まれる ④**光が紙を7つに裁つ**）を出して選んでもらった（2026-12-13・④）。",
+      "🔴 **破片が「紙と同じ絵」になるのが肝。** 紙（`.opening-start-gate`）の見た目は**白一色＋中央に HUERISE の文字画像1枚**だけなので、「白い地＋同じ位置の同じ画像」を7枚作って `clip-path` の平行な帯で切り分ければ、重ねた時に**元の紙と1画素も変わらない**。切ってから落として初めて切れ目が見える。⚠ 人魂は動いているので破片に入れられない＝CSS で隠す。",
+      "新しい葉 `src/opening-slice.js`（**import を1つも持たない**）＋ ui-v2.css に規則。🔴 **フィルタ（blur・drop-shadow）を1つも使わない**——燃える演出は feTurbulence と feDisplacementMap を毎コマ焼いていて「カクカクぎこちない」の報告が出ていた（#826・続き846/852）。こちらは **transform と opacity だけ**。⚠ 長さは **2600ms**（燃える 3800ms より短い）。",
+      "⚠ **燃える演出は1行も消していない**（公開済みの道。続き713〜714・800・811・818・846・852 の積み重ねがそこに在る）。`opening-screen.js` の定数 `裁つことにした` を false にすれば戻る。⚠ 3段構え: 裁つ → 作れなければ燃える → それも作れなければ今までどおりの 0.6秒フェード（演出のために画面が進まなくなる事故を起こさない形は前からの決まり）。",
+      "🔴🔴 **絵を見て初めて分かった不具合が2つ。** ①**光の筋が白い紙の上でほとんど見えなかった**——中心を `#ffffff` にしていたので地に溶けていた。白地では「光らせる」のではなく**色をそのまま濃く出す**（＋切り口の下に薄い影）。②**破片が落ちた後も金文字だけが宙に浮いていた**——`.opening-start-btn` は `rise-in`（forwards）と `blink`（無限）の2つの animation で opacity を持っているので、**ふつうの `opacity: 0` は負ける**。`animation: none` が要る（燃える演出が紙自身にそう書いているのと同じ作法）。**数字はどちらも合格していた。**",
+      "🔴 さらに絵を見て足した: **切り口の色を破片の中に置く**（`.huerise-shard-edge`）。走った光は消えてしまうので、これが無いと落ちるのはただの白い板だった。⚠ **面の後に足す**（DOM順で後が手前＝教訓3の家族。先に足したら面に隠れて見えなかった）。",
+      "実測（`scratchpad/_p1088rig.mjs` **OK 9 / NG 0**・例外0）: ①押す前は何も無い ②7枚に切られる ③光の筋6本 ④紙は地と中身（人魂・文字とも opacity 0）を手放す ④b切り口の色6か所 ⑤燃える演出は出ない ⑥光が走る ⑦7枚とも落ち始める ⑧終わると破片は片付き紙も畳まれる。🔴 **A/B**: 葉を404にして2ファイルを HEAD に戻すと **OK 1 / NG 8**（燃えぎわが1つ出る＝元の演出に戻る）。",
+      "⚠ 台のつまずき2件: ①🔴🔴 **続き1084 とまったく同じ罠**——演出中に何枚もスクショを撮ると**撮る動作そのものに数百ms かかる**ので、3枚目・4枚目が**演出の終わった後**の絵になっていた（「破片が1枚も描かれていない」と読み違えた）。⇒ **アニメの時計を自分で止めて進めてから**撮る形へ。②`cat >>` で追記した78行が **LF** になり（元は CRLF）、置換のアンカーが当たらなかった。先に改行を揃えてから当てた。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1088, user request] \u201CI want the HUERISE-to-title transition to look cooler \u2014 any ideas other than the burning one?\u201D ⇒ four options were offered (card flip / seven inks bleeding / wisps drawn into the letters / **blades of light cutting the page into seven**) and the user chose the fourth (2026-12-13).",
+      "🔴 **The trick is that each shard is the same picture as the page.** The page (`.opening-start-gate`) is just **white plus one HUERISE image in the middle**, so seven copies of \u201Cwhite ground + the same image in the same place\u201D, each cut by a parallel-band `clip-path`, stack back into **a pixel-identical page**. The cuts only become visible once the pieces move. ⚠ The wisps are animated, so they cannot live inside a shard \u2014 CSS hides them.",
+      "A new leaf `src/opening-slice.js` (**zero imports**) plus rules in ui-v2.css. 🔴 **No filters at all** (no blur, no drop-shadow): the burn ran feTurbulence and feDisplacementMap every frame and drew \u201Cit stutters\u201D reports (#826, #846/#852). This runs on **transform and opacity only**. ⚠ Duration **2600 ms**, down from the burn\u2019s 3800 ms.",
+      "⚠ **The burn was not deleted** (it is a shipped path carrying the work of #713\u2013714, #800, #811, #818, #846, #852). Set `裁つことにした` to false in `opening-screen.js` to go back. ⚠ Three-step fallback: slice \u2192 burn \u2192 the old 0.6 s fade, keeping the long-standing rule that an effect must never be able to stall the screen.",
+      "🔴🔴 **Two defects only the screenshots revealed.** ① **The blades were nearly invisible on white paper** \u2014 their centre was `#ffffff` and dissolved into the ground. On white you do not \u201Cglow\u201D, you **put the colour down hard** (plus a faint shadow under the cut). ② **After the shards fell, the gold lettering still hung in mid-air** \u2014 `.opening-start-btn` carries opacity from two animations (`rise-in` forwards and `blink` infinite), so **a plain `opacity: 0` loses**; it needs `animation: none`, the same move the burn makes on the page itself. **Both had passed every numeric check.**",
+      "🔴 Also added after looking: **the cut colour lives inside the shard** (`.huerise-shard-edge`), because the blade itself fades and without it the falling pieces were plain white boards. ⚠ It is appended **after** the face (later in DOM order means in front \u2014 the same family as lesson 3; appended first, it was hidden behind the face).",
+      "Measured (`scratchpad/_p1088rig.mjs` **OK 9 / NG 0**, 0 exceptions): ① nothing before the press ② seven shards ③ six blades ④ the real page drops its ground and contents (wisps and lettering both at opacity 0) ④b six coloured cuts ⑤ the burn does not run ⑥ the blades sweep ⑦ all seven shards start falling ⑧ afterwards the shards are gone and the page is hidden. 🔴 **A/B**: 404 the leaf and revert the two files to HEAD \u2192 **OK 1 / NG 8** (one burn SVG appears \u2014 the old effect returns).",
+      "⚠ Two rig pitfalls: ① 🔴🔴 **exactly the #1084 trap again** \u2014 taking several screenshots during an effect costs hundreds of ms each, so frames 3 and 4 landed **after the effect had finished** (misread as \u201Cno shards are being drawn\u201D). Fixed by **pausing the animations and setting their currentTime** before each capture. ② 78 lines appended with `cat >>` came out **LF** in a CRLF file, so the replacement anchors missed; line endings were normalised first.",
+    ],
+  },
+  {
+    date: "2026-12-13",
+    summary: [
       "誰かが「あと1色」になった瞬間、短い一行が出るようになりました",
     ],
     summaryEn: [

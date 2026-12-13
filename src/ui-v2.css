@@ -2818,3 +2818,118 @@ body.ui-v2.is-phone-device #home-v2-main {
 body:not(.ui-v2).is-phone-device #home-screen-grid {
   padding-bottom: var(--so7-tap-safe-bottom, 0px);
 }
+
+/* ===================== HUERISE を7つに裁つ（2026-12-13・続き1088） =====================
+   ユーザー要望「燃えていく感じ以外でもっとかっこいい演出案ある？？」⇒ 4案から
+   **「光が紙を7つに裁つ」**を選んでもらった。7色の光の筋が次々に紙を走って断ち切り、
+   7枚の破片がそれぞれの色をまといながら下へ滑り落ちる。
+   🔴 **フィルタ（blur・drop-shadow）を1つも使わない。** 燃える演出は feTurbulence と
+     feDisplacementMap を毎コマ焼いていて実機で「カクカクぎこちない」の報告が出た
+     （#826・続き846/852）。こちらは **transform と opacity だけ**で動く。
+   ⚠ 組み立ては src/opening-slice.js（import を1つも持たない葉）。
+   ⚠ 燃える演出の CSS は上に残してある（公開済みの道を消さない）。 */
+
+/* 破片を入れる箱。紙と同じ大きさで、紙の中身（文字・人魂）より手前に重ねる。 */
+body.ui-v2 .huerise-shards {
+  position: absolute;
+  inset: 0;
+  z-index: 2; /* .opening-start-btn が z-index:1。その上に重ねて差し替える */
+  overflow: hidden;
+  /* このアプリの当たり判定は elementsFromPoint の自前判定なので、透明でも拾われると事故る（教訓4）。 */
+  pointer-events: none;
+}
+
+/* 破片1枚。clip-path は JS が入れる（平行な帯7本）。 */
+body.ui-v2 .huerise-shard {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+/* 🔴 破片の中身＝**紙とまったく同じ絵**（白い地 ＋ 中央に HUERISE の文字）。
+   7枚重ねると元の紙と1画素も変わらないので、切れ目は「落ち始めて」初めて見える。 */
+body.ui-v2 .huerise-shard-face {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* ⚠ 大きさは style.css の .opening-start-btn img と同じ値にする（ずれると切れ目が出る）。 */
+body.ui-v2 .huerise-shard-face img {
+  display: block;
+  width: 20rem;
+  max-width: 60vw;
+  height: auto;
+}
+
+/* 🔴 切り口に残る色。**破片の中**に置いてあるので、clip-path で帯の上端だけが残り、
+   破片と一緒に落ちる＝「7色の光をまといながら落ちる」になる。
+   （筋＝走る光は消えてしまうので、これが無いと落ちる紙はただの白い板だった。） */
+body.ui-v2 .huerise-shard-edge {
+  position: absolute;
+  left: -2%;
+  width: 104%;
+  height: 0.16rem;
+  transform-origin: left center;
+  background: var(--edge-color, #fabe00);
+  box-shadow: 0 0 0.7rem var(--edge-color, #fabe00);
+  opacity: 0.9;
+}
+
+/* 光の筋。左端から右へ伸び、伸び切ってから消える（width と opacity を JS が動かす）。 */
+body.ui-v2 .huerise-slash {
+  position: absolute;
+  left: -2%;
+  width: 0;
+  height: 0.26rem;
+  z-index: 3; /* 破片より手前 */
+  transform-origin: left center;
+  /* 🔴 **中心を白にしない。** 最初は中心を #ffffff にしていたが、紙が白一色なので
+     **光が地に溶けて、ほとんど見えなかった**（絵で確かめて気づいた）。白地では
+     「光らせる」のではなく**色をそのまま濃く出す**方が、刃が走って見える。 */
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    var(--slash-color, #fabe00) 10%,
+    var(--slash-color, #fabe00) 90%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  /* ⚠ box-shadow は filter ではないので、3D合成を平坦化しない（教訓1）。
+     2つ目は切り口の下に落ちる薄い影＝白地でも「紙が切れた」と分かる。 */
+  box-shadow: 0 0 1.6rem var(--slash-color, #fabe00), 0 0.3rem 0.8rem rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+/* 走っている先端の輝き。width が伸びるので right:0 がそのまま先端を追う。 */
+body.ui-v2 .huerise-slash::after {
+  content: "";
+  position: absolute;
+  right: -0.35rem;
+  top: 50%;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: -0.6rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, var(--slash-color, #fabe00) 42%, rgba(255, 255, 255, 0) 72%);
+}
+
+/* 裁っている間、本物の紙は地と中身を手放す（破片が代わりに同じ絵を描いている）。
+   ⚠ 人魂は動いているので破片に入れられない＝ここで消す。 */
+body.ui-v2 .opening-start-gate.is-slicing {
+  background: transparent;
+  pointer-events: none;
+}
+body.ui-v2 .opening-start-gate.is-slicing .opening-aura-wrap,
+body.ui-v2 .opening-start-gate.is-slicing .opening-aura-dot-static {
+  opacity: 0;
+}
+/* 🔴 **文字は animation を止めないと消えない。** `.opening-start-btn` は
+   `opening-screen-rise-in`（forwards）と `opening-start-btn-blink`（無限）で
+   opacity を持っているので、**ふつうの `opacity: 0` は負ける**（絵で確かめて気づいた
+   ——破片が落ちた後も金文字だけが宙に浮いていた）。燃える演出が紙自身に
+   `animation: none` を書いているのと同じ作法。 */
+body.ui-v2 .opening-start-gate.is-slicing .opening-start-btn {
+  animation: none;
+  opacity: 0;
+}

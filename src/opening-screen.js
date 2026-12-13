@@ -39,6 +39,8 @@ import { startTitlePetWalk } from "./title-pet.js";
 import { t } from "./ui-text.js";
 import { logAction } from "./action-log.js"; // 【続き800】燃える演出が実機で重い時に、その数字を残す
 import { isUiV2 } from "./ui-v2.js"; // 【続き706】タイトル画面の v2 の構図
+// 【続き1088】HUERISE の紙を「7色の光で7つに裁つ」演出（ユーザーが4案から選んだもの）。
+import { buildHueriseSlice, SLICE_TRANSITION_MS } from "./opening-slice.js";
 import { getLang, setLangWithNotice, onLangChange, SUPPORTED_LANGS, LANG_LABEL } from "./i18n.js";
 import { RULE_VIDEO_SHORT_ID, ruleVideoUrl } from "./rule-videos.js";
 import { isTrialEntry, clearTrialParam, forgetTrialEntry, rememberTrialEntry } from "./trial-entry.js";
@@ -55,6 +57,11 @@ const CLOSE_TRANSITION_MS = 600;
 // ⚠ 広がり方は `p = t^1.75`（じわじわ始まって終わりに一気）。倍にすると**最初の1秒は
 //   ほとんど動かない**が、それが「紙がくすぶり始める」感じになる（狙いどおり）。
 const BURN_TRANSITION_MS = 3800;
+// 🔴【続き1088・ユーザー要望】「**燃えていく感じ以外でもっとかっこいい演出案ある？？**」
+//   ⇒ 4案を出して選んでもらった（2026-12-13）＝**「光が紙を7つに裁つ」**。
+//   ⚠ **燃える演出は1行も消していない**（公開済みの道。続き713〜714・800・811・818・
+//     846・852 の積み重ねがそこに在る）。**戻したい時はここを false にするだけ。**
+const 裁つことにした = true;
 // 燃える絵を描くキャンバス（SVG）の大きさ。ステージ 1600x900 の**半分**で作って CSS で2倍に伸ばす。
 // 🔴 feDisplacementMap は画素ごとの計算なので、全画面で毎コマ回すと重い（#634 の家族）。
 //   半分なら費用は 1/4。ふちの乱れは2倍の大きさで出るので、見た目はむしろ良くなる。
@@ -1144,6 +1151,7 @@ export function initOpeningScreen() {
   //   炎の色は起動のたびにランダム（ユーザー案）。このゲームの7色から1つ選ぶ
   //   （新しい色を作らない＝世界の色のままにする）。
   let 燃えぎわ = null; // 燃えている間だけ在る SVG。片付けのために持っておく。
+  let 裁いた = null; // 【続き1088】裁いている間だけ在る破片の箱。片付けのために持っておく。
   const 燃える = isUiV2();
   const その回の色 = ["#c70025", "#ee781f", "#fabe00", "#22ac38", "#1bb8ce", "#f19ec2", "#915da3"][
     Math.floor(Math.random() * 7)
@@ -1245,6 +1253,8 @@ export function initOpeningScreen() {
     stopAuras();
     playOpeningBgm();
     startGate.style.display = "none";
+    裁いた?.stop?.(); // 【続き1088】飛ばした時も破片を置いていかない
+    裁いた = null;
     燃えぎわ?.__stop?.(); // 飛ばした時も残骸を置いていかない
     燃えぎわ?.remove();
     燃えぎわ = null;
@@ -1283,7 +1293,15 @@ export function initOpeningScreen() {
     // 🔴 **SVG を作れた時だけ**燃える方へ行く。作れなかったら今までどおりのフェード
     //   （演出のために画面が消えなくなる、という事故が起きない形にしておく）。
     let 燃やせた = false;
-    if (燃える) {
+    // 🔴【続き1088】**まず「7つに裁つ」方を試す。** 作れなかったら燃える方、
+    //   それも作れなかったら今までどおりの 0.6秒フェード——という3段構え
+    //   （演出のために画面が進まなくなる、という事故を起こさない形は前からの決まり）。
+    if (燃える && 裁つことにした) {
+      裁いた = buildHueriseSlice(startGate, "assets/opening-start-btn.png");
+      // 破片が紙と同じ絵を描いているので、本物の紙は地と中身を手放す。
+      if (裁いた) startGate.classList.add("is-slicing");
+    }
+    if (燃える && !裁いた) {
       燃えぎわ = buildHueriseBurn(その回の色, BURN_TRANSITION_MS);
       if (燃えぎわ) {
         overlay.appendChild(燃えぎわ);
@@ -1339,7 +1357,9 @@ export function initOpeningScreen() {
       };
       requestAnimationFrame(紙を待つ);
       setTimeout(渡す, 1200);
-    } else {
+    } else if (!裁いた) {
+      // 【続き1088】裁いている時は紙を薄れさせない（破片が同じ絵を描いていて、
+      //   それが落ちることで消える）。どちらでもない時だけ今までどおりのフェード。
       startGate.classList.add("is-closing");
     }
     // ⚠ 人魂は止める（止めないと、薄れていく紙の上で動き続けて目が散る）。
@@ -1347,11 +1367,13 @@ export function initOpeningScreen() {
     // 🔴 **何が起きても必ず消える**: この setTimeout は、SVG が動くかどうかに関係なく走る。
     setTimeout(() => {
       startGate.style.display = "none";
+      裁いた?.stop?.(); // 【続き1088】破片を片付けてから紙を畳む
+      裁いた = null;
       燃えぎわ?.__stop?.(); // rAF を止めてから外す（外した要素を描き続けない）
       燃えぎわ?.remove();
       燃えぎわ = null;
       beginTitleSequence();
-    }, 燃やせた ? BURN_TRANSITION_MS : CLOSE_TRANSITION_MS);
+    }, 裁いた ? SLICE_TRANSITION_MS : 燃やせた ? BURN_TRANSITION_MS : CLOSE_TRANSITION_MS);
   };
   startBtn.addEventListener("click", beginFromStart);
   startBtn.addEventListener("pointerup", beginFromStart);
