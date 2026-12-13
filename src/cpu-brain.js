@@ -33,6 +33,7 @@ import { isTargetableToken } from "./untargetable-cards.js";
 //   色の**3つとも落としていた**（`neededColors` は**スロットの位置の色**で数えていた）。
 //   ⚠ victory.js からは import できない（online.js・音・モーダル一式を引く）ので葉にしてある。
 import { getLockedCount, getLockedCardCount, getNeededColors } from "./locked-colors.js";
+import { cardMatchesColor } from "./card-color-match.js"; // 色が合うかは自分で書かない（続き1080）
 import { logAction } from "./action-log.js"; // 値踏みで転んだ時に、黙らせずに記録する（#745）
 
 // カードごとの「そのマスに着地して到達効果を受けるのが得か損か」の大まかな評価値。
@@ -1623,8 +1624,31 @@ function handEffectValueFor(card, seat, state, handCount) {
     // --- B: 明快で得なカード（ユーザー要望2026-08-09）---
     case "eternal-yellow": // ドムス・ネロ: 2枚ドロー（相手全員は1枚）。1v1でも純増。1/turn・コストはcanUseHandEffect担保
       return 3;
-    case "first-red": // フェニックス: 捨て場の上から2番目を回収。捨て場が2枚以上ある時だけ有効
-      return (state.piles?.discard?.length ?? 0) >= 2 ? 2 : 0;
+    case "first-red": { // フェニックス: 捨て場の上から2番目を回収
+      // 🔴【#1024・2026-12-14】**同じ札を捨てて同じ札を拾うだけなら、使わない。**
+      //   報告「CPUがフェニックスの効果で追色でカウンターロックを捨てて、捨て場の
+      //   カウンターロックを手に入れました。これは無駄な行為です。」
+      //   取れるのは**いまの捨て場の1番上**（追色で1枚捨てると、それが2番目に下がるため。
+      //   カード自身の補足にも「実質捨て場の上から２番目のカードは、効果使用前の捨て場の
+      //   １番上のカードとなる」と書いてある）。だから追色で捨てられる赤の手札が**どれも
+      //   取れる札と同じ種類**なら、捨てて同じものを拾うだけ＝手札の中身は1ミリも変わらない。
+      //   ⚠ 1枚でも違う赤が在れば今までどおり使う（その場合 discardability が強い札＝
+      //     カウンターロック等を残すので、取れる札と違う方が捨てられる）。
+      //   ⚠ 候補の数え方は engine の findSameColorDiscardCandidates に合わせる
+      //     （publicDraw も手札＝続き55／色の判定は cardMatchesColor＝続き1080）。
+      const 捨て場 = state.piles?.discard ?? [];
+      if (捨て場.length < 2) return 0; // 空撃ち防止（engine 側も2枚未満なら不発）
+      const 取れる札 = 捨て場[捨て場.length - 1];
+      const 捨てられる赤 = (state.tokens || []).filter(
+        (t) =>
+          t.kind === "card" &&
+          t.location?.player === seat &&
+          (t.location.zone === "hand" || t.location.zone === "publicDraw") &&
+          cardMatchesColor(t.cardId, "red")
+      );
+      if (捨てられる赤.length > 0 && 捨てられる赤.every((t) => t.cardId === 取れる札)) return 0;
+      return 2;
+    }
     case "first-orange": // ハーベスト: 2マス以内の1枚を回収
       return boardHasPickableCardWithin(state, seat, 2) ? 2 : 0;
     case "eternal-purple": // ゲンテクニーク: 任意の1マスを回収して山札から置き直す

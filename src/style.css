@@ -11774,6 +11774,21 @@ body.is-phone-device .card-open-prompt button {
   opacity: 0.8;
   margin-bottom: 0.3rem;
 }
+/* 🔴【#1023・2026-12-14】**右上の × が見出しの文字にかぶっていた。**
+   報告「ミニモーダルの右上のバツボタンが文字にかぶることがあります。総点検を！」
+   × が右端から占める帯は .hand-pickup-toast-close（top/right 0.4rem）＋ .modal-close-x の
+   大きさ（PC 1.8rem／スマホ・タブレット 2.6rem）＝ PC 2.2rem・スマホ 3.0rem。ところが枠の
+   padding-right は calc(1.6rem * scale)＝1.3倍でも 2.08rem しかないので、上段の文字が
+   × の下まで伸びていた（実測 1〜2px）。名前が長いほど・scale を上げるほど増える。
+   ⚠ 枠の padding ではなく**上段の文字だけ**に余白を足す（枠を広げるとカードの並びまで
+     動く＝教訓11「調整したい値をレイアウトを決める値に繋がない」）。
+   ⚠ × の大きさは scale に連動しないので、ここは固定値で足りる。
+   ⓘ 総点検の結果: ×を持つ枠を PC・スマホ縦・スマホ横（報告と同じ932x430）で 206 件
+     測って、文字にかぶっていたのはこのトーストだけだった。 */
+.hand-pickup-toast-title,
+.hand-pickup-toast-reason {
+  padding-right: 1.4rem;
+}
 .hand-pickup-toast-cards {
   display: flex;
   flex-wrap: wrap;

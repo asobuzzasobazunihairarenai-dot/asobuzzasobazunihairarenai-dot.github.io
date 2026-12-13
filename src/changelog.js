@@ -55,6 +55,39 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-14",
+    summary: [],
+    summaryEn: [],
+    items: [],
+    itemsEn: [],
+    fixes: [
+      "CPU戦のあとに物語を始めると、前の対戦の盤面が残ったまま会話が始まっていたのを直しました。",
+      "カードを手に入れた時などの小さな知らせで、右上の×が文字に重なっていたのを直しました。",
+      "CPUが、捨てたのと同じカードを拾い直すだけの無駄な効果の使い方をしていたのを直しました。",
+    ],
+    fixesEn: [
+      "Starting the story mode after a CPU match no longer leaves the previous match on the board during the opening conversation.",
+      "The \u00d7 button on small notices (such as \u201Cgained a card\u201D) no longer overlaps the text.",
+      "The CPU no longer wastes an effect discarding a card only to pick the same card straight back up.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1089・#1025】**前の対局の盤面が、物語チュートリアルの会話の後ろに残っていた。** 報告「CPU戦を一戦やった後に物語チュートリアルをやると前の戦いの盤面になってる」（絵つき。右上に「ターン 20 ／ ラウンド 7」）。⇒ 導入の会話(SCENE1)も再開の会話(SCENE5/SCENE2)も**盤面の上に重ねて出る**のに、盤面を作り直すのは会話の**後**（`startTutorialBattle` / `startStoryBattle`）まで来てからだった。⇒ `startEidosStory` の冒頭で `resetGame()`。⚠ `cpu-battle.js` が通常CPU戦の開始時にやっているのと**同じ作法**（「盤面を見せた瞬間に前の対戦がちらつかないよう同期的に空にする」）で、**物語側に無かっただけ**。⚠ 入口は3か所（ホーム2・オープニング1）あるが全部 `startEidosStory` を通るので**1か所で済む**。実測 `scratchpad/_p1025rig.mjs` **OK 9 / NG 0**。A/B: HEAD は **OK 4 / NG 5**（会話中もターン20・ラウンド5・盤面のカード49枚・ロック4枚がそのまま）。",
+      "🔴 【#1023】**ミニモーダルの × が見出しの文字にかぶっていた。** 報告「ミニモーダルの右上のバツボタンが文字にかぶることがあります。総点検を！」。× が右端から占める帯は `.hand-pickup-toast-close`（top/right 0.4rem）＋ `.modal-close-x` の大きさ（PC 1.8rem／スマホ・タブレット 2.6rem）＝ **PC 2.2rem・スマホ 3.0rem**。ところが枠の padding-right は `calc(1.6rem * scale)` ＝1.3倍でも **2.08rem** しかなく、上段の文字が × の下まで伸びていた。⇒ **上段の文字だけ**（title / reason）に `padding-right: 1.4rem`。⚠ 枠の padding は触らない（広げるとカードの並びまで動く＝教訓11）。⚠ × の大きさは scale に連動しないので固定値で足りる。",
+      "🔴 **総点検は目ではなく数で。** ×を持つ枠を順に開いて、**×の矩形と「実際の文字の矩形」**（箱ではなく `Range.getClientRects()` で測った本当の文字の範囲。text-align:left の箱は幅いっぱいでも文字は左寄りで実際にはかぶらないため）の重なりを PC・スマホ縦・スマホ横（報告と同じ 932x430）で測った ⇒ **206件のうちかぶっていたのはこのトーストだけ**（1〜2px）。直した後は **0件**、HEAD では **6件**。⚠ スマホ**縦**では 0px で、**横向きだけ**で出ていた＝報告者の端末（iPhone 横向き）と一致。",
+      "🔴 【#1024】**CPU がフェニックスで、捨てたのと同じ札を拾い直していた。** 報告「CPUがフェニックスの効果で追色でカウンターロックわ捨てて、捨て場のカウンターロックを手に入れました。これは無駄な行為です。」⇒ 値踏み（`handEffectValueFor`）は **捨て場が2枚以上あるかしか見ていなかった**。取れるのは「いまの捨て場の1番上」（追色で1枚捨てるとそれが2番目に下がるため＝**カード自身の補足に書いてある**）なので、**捨てられる赤がどれも取れる札と同じ種類**なら手札の中身は1ミリも変わらない。⇒ その時だけ 0 を返す。⚠ 1枚でも違う赤が在れば今までどおり使う（`discardability` が強い札＝カウンターロック等を残すので、違う方が捨てられる）。⚠ #72 のループ防止は**2回目以降**の話（`isPhoenixCostCardThisTurn`）で、**初回の使用はこの穴を通っていた**。⚠ 色の判定は `card-color-match.js` から import（自分で書かない＝続き1080）。候補の数え方は engine の `findSameColorDiscardCandidates` に合わせた（`publicDraw` も手札＝続き55）。実測 `scratchpad/_p1024rig.mjs` **OK 5 / NG 0**。A/B: HEAD は **OK 4 / NG 1**（報告の形がそのまま再現。対照4件は両方で通る）。",
+      "⚠ 台のつまずき2件（記録）: ①#1025 の台で**会話を80回送っても閉じなかった**（名前入力のシーンで止まる）ので、対照は本物の `startTutorialBattle()` を直接呼ぶ形へ。②その対照の期待値を「ターン null」と書いたが、`startTutorialBattle` は `setTurnPlayer` を呼ぶので**正しくは1ターン目**＝嘘のNG 1件。**製品は正しかった。**",
+      "🔴 【作業ルール】CLAUDE.md に2行足した（2026-12-13 の指摘「最近忘れが多くてまずいですね」から）: ①**ユーザーが繰り返し使う言い回し（合言葉）は、その場で記憶に書く**（「debug確認」＝不具合報告を読んで、をどこにも書いていなかった）②**申し送りに推測を事実として書かない**（続き1078 の「進捗表示は0件」・続き1085 の「移動・ロック・ドローが実況されない」はどちらも**数える前に書いた言葉**が次のセッションで事実として扱われた）。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1025] The previous match stayed on the board behind the story-tutorial conversation. Both the intro scene and the resume scenes are drawn **over** the board, but the board was only rebuilt **after** the conversation (in `startTutorialBattle` / `startStoryBattle`). Fixed by calling `resetGame()` at the top of `startEidosStory` \u2014 the same thing `cpu-battle.js` already does when a normal CPU match starts. All three entry points go through `startEidosStory`, so one place is enough. Rig: **OK 9 / NG 0**; HEAD **OK 4 / NG 5**.",
+      "🔴 [#1023] The \u00d7 on the small pickup toast overlapped its heading. The \u00d7 occupies 2.2rem (desktop) / 3.0rem (phone) from the right edge, but the toast only had 2.08rem of padding-right. Fixed by padding the top lines only \u2014 widening the frame would move the card row as well.",
+      "🔴 Audited by measurement, not by eye: for every frame carrying a \u00d7, the \u00d7 rect was compared against the **real text rects** (`Range.getClientRects()`, not the element boxes) on desktop, phone portrait and phone landscape (932x430, matching the report). **206 frames measured; only this toast overlapped** (1\u20132px). Now 0; HEAD 6. It did not show in portrait at all \u2014 only in landscape, matching the reporter\u2019s device.",
+      "🔴 [#1024] The CPU valued Phoenix only by \u201Cis the discard pile at least 2 cards\u201D. What it actually picks up is the current top of the pile (paying the extra-colour cost pushes it to second \u2014 as the card\u2019s own note says), so if every red it could discard is the same card as the one it would pick up, its hand does not change at all. That case now scores 0; one different red is still enough to use it. The #72 loop guard only covers the second use onward, so the first use went straight through this hole. Rig: **OK 5 / NG 0**; HEAD **OK 4 / NG 1**.",
+      "⚠ Two rig mistakes recorded: the conversation would not close after 80 taps (it stops at the name-entry scene), and an expected turn number was written as null when the script correctly starts at turn 1 \u2014 one false NG. The product was right.",
+      "🔴 Two working rules were added to CLAUDE.md: write down phrases the user repeats (as a keyword) the moment they appear, and never write a guess into the handover notes as if it were a counted fact.",
+    ],
+  },
+  {
     date: "2026-12-13",
     summary: [
       "HUERISE の紙が、7色の光で7つに裁たれるようになりました",
