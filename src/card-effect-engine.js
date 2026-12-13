@@ -39,6 +39,7 @@ import { logAction } from "./action-log.js";
 // 心配はない。
 import { wouldCompleteLockWithNewIndex, getLockedCardCount } from "./victory.js";
 import { isTargetableToken } from "./untargetable-cards.js";
+import { cardMatchesColor, colorsMatch } from "./card-color-match.js";
 // 🔴【続き1079】烙印・呪いが塞いでいる色へロックするための関所（コスト）。
 //   **ロックフェイズ（phase-automation.js）とまったく同じ葉**を見る——続き1058 では
 //   効果側に関所が無かったので、そのスロットを候補から丸ごと外して抜け道を塞いでいた。
@@ -1737,25 +1738,11 @@ function countFaceDownCardsAtCell(row, col) {
 //   **どの色にも一致しなかった**。同じ取り違えは card-effect-engine.js:4104 のコメントでも
 //   注意されていた所（宣言色の判定で先に踏んでいる）。
 //   教訓: **色を突き合わせる所を足したら、必ず欠片の例外を書く。**
-// 🔴【続き993】**export する。** オンラインで相手の手札の中身が見えない時は、
-//   相手の端末が自分の手札を同じ判定で絞る必要がある（main.js の
-//   `runMayDiscardColorDrawTask`）。⚠ **書き写さない**——判定が2か所に分かれると
-//   なないろの欠片の例外が片方だけ欠ける（#878・続き895 で3か所破れた）。
-export function cardMatchesColor(cardId, color) {
-  if (!cardId || !color) return false;
-  if (cardId === "rainbow-shard") return true; // ★これはすべての色である
-  return getCardDefinition(cardId)?.color === color;
-}
-
-// 🔴【#878・続き895】**色の値どうし**を突き合わせる時はこちら（カードの id ではなく色名）。
-//   なないろの欠片の色は "rainbow" で、あれは **★すべての色である**ので、
-//   どの色とも一致する。【志炎】の窓（どの色の手札効果で開いたか）がこれを使う。
-// ⚠ 「この札は虹色か」を見るだけの所（枠の描き方など）には**使わない**
-//   ——あちらは一致の話ではなく、その札そのものの色を聞いている。
-function colorsMatch(a, b) {
-  if (!a || !b) return false;
-  return a === b || a === "rainbow" || b === "rainbow";
-}
+// 🔴【続き1080】**判定の持ち主は `card-color-match.js`（葉）へ移した。** `lock-guard-cost.js`
+//   （関所の葉）からも同じものを通す必要があり、engine は import できない（循環する）ため。
+//   ⚠ ここからは**再 export するだけ**（main.js は今までどおり engine から import している）。
+//   ⚠ 条件を直す時は**葉だけ**を直す。`tools/check-color-match.mjs` が両方を見張っている。
+export { cardMatchesColor };
 function getFaceUpCellCandidatesOfColor(color) {
   if (!color) return [];
   const candidates = [];

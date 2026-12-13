@@ -57,6 +57,33 @@ export const CHANGELOG = [
   {
     date: "2026-12-13",
     summary: [
+      "にじいろの呪いの色をロックするとき、なないろの欠片も同じ色として数えるようになりました",
+    ],
+    summaryEn: [
+      "The Rainbow Shard now counts as a matching colour for the Rainbow Curse",
+    ],
+    items: [
+      "**にじいろの呪い**が置かれたロックエリアへロックするには「**同色のカードが２枚以上**」必要ですが、この数に**なないろの欠片**（★これはすべての色である）も入るようにしました。呪いの色のカード＋欠片の2枚でもロックできます。\n\nロックフェイズでも、カードの効果でロックするときでも同じです。",
+    ],
+    itemsEn: [
+      "Locking onto a Lock Area held by the **Rainbow Curse** requires **two or more cards of the matching colour**, and the **Rainbow Shard** (★ this is every colour) now counts towards that. One card of the colour plus the Shard is enough.\n\nThis applies both in the Lock Phase and when a card effect does the locking.",
+    ],
+    devItems: [
+      "🔴 【続き1080・ユーザー判断 2026-12-13】続き1079 の申し送りで「欠片を同色に数えるか」をルールの宿題として残した件。**数える**という判断をいただいたので直した。",
+      "🔴🔴 **判定の持ち主を葉へ移した。** `cardMatchesColor` / `colorsMatch` は `card-effect-engine.js` の中に在ったが、続き1079 の関所の葉（`lock-guard-cost.js`）からは **import できない**（engine → 関所の葉の向きが既に在る＝循環する）。⇒ `src/card-color-match.js`（新しい葉・import は cards-data.js だけ）へ移し、engine からは**再 export するだけ**にした（main.js の import は今までどおり engine から）。⚠ **書き写す道は選ばなかった**——なないろの欠片の例外は #584 / #878（続き895）で**3か所**実際に欠けており、engine のコメントに「色を突き合わせる所を足したら必ず欠片の例外を書く」と書いてあっても止まらなかった。",
+      "🔴 **検査（`tools/check-color-match.mjs`・32本目）の目も広げた。** それまで `card-effect-engine.js` **1ファイルだけ**を見ていたので、判定を葉へ移したら**判定そのものが見張りの外へ出てしまう**（そして engine の外に書き写された比較も見逃す）。⇒ 3ファイル（engine・新しい葉・関所の葉）を同じ目で見る形にし、「葉に欠片の例外が在るか」「engine が再 export しているか」も見るようにした。🔴 **検査そのものを A/B した**（葉から欠片の1行を抜くと名指しで落ちる／戻すと通る）。",
+      "実測: 回帰ネットに1件追加（呪いの枠・r2 を欠片に替えただけの盤面で、本物の桃のキューブ セレナーデが呪いの色へロックできる／欠片は捨てない）。`node test/effects.mjs` **314/314**。🔴 **A/B**: `lock-guard-cost.js` を HEAD（＝欠片を数えない版）に戻すと **313/314** でその1件だけが落ちる。⚠ 読み込み画面の分母を 236 → **237** にした（葉が1つ増えたため。検査46本目が教えてくれた）。",
+    ],
+    devItemsEn: [
+      "🔴 [#1080, user decision 2026-12-13] #1079 left \"does the Shard count as a matching colour\" as an open rules question. The answer was **yes**, so it now does.",
+      "🔴🔴 **The matcher moved to a leaf.** `cardMatchesColor` / `colorsMatch` lived inside `card-effect-engine.js`, which the #1079 cost-gate leaf (`lock-guard-cost.js`) **cannot import** (engine → gate leaf already exists, so it would be circular). ⇒ They moved to `src/card-color-match.js` (a new leaf importing only cards-data.js) and the engine now just **re-exports** `cardMatchesColor` (main.js keeps importing it from the engine). ⚠ **Copying was not an option**: the Rainbow Shard exception has actually gone missing in **three** places (#584, #878/#895) even though the engine comment says in so many words to always write it.",
+      "🔴 **The check (`tools/check-color-match.mjs`, #32) was widened too.** It looked at `card-effect-engine.js` **only**, so moving the matcher to a leaf would have moved it outside the watch (and copies made outside the engine would go unseen). ⇒ It now scans three files (engine, new leaf, gate leaf) and also asserts that the leaf still carries the Shard exception and that the engine still re-exports. 🔴 **The check itself was A/B tested**: removing the Shard line from the leaf fails it by name; restoring passes.",
+      "Measured: one case added to the effect regression net (the Curse slot with r2 swapped for the Shard — the real Pink Cube Serenade locks the Curse\u2019s colour, and the Shard is not discarded). `node test/effects.mjs` **314/314**. 🔴 **A/B**: reverting `lock-guard-cost.js` to HEAD (the version that ignores the Shard) gives **313/314**, failing exactly that case. ⚠ The loading-screen denominator went 236 → **237** (one more leaf; check #46 reported the right number).",
+    ],
+  },
+  {
+    date: "2026-12-13",
+    summary: [
       "烙印・にじいろの呪いが置かれた色も、カードの効果でロックできるようになりました",
     ],
     summaryEn: [

@@ -9,7 +9,8 @@
 //   ⚠ card-effect-engine.js から phase-automation.js は import できない
 //     （phase-automation → card-effect-engine の向きが既に在る＝**循環する**）。
 //     だから「判断だけを持つ葉」にする（graphics-preset.js / play-time.js と同じ流儀）。
-//   ⚠ この葉は state.js / board-layout.js / cards-data.js しか import しない。
+//   ⚠ この葉は state.js / board-layout.js / card-color-match.js しか import しない
+//     （続き1080 で、色の突き合わせを card-color-match.js へ任せた）。
 //
 // 関所の中身（カードの印字そのもの）:
 //   **誘惑の黒の烙印** ★「これの置かれた色のロックエリアにロックしたなら、あなたの手札を
@@ -22,7 +23,7 @@
 //       ⚠ 印字は「必要になる」＝**条件**。捨てないので2枚目は手札に残る。
 import { getState } from "./state.js";
 import { COLORS, SEAT_TO_SIDE } from "./board-layout.js";
-import { getCardDefinition } from "./cards-data.js";
+import { cardMatchesColor } from "./card-color-match.js";
 
 // 関所を持つ札。🔴 ここに足す時は、関所の中身（下の2つの条件）も必ず対にして足すこと。
 export const LOCK_GUARD_CARD_IDS = ["black-contract-brand", "0th-black-rainbow-curse"];
@@ -69,9 +70,11 @@ export function canPayContractBrandLockCost(player, excludeTokenId, ignoreTokenI
 }
 
 // 呪いのコスト: 「同色のカードが２枚以上必要」＝ロックする札のほかに、同じ色が手札に1枚以上。
-// ⚠ なないろの欠片（色は "rainbow"）は**同色として数えない**——ロックフェイズ側がそうなっており、
-//   ここで変えると2か所が食い違う。「すべての色である」が同色の数に入るかはルールの話なので、
-//   変えるならユーザーに聞いてから両方を直す（推測で広げない＝続き1059 の戒め）。
+// 🔴【続き1080】**なないろの欠片は同色として数える**（ユーザー判断 2026-12-13）。
+//   あれは **★これはすべての色である** ので、呪いの色＋欠片の2枚でロックできる。
+//   ⚠ 判定は `card-color-match.js` の `cardMatchesColor` に任せる（書き写すと欠片の例外が
+//     片方だけ欠ける＝#878・続き895 で3か所破れた形）。**ロックフェイズも効果のロックも
+//     この1か所を通るので、食い違いは起きない。**
 export function hasAnotherCardOfColor(player, color, excludeTokenId, ignoreTokenIds) {
   const 無視 = 外す(ignoreTokenIds);
   return getState().tokens.some(
@@ -81,7 +84,7 @@ export function hasAnotherCardOfColor(player, color, excludeTokenId, ignoreToken
       t.location.player === player &&
       t.id !== excludeTokenId &&
       !(無視 && 無視.has(t.id)) &&
-      getCardDefinition(t.cardId)?.color === color
+      cardMatchesColor(t.cardId, color)
   );
 }
 

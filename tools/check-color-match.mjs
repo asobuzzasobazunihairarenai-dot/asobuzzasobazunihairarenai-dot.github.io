@@ -25,6 +25,12 @@ import { stripJs } from "./js-strip.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const 道 = "src/card-effect-engine.js";
+// 🔴【続き1080】**判定の持ち主を葉へ移したので、見る所も増やす。** `card-color-match.js` が
+//   判定そのものを持ち、`lock-guard-cost.js`（烙印・呪いの関所）もそれを通す。
+//   ⚠ 見張る所を足さないと、**engine の外に書き写された色の比較を見逃す**
+//     ——それは #878（続き895）で3か所破れた、まさにその形。
+const 道たち = [道, "src/card-color-match.js", "src/lock-guard-cost.js"];
+const 判定の持ち主 = "src/card-color-match.js";
 
 // 🔴 一致の話ではないので見ない所。**理由を書けない行は外さない**（それは不具合）。
 //   いまは1行も無い（全部、判定を通すか欠片の例外を直に書いている）。
@@ -33,29 +39,36 @@ const 外す = [];
 const 生 = fs.readFileSync(path.join(ROOT, 道), "utf8");
 const 行 = 生.split(/\r?\n/);
 const 素 = stripJs(生).split(/\r?\n/); // コメントと文字列を落とした版（コメントの例文に当たらないように）
+// 続き1080: 葉の方も同じ目で見る（①のループが使う）
+const 読む = (d) => { const g = fs.readFileSync(path.join(ROOT, d), "utf8"); return { 道: d, 行: g.split(/\r?\n/), 素: stripJs(g).split(/\r?\n/) }; };
+const 束 = 道たち.map(読む);
 
 const 問題 = [];
 let 見た = 0;
 let 通した = 0;
 const 使った外す = new Set();
 
-素.forEach((l, i) => {
+for (const 冊 of 束) 冊.素.forEach((l, i) => {
   // 色を突き合わせている形は2つ: `…color === x` と `…includes(…color)`
   if (!/\.color\s*(===|!==)/.test(l) && !/includes\(.*\.color/.test(l)) return;
-  const 本物 = 行[i];
+  const 本物 = 冊.行[i];
   見た++;
   const 外すの = 外す.find((x) => 本物.includes(x.印));
   if (外すの) { 使った外す.add(外すの.印); return; }
   // その行の前後6行（＝1つの式のかたまり）に、判定か欠片の例外が在るか
-  const 窓 = 行.slice(Math.max(0, i - 6), i + 3).join(" ");
+  const 窓 = 冊.行.slice(Math.max(0, i - 6), i + 3).join(" ");
   if (/cardMatchesColor\(|colorsMatch\(/.test(窓)) { 通した++; return; }
   if (/rainbow-shard/.test(窓)) { 通した++; return; } // 直に書いてある（許すが、寄せる方が良い）
-  問題.push(道 + ":" + (i + 1) + "  " + 本物.trim().slice(0, 100));
+  問題.push(冊.道 + ":" + (i + 1) + "  " + 本物.trim().slice(0, 100));
 });
 
 // 判定そのものが在るか（0しか出ない検査にしない）
-if (!/function cardMatchesColor\(/.test(生)) 問題.push("cardMatchesColor が無い（判定の持ち主が消えた）");
-if (!/function colorsMatch\(/.test(生)) 問題.push("colorsMatch が無い（色の値どうしの判定が消えた）");
+// 🔴 続き1080: 判定の持ち主は葉。engine からは**再 export だけ**（main.js の import を守るため）。
+const 葉の中身 = fs.readFileSync(path.join(ROOT, 判定の持ち主), "utf8");
+if (!/export function cardMatchesColor\(/.test(葉の中身)) 問題.push(判定の持ち主 + " に cardMatchesColor が無い（判定の持ち主が消えた）");
+if (!/export function colorsMatch\(/.test(葉の中身)) 問題.push(判定の持ち主 + " に colorsMatch が無い（色の値どうしの判定が消えた）");
+if (!/rainbow-shard/.test(葉の中身)) 問題.push(判定の持ち主 + " に欠片の例外が無い（★すべての色である、が消えた）");
+if (!/export \{ cardMatchesColor \}/.test(生)) 問題.push(道 + " が cardMatchesColor を再 export していない（main.js の import が壊れる）");
 if (見た < 3) 問題.push("色を突き合わせている行が " + 見た + " 行しか見つからない（数え方が壊れている）");
 
 // 名簿が古くなっていないか

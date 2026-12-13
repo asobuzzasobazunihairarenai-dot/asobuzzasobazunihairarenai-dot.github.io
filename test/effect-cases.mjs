@@ -3002,6 +3002,35 @@ export const CASES = [
     ],
   },
   {
+    // 🔴【続き1080・ユーザー判断 2026-12-13】**なないろの欠片は「同色」として数える**
+    //   （★これはすべての色である）。上のケースの r2（赤）を欠片に替えただけ。
+    //   ⚠ 判定は card-color-match.js の cardMatchesColor 1か所を通るので、
+    //     ロックフェイズでも同じように数えられる。
+    name: "呪いが塞いでいる色: なないろの欠片も同色として数える（続き1080）",
+    kind: "hand",
+    cardId: "first-pink",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "first-pink", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "cost", kind: "card", cardId: "pink-present", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "r1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "shard", kind: "card", cardId: "rainbow-shard", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "curse", kind: "card", cardId: "0th-black-rainbow-curse", faceUp: true, location: { zone: "lock", side: "bottom", index: 0 } },
+        { id: "lockedPink", kind: "card", cardId: "pink-jewel", faceUp: true, location: { zone: "lock", side: "bottom", index: 5 } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "first-pink", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { discardCost: ["cost"], handCard: ["r1"] },
+    expect: [
+      { kind: "handUsable", value: true },
+      { kind: "tokenAtLockSlot", id: "r1", side: "bottom", index: 0 }, // 🔴 欠片が同色の1枚として数えられた
+      { kind: "tokenZone", id: "shard", zone: "hand", player: "A" }, // 欠片は捨てない（条件だけ）
+    ],
+  },
+  {
     // 🔴 対照: **同じ盤面から r2 を1枚抜くだけ**。同色が1枚しかないので関所を通れない。
     name: "呪いが塞いでいる色: 対照 — 同色が1枚だけなら使えない（続き1079）",
     kind: "hand",
