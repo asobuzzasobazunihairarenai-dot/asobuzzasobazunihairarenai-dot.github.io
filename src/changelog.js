@@ -56,6 +56,37 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-13",
+    summary: [
+      "誰かが「あと1色」になった瞬間、短い一行が出るようになりました",
+    ],
+    summaryEn: [
+      "A short line now marks the moment someone is one colour away",
+    ],
+    items: [
+      "**誰かが「あと1色」になった瞬間、短い一行が出るようになりました。**（例: 「プレイヤーBはあと1色」）\n\nそれまでも、あと1色の人のロックエリアでは**残った空きスロットがゆっくり呼吸するように光り続けて**いました。ただ相手のロックエリアは盤面の向こう側にあって小さいので、**気づかないうちに相手が王手をかけていた**ということが起きます。\n\nそこで、6色目がそろった**その瞬間だけ**、画面の上の方に細い帯で一行出すようにしました。ずっと出し続けると邪魔になるので、少し長めの2.6秒で消えます。自分がそうなった時は「あと1色！」と出ます。呼吸する光はそのままなので、**気づいた後はいつでもロックエリアを見れば分かります**。",
+    ],
+    itemsEn: [
+      "**The moment someone is one colour from winning, a short line now says so.** (e.g. \u201CPlayer B is one colour away\u201D)\n\nThe empty slot in that player\u2019s Lock Area already **pulsed slowly**, and still does. But an opponent\u2019s Lock Area sits across the board and is small, so it is easy to **miss the moment someone goes to match point**.\n\nSo now, at the instant a sixth colour lands, a thin strip appears near the top of the screen for 2.6 seconds \u2014 a little longer than the move readout, since it matters more. When it is you, it reads \u201COne colour away!\u201D. The pulsing slot is untouched, so once you know, the Lock Area tells you the rest.",
+    ],
+    devItems: [
+      "🔴🔴 【続き1087・ユーザー要望（続き1065 の案⑥）】ユーザーの言葉は「**結構長く続く。あまり邪魔にならない程度の演出がいい**」。⚠ **まず数えたら、リーチの合図は既に1つ在った**——`.lock-slot.is-one-away`（空きスロットが呼吸する光・2026-09-05 のユーザー要望）。足りないのは**「相手がリーチに入った」という知らせ**の方だった。⇒ **なった瞬間に一行だけ**。呼吸の光は**1ミリも触っていない**（ずっと続く控えめな表示はあちらの役目）。",
+      "🔴 **その前に ⑤「ターンで盤面の空気を変える」を数えたら、手番の表現は既に4つ在った**（`turn-announce.js` の告知トースト＝席の方向から光が走る・駒の色・自分なら脈打つ／駒の `is-my-turn-glow`／名前ラベル／ロックエリアの `is-turn-player`）。5つ目を足すのは重ねすぎなので**やめて⑥へ進んだ**。⚠ 続き1085 と同じ形（「無いのは移動だけだった」）＝**作る前に数える**。",
+      "作りは続き1085 の葉（`action-ticker.js`）をそのまま使い回し、**新しい部品は作っていない**。足したのは `showActionTicker(text, holdMs)` の第2引数（既定は今までどおり 1800ms。リーチは **2600ms**）と、鍵2組（`game.ticker.oneAway` / `game.ticker.oneAwaySelf`）だけ。CSS は1行も足していない。",
+      "🔴 **数え方は `getLockedCount`（続き1083 の葉が正）**＝無色・ノワール（placed）・にじいろの呪いの枠の1枚目を外した色数。ここで自分で数えると、CPU が同じ所で3回間違えた轍（続き1059・1063・1083）を踏む。⚠ `subscribe` で**席ごとの色数の変化**を見る1か所だけ（ロックの入口はロックフェイズ・カード効果・オンラインの同期と複数ある）。⚠ **最初の観測は数えない**（再読み込みや途中参加で一斉に出さないため）。⚠ 一度出したら、その人がリーチの間は**もう出さない**。⚠ 勝利演出の間は出さない。",
+      "実測（`scratchpad/_p1087rig.mjs` **OK 9 / NG 0**・例外0・**本番への通信0件**）: 本物の対局で本物の `getLockedCount` が数えるロック状況を作り、**本物の購読**を `notifyListeners` で走らせた。①**対照**5色では出ない ②**対照**6枚でも1枚が無色なら出ない（数えた色数 5） ③6色で出る ④名前が入る ⑤同じ人で何度も出ない ⑥自分で消える ⑦自分向けの文 ⑧英語 ⑨**回帰**移動の一行は今までどおり。🔴 **A/B**: 3ファイルを HEAD に戻すと **OK 4 / NG 5**（通るのは対照2件と回帰1件＝**移動の実況を壊していない**ことの確認）。🔴 **絵も見た。**",
+      "⚠ 台のつまずき1件: 絵を撮る台で**いきなり6色**にしたら一行が出なかった——**「最初の観測は数えない」に当たっていた**（台の作りの問題で、製品は正しい）。⇒ 5色→6色と段を踏ませた。",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1087, user request from #1065 idea ⑥] The user\u2019s words: **\u201Cit goes on for quite a while \u2014 something that does not get in the way\u201D**. ⚠ **Counting first showed a near-win cue already existed**: `.lock-slot.is-one-away`, the slowly pulsing empty slot (a user request from 2026-09-05). What was missing was **notice that an opponent had reached match point**. So: **one line at the moment it happens**, nothing more. The pulsing slot is **untouched** \u2014 the always-on cue is its job.",
+      "🔴 **Before that, counting idea ⑤ (\u201Cchange the board\u2019s mood by turn\u201D) found four existing turn cues** (`turn-announce.js`\u2019s toast with a light sweeping from that seat\u2019s edge, their piece colour, a pulse when it is you; the piece\u2019s `is-my-turn-glow`; the name label; the Lock Area\u2019s `is-turn-player`). A fifth would be piling on, so **that idea was dropped and ⑥ taken instead**. ⚠ Same shape as #1085 (\u201Conly moves were missing\u201D): **count before building**.",
+      "It reuses #1085\u2019s leaf (`action-ticker.js`) \u2014 **no new component**. The additions are a second argument to `showActionTicker(text, holdMs)` (default stays 1800 ms; the near-win line uses **2600 ms**) and two string keys (`game.ticker.oneAway` / `game.ticker.oneAwaySelf`). **Not one line of CSS.**",
+      "🔴 **Counting goes through `getLockedCount`** (#1083\u2019s leaf is the source of truth): colourless cards, Noir (placed) and the first card on a Rainbow Curse slot are all excluded. Counting it inline here would repeat the mistake the CPU made three times (#1059, #1063, #1083). ⚠ One `subscribe` watching per-seat colour counts (locks arrive via the lock phase, card effects and online sync). ⚠ **The first observation is skipped** (so a reload or a late join does not fire for everyone at once). ⚠ Once announced, a player is not announced again while still at match point. ⚠ Silent during the victory celebration.",
+      "Measured (`scratchpad/_p1087rig.mjs` **OK 9 / NG 0**, 0 exceptions, **0 calls to production**): a real match, real lock states as `getLockedCount` reads them, and the **real subscription** driven through `notifyListeners`. ① control: silent at five colours ② control: silent at six cards when one is colourless (counted as 5) ③ fires at six colours ④ carries the name ⑤ never repeats for the same player ⑥ clears itself ⑦ uses the self-addressed wording ⑧ English ⑨ regression: the move readout is unchanged. 🔴 **A/B**: revert the three files to HEAD \u2192 **OK 4 / NG 5** (only the two controls and the regression pass \u2014 confirming the move readout was not disturbed). 🔴 **Screenshot checked.**",
+      "⚠ One rig pitfall: the screenshot rig jumped **straight to six colours** and nothing appeared \u2014 it had hit **\u201Cskip the first observation\u201D** (a rig problem; the product was right). Fixed by stepping 5 \u2192 6.",
+    ],
+  },
+  {
+    date: "2026-12-13",
     fixes: [
       "盤面の立体表示を、見えないたびに作り直していたのをやめました（落ちにくくするため）",
     ],

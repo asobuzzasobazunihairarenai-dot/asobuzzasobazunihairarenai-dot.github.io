@@ -25,16 +25,19 @@ function ensureEl() {
   return el;
 }
 
-export function showActionTicker(text) {
+// 【続き1087】`holdMs` で出している長さを変えられる（既定は移動の 1.8秒）。
+//   リーチの知らせは移動より重い情報なので、少しだけ長く出す。
+export function showActionTicker(text, holdMs) {
   const s = String(text || "").trim();
   if (!s) return;
   const node = ensureEl();
   node.textContent = s;
   node.classList.add("is-in");
   clearTimeout(timer);
+  const 長さ = Number.isFinite(holdMs) && holdMs > 0 ? holdMs : HOLD_MS;
   timer = setTimeout(() => {
     node.classList.remove("is-in");
-  }, HOLD_MS);
+  }, 長さ);
 }
 
 // 勝利演出やモーダルの前に、出ているものを畳む。

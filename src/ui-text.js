@@ -2420,6 +2420,10 @@ const UI = {
     "game.cellConfirm.moveHintGate": "{name}のゲート（{dir}）へ移動します",
     // 【続き1085】カード以外の行動の実況（いまは駒の移動だけ）。方向の言葉は下の game.dir.* を使い回す。
     "game.ticker.moved": "{name}が{dir}へ移動",
+    // 【続き1087】あと1色（リーチ）に入った瞬間。ユーザーの言葉「結構長く続く。あまり
+    //   邪魔にならない程度の演出がいい」＝**なった瞬間に一行だけ**（ずっと出し続けない）。
+    "game.ticker.oneAway": "{name}はあと1色",
+    "game.ticker.oneAwaySelf": "あと1色！",
     "game.dir.up": "奥",
     "game.dir.down": "手前",
     "game.dir.left": "左",
@@ -5170,6 +5174,8 @@ const UI = {
     "game.cellConfirm.moveHintOwnGate": "Your piece will move to your own gate ({dir})",
     "game.cellConfirm.moveHintGate": "Your piece will move to {name}'s gate ({dir})",
     "game.ticker.moved": "{name} moved {dir}",
+    "game.ticker.oneAway": "{name} is one colour away",
+    "game.ticker.oneAwaySelf": "One colour away!",
     "game.dir.up": "away from you",
     "game.dir.down": "toward you",
     "game.dir.left": "to the left",
