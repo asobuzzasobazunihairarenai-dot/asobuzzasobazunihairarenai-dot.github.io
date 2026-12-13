@@ -526,6 +526,17 @@ function writeRecord(extra) {
       backHeld: weight.back_held ?? null,
       backOut: weight.back_out ?? null,
       backSec: weight.back_sec ?? null,
+      // 🔴🔴【続き1086】**WebGL の文脈をいくつ作って、いくつ返したか**（board-3d.js の計器）。
+      //   落ちる報告9件は「勝利演出の時と、縦向きで不具合報告を書いている時だけ」。
+      //   どちらも盤面の WebGL を畳む所で、続き1075 までは畳む／戻すたびに文脈を
+      //   作り直していた。文脈の漏れは**JSのメモリに1バイトも写らない**ので、
+      //   #1018 の足あとは「61〜67MBで平ら」なまま死んでいた。
+      //   ⇒ 続き1086 で**文脈を手放さない**ようにしたが、効いているかは手元では
+      //     確かめられない（この端末は Safari ではなく、上限にも当たらない）。
+      //   **次に落ちた報告でこの3つを読む**: made が増え続けていなければ効いている。
+      glCtxMade: weight.gl_ctxMade ?? null,
+      glCtxFreed: weight.gl_ctxFreed ?? null,
+      glLoseExt: weight.gl_loseExt ?? null, // forceContextLoss が本当に効く端末か
       cleanExit,
       ...(extra || {}),
     };
@@ -763,6 +774,12 @@ function init() {
       prevBackHeld: prev.backHeld ?? null,
       prevBackOut: prev.backOut ?? null,
       prevBackSec: prev.backSec ?? null,
+      // 🔴🔴【続き1086】**落ちる直前、WebGL の文脈をいくつ作って、いくつ返していたか。**
+      //   made がどんどん増えていれば、畳む／戻すのたびに作り直している（＝続き1086 の
+      //   直しが効いていない）。loseExt が 0 なら、その端末では文脈を返す道が無い。
+      prevGlCtxMade: prev.glCtxMade ?? null,
+      prevGlCtxFreed: prev.glCtxFreed ?? null,
+      prevGlLoseExt: prev.glLoseExt ?? null,
     };
   }
   // 今回セッションの記録を開始（cleanExit=falseで初期化）。

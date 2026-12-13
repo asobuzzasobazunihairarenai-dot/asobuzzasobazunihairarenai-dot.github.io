@@ -56,6 +56,31 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-13",
+    fixes: [
+      "盤面の立体表示を、見えないたびに作り直していたのをやめました（落ちにくくするため）",
+    ],
+    fixesEn: [
+      "The 3D board is no longer rebuilt every time it goes out of view (to make crashes less likely)",
+    ],
+    devItems: [
+      "🔴🔴 【続き1086】落ちる報告9件（#974 #976 #977 #986 #990 #1003 #1005 #1013 #1018）の続き。**おすすめとして挙げた「捨てずに描くのを止めるだけにする」は、実物を読んだら**やってはいけない**と分かった**——続き683/1054 が WebGL ごと畳んでいるのは、テクスチャと描画バッファの**約32MBがどの計器にも写らないまま**抱えられていたからで、続き1054 で勝利演出の山は **57MB → 24MB** に下がっている。止めるだけではその32MBが返らない。⚠ **提案を実物で検算してから書き換えた。**",
+      "🔴🔴 **両方を取った**: 重い持ち物（絵の板・形の板・描画バッファ）だけ返し、**文脈（WebGLの土台）・renderer・scene・camera・rootGroup・canvas はそのまま取っておく**（新しい `releaseGpuHeavy()`）。戻る時は `ensureRenderer()` が生きている renderer を見つけてそのまま使うので、**文脈の作り直しが1回も起きない**。⚠ メッシュと材質はここでは触らない——**描画を止める所（reconcileBoard3dActive の else 枝）が既に全部外して `material.dispose()` まで済ませている**（数えて確認）。⚠ 描画バッファは `setSize(1, 1)` で縮め、戻る時は syncCamera が「板の大きさが違う」と見て自動で元へ戻す。",
+      "🔴 なぜ作り直しが悪いか: ブラウザが同時に持てる文脈の数には上限があり（Safari で十数個）、超えると**古い方が強制的に落とされる**（#976 の記録に「WebGL context lost」が2回／#1018 は最後の15秒で2回作り直されていた）。しかも**JSのメモリには1バイトも写らない**ので、#1018 の足あとは「135秒ずっと 61〜67MB で平ら」なまま死んでいた。⚠ 作り直しは上限の話だけでなく**コスト**でもある——#1013 の記録では作り直しの最中に**新しいテクスチャを262枚**作って1コマ42msになっていた。",
+      "🔴 **次の報告で白黒がつくように、計器を3つ足した**（`gl_ctxMade` / `gl_ctxFreed` / `gl_loseExt`）。落ちた記録（`prevGlCtxMade` / `prevGlCtxFreed` / `prevGlLoseExt`）に載るので、**made が増え続けていればこの直しが効いていない**と名指しで分かる。⚠ `loseExt` は `WEBGL_lose_context` が使える端末かどうか——**使えない端末では続き1075 の `forceContextLoss()` は何もしない**ので、そこも読めるようにした。⚠ 畳んでいる間も数だけは出す（`active` の意味は今までどおり「描いているか」のまま変えない）。",
+      "実測（`scratchpad/_p1086rig.mjs` **OK 9 / NG 0**・例外0・**本番への通信0件**）: 本物の index.html・本物のCPU対局で、`HTMLCanvasElement.prototype.getContext` をひかえて**作られた文脈の実数**を数えた。①絵の板 12.1MB → 0 ②描画バッファ 1280x720(4MB) → 1x1(0MB) ③**6回くり返しても作られた文脈は1のまま** ④生きている文脈1 ⑤盤面が戻る（quads 158・`board-3d-on`） ⑥計器が made 1 / freed 0 / loseExt 1 ⑦**本物の不具合報告の画面を2回開け閉めしても文脈が増えない** ⑧報告中は畳まれている ⑨**回帰**本物の文脈喪失からは今までどおり作り直して戻る。🔴 **A/B**: 2ファイルを HEAD に戻すと **OK 4 / NG 5**——**作られた文脈 1 → 7**、報告画面の開け閉めでさらに **7 → 9**（＝#1018 の形がそのまま再現）。🔴 **絵も見た**（戻した後の盤面＋画素の計器 25/25・平均200）。",
+      "⚠ **これで落ちなくなったとは言えない。** こちらでは落ちる所を再現できていない（手元は Safari ではなく、文脈の上限にも当たらない）。実際 A/B の旧でも**生きている文脈は1つ**だった＝この端末では続き1075 の `forceContextLoss()` が効いている。**9件はどれも対処済みにしていない。**",
+    ],
+    devItemsEn: [
+      "🔴🔴 [#1086] Follow-up to the nine crash reports (#974 #976 #977 #986 #990 #1003 #1005 #1013 #1018). **The approach proposed out loud — “just stop drawing instead of tearing the renderer down” — turned out to be wrong once the code was actually read**: #683/#1054 tear WebGL down precisely because the textures and draw buffer were holding **about 32 MB that no gauge could see**, and #1054 brought the victory-sequence peak from **57 MB down to 24 MB**. Merely pausing would not return that 32 MB. ⚠ **The proposal was checked against the real code before being rewritten.**",
+      "🔴🔴 **Both goals, together**: release only the heavy holdings (image quads, shape quads, draw buffer) and **keep the context, renderer, scene, camera, rootGroup and canvas** (new `releaseGpuHeavy()`). On restore, `ensureRenderer()` finds a live renderer and reuses it, so **the context is never rebuilt**. ⚠ Meshes and materials are left alone here — **the stop-drawing path (the else branch of reconcileBoard3dActive) already removes them all and calls `material.dispose()`** (verified by counting). ⚠ The draw buffer is shrunk with `setSize(1, 1)`; on restore syncCamera sees the mismatch and restores it automatically.",
+      "🔴 Why rebuilding hurts: a browser caps how many live contexts it will hold (around a dozen in Safari), and past the cap **it force-loses the oldest** (#976’s log had “WebGL context lost” twice; #1018 rebuilt twice in its final 15 seconds). **None of it shows in JS memory**, which is why #1018’s trail sat flat at 61–67 MB for 135 seconds and then died. ⚠ Rebuilding is also a **cost**: #1013’s record shows **262 new textures** created mid-rebuild, with frames at 42 ms.",
+      "🔴 **Three gauges were added so the next report settles it** (`gl_ctxMade` / `gl_ctxFreed` / `gl_loseExt`), carried into the crash record as `prevGlCtxMade` / `prevGlCtxFreed` / `prevGlLoseExt`. **If made keeps climbing, this fix is not working** — by name. ⚠ `loseExt` reports whether `WEBGL_lose_context` exists on that device: **where it does not, #1075’s `forceContextLoss()` does nothing**. ⚠ The counters are reported while suspended too; `active` keeps its old meaning (“is it drawing”).",
+      "Measured (`scratchpad/_p1086rig.mjs` **OK 9 / NG 0**, 0 exceptions, **0 calls to production**): the real index.html and a real CPU match, with `HTMLCanvasElement.prototype.getContext` hooked to count **actual contexts created**. ① image quads 12.1 MB → 0 ② draw buffer 1280x720 (4 MB) → 1x1 (0 MB) ③ **six suspend/restore cycles still show one context** ④ one live context ⑤ the board returns (158 quads, `board-3d-on`) ⑥ gauges read made 1 / freed 0 / loseExt 1 ⑦ **opening and closing the real bug-report screen twice adds no contexts** ⑧ suspended while reporting ⑨ regression: a real context loss still rebuilds and recovers. 🔴 **A/B**: revert the two files to HEAD → **OK 4 / NG 5** — contexts go **1 → 7**, and the bug-report cycles push it **7 → 9** (#1018’s shape, reproduced). 🔴 **Screenshot checked** (board restored; pixel probe 25/25, mean 200).",
+      "⚠ **This is still not proof the crashes are fixed.** They are not reproducible here (this machine is not Safari and never reaches the context cap). Indeed even the HEAD build showed **one live context**, because `forceContextLoss()` from #1075 does work on this device. **None of the nine reports have been marked handled.**",
+    ],
+  },
+  {
+    date: "2026-12-13",
     summary: [
       "相手の駒が動いた時、短い一行が出るようになりました",
     ],

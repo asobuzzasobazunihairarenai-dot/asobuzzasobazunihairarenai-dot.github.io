@@ -1814,6 +1814,10 @@ const CONTEXT_LOST_RETRY_MAX = 4;
 const RECOVERY_VERIFY_MS = 1800;
 let contextLostCount = 0;
 let contextRecoveryTimer = null;
+// 🔴【続き1086】文脈をいくつ作って、いくつ返したか（次に落ちた報告で読む）。
+let ctxMadeCount = 0;
+let ctxFreedCount = 0;
+let loseContextExtOk = null; // WEBGL_lose_context が使えるか（使えない端末では返せない）
 // 🔴🔴【続き1075・2026-12-12】**GPU側の文脈を本当に返す。**
 //   報告9件（#974 #976 #977 #986 #990 #1003 #1005 #1013 #1018）は
 //   「**勝利演出の時と、縦向きで不具合報告を書いている時だけ**落ちる」。この2つは
@@ -1830,6 +1834,11 @@ let contextRecoveryTimer = null;
 //   ⚠ `forceContextLoss()` は拡張が無い端末では**何もしない**（three 側で null を見ている）
 //     ので、使えない端末では今までどおり。
 function disposeRenderer() {
+  // 🔴🔴【続き1086】**返した回数を数える。** 続き1075 で「文脈を本当に返す」ようにしたが、
+  //   `forceContextLoss()` は拡張が無い端末では**何もしない**ので、効いているかどうかは
+  //   こちらからは見えない。⇒ 作った数・返した数・拡張が使えるかを計器に出し、
+  //   **次に落ちた報告で読めるようにする**（推測で「直った」と言わないため）。
+  if (renderer) ctxFreedCount++;
   // 🔴 返すのが先、捨てるのが後（捨ててからだと renderer 越しに返せない）。
   try { renderer?.forceContextLoss?.(); } catch (err) {}
   try { renderer?.dispose?.(); } catch (err) {}
@@ -1853,6 +1862,37 @@ function disposeRenderer() {
   lastShapeSpecs = new Map();
   lastShapeSeen = new Set();
   lastShapeReadAt = 0;
+}
+// 🔴🔴【続き1086】**文脈（WebGLの土台）は手放さず、重い持ち物だけ返す。**
+//   続き683/1054 が「盤面が見えていない間は WebGL ごと畳む」ことにしたのは、
+//   **テクスチャと描画バッファで約32MB**をどの計器にも写らないまま抱えていたから。
+//   その狙いは正しい（続き1054 で勝利演出の山は 57MB → 24MB に下がった）。
+//   🔴 ところが `disposeRenderer()` は文脈ごと捨てるので、戻る時に**作り直し**が走る。
+//     ブラウザが同時に持てる文脈の数には上限があり（Safari で十数個）、畳む／戻すを
+//     繰り返すと上限に当たって**古い方が強制的に落とされる**（#976 の記録に
+//     「WebGL context lost」が2回／#1018 は最後の15秒で2回作り直されていた）。
+//     しかも**JSのメモリには1バイトも写らない**ので、足あとが「61〜67MBで平ら」なまま死ぬ。
+//   ⇒ **両方を取る**: 重い持ち物（絵の板・形の板・描画バッファ）だけ返し、
+//     renderer / scene / camera / rootGroup / canvas は**そのまま取っておく**。
+//     戻る時は `ensureRenderer()` が生きている renderer を見つけてそのまま使うので、
+//     **文脈の作り直しが1回も起きない**。
+//   ⚠ メッシュと材質はここでは触らない——描画を止める所（reconcileBoard3dActive の
+//     else 枝）が**既に全部外して material.dispose() まで済ませている**（数えて確認）。
+//   ⚠ 描画バッファは `setSize(1, 1)` で縮める。戻す時は syncCamera が
+//     「板の大きさが違う」と見て**自動で元に戻す**（1236行）。
+function releaseGpuHeavy() {
+  if (!renderer) return;
+  for (const tex of textureCache.values()) { try { tex.dispose(); } catch (err) {} }
+  textureCache.clear();
+  for (const tex of shapeTextures.values()) { try { tex.dispose(); } catch (err) {} }
+  shapeTextures.clear();
+  lastShapeSpecs = new Map();
+  lastShapeSeen = new Set();
+  lastShapeReadAt = 0;
+  try { renderer.setPixelRatio(1); renderer.setSize(1, 1, false); } catch (err) {}
+  try { renderer.renderLists?.dispose?.(); } catch (err) {}
+  lastCameraKey = ""; // 次に戻る時、必ず大きさを測り直させる
+  needsDraw = true;
 }
 function handleContextLost() {
   contextLostCount++;
@@ -1935,6 +1975,12 @@ function ensureRenderer() {
     // 原因になるため）。
     const phone = document.body.classList.contains("is-phone-device");
     renderer = new THREE.WebGLRenderer({ canvas: canvasEl, alpha: true, antialias: !phone, powerPreference: "low-power" });
+    ctxMadeCount++;
+    // 🔴【続き1086】`forceContextLoss()`（＝続き1075 の直し）が**この端末で本当に効くか**。
+    //   拡張が無ければ three 側は何もしないので、返したつもりで文脈が残る。
+    try {
+      loseContextExtOk = !!renderer.getContext?.()?.getExtension?.("WEBGL_lose_context");
+    } catch (err) { loseContextExtOk = null; }
   } catch (err) {
     console.error("board-3d: WebGLRenderer failed", err);
     canvasEl.remove();
@@ -2045,7 +2091,10 @@ export function setBoard3dSuspended(on) {
   const r = reconcileBoard3dActive();
   if (next) {
     // 畳んだ後に GPU側の持ち物を返す（順番が逆だと、作り直し待ちの板が残る）。
-    disposeRenderer();
+    // 🔴🔴【続き1086】**文脈は捨てない**（releaseGpuHeavy の長い説明を参照）。
+    //   返る量は disposeRenderer() と同じ（絵の板・形の板・描画バッファ）だが、
+    //   戻る時に**文脈の作り直しが起きない**。
+    releaseGpuHeavy();
     try { logAction("diag-board3d-suspend", { on: 1 }); } catch (err) {}
   } else {
     try { logAction("diag-board3d-suspend", { on: 0, ok: r ? 1 : 0 }); } catch (err) {}
@@ -2160,7 +2209,10 @@ function reconcileBoard3dActive() {
 //   まだ一度も数えていない。three.js の info から枚数を、キャッシュしている絵から
 //   「幅×高さ×4」を見積もる（#223 と同じ数え方）。
 export function getBoard3dMemoryInfo() {
-  if (!renderer) return { active: 0 };
+  // 🔴【続き1086】畳んでいる間も、文脈の数だけは出す（落ちた報告で読むため）。
+  //   ⚠ `active` の意味は変えない（今までどおり「描いているか」）。
+  const ctx = { ctxMade: ctxMadeCount, ctxFreed: ctxFreedCount, loseExt: loseContextExtOk === null ? null : (loseContextExtOk ? 1 : 0) };
+  if (!renderer || !active) return { active: 0, ...ctx };
   // 🔴【続き940】**絵の板と形の板を分けて数える。** texMB は両方の合計なので、
   //   墜落の報告に 29MB と出ても「どちらが大きいのか」が読めず、**2回取り違えた**
   //   （①上限が効いていないと誤読 ②形の板は小さいと誤読）。
@@ -2190,6 +2242,7 @@ export function getBoard3dMemoryInfo() {
     shapeTexMB: Math.round((shapePx / 1048576) * 10) / 10,
     shapeTexN: shapeTextures.size,
     bufMB: Math.round(((renderer.domElement?.width || 0) * (renderer.domElement?.height || 0) * 4) / 1048576),
+    ...ctx, // 【続き1086】文脈をいくつ作って、いくつ返したか
   };
 }
 
