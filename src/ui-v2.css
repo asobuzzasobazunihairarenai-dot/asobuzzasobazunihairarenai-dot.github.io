@@ -2959,39 +2959,10 @@ body.ui-v2 .opening-start-gate.is-slicing .opening-start-btn {
      （ログインボーナスは実測で両方 none ＝空いていることを確かめてから当てた）。
    ⚠ 飾りは 「pointer-events: none」（箱いっぱいに重なるので、触れると下のボタンが押せなくなる）。 */
 
-body.ui-v2 .so7-dress-ornate {
-  --so7-dress-rule: rgba(228, 200, 138, 0.3);
-  --so7-dress-mark: rgba(228, 200, 138, 0.75);
-  --so7-dress-mark-len: 0.85rem;
-}
-body.ui-v2.theme-light .so7-dress-ornate {
-  --so7-dress-rule: rgba(138, 103, 41, 0.3);
-  --so7-dress-mark: rgba(138, 103, 41, 0.7);
-}
-/* ① 内側の細い罫（枠の内にもう1本＝「刷ってある」感じ） */
-body.ui-v2 .so7-dress-ornate::before {
-  content: "";
-  position: absolute;
-  inset: 0.34rem;
-  border: 1px solid var(--so7-dress-rule);
-  pointer-events: none;
-}
-/* ② 四隅のかぎ（罫と枠の間に置いて、角を留めているように見せる） */
-body.ui-v2 .so7-dress-ornate::after {
-  content: "";
-  position: absolute;
-  inset: 0.17rem;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 0 0 / var(--so7-dress-mark-len) 2px no-repeat,
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 0 0 / 2px var(--so7-dress-mark-len) no-repeat,
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 100% 0 / var(--so7-dress-mark-len) 2px no-repeat,
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 100% 0 / 2px var(--so7-dress-mark-len) no-repeat,
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 0 100% / var(--so7-dress-mark-len) 2px no-repeat,
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 0 100% / 2px var(--so7-dress-mark-len) no-repeat,
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 100% 100% / var(--so7-dress-mark-len) 2px no-repeat,
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 100% 100% / 2px var(--so7-dress-mark-len) no-repeat;
-}
+/* ⚠【続き1094】ここに在った「① 内側の罫（::before）」と「② 四隅のかぎ（::after）」は、
+   続き1093／1094 のブロックへ移した。①は続き1093 の outline が**同じ所へ二重に引いていた**ので
+   擬似要素の方をやめ、②は窓ぜんぶへ広げた（流れる窓では描き方を変えてある）。
+   .so7-dress-ornate そのものは下の当て先に残してあるので、付けても無害。 */
 /* ⚠【続き1093】ここに在った「③ 見出しの罫と菱形」は、続き1093 のブロックへ移した
    （あちらは窓ぜんぶに当たる。ここに残すと width:5.2em と transform が混ざって罫がずれる）。 */
 /* ④ 決めのボタン。出来合いのオレンジをやめ、角を立てて金の縁＋明朝へ。
@@ -3042,11 +3013,10 @@ body.ui-v2.theme-light .so7-dress-ok {
      ③地（background）に触らない（教訓15）④インラインの指定とも喧嘩しない
      ⑤レイアウトに影響しない（教訓11）。
 
-   ⚠ **四隅のかぎ（続き1091 の②）は広げない。** あれは絶対配置なので、上の27枚では
-     流した時に外れる。**見せ場の小さい箱だけ**（.so7-dress-ornate を付けた箱）に残す。
-     ⇒ 代わりに広げるのは「**金の細い二重線**」──もともと枠に金の細線が1本あるので、
-     その内側へ outline をもう1本。**ユーザーが選んだ方向そのもの**
-     （2026-12-14 の選択肢の本文＝「枠を金の細い二重線に」）。
+   ⚠ 広げるのは「**金の細い二重線**」──もともと枠に金の細線が1本あるので、その内側へ
+     outline をもう1本。**ユーザーが選んだ方向そのもの**（2026-12-14 の選択肢の本文＝
+     「枠を金の細い二重線に」）。
+   ⓘ **四隅のかぎは続き1094 で窓ぜんぶへ広げた**（この回は見送っていた）。下のブロック参照。
 
    ⚠ **パネル（-panel）は入れない。** あれは全画面のページで「窓」ではない
      （ショップ・ヘルプ・基本設定…）。続き708 で別の装丁が当たっている。
@@ -3188,4 +3158,115 @@ body.ui-v2.theme-light :is(.alpha-notice-ok, .announcement-ok, .bug-report-intro
   border-color: rgba(138, 103, 41, 0.8);
   background: linear-gradient(180deg, #d4ac5e, #b08d3f);
   color: #fffdf8;
+}
+
+/* ═══════════ 【2026-12-14・続き1094】四隅のかぎを窓ぜんぶへ ═══════════
+   ユーザー指示（2026-12-14）「**他の窓にもいこう！**」。続き1093 では、かぎだけ
+   ログインボーナスの1枚に残していた（絶対配置なので、中身が流れる窓では外れるため）。
+
+   🔴 **描き方を3つ試して、画素で確かめた**（本物の #so7-notice-modal・中身を400px流して）:
+     | 描き方 | 流した時 |
+     |---|---|
+     | position: absolute | 🔴 **320px ずれる**（外れる） |
+     | position: fixed | 🔴 **320px ずれる** ── 箱が transform を持つと fixed の基準が
+       その箱になるので、**絶対配置と同じ振る舞いになる**（期待と逆だった） |
+     | **background-image** | ✅ **1画素も動かない**（角の絵がバイト単位で同一） |
+   ⇒ 流れない窓は今までどおり **::after**、**流れる窓は background-image** で描く。
+     どちらも同じ8本の線・同じ位置・同じ長さなので、見た目は揃う。
+
+   🔴 **background-image を使う時は、必ずロングハンドで書く。**
+     `background:` の短縮で書くと **background-color が消えて窓が透ける**（窓の地は
+     style.css の明暗2テーマが持っている＝教訓15・教訓9）。
+   ⚠ **#friends-modal だけ外した**。暗いテーマで自前の背景の絵（グラデーション）を持っており、
+     ここで background-image を書くと**その地が消える**。実測で、流れる窓28枚のうち
+     背景の絵を持つのは**この1枚だけ**だった（明暗の両方で数えた）。
+   ⚠ 名簿（流れる窓）は `tools/check-dress-corners.mjs`（検査48本目）が見張る。
+     CSS の @media の中と、JS のインライン指定（#deck-viewer-card-modal）も数えている。
+     窓が増えて流れるようになったら、**名簿に足せと名指しで落ちる**。 */
+
+/* ① 流れない窓 ── ::after で描く（content の上に乗るので、文字より手前） */
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
+body.ui-v2 .online-lobby-card:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
+body.ui-v2 .ranked-result-inner:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
+body.ui-v2 .hand-effect-option-picker:not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
+body.ui-v2 #emote-picker:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
+body.ui-v2 #ranking-choice-menu:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after
+ {
+  content: "";
+  position: absolute;
+  inset: 0.17rem;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark));
+  background-position:
+    left 0.17rem top 0.17rem, left 0.17rem top 0.17rem,
+    right 0.17rem top 0.17rem, right 0.17rem top 0.17rem,
+    left 0.17rem bottom 0.17rem, left 0.17rem bottom 0.17rem,
+    right 0.17rem bottom 0.17rem, right 0.17rem bottom 0.17rem;
+  background-size:
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len);
+  background-repeat: no-repeat;
+}
+
+/* ② 流れる窓 ── 背景の層として描く（流しても留まる）。
+   ⚠ 地の色（background-color）には触らない＝ロングハンドだけを書く。 */
+body.ui-v2 :is(
+  #account-menu-modal,
+  #action-log-info-modal,
+  #alpha-notice-modal,
+  #announcement-modal,
+  #background-picker-modal,
+  #bug-report-modal,
+  #bug-thanks-modal,
+  #card-back-skin-modal,
+  #card-note-modal,
+  #cpu-ranked-prompt-modal,
+  #deck-viewer-card-modal,
+  #first-run-bgm-modal,
+  #help-item-modal,
+  #icon-action-detail-modal,
+  #legal-consent-modal,
+  #lock-pick-modal,
+  #match-personal-result-modal,
+  #opening-setup-modal,
+  #pet-picker-modal,
+  #phase-guide-modal,
+  #piece-skin-modal,
+  #playmat-picker-modal,
+  #priority-transfer-modal,
+  #so7-confirm-modal,
+  #so7-notice-modal,
+  #stack-modal,
+  #title-collection-modal
+) {
+  background-image:
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark));
+  background-position:
+    left 0.17rem top 0.17rem, left 0.17rem top 0.17rem,
+    right 0.17rem top 0.17rem, right 0.17rem top 0.17rem,
+    left 0.17rem bottom 0.17rem, left 0.17rem bottom 0.17rem,
+    right 0.17rem bottom 0.17rem, right 0.17rem bottom 0.17rem;
+  background-size:
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len);
+  background-repeat: no-repeat;
 }

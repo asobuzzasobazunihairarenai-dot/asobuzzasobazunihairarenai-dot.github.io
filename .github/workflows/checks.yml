@@ -129,6 +129,8 @@ jobs:
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
       - name: 画面に絵文字が戻っていないか
         run: node tools/check-no-emoji.mjs
+      - name: 窓の四隅の飾りが、流れる窓で外れない当て方になっているか
+        run: node tools/check-dress-corners.mjs
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs
 
