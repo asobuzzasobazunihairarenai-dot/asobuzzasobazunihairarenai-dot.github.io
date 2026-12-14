@@ -17,6 +17,7 @@
 // （broadcastEmote/onEmoteEvents、online.js）。
 
 import { getSelfSeat, isOnlineMode, broadcastEmote, onEmoteEvents, isSpectatingGame } from "./online.js";
+import { setIconLabel } from "./ui-icons.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 import { stageClientToLocal, stageDelta } from "./main.js";
 
@@ -261,7 +262,7 @@ function 観客席() {
   const 消す = document.createElement("button");
   消す.type = "button";
   消す.className = "spectator-emote-mute";
-  消す.textContent = "🔇";
+  setIconLabel(消す, "bell", "");
   消す.title = t("game.spectate.muteOn");
   消す.addEventListener("click", () => {
     setSpectatorEmoteMuted(true);

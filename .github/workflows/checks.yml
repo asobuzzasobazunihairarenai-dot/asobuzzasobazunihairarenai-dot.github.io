@@ -127,6 +127,8 @@ jobs:
       - name: 読み込み画面の進み具合の分母が実物とずれていないか
         run: node tools/check-boot-modules.mjs
       # 🔴 これ自身が「手元とCIのズレ」を見張る（続き711）。ここが抜けるとまた静かに離れる。
+      - name: 画面に絵文字が戻っていないか
+        run: node tools/check-no-emoji.mjs
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs
 

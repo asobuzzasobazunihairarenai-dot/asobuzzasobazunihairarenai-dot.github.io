@@ -5,6 +5,7 @@
 // 検証（7枚以上・同名7まで・所持超過・スペシャルの3:1税）と保存は my-deck.js のまま活かす。
 
 import { getCardImagePath, getCardDefinition } from "./cards-data.js";
+import { setIconLabel } from "./ui-icons.js";
 import { getCardName, getCardNote } from "./card-text.js"; // UI英語化フェーズ10: 表示用のカード名
 
 // 表示用のカード名（英語のカードテキストがあればそれ、無ければ日本語の原名）。
@@ -486,11 +487,12 @@ function refreshSettingsRow() {
         im.alt = "";
         petFace.appendChild(im);
       } else {
-        petFace.textContent = opt?.emoji ?? "🚫";
+        if (opt?.emoji) petFace.textContent = opt.emoji;
+        else setIconLabel(petFace, "ban", "");
       }
     } else {
       // pet-skins 読み込み前は仮アイコン（読み込み後にrefreshで差し替わる）。
-      petFace.textContent = "🐾";
+      setIconLabel(petFace, "paw", "");
     }
   }
 }

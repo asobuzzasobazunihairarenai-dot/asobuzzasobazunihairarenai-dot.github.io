@@ -25,6 +25,7 @@
 //   ここで isAdminUser() を呼ぶと online.js → state.js → … と輪になりかねない）。
 
 import { CARD_SETS, getCardSet, setCardSet, isCardSetPublished } from "./card-set.js";
+import { setIconLabel } from "./ui-icons.js";
 // 🔴【#859・続き881】マイ山札もこの回転台に並べる（ユーザー案「使うカードを選択する画面に
 //   マイ山札も並べて、このページの山札の項目は無くしたほうがいい？」⇒「全部すすめよう」）。
 //   ⚠ my-stack.js は **import を1つも持たない葉**なので、ここから取っても輪にならない。
@@ -361,7 +362,7 @@ export function openEditionChooser({ 試験も = false, onChanged = null } = {})
     } else {
       const ph = document.createElement("div");
       ph.className = "deck-chooser-dice is-plain";
-      ph.textContent = "🎴";
+      setIconLabel(ph, "deck", "");
       ph.addEventListener("click", () => 選ぶ(o.set));
       stage.appendChild(ph);
     }

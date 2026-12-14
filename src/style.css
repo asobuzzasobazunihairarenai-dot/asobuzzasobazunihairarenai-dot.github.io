@@ -33391,6 +33391,36 @@ body.is-tablet-device #cpu-rank-screen .cpu-rank-note { font-size: 1.15rem; }
      アイコンだけ取り残される（#453・#569 の家族）。
    ⚠ 色は書かない——SVG が `currentColor` で線を引くので、ボタンの文字色をそのまま継ぐ
      （明暗2テーマ＝教訓15）。 */
+/* 🔴【続き1092】絵文字の代わりに置く線画（ui-icons.js の setIconLabel / iconEl）。
+   ⚠ 色は書かない——SVG が currentColor で線を引くので、置いた所の文字色をそのまま継ぐ
+     （明暗2テーマ＝教訓15）。
+   ⚠ 大きさは em（字に付いていく。px だと指で押す端末でアイコンだけ取り残される
+     ＝#453・#569 の家族）。
+   ⚠ 中の svg は**直の子だけ**に当てる（#727 の形）。 */
+.ui-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.14em;
+  margin-right: 0.34em;
+  flex: none;
+}
+/* 🔴【続き1092・実測】下限を置く。オプションの節の見出しは**字が 11.5px** しかないので、
+   1.05em だと絵が 9.7px になり、48角の線（太さ2.4）は実効 0.49px ＝**ほぼ消える**。
+   ⚠ px で決め打ちにはしない（字が大きくなる端末で絵だけ取り残される＝#453・#569）。
+     max() で「字に付いていく」ことは保ったまま、下限だけ置く。
+   ⚠ 線の太さは CSS から上書きできる（stroke-width は presentation attribute）。
+     小さい絵でも消えないよう、2.4 → 3 へ。 */
+.ui-icon > svg {
+  width: max(1.1em, 1.25rem);
+  height: max(1.1em, 1.25rem);
+  stroke-width: 3.2;
+  display: block;
+}
+/* アイコンだけ（字が続かない）の時は、右の間隔を取らない。 */
+.ui-icon:only-child {
+  margin-right: 0;
+}
 .card-detail-zoom-btn > svg,
 .card-arrival-modal-keep > svg,
 .card-arrival-modal-pin > svg {

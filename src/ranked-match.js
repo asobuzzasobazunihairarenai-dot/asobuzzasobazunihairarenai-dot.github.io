@@ -26,6 +26,7 @@ import {
   sendPushToUsers,
 } from "./online.js";
 import { t } from "./ui-text.js";
+import { setIconLabel } from "./ui-icons.js";
 import { createWaitingTips } from "./waiting-tips.js";
 import { logAction } from "./action-log.js";
 // 🔴【続き979】フリーマッチでもノワールを使えるようにする（ユーザー要望）。
@@ -370,7 +371,7 @@ function showPracticeBanner() {
   const chip = document.createElement("button");
   chip.type = "button";
   chip.className = "ranked-practice-chip";
-  chip.textContent = "🏆";
+  setIconLabel(chip, "trophy", "");
   chip.title = t("rm.L204");
   chip.setAttribute("aria-label", t("rm.L204"));
   chip.addEventListener("click", () => {

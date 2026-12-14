@@ -70,7 +70,7 @@ export const DIGITAL_FEATURES_EN = [
   },
   {
     title: "Card list",
-    body: ["“📋 Card list” in the options shows every card contained in the deck."],
+    body: ["“Card list” in the options shows every card contained in the deck."],
   },
   {
     title: "Check your record on My Page",

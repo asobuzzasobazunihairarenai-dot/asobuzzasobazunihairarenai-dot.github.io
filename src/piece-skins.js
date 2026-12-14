@@ -20,6 +20,7 @@
 // できるようにするため）。
 
 import { getState } from "./state.js";
+import { setIconLabel } from "./ui-icons.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
 import { getSelfSeat, isOnlineMode, getSyncedIdentity, updateMyIdentity, isItemUnlocked, openShop, isSpectatingGame } from "./online.js";
@@ -272,7 +273,7 @@ export function openPieceSkinPicker(options = {}) {
       swatch.classList.add("is-locked");
       const lockBadge = document.createElement("span");
       lockBadge.className = "piece-skin-swatch-lock";
-      lockBadge.textContent = `🔒${cost}`;
+      setIconLabel(lockBadge, "lock", String(cost));
       swatch.appendChild(lockBadge);
     }
     swatch.addEventListener("click", () => {

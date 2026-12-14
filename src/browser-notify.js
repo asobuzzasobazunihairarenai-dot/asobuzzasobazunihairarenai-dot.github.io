@@ -14,6 +14,8 @@
 //    「タブが隠れている時だけ」OS 通知を出す（前面で見ている時はアプリ内バナー等で足りるため）。
 //  - 併せて startFaviconAlert()/stopFaviconAlert() でファビコンを点滅させる。
 
+import { setIconLabel } from "./ui-icons.js";
+
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 let originalFaviconHref = null;
@@ -55,7 +57,7 @@ export function primeNotifyPermission({ title = null, body = "", allowLabel = nu
         "max-width:22rem;margin:1rem;background:linear-gradient(160deg,#232c3d,#141a26);border:2px solid #ffd77a;border-radius:1rem;box-shadow:0 0 40px rgba(255,200,90,0.35);padding:1.6rem 1.7rem;color:#f1f5f9;text-align:center;";
       const h = document.createElement("div");
       h.style.cssText = "font-size:1.15rem;font-weight:700;color:#ffd77a;margin-bottom:0.7rem;";
-      h.textContent = "🔔 " + title;
+      setIconLabel(h, "bell", title);
       card.appendChild(h);
       const p = document.createElement("div");
       p.style.cssText = "font-size:0.9rem;line-height:1.6;color:#cbd5e1;margin-bottom:1.1rem;";

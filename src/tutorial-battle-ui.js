@@ -355,7 +355,7 @@ export function showTip(text) {
   ensureUi();
   tipEl.innerHTML = "";
   const arrow = document.createElement("span");
-  arrow.textContent = "👉 ";
+  arrow.textContent = "→ ";
   const span = document.createElement("span");
   span.textContent = text;
   tipEl.appendChild(arrow);

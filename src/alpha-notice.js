@@ -4,6 +4,7 @@
 //   ・「今後このモーダルを表示しない」を押した人にはこの端末で二度と出さない（localStorage）
 // という2段構えにした。文面は**初めての人・作り手でない人**に向けて、専門用語を使わずに書く。
 import { t } from "./ui-text.js";
+import { setIconLabel } from "./ui-icons.js";
 import { createBackdrop } from "./ui-helpers.js";
 
 const NEVER_KEY = "so7-alpha-notice-never"; // 端末に永続（今後表示しない）
@@ -59,15 +60,15 @@ export function showAlphaNotice() {
   const list = document.createElement("div");
   list.className = "alpha-notice-list";
   for (const [icon, headKey, bodyKey] of [
-    ["🐛", "alpha.p1.head", "alpha.p1.body"],
-    ["💬", "alpha.p2.head", "alpha.p2.body"],
-    ["🔄", "alpha.p3.head", "alpha.p3.body"],
+    ["bug", "alpha.p1.head", "alpha.p1.body"],
+    ["speech", "alpha.p2.head", "alpha.p2.body"],
+    ["refresh", "alpha.p3.head", "alpha.p3.body"],
   ]) {
     const row = document.createElement("div");
     row.className = "alpha-notice-item";
     const ic = document.createElement("div");
     ic.className = "alpha-notice-icon";
-    ic.textContent = icon;
+    setIconLabel(ic, icon, "");
     const textWrap = document.createElement("div");
     const head = document.createElement("div");
     head.className = "alpha-notice-item-head";

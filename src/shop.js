@@ -14,6 +14,7 @@
 // imagePathをそのまま使う。
 
 import { getCachedUser, getMyCurrencyBalance, isItemUnlocked, purchaseItem } from "./online.js";
+import { setIconLabel } from "./ui-icons.js";
 import { refreshCurrencyDisplay } from "./currency-display.js";
 import { SHOP_CATEGORIES, getShopCompletionStats } from "./shop-content.js";
 // 🔴【続き977】箱の絵は**既にある描き方**を使う（新しく作らない）。
@@ -238,7 +239,7 @@ function buildItemCard(item) {
     thumb.classList.add("is-locked");
     const lockBadge = document.createElement("span");
     lockBadge.className = "shop-item-thumb-lock";
-    lockBadge.textContent = "🔒";
+    setIconLabel(lockBadge, "lock", "");
     thumb.appendChild(lockBadge);
   }
   card.appendChild(thumb);

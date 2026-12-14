@@ -44,6 +44,7 @@ import {
 } from "./online.js";
 // 【続き743】この対局の山札（公式の箱／みんなのマイ山札／おまかせ）。
 import { buildDeckChoiceSummary, closeDeckChooser } from "./deck-choice-ui.js";
+import { iconEl, setIconLabel } from "./ui-icons.js";
 import { setIcon } from "./ui-icons.js"; // 【#939・続き973】パスワードの目を線画に
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
 // 🔴【#969・続き994】お試しの期間と終わりの日は noir-trial.js の1か所だけ（終われば勝手に消える）。
@@ -757,7 +758,7 @@ function wrapWithPasswordToggle(input) {
   // 🔴【#939・続き973】ユーザー報告「パスワードのとこの目が**リアルでちょっと怖いです**笑」。
   //   絵文字（👁 / 🙈）は端末によって写実的な絵になるので、他のボタンと同じ**線画**にそろえる
   //   （#912・続き938 で 🔍 📌 ⏸ を線画に替えたのと同じ話）。
-  setIcon(toggleBtn, "eye", "👁");
+  setIcon(toggleBtn, "eye", "");
   toggleBtn.setAttribute("aria-label", t("oui.L514"));
   toggleBtn.title = t("oui.L514");
   toggleBtn.style.cssText =
@@ -771,7 +772,7 @@ function wrapWithPasswordToggle(input) {
     const nowShowing = input.type === "text";
     input.type = nowShowing ? "password" : "text";
     // 隠している間は目、見えている間は斜線つきの目（同じ絵に線を足すだけ＝何のボタンか迷わない）。
-    setIcon(toggleBtn, nowShowing ? "eye" : "eye-off", nowShowing ? "👁" : "🙈");
+    setIcon(toggleBtn, nowShowing ? "eye" : "eye-off", "");
     const 札 = nowShowing ? t("oui.L514") : t("oui.L522");
     toggleBtn.title = 札;
     toggleBtn.setAttribute("aria-label", 札);
@@ -840,13 +841,13 @@ function buildPasswordDisplayRow(password) {
   refresh();
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
-  toggleBtn.textContent = "👁";
+  setIconLabel(toggleBtn, "eye", "");
   toggleBtn.title = t("oui.L570");
   toggleBtn.style.cssText = "background: none; border: none; cursor: pointer; font-size: 0.8rem; padding: 0 0.2rem; color: inherit;";
   toggleBtn.addEventListener("click", () => {
     visible = !visible;
     refresh();
-    toggleBtn.textContent = visible ? "🙈" : "👁";
+    setIconLabel(toggleBtn, visible ? "eye-off" : "eye", "");
   });
   row.appendChild(label);
   row.appendChild(valueEl);
@@ -866,8 +867,9 @@ function buildRoomRow(room) {
   label.style.cssText = "font-size: 0.85rem;";
   // 🔴【続き739】ランクの部屋も一覧に出るようになった（#682）。**どれがランクか**が
   //   分からないまま入ると、知らないうちにレートが動く。印を付ける。
-  const 印 = (room.is_ranked ? "🏆 " : "") + (room.has_password ? "🔒 " : "");
-  label.textContent = t("oui.roomRow", { lock: 印, name: room.name, n: room.member_count });
+  label.textContent = t("oui.roomRow", { lock: "", name: room.name, n: room.member_count });
+  if (room.has_password) label.prepend(iconEl("lock"));
+  if (room.is_ranked) label.prepend(iconEl("trophy"));
   row.appendChild(label);
 
   const passRow = document.createElement("div");
@@ -1189,7 +1191,8 @@ async function renderRoomChoice(user, myGeneration) {
           "display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-top: 1px solid rgba(148,163,184,0.15);";
         const info = document.createElement("span");
         info.style.cssText = "font-size: 0.82rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
-        info.textContent = t("oui.watchRow", { name: g.name || t("oui.unnamedRoom"), n: g.member_count, lock: g.has_password ? " 🔒" : "" });
+        info.textContent = t("oui.watchRow", { name: g.name || t("oui.unnamedRoom"), n: g.member_count, lock: "" });
+        if (g.has_password) info.append(iconEl("lock"));
         const watchBtn = document.createElement("button");
         watchBtn.type = "button";
         watchBtn.textContent = t("oui.L889");

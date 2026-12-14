@@ -7,6 +7,7 @@
 // （getPetEmojiForSeat が同期ロスターを見るように差し替えるだけで済むよう分離してある）。
 
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
+import { setIconLabel } from "./ui-icons.js";
 import { getSelfSeat, getSyncedIdentity, updateMyIdentity, isItemUnlocked, openShop } from "./online.js";
 import { getSeatLoadout } from "./cpu-battle-state.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
@@ -201,7 +202,8 @@ export function openPetPicker(options = {}) {
     } else {
       face = document.createElement("span");
       face.className = "pet-picker-emoji";
-      face.textContent = opt.emoji ?? "🚫"; // 「なし」は🚫で表す
+      if (opt.emoji) face.textContent = opt.emoji;
+      else setIconLabel(face, "ban", ""); // 「なし」は禁止の印で表す
     }
     const label = document.createElement("span");
     label.className = "pet-picker-label";

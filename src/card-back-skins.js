@@ -11,6 +11,7 @@
 // デザインセットに相当するため常にセットとして一括で切り替わる（個別には選べない）。
 
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
+import { setIconLabel } from "./ui-icons.js";
 import { t } from "./ui-text.js";
 import { setThumbSrc } from "./image-thumbs.js"; // UI英語化フェーズ10
 
@@ -149,7 +150,7 @@ export function openCardBackSkinPicker(options = {}) {
       swatch.classList.add("is-locked");
       const lockBadge = document.createElement("span");
       lockBadge.className = "piece-skin-swatch-lock";
-      lockBadge.textContent = `🔒${cost}`;
+      setIconLabel(lockBadge, "lock", String(cost));
       swatch.appendChild(lockBadge);
     }
     swatch.addEventListener("click", () => {

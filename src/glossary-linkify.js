@@ -105,7 +105,7 @@ export function showGlossaryPopup(term) {
 
   const titleEl = document.createElement("div");
   titleEl.className = "glossary-popup-title";
-  titleEl.textContent = `🔤 ${term}`;
+  titleEl.textContent = term;
   popupEl.appendChild(titleEl);
 
   for (const line of body) {

@@ -15,6 +15,7 @@
 // このパネルは自動で閉じる。
 
 import { subscribe, getState } from "./state.js";
+import { setIconLabel } from "./ui-icons.js";
 import {
   isOnlineMode,
   getSelfSeat,
@@ -108,7 +109,7 @@ function minimizePanel() {
   restoreIconEl = document.createElement("button");
   restoreIconEl.id = "post-game-restore-icon";
   restoreIconEl.type = "button";
-  restoreIconEl.textContent = "🏆";
+  setIconLabel(restoreIconEl, "trophy", "");
   restoreIconEl.title = t("postgamepanel.L83");
   restoreIconEl.style.cssText =
     "position: fixed; top: 0.9rem; left: 0.9rem; z-index: 10602; width: 3rem; height: 3rem; " +

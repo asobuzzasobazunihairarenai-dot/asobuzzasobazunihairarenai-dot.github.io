@@ -23,6 +23,7 @@
 //   「式を2か所に書かない」と決めて1か所にまとめた所なので、そこを通す。
 // ⚠ 条件の説明（強さ・人数・ルール）は**表から組み立てる**。手で書くと、表を直した時にズレる。
 import { CPU_RANKS, CPU_RANK_MAX, isCpuRankOpen, getTodayCpuRank, rankKanji, rankDelta } from "./cpu-rank.js";
+import { setIconLabel } from "./ui-icons.js";
 import { getClearedCpuRank, getCpuRankStat, getTodayChallengeState } from "./cpu-record.js";
 import { t } from "./ui-text.js";
 import { getLang } from "./i18n.js";
@@ -151,7 +152,8 @@ export function openCpuRankScreen({ onPick, on自由 = null } = {}) {
     const 印 = document.createElement("span");
     印.className = "cpu-rank-mark";
     // ⚠ 字だけで分かるようにする（印の絵だけに頼らない）。読み上げにも名前が乗る。
-    印.textContent = 越えた ? "✓" : 開いている ? "▶" : "🔒";
+    if (越えた) 印.textContent = "✓";
+    else setIconLabel(印, 開いている ? "play" : "lock", "");
     行.appendChild(印);
 
     const 中 = document.createElement("span");

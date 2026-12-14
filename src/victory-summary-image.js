@@ -188,7 +188,7 @@ async function preloadImages(state, seats) {
 function drawSideBand(ctx, { side, seat, isWinner, state, img, avatarCache, boardX, boardY }) {
   const color = getPieceColor(state, seat);
   const gateColor = resolveColorVar(color);
-  const crown = isWinner ? "🏆 " : "";
+  const crown = "";
   const nameLabel = `${crown}${getPlayerName(seat)}${color ? `（${color}）` : ""}`;
   const handCount = state.tokens.filter(
     (t) => t.kind === "card" && t.location.zone === "hand" && t.location.player === seat

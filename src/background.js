@@ -5,6 +5,7 @@
 // ログインするたびに復元する（online.jsのsaveMyPreference/registerAppearanceApplier参照）。
 
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
+import { setIconLabel } from "./ui-icons.js";
 import { saveMyPreference, isItemUnlocked, openShop } from "./online.js";
 import { t } from "./ui-text.js";
 import { setThumbSrc } from "./image-thumbs.js"; // UI英語化フェーズ13
@@ -105,7 +106,7 @@ export function openBackgroundPicker() {
       swatch.classList.add("is-locked");
       const lockBadge = document.createElement("span");
       lockBadge.className = "piece-skin-swatch-lock";
-      lockBadge.textContent = `🔒${cost}`;
+      setIconLabel(lockBadge, "lock", String(cost));
       swatch.appendChild(lockBadge);
     }
     swatch.addEventListener("click", () => {

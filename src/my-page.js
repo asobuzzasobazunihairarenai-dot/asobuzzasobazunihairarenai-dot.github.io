@@ -4,6 +4,7 @@
 // クリックで開く（main.js側で配線）。
 
 import { getCurrentUser, getSelfSeat, syncMyStatsProfile, getSelfRank, fetchMyTitleStats, fetchMyTitleKey, saveMyTitleKey, onAuthChange, getMyCurrencyBalance, fetchMyPlaySeconds, flushPlaySeconds } from "./online.js";
+import { setIconLabel, iconSvg } from "./ui-icons.js";
 import { getPendingPlaySeconds } from "./play-time.js"; // 【続き1073】まだ送っていないぶん
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 // ランク戦の現ランク（フェーズ4/6）。戦績システムの順位とは別物のランク戦専用のランク。
@@ -173,7 +174,7 @@ function buildEditableNameRow(seat) {
     nameEl.title = t("mypage.L165");
     nameEl.addEventListener("click", renderEdit);
     const pencil = document.createElement("span");
-    pencil.textContent = "✎";
+    setIconLabel(pencil, "pen", "");
     pencil.title = t("mypage.L169");
     pencil.className = "my-page-name-pencil";
     pencil.style.cssText = "flex: 0 0 auto; color: #94a3b8; cursor: pointer; font-size: 0.8rem; opacity: 0.8;";
@@ -702,7 +703,7 @@ async function renderTitleCollection(container) {
         // 条件だけは表示します」。何を目指せばいいかは分かるが、名前は取ってからのお楽しみにする。
         chip.innerHTML = has
           ? `<span>${t(def.labelKey)}</span>`
-          : `<span class="my-page-title-icon">🔒</span><span>？？？</span>`;
+          : `<span class="my-page-title-icon ui-icon">${iconSvg("lock")}</span><span>？？？</span>`;
         // 🔴【#650・続き740】ユーザー要望「**集めたくなるようなUIまたは工夫**」。
         //   鍵のままでも**あとどれだけか**が見えれば、次の1つを目指せる。
         //   ⚠ 名前は伏せたまま（2026-08-28 のユーザー判断「名前だけ伏せる」）。

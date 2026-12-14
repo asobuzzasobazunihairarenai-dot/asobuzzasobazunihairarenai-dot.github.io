@@ -36,7 +36,7 @@ let active = false; // 対局中か（対局中は何回でも止める）
 let armed = false; // 目印を積んであるか
 let noticeEl = null;
 let noticeTimer = null;
-let noticeText = "対戦中です。やめる時はオプション（⚙）から。";
+let noticeText = "対戦中です。やめる時はオプションから。";
 let outsideText = "もう一度「戻る」でアプリを閉じます。";
 
 // 🔴 計器（crash-blackbox が心拍で読む。ここからは blackbox を import しない＝

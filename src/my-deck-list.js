@@ -3,6 +3,7 @@
 // 各箱の複製/削除ができる。編集は my-deck-builder.js（1デッキを編集）を開く。
 
 import { syncFullScreenPageActive } from "./option-area.js";
+import { setIconLabel } from "./ui-icons.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 import { getCardImagePath, getCardIllustPath } from "./cards-data.js";
 import { getAllDecks, createDeck, deleteDeck, duplicateDeck, validateDeck, deckTotal, maxDeckSlots, getSelectedDeckId, setSelectedDeckId, saveDeck } from "./my-deck.js";
@@ -333,7 +334,7 @@ function buildLimitReachedBox(limit) {
   });
   const icon = document.createElement("div");
   icon.className = "mdl-deck-new-plus";
-  icon.textContent = "🔒";
+  setIconLabel(icon, "lock", "");
   box.appendChild(icon);
   const label = document.createElement("div");
   label.className = "mdl-deck-new-label";

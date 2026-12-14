@@ -56,10 +56,22 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-14",
-    summary: [],
-    summaryEn: [],
-    items: [],
-    itemsEn: [],
+    summary: [
+      "画面の中の絵文字をやめて、世界観に合う線画のアイコンにしました",
+      "小さな窓（モーダル）の飾りを、カードやタイトル画面と同じ刷り物の作りにしました",
+    ],
+    summaryEn: [
+      "Emoji across the app are gone, replaced by line icons drawn for this game",
+      "Dialog windows now share the printed-page styling of the cards and title screen",
+    ],
+    items: [
+      "これまで、ボタンや見出しのあちこちに絵文字が混ざっていました。端末によって絵柄も色も変わってしまい、金と墨でそろえた他の画面から浮いて見えていました。そこで画面に出る絵文字をすべてやめ、意味を担っていたところには、このゲームのために引いた線画のアイコンを置きました。錠前・杯・鈴・虫めがねのような印が、明るいテーマでも暗いテーマでも同じ太さの線で出ます。文字の大きさに合わせて絵も大きくなるので、文字を大きくして遊んでいる方でも印だけが取り残されません。",
+      "小さな窓の中に、内側の細い金の罫と四隅のかぎ飾りを入れ、見出しの下には金の罫と菱形を置きました。決定のボタンも、角を立てて金の縁と地に変え、明朝の字で組み直しています。まずはログインボーナスの窓から始めました。",
+    ],
+    itemsEn: [
+      "Until now, emoji were scattered across buttons and headings. They rendered differently on every device and clashed with the gold-and-ink look of everything else. All emoji shown on screen are gone, and anywhere one carried meaning there is now a line icon drawn for this game — a lock, a cup, a bell, and so on — in the same stroke weight in both the light and dark themes. The icons scale with the text, so they keep up if you play with a larger font.",
+      "Dialog windows now carry a thin inner gold rule with corner marks, and a gold rule with a diamond beneath the heading. The confirm button has square corners, a gold edge and ground, and is set in a serif face. The daily login window is the first to use it.",
+    ],
     fixes: [
       "CPU戦のあとに物語を始めると、前の対戦の盤面が残ったまま会話が始まっていたのを直しました。",
       "カードを手に入れた時などの小さな知らせで、右上の×が文字に重なっていたのを直しました。",

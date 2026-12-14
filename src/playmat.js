@@ -1,4 +1,5 @@
 import { t } from "./ui-text.js";
+import { setIconLabel } from "./ui-icons.js";
 import { setThumbSrc } from "./image-thumbs.js"; // UI英語化フェーズ10
 // プレイマットの選択。画像素材/プレイマット/配下に複数色（白・黒＋ゲームの7色テーマ）が
 // 用意されたため、セットアップウィザードの手順0、および左下の自分専用ステータスエリア
@@ -119,7 +120,7 @@ export function openPlaymatPicker() {
       swatch.classList.add("is-locked");
       const lockBadge = document.createElement("span");
       lockBadge.className = "piece-skin-swatch-lock";
-      lockBadge.textContent = `🔒${cost}`;
+      setIconLabel(lockBadge, "lock", String(cost));
       swatch.appendChild(lockBadge);
     }
     swatch.addEventListener("click", () => {

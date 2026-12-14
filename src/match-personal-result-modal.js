@@ -122,7 +122,7 @@ function buildLockLineChart(activePlayers, winnerSeat) {
     dot.className = "match-lock-chart-legend-dot";
     dot.style.background = color;
     item.appendChild(dot);
-    item.appendChild(document.createTextNode(`${isWinner ? "🏆 " : ""}${getPlayerName(seat)}`));
+    item.appendChild(document.createTextNode(getPlayerName(seat)));
     legend.appendChild(item);
   });
 
@@ -225,7 +225,7 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
 
         const nameEl = document.createElement("div");
         nameEl.className = "match-personal-result-name";
-        nameEl.textContent = `${entry.seat === winnerSeat ? "🏆 " : ""}${getPlayerName(entry.seat)}`;
+        nameEl.textContent = getPlayerName(entry.seat);
         row.appendChild(nameEl);
 
         // 【続き1064】ロックした色を玉で見せる（ユーザー選択の案B）。

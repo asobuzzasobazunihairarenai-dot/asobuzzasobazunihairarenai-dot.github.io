@@ -13,6 +13,7 @@
 // 作った文字列をそのまま保持し、チップをクリックした時に再表示する。
 
 import { showCardFace } from "./card-face-display.js";
+import { setIconLabel } from "./ui-icons.js";
 import { getCardImagePath, getCardBackImagePath } from "./cards-data.js";
 import { createBackdrop, createModalCloseX } from "./ui-helpers.js";
 import { getState } from "./state.js";
@@ -209,7 +210,7 @@ function buildChip(entry, isPrev = false) {
   } else if (entry.cardBack) {
     face.style.backgroundImage = `url("${getCardBackImagePath(null)}")`;
   } else {
-    face.textContent = entry.icon || "🔔";
+    setIconLabel(face, "bell", entry.icon || "");
     face.classList.add("is-icon");
   }
   // ユーザー要望2026-09-03: ロックは隅のバッジではなく、ロック演出と同じ「鎖」をカード画像の

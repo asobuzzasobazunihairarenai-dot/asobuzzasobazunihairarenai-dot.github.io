@@ -3,6 +3,7 @@
 // 単独のボタンとして左上にあったが、ここに統合し、左上はゲームタイトル表示用に空けた。
 
 import { openAdminPanel } from "./admin.js";
+import { setIconLabel } from "./ui-icons.js";
 import { getLang, setLangWithNotice, SUPPORTED_LANGS, LANG_LABEL, onLangChange } from "./i18n.js";
 import { t } from "./ui-text.js";
 // 🔴【続き1068】CPU戦開始時の「ランク戦も探す？」の出し入れ。モーダルの中の
@@ -209,7 +210,9 @@ function buildCollapsibleSection(title, buildContent, { icon, onReset } = {}) {
   const summary = document.createElement("summary");
   const titleSpan = document.createElement("span");
   titleSpan.className = "options-menu-details-title";
-  titleSpan.textContent = icon ? `${icon} ${title}` : title;
+  // 【続き1092】絵文字をやめて線画アイコンへ。知らない名前なら字だけ（空にしない）。
+  if (icon) setIconLabel(titleSpan, icon, title);
+  else titleSpan.textContent = title;
   summary.appendChild(titleSpan);
   if (onReset) {
     const resetBtn = document.createElement("button");
@@ -412,7 +415,7 @@ function buildAdvancedSection() {
         content.appendChild(afkDiffRow);
       }
     },
-    { icon: "🧪" }
+    { icon: "flask" }
   );
 }
 
@@ -1258,7 +1261,7 @@ export function initOptionsMenu() {
             content.appendChild(buildBgmVolumeRow());
           },
           {
-            icon: "🔊",
+            icon: "sound",
             // 【続き608】**既定値は sound.js の定数から読む。** 以前はここに 0.8 / 0.5 と
             // 書いてあり、既定（0.3→0.15）と食い違って**リセットすると既定より大きくなって**いた。
             // ⚠ sound_volume は 0〜1 だが sound_volume_bgm は 0〜100（online.js の読み込みが
@@ -1332,7 +1335,7 @@ export function initOptionsMenu() {
             }
           },
           {
-            icon: "💬",
+            icon: "speech",
             onReset: () => {
               setActionConfirmEnabled(true);
               setCellConfirmEnabled(true, "options-reset");
@@ -1360,7 +1363,7 @@ export function initOptionsMenu() {
             (content) => {
               content.appendChild(buildEmergencyControls());
             },
-            { icon: "🚨" }
+            { icon: "alert" }
           )
         );
       }
@@ -1391,7 +1394,7 @@ export function initOptionsMenu() {
       panel.appendChild(basicDivider);
 
       panel.appendChild(
-        buildMenuItem("📋 " + deckViewerTitle(), () => {
+        buildMenuItem(deckViewerTitle(), () => {
           close();
           openDeckViewer();
         })
@@ -1565,7 +1568,7 @@ export function initOptionsMenu() {
           );
         },
         {
-          icon: "🐢",
+          icon: "gauge",
           onReset: () => {
             setFlightAnimationDisabled(false);
             setArrivalEffectDisabled(false);
@@ -1665,7 +1668,7 @@ export function initOptionsMenu() {
           );
         },
         {
-          icon: "👀",
+          icon: "eye",
           onReset: () => {
             // 【続き640】大きさの2つは、これまでこのセクションの「戻す」の対象外だった。
             setCardPreviewSize(DEFAULT_CARD_PREVIEW_SIZE);
@@ -1712,7 +1715,7 @@ export function initOptionsMenu() {
           content.appendChild(buildCpuSpeedRow());
         },
         {
-          icon: "🤖",
+          icon: "cpu",
           onReset: () => {
             setCpuSpeed("normal");
             setCpuAutoSkipEnabled(true);
@@ -1806,7 +1809,7 @@ export function initOptionsMenu() {
           // 解除チェックボックスを見せる。
           if (isAdminUser()) {
             const dragRestrictRow = buildCheckboxRow(
-              "🔓 自動処理中も自由にドラッグする（操作制限を解除・管理者用）",
+              "自動処理中も自由にドラッグする（操作制限を解除・管理者用）",
               !isAutoDragRestrictionEnabled(),
               (checked) => {
                 setAutoDragRestrictionEnabled(!checked);
@@ -1825,7 +1828,7 @@ export function initOptionsMenu() {
 
         },
         {
-          icon: "⚙️",
+          icon: "gear",
           onReset: () => {
             setAutoProcessingEnabled(true);
             renderContent();
@@ -1893,7 +1896,7 @@ export function initOptionsMenu() {
           winNote.textContent = t("opt.notify.hint");
           content.appendChild(winNote);
         },
-        { icon: "🏆" }
+        { icon: "trophy" }
       )
     );
 
@@ -1930,7 +1933,7 @@ export function initOptionsMenu() {
               for (const 行 of 管理者だけの行) content.appendChild(行);
             },
             {
-              icon: "🔐",
+              icon: "key",
               onReset: () => {
                 // ⚠ 平らな2D表示の「戻す」は、元は「動きが重い・カクつくとき」が持っていた。
                 //   行がこちらへ移ったので、戻す口も一緒に移す。
@@ -1994,7 +1997,7 @@ export function initOptionsMenu() {
             })
             .catch(() => {});
         },
-        { icon: "📄" }
+        { icon: "doc" }
       )
     );
     // 「🐛 不具合報告」はユーザー要望でオプションメニューの外（オプションエリアのオンライン
@@ -2018,7 +2021,7 @@ export function initOptionsMenu() {
       // 『カード開発モード』として追加してほしい。もちろん管理者のみ入れるように」
       // への対応。上の「⚙ 管理者モード」と同じisAdminUser()ガードをそのまま流用する。
       panel.appendChild(
-        buildMenuItem("🃏 カード開発モード", () => {
+        buildMenuItem("カード開発モード", () => {
           close();
           openCardDevMode();
         })
@@ -2031,7 +2034,7 @@ export function initOptionsMenu() {
       //   ⚠ 画面を開け閉めするので**対局中は出さない**。
       if (!isOnlineMode() && !isCpuBattleActive()) {
         panel.appendChild(
-          buildMenuItem("📱 実機の動作確認を送る", () => {
+          buildMenuItem("実機の動作確認を送る", () => {
             close();
             void runDeviceCheckFlow();
           })
@@ -2041,7 +2044,7 @@ export function initOptionsMenu() {
       // マイページの要素をドラッグ移動・端で拡大縮小でき、設定はテキスト出力して焼き込む」。
       // profile-layout-editor.js が実体。ONにしてマイページを開くと編集ハンドル/ツールバーが出る。
       panel.appendChild(
-        buildCheckboxRow("🧩 マイページのレイアウト編集モード（管理者用）", isProfileLayoutEditMode(), (checked) => {
+        buildCheckboxRow("マイページのレイアウト編集モード（管理者用）", isProfileLayoutEditMode(), (checked) => {
           setProfileLayoutEditMode(checked);
         })
       );
@@ -2049,7 +2052,7 @@ export function initOptionsMenu() {
       // 演出されない。管理者だけが押せる『チュートリアル実績リセット』が欲しい」。物語進捗
       // (so7-eidos-progress-v1)を消して、次回タイル起動で導入から演出し直せるようにする。表示名は消さない。
       panel.appendChild(
-        buildMenuItem("🎓 チュートリアル実績をリセット（管理者用）", async () => {
+        buildMenuItem("チュートリアル実績をリセット（管理者用）", async () => {
           close();
           if (!window.confirm("物語チュートリアルの進行状況（導入既読・クリア状況など）をリセットしますか？\n次回タイル起動時に最初から演出されます（プレイヤー名は消えません）。")) return;
           try {

@@ -34,6 +34,7 @@ import {
   レシピを連想へ,
 } from "./online.js";
 import { CARD_SETS, getCardSet, isCardSetPublished } from "./card-set.js";
+import { setIconLabel } from "./ui-icons.js";
 import { getMyStacks } from "./my-stack.js";
 // 🔴【続き835】マイ山札の箱の絵（蓋にするカードのイラスト）。
 import { buildStackBoxArt } from "./stack-box-art.js";
@@ -234,7 +235,7 @@ export function openDeckChooser(gameId, { onCardSetPick = null, onChanged = null
     if (set === "random") {
       const d = document.createElement("div");
       d.className = "deck-chooser-dice";
-      d.textContent = "🎲";
+      setIconLabel(d, "dice", "");
       d.addEventListener("click", 選ぶ);
       stage.appendChild(d);
     } else if (hasDeckBoxArt(set)) {
@@ -251,7 +252,7 @@ export function openDeckChooser(gameId, { onCardSetPick = null, onChanged = null
     } else {
       const ph = document.createElement("div");
       ph.className = "deck-chooser-dice is-plain";
-      ph.textContent = "🎴";
+      setIconLabel(ph, "deck", "");
       ph.addEventListener("click", 選ぶ);
       stage.appendChild(ph);
     }

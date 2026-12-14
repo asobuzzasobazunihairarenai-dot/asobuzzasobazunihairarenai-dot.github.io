@@ -4,6 +4,7 @@
 // 瞬間だけ派手な勝利モーダルを出す（一度出したプレイヤーは、以後同じ対戦中は出し直さない）。
 
 import { getState, isOnlineMode, subscribe } from "./state.js";
+import { setIconLabel } from "./ui-icons.js";
 import { COLORS, SEAT_TO_SIDE } from "./board-layout.js";
 import { logAction } from "./action-log.js";
 import { getCardDefinition } from "./cards-data.js";
@@ -240,7 +241,7 @@ function showVictoryModal(player, onClose, { subtitleKey = "game.victory.sub" } 
 
   const trophy = document.createElement("div");
   trophy.className = "victory-modal-trophy";
-  trophy.textContent = "🏆";
+  setIconLabel(trophy, "trophy", "");
 
   const title = document.createElement("div");
   title.className = "victory-modal-title";

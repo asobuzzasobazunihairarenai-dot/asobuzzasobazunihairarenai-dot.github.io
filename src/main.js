@@ -21,6 +21,7 @@ import {
   isMyDeckHandSortEnabled,
 } from "./admin.js";
 import { 報告の縦向きを見直す } from "./report-portrait.js";
+import { setIconLabel } from "./ui-icons.js";
 import { optionLabel } from "./card-effects.js"; // UI英語化フェーズ11
 import { setThumbSrc } from "./image-thumbs.js"; // #505: 小さく出す絵は小さい版を貼る
 // 🔴【続き882】【色者】の表（どのカードが色者か・白黒の効果）。色者が2枚になったので決め打ちをやめた。
@@ -924,7 +925,7 @@ function buildMyDeckHandMark(token, origin) {
     if (origin.kind === "shared") {
       // 共有の山札には持ち主が居ないので、アバターの代わりにカードの裏を表す記号を出す。
       el.classList.add("is-shared");
-      el.textContent = "🂠";
+      setIconLabel(el, "deck", "");
     } else {
       applyAvatarContent(el, getPlayerAvatar(origin.owner));
     }
@@ -1167,7 +1168,7 @@ function buildPlayerZone(side, player, isSelf) {
     }
     const eye = document.createElement("span");
     eye.className = "hand-card-public-eye";
-    eye.textContent = "👁";
+    setIconLabel(eye, "eye", "");
     cardEl.appendChild(eye);
     fanEl.appendChild(cardEl);
   });
@@ -12588,11 +12589,11 @@ function confirmGenericYesNo(title, { yesLabel = t("game.confirm.yesPlain"), noL
     const yesBtn = document.createElement("button");
     yesBtn.className = "contact-approval-approve";
     yesBtn.type = "button";
-    yesBtn.textContent = `✅ ${yesLabel}`;
+    setIconLabel(yesBtn, "check", yesLabel);
     const noBtn = document.createElement("button");
     noBtn.className = "contact-approval-reject";
     noBtn.type = "button";
-    noBtn.textContent = `🚫 ${noLabel}`;
+    setIconLabel(noBtn, "ban", noLabel);
     // 最終防衛（ユーザー報告2026-08-24、iPhone 15 Pro Max・CPU戦「カウンターロックの
     // 『ロックしますか？』でボタンをタップしてもハイライトはされるが何も起きない」の再々発）:
     // click にも document capture（3487行の pointerdown 割り込み）にも頼らず、ボタンに直接
@@ -19575,7 +19576,7 @@ function updateMiniLockArea() {
     handBadge.title = t("game.self.handCountLabel");
     const handIcon = document.createElement("span");
     handIcon.className = "mini-lock-hand-icon";
-    handIcon.textContent = "🂠";
+    setIconLabel(handIcon, "deck", "");
     const handNum = document.createElement("span");
     handNum.className = "mini-lock-hand-count";
     handNum.textContent = String(handCountOf(p));
@@ -24096,7 +24097,7 @@ async function openAvatarPicker() {
       swatch.title = t("game.shop.buyFor", { cost });
       const lockBadge = document.createElement("span");
       lockBadge.className = "avatar-picker-swatch-lock";
-      lockBadge.textContent = `🔒${cost}`;
+      setIconLabel(lockBadge, "lock", String(cost));
       swatch.appendChild(lockBadge);
     }
     swatch.addEventListener("click", () => {
@@ -24498,7 +24499,7 @@ function updateSelfHandStatus() {
       // ひよこ🐥が出てしまっていた（ユーザー報告）。実際のペットと紛らわしくないよう、
       // クリックはできる（ペット選択を開ける）ままにしつつ、薄い肉球プレースホルダーにする。
       selfStatusPetThumbEl.querySelector("img")?.remove();
-      selfStatusPetThumbEl.textContent = "🐾";
+      setIconLabel(selfStatusPetThumbEl, "paw", "");
       selfStatusPetThumbEl.classList.add("is-empty");
     }
   }
@@ -26608,6 +26609,8 @@ function showDailyBonusToast(amount) {
   const backdrop = createBackdrop(close, { dim: true, blocksGame: false, zIndex: 10060 });
   const modal = document.createElement("div");
   modal.id = "daily-bonus-modal";
+  // 【続き1091】刷り物の装丁（内罫・四隅のかぎ・見出しの罫）。ui-v2.css が持つ。
+  modal.classList.add("so7-dress-ornate");
   const title = document.createElement("div");
   title.className = "daily-bonus-modal-title";
   title.textContent = t("game.loginBonus.title");
@@ -26632,7 +26635,7 @@ function showDailyBonusToast(amount) {
   note.className = "daily-bonus-modal-note";
   note.textContent = t("game.loginBonus.body");
   const okBtn = document.createElement("button");
-  okBtn.className = "daily-bonus-modal-ok";
+  okBtn.className = "daily-bonus-modal-ok so7-dress-ok";
   okBtn.textContent = t("game.loginBonus.claim");
   modal.appendChild(createModalCloseX(close));
   modal.appendChild(title);

@@ -9,6 +9,7 @@
 // クリックしても何も始まらず、「近日公開」の軽いトースト表示だけを返す。
 
 import { subscribe, getState } from "./state.js";
+import { setIconLabel } from "./ui-icons.js";
 import { t } from "./ui-text.js";
 import { onLangChange } from "./i18n.js";
 import { openOnlinePanel } from "./online-ui.js";
@@ -476,7 +477,7 @@ function openMatchChoiceModal(opts = {}) {
     btn.className = "home-match-choice-option";
     const iconEl = document.createElement("div");
     iconEl.className = "home-match-choice-option-icon";
-    iconEl.textContent = icon;
+    setIconLabel(iconEl, icon, "");
     const labelEl = document.createElement("div");
     labelEl.className = "home-match-choice-option-label";
     labelEl.textContent = label;
@@ -490,11 +491,11 @@ function openMatchChoiceModal(opts = {}) {
   };
 
   if (!cpuだけ) {
-    makeOption("🤝", t("home.matchChoice.friendly"), t("home.matchChoice.friendlyDesc"), () => {
+    makeOption("people", t("home.matchChoice.friendly"), t("home.matchChoice.friendlyDesc"), () => {
       closeMatchChoiceModal();
       openOnlinePanel(); // 既存の部屋モーダルへ（ホームは背後に残り、対局開始で自動で閉じる）
     });
-    makeOption("🤖", t("home.matchChoice.cpu"), t("home.matchChoice.cpuDesc"), async () => {
+    makeOption("cpu", t("home.matchChoice.cpu"), t("home.matchChoice.cpuDesc"), async () => {
       closeMatchChoiceModal();
       await startCpuBattleFromHome();
     });
