@@ -325,7 +325,8 @@ function buildCardModal() {
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: min(62rem, calc(94vw / var(--stage-scale, 1)));
     max-height: calc(92vh / var(--stage-scale, 1)); overflow-y: auto;
-    border-radius: 0.5rem; padding: 1rem; z-index: 2101;
+    /* 【続き1093】角丸はやめる（インラインなので CSS の装丁が届かない唯一の箱だった）。 */
+    border-radius: 0; padding: 1rem; z-index: 2101;
     font-family: sans-serif; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
     display: none;
   `;

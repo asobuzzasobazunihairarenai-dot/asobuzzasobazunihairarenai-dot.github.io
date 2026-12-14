@@ -2992,32 +2992,8 @@ body.ui-v2 .so7-dress-ornate::after {
     linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 100% 100% / var(--so7-dress-mark-len) 2px no-repeat,
     linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)) 100% 100% / 2px var(--so7-dress-mark-len) no-repeat;
 }
-/* ③ 見出しの下に、中央がいちばん濃い金の罫（本の扉のように） */
-body.ui-v2 .so7-dress-ornate > [class$="-modal-title"] {
-  position: relative;
-  padding-bottom: 0.55em;
-}
-/* 罫の中央に小さな菱形を1つ（本の扉の作法）。罫は中央を空けて、そこへ置く。 */
-body.ui-v2 .so7-dress-ornate > [class$="-modal-title"]::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 0.14em;
-  transform: translate(-50%, 50%) rotate(45deg);
-  width: 0.32em;
-  height: 0.32em;
-  background: var(--so7-dress-mark);
-}
-body.ui-v2 .so7-dress-ornate > [class$="-modal-title"]::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 0.14em;
-  transform: translateX(-50%);
-  width: 5.2em;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--so7-dress-mark), transparent);
-}
+/* ⚠【続き1093】ここに在った「③ 見出しの罫と菱形」は、続き1093 のブロックへ移した
+   （あちらは窓ぜんぶに当たる。ここに残すと width:5.2em と transform が混ざって罫がずれる）。 */
 /* ④ 決めのボタン。出来合いのオレンジをやめ、角を立てて金の縁＋明朝へ。
    ⚠ 大きさ（padding）は元のまま。字間を足すと末尾に余白が付いて中央がずれるので、
      同じぶんだけ text-indent で押し戻す。 */
@@ -3040,6 +3016,175 @@ body.ui-v2 .so7-dress-ok:active {
   transform: translateY(1px);
 }
 body.ui-v2.theme-light .so7-dress-ok {
+  border-color: rgba(138, 103, 41, 0.8);
+  background: linear-gradient(180deg, #d4ac5e, #b08d3f);
+  color: #fffdf8;
+}
+/* ═══════════ 【2026-12-14・続き1093】装丁を残りの窓へ広げる ═══════════
+   ユーザー指示（2026-12-14）「**残りの窓にも広げよう！**」。
+   続き1091 はログインボーナスの1枚だけに当てていた。これを窓ぜんぶへ。
+
+   🔴 **広げる前に、ぶつかる所を数えた**（推測で当てると一度に60枚以上壊れる）:
+     ・当て先で既に ::before / ::after を使っているもの … **2つだけ**
+       （.match-intro-panel ／ #shop-panel。どちらもパネルなので今回の対象外）
+     ・当て先の overflow-y: auto … 🔴 **27枚**（中身が溢れると流れる）
+     ・当て先の outline … **0件**（空いている）
+     ・地（background）を1つも持たない「透明な入れ物」… **2枚**（下の ⚠ 参照）
+     ・インラインで overflow / border-radius を書いているもの … #deck-viewer-card-modal だけ
+       （その1枚は deck-viewer.js の方で角丸をやめた）
+
+   🔴🔴 **実測して分かった、いちばん大事なこと**（本物の #so7-notice-modal で測った）:
+     中身が流れる箱の中では、**絶対配置の飾りは中身と一緒に流れてしまう**
+     （300px 流したら飾りも 240px 上へ消えた）。
+     一方 outline は**箱そのもの**に描かれるので、流しても1px も動かない。
+   ⇒ **内側の罫は ::before ではなく outline（負の offset）で描く。** これなら
+     ①流れても留まる ②擬似要素を1つも使わない（既に使っている箱と喧嘩しない）
+     ③地（background）に触らない（教訓15）④インラインの指定とも喧嘩しない
+     ⑤レイアウトに影響しない（教訓11）。
+
+   ⚠ **四隅のかぎ（続き1091 の②）は広げない。** あれは絶対配置なので、上の27枚では
+     流した時に外れる。**見せ場の小さい箱だけ**（.so7-dress-ornate を付けた箱）に残す。
+     ⇒ 代わりに広げるのは「**金の細い二重線**」──もともと枠に金の細線が1本あるので、
+     その内側へ outline をもう1本。**ユーザーが選んだ方向そのもの**
+     （2026-12-14 の選択肢の本文＝「枠を金の細い二重線に」）。
+
+   ⚠ **パネル（-panel）は入れない。** あれは全画面のページで「窓」ではない
+     （ショップ・ヘルプ・基本設定…）。続き708 で別の装丁が当たっている。
+   ⚠ **大きさ・位置・余白・地には触らない**（各画面で実測して詰めてある）。 */
+
+body.ui-v2 {
+  --so7-dress-rule: rgba(228, 200, 138, 0.3);
+  --so7-dress-mark: rgba(228, 200, 138, 0.75);
+  --so7-dress-mark-len: 0.85rem;
+}
+body.ui-v2.theme-light,
+body.ui-v2.theme-light-ingame {
+  --so7-dress-rule: rgba(138, 103, 41, 0.3);
+  --so7-dress-mark: rgba(138, 103, 41, 0.7);
+}
+
+/* ① 内側の罫（金の細い二重線の、内側の1本）。
+   当て先は「id か class が -modal で終わるもの」＝1つずつ書くと必ず書き漏らす。
+   ⚠ [class*="-modal "] は class="card-arrival-modal is-open" のように後ろに別の名前が
+     続く形を拾うため（-modal-title は -modal- なので当たらない）。
+   ⚠ 外す4枚（実測で決めた）:
+     ・#victory-modal / #sleight-ritual-modal … **演出そのもの**（続き707 と同じ）
+     ・🔴 #online-lobby-modal / #ranked-result-modal … **地を1つも持たない透明な入れ物**で、
+       紙はその中の子（.online-lobby-card ／ .ranked-result-inner）の方。入れ物に罫を描くと
+       **宙に浮く**。⇒ 入れ物は外し、**中の紙の方を当て先に足した**（窓の装丁は保つ）。
+       「地を持たないモーダル」は実測でこの2枚だけ（65枚を数えた）。
+   🔴 **:not(.is-peeking) も要る**（実測で1件落ちた）。盤面を覗くために箱を透明・半透明に
+     している最中は**罫だけが宙に残る**（stack / lock-pick / declare-colors / player-pick /
+     hand-effect-option-picker の5つがこの印を使う）。 */
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(.is-peeking),
+body.ui-v2 .online-lobby-card,
+body.ui-v2 .ranked-result-inner,
+body.ui-v2 .hand-effect-option-picker:not(.is-peeking),
+body.ui-v2 #emote-picker,
+body.ui-v2 #ranking-choice-menu {
+  outline: 1px solid var(--so7-dress-rule);
+  outline-offset: -0.34rem;
+}
+
+/* ③ 見出しの下に、中央がいちばん濃い金の罫と、小さな菱形（本の扉の作法）。
+   🔴 **当て先を数え直した**: 窓の見出しに使われている class は **132か所**あるのに、
+     -modal-title で終わるのは **30か所だけ**だった（.bug-report-title ／ .announcement-title ／
+     .cell-confirm-title … のように、窓ごとに名前がばらばら）。
+     ⇒ 名前で当てるのをやめ、「**窓の直の子で、名前が -title / -heading / -head で終わるもの**」
+     で当てる。直の子に限るのは、中の節の見出し（ショップの棚・マイページの小見出し等）まで
+     飾らないため。
+   ⚠ -subtitle は外す（副題にも菱形が付くと、1つの窓に菱形が2つ並ぶ）。
+   ⚠ 中身が流れる箱でも、この飾りは**見出しと一緒に動く**ので外れない。
+   ⚠ 見出しの擬似要素は実測で**空いている**（続き1091 の分を除いて0件）。 */
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal) > :is([class$="-title"], [class$="-heading"], [class$="-head"]):not([class$="-subtitle"]),
+body.ui-v2 .online-lobby-card > :is([class$="-title"], [class$="-heading"]),
+body.ui-v2 .ranked-result-inner > :is([class$="-title"], [class$="-heading"]),
+body.ui-v2 [class$="-modal-title"],
+body.ui-v2 [class*="-modal-title "],
+body.ui-v2 .generic-confirm-title,
+body.ui-v2 .game-intro-modal-title {
+  position: relative;
+  padding-bottom: 0.55em;
+}
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal) > :is([class$="-title"], [class$="-heading"], [class$="-head"]):not([class$="-subtitle"])::before,
+body.ui-v2 .online-lobby-card > :is([class$="-title"], [class$="-heading"])::before,
+body.ui-v2 .ranked-result-inner > :is([class$="-title"], [class$="-heading"])::before,
+body.ui-v2 [class$="-modal-title"]::before,
+body.ui-v2 [class*="-modal-title "]::before,
+body.ui-v2 .generic-confirm-title::before,
+body.ui-v2 .game-intro-modal-title::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.14em;
+  transform: translate(-50%, 50%) rotate(45deg);
+  width: 0.32em;
+  height: 0.32em;
+  background: var(--so7-dress-mark);
+}
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal) > :is([class$="-title"], [class$="-heading"], [class$="-head"]):not([class$="-subtitle"])::after,
+body.ui-v2 .online-lobby-card > :is([class$="-title"], [class$="-heading"])::after,
+body.ui-v2 .ranked-result-inner > :is([class$="-title"], [class$="-heading"])::after,
+body.ui-v2 [class$="-modal-title"]::after,
+body.ui-v2 [class*="-modal-title "]::after,
+body.ui-v2 .generic-confirm-title::after,
+body.ui-v2 .game-intro-modal-title::after {
+  /* 🔴【絵を見て直した】5.2em の罫を箱の中央に置いていたので、**見出しが左寄せの窓**
+     （不具合報告・お知らせ…）では**文字の右隣の、何も無い所**に浮いていた。
+     ⇒ 見出しの幅いっぱいに渡す（両端が薄れる罫）。これなら左寄せでも中央でも
+     「見出しの下の仕切り」として正しく読める。菱形はその罫の中央に乗る。 */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.14em;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--so7-dress-mark) 22%, var(--so7-dress-mark) 78%, transparent);
+}
+/* 見出しは明朝＋字間（続き707 は -modal-title だけに当たっていた＝30/132 しか届いていなかった）。
+   ⚠ **本文は触らない**（続き707 の決まり＝長い文が明朝になると読みにくい）。 */
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal) > :is([class$="-title"], [class$="-heading"], [class$="-head"]),
+body.ui-v2 .online-lobby-card > :is([class$="-title"], [class$="-heading"]),
+body.ui-v2 .ranked-result-inner > :is([class$="-title"], [class$="-heading"]) {
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  letter-spacing: 0.1em;
+}
+
+/* ④ 決めのボタン。出来合いの青・水色・オレンジ・緑をやめて金へ。
+   🔴 **全部を金にはしない**（色が意味を持っているものがある。実測して分けた）:
+     ・**赤は残す** … .resign-confirm-ok（投了）／.so7-confirm-modal-yes（取り消せない操作）
+       ＝危険の合図であって飾りではない。
+     ・**既に金のものは触らない** … .home-match-choice-start ／ .rank-explain-ok ／
+       .ranked-ready-start ／ .ranked-result-ok
+     ・**対局中の自前の装丁は触らない** … .declare-colors-modal-confirm ／ .stack-modal-confirm
+   ⚠ 当て先はどれも class だけの指定（実測）なので body.ui-v2 .xxx（0,2,0）で足りる。
+     同点の body.theme-light .xxx とは**後に読まれる方**が勝つ（ui-v2.css は後）。
+   ⚠ 字間を足すと末尾に余白が付いて中央がずれるので、同じぶんだけ text-indent で押し戻す。 */
+body.ui-v2 :is(.alpha-notice-ok, .announcement-ok, .bug-report-intro-ok, .bug-report-submit,
+  .card-open-prompt-yes, .confirm-modal-ok, .contact-confirm-ok, .contact-result-ok,
+  .first-login-profile-ok, .first-run-bgm-ok, .game-intro-ok, .home-resume-ask-yes,
+  .opening-setup-primary, .so7-notice-modal-ok) {
+  border-radius: 0;
+  border: 1px solid rgba(228, 200, 138, 0.7);
+  background: linear-gradient(180deg, rgba(199, 154, 71, 0.98), rgba(138, 103, 41, 0.98));
+  color: #fffaf0;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+body.ui-v2 :is(.alpha-notice-ok, .announcement-ok, .bug-report-intro-ok, .bug-report-submit,
+  .card-open-prompt-yes, .confirm-modal-ok, .contact-confirm-ok, .contact-result-ok,
+  .first-login-profile-ok, .first-run-bgm-ok, .game-intro-ok, .home-resume-ask-yes,
+  .opening-setup-primary, .so7-notice-modal-ok):hover {
+  background: linear-gradient(180deg, rgba(216, 173, 92, 1), rgba(158, 120, 50, 1));
+  border-color: rgba(240, 220, 170, 0.9);
+}
+body.ui-v2.theme-light :is(.alpha-notice-ok, .announcement-ok, .bug-report-intro-ok, .bug-report-submit,
+  .card-open-prompt-yes, .confirm-modal-ok, .contact-confirm-ok, .contact-result-ok,
+  .first-login-profile-ok, .first-run-bgm-ok, .game-intro-ok, .home-resume-ask-yes,
+  .opening-setup-primary, .so7-notice-modal-ok) {
   border-color: rgba(138, 103, 41, 0.8);
   background: linear-gradient(180deg, #d4ac5e, #b08d3f);
   color: #fffdf8;
