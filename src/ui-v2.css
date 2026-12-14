@@ -3177,12 +3177,38 @@ body.ui-v2.theme-light :is(.alpha-notice-ok, .announcement-ok, .bug-report-intro
    🔴 **background-image を使う時は、必ずロングハンドで書く。**
      `background:` の短縮で書くと **background-color が消えて窓が透ける**（窓の地は
      style.css の明暗2テーマが持っている＝教訓15・教訓9）。
-   ⚠ **#friends-modal だけ外した**。暗いテーマで自前の背景の絵（グラデーション）を持っており、
-     ここで background-image を書くと**その地が消える**。実測で、流れる窓28枚のうち
-     背景の絵を持つのは**この1枚だけ**だった（明暗の両方で数えた）。
+   ⚠ **#friends-modal だけは③で描く**（続き1095）。暗いテーマで自前の背景の絵
+     （グラデーション）を持つ唯一の窓なので、②に入れると**その地が消える**。
+     ③は「かぎ8層の下にその絵を重ねる」形にして、ここにもかぎを付けた。
    ⚠ 名簿（流れる窓）は `tools/check-dress-corners.mjs`（検査48本目）が見張る。
      CSS の @media の中と、JS のインライン指定（#deck-viewer-card-modal）も数えている。
      窓が増えて流れるようになったら、**名簿に足せと名指しで落ちる**。 */
+
+/* かぎ8本ぶんの層。**ここ1か所にだけ書く**（続き1095。それまでは①と②に同じものを
+   書き写していて、片方だけ直すと見た目がズレる形だった＝#477 の家族）。
+   ⚠ 色（--so7-dress-mark）は body で明暗が切り替わる。var() の中の var() は
+     body で解けてから下へ渡るので、ここに書いても両テーマで正しく出る。 */
+body.ui-v2 {
+  --so7-dress-corner-image:
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
+    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark));
+  --so7-dress-corner-position:
+    left 0.17rem top 0.17rem, left 0.17rem top 0.17rem,
+    right 0.17rem top 0.17rem, right 0.17rem top 0.17rem,
+    left 0.17rem bottom 0.17rem, left 0.17rem bottom 0.17rem,
+    right 0.17rem bottom 0.17rem, right 0.17rem bottom 0.17rem;
+  --so7-dress-corner-size:
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
+    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len);
+}
 
 /* ① 流れない窓 ── ::after で描く（content の上に乗るので、文字より手前） */
 body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
@@ -3196,25 +3222,9 @@ body.ui-v2 #ranking-choice-menu:not(#account-menu-modal):not(#action-log-info-mo
   position: absolute;
   inset: 0.17rem;
   pointer-events: none;
-  background-image:
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark));
-  background-position:
-    left 0.17rem top 0.17rem, left 0.17rem top 0.17rem,
-    right 0.17rem top 0.17rem, right 0.17rem top 0.17rem,
-    left 0.17rem bottom 0.17rem, left 0.17rem bottom 0.17rem,
-    right 0.17rem bottom 0.17rem, right 0.17rem bottom 0.17rem;
-  background-size:
-    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
-    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
-    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
-    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len);
+  background-image: var(--so7-dress-corner-image);
+  background-position: var(--so7-dress-corner-position);
+  background-size: var(--so7-dress-corner-size);
   background-repeat: no-repeat;
 }
 
@@ -3249,24 +3259,23 @@ body.ui-v2 :is(
   #stack-modal,
   #title-collection-modal
 ) {
-  background-image:
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark)),
-    linear-gradient(var(--so7-dress-mark), var(--so7-dress-mark));
-  background-position:
-    left 0.17rem top 0.17rem, left 0.17rem top 0.17rem,
-    right 0.17rem top 0.17rem, right 0.17rem top 0.17rem,
-    left 0.17rem bottom 0.17rem, left 0.17rem bottom 0.17rem,
-    right 0.17rem bottom 0.17rem, right 0.17rem bottom 0.17rem;
-  background-size:
-    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
-    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
-    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len),
-    var(--so7-dress-mark-len) 2px, 2px var(--so7-dress-mark-len);
+  background-image: var(--so7-dress-corner-image);
+  background-position: var(--so7-dress-corner-position);
+  background-size: var(--so7-dress-corner-size);
+  background-repeat: no-repeat;
+}
+
+/* ③ 流れる窓のうち、自前の地の絵を持つもの ── かぎ8層の**下に**その絵を重ねる。
+   🔴 ②の一覧に入れると background-image ごと置き換わって**地の絵が消える**
+     （続き1094 で、この窓だけ「かぎ無し」にしていたのはそれが理由）。
+   ⚠ 絵の値は style.css の --friends-modal-bg が正。**ここには書き写さない。**
+     明るいテーマでは none になるので、1つの規則で両テーマをまかなえる。
+   ⚠ 層が9つになるので position / size も9つぶん書く。足りないと周期的に使い回され、
+     地の絵が「13.6x2px の帯」になってしまう。
+   ⚠ 地の色（background-color）には触らない＝ロングハンドだけ（教訓9・15）。 */
+body.ui-v2 #friends-modal {
+  background-image: var(--so7-dress-corner-image), var(--friends-modal-bg);
+  background-position: var(--so7-dress-corner-position), 0 0;
+  background-size: var(--so7-dress-corner-size), 100% 100%;
   background-repeat: no-repeat;
 }

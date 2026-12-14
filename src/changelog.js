@@ -55,6 +55,37 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-15",
+    summary: [
+      "フレンドの窓にも、四隅の飾りが付きました",
+    ],
+    summaryEn: [
+      "The friends window now has ornamental corners too",
+    ],
+    items: [
+      "前回、窓の四隅に飾りの角を付けましたが、フレンドの窓だけは付いていませんでした（この窓だけ自前の地の色合いを持っていて、飾りを描くとその地が消えてしまうため）。地の色合いを飾りの下に重ねる形にして、ここにも角を付けました。明るい配色でも暗い配色でも、中身を下へ動かしている間も角は四隅に留まります。",
+    ],
+    itemsEn: [
+      "Last time every window gained ornamental corners except the friends window, which is the one window with a background tint of its own - drawing the corners there would have wiped it out. The tint is now layered underneath the corners, so this window has them too. In both light and dark themes the corners stay put while the list scrolls.",
+    ],
+    devItems: [
+      "🔴 かぎ8本の層は、①::after と ②background に**同じものを書き写していた**（片方だけ直すと見た目がズレる＝#477 の家族）。--so7-dress-corner-image / -position / -size の3つの変数に出して、①②③とも var() で引くだけにした。",
+      "③の形: `background-image: var(--so7-dress-corner-image), var(--friends-modal-bg)`。地の絵の値は style.css の変数が正で、ui-v2.css には書き写していない。明るいテーマでは変数が none になるので、1つの規則で両テーマをまかなえる。",
+      "⚠ 層が9つになるので position / size も9つぶん書く。足りないとCSSが周期的に使い回して、地の絵が「13.6x2px の帯」になる。",
+      "見張り（tools/check-dress-corners.mjs）に③の検査を足し、**7通りの壊し方**で A/B した（鎖から抜く／②にも入れる／層の順を逆にする／位置を9層ぶん書かない／③を消す／8層を書き写す／地の絵を消す）。7件とも名指しで落ちた。",
+      "実測 _p1095rig.mjs ＝ OK 11 / NG 0・例外0・本番への通信0件。🔴 A/B: 2ファイルを HEAD に戻すと OK 7 / NG 3（③④⑫が落ちる）。⚠ ⑨（流しても1画素も動かない）は旧でも通る——**旧は動くものが無かった**ため。",
+      "⑧ 63枚の地の色を HEAD と突き合わせて、変わった窓は0枚。絵も明暗の両方で見た（本物の openFriendsModal で開き、300px 流した後も角は四隅に留まっていた）。",
+    ],
+    devItemsEn: [
+      "The 8 corner layers were duplicated between the ::after rule and the background rule. They now live in --so7-dress-corner-image / -position / -size and all three rules just var() them.",
+      "Rule 3: `background-image: var(--so7-dress-corner-image), var(--friends-modal-bg)`. The tint value stays in style.css; ui-v2.css never copies it. In the light theme the variable is none, so one rule covers both themes.",
+      "With 9 layers, position and size need 9 entries too - otherwise CSS cycles the shorter list and the tint renders as a 13.6x2px strip.",
+      "The watchdog (tools/check-dress-corners.mjs) gained a rule-3 check, A/B tested 7 ways (drop from the chain / also list in rule 2 / reverse the layer order / omit the 9th position / delete rule 3 / copy the 8 layers back / remove the tint). All 7 failed by name.",
+      "Rig _p1095rig.mjs: OK 11 / NG 0, 0 exceptions, 0 calls to production. A/B against HEAD: OK 7 / NG 3. Note that check 9 (nothing moves when scrolled) passes on HEAD too - there was nothing there to move.",
+      "Check 8 compared the background colour of all 63 windows against HEAD: 0 changed. Screenshots taken in both themes through the real openFriendsModal, including after a 300px scroll.",
+    ],
+  },
+  {
     date: "2026-12-14",
     summary: [
       "画面の中の絵文字をやめて、世界観に合う線画のアイコンにしました",
