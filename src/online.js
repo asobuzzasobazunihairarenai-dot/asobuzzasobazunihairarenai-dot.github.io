@@ -1339,13 +1339,16 @@ export async function saveMyPushSubscription({ endpoint, p256dh, auth } = {}) {
 // 指定ユーザー（複数可）へプッシュ通知を送る（so7-send-push Edge Function 経由）。相手が
 // タブ/ブラウザを閉じていても届く。ランク戦のマッチ成立時に相手を呼び戻すのに使う。
 // 送信は best-effort（失敗しても呼び出し元のフローは止めない）。
-export async function sendPushToUsers(targetUserIds, { title, body, url, tag } = {}) {
+// 【続き1096】kind を足した。"friend_invite" を渡すと、Edge Function 側が
+// 「成立しているフレンド」も送信先として許し、**自分をミュートしている相手を静かに外す**。
+// その道では件数を返さない（返すと、誘った側からミュートが読めてしまう）。
+export async function sendPushToUsers(targetUserIds, { title, body, url, tag, kind } = {}) {
   if (!client || !cachedUser) return;
   const ids = (targetUserIds || []).filter(Boolean);
   if (ids.length === 0) return;
   try {
     const { data, error } = await client.functions.invoke("so7-send-push", {
-      body: { targetUserIds: ids, title, body, url, tag },
+      body: { targetUserIds: ids, title, body, url, tag, kind: kind ?? undefined },
     });
     if (error) {
       // 500等の非2xxの時、supabase-jsのerrorには理由が入らない（"non-2xx"としか出ない）。
@@ -4908,6 +4911,95 @@ export async function removeFriend(userId) {
   } catch (err) {
     console.error("removeFriend failed", err);
     return false;
+  }
+}
+
+// ── 【続き1096】フレンドを対戦に誘う / フレンドごとのミュート ──────────────────
+// ユーザー要望「誘う場合、誘われた側はどうなる？」→「③（プッシュ）もいれて、フレンド毎に
+// ミュートとかできたらいいんじゃないかな？ LINEとかと同じ仕組みにするのはどう？
+// ミュートにしてるのは相手にバレないようにするとか！」
+//
+// 🔴 **ミュートは相手に一切漏らさない。** サーバー側の決めは supabase_setup_so7.sql の
+//   「フレンドを対戦に誘う」の節を見よ（別テーブル＋自分の行だけの RLS、誘いの行は
+//   RPC 経由でしか読めない、誘った側には件数も返事も返さない）。
+// ⚠ ここは**包むだけ**。「誰に出すか・いつ出すか」は friend-invite.js が決める。
+
+// 今いる部屋へフレンドを誘う。'ok' / 'not_friend' / 'no_room' / 'invalid' / null（失敗）。
+// ⚠ 相手がミュートしていても 'ok' が返る（＝画面には「送りました」としか出ない）。
+export async function inviteFriendToRoom(userId, gameId) {
+  if (!client || !cachedUser || cachedUser.is_anonymous) return null;
+  try {
+    const { data, error } = await client.rpc("so7_invite_friend", { p_to: userId, p_game_id: gameId });
+    if (error) throw error;
+    logAction("diag-friend-invite", { action: "send", result: data ?? null, gameId });
+    return data ?? null;
+  } catch (err) {
+    console.error("inviteFriendToRoom failed", err);
+    return null;
+  }
+}
+
+// 自分宛に届いている、まだ生きている誘い（10分以内・部屋が開いている・満席でない）。
+// muted は「自分がその相手を黙らせているか」＝自分の設定。true の時は画面の札を出さない。
+export async function fetchMyInvites() {
+  if (!client || !cachedUser || cachedUser.is_anonymous) return [];
+  try {
+    const { data, error } = await client.rpc("so7_get_my_invites");
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      inviteId: r.invite_id,
+      fromUserId: r.from_user,
+      name: r.display_name || null,
+      avatar: r.avatar || null,
+      gameId: r.game_id,
+      createdAt: r.created_at || null,
+      muted: !!r.muted,
+    }));
+  } catch (err) {
+    console.error("fetchMyInvites failed", err);
+    return [];
+  }
+}
+
+// 誘いに返事をする。'accepted' / 'declined' / 'none'（もう無い）。
+// ⚠ 断ったことは誘った側に伝わらない（向こうは自分の誘いの行を読めない）。
+export async function respondInvite(inviteId, accept) {
+  if (!client || !cachedUser) return null;
+  try {
+    const { data, error } = await client.rpc("so7_respond_invite", { p_id: inviteId, p_accept: !!accept });
+    if (error) throw error;
+    logAction("diag-friend-invite", { action: accept ? "accept" : "decline", result: data ?? null });
+    return data ?? null;
+  } catch (err) {
+    console.error("respondInvite failed", err);
+    return null;
+  }
+}
+
+// その相手からの知らせを黙らせる／戻す。相手には分からない。
+export async function setFriendMute(userId, muted) {
+  if (!client || !cachedUser) return false;
+  try {
+    const { data, error } = await client.rpc("so7_set_friend_mute", { p_target: userId, p_muted: !!muted });
+    if (error) throw error;
+    return !!data;
+  } catch (err) {
+    console.error("setFriendMute failed", err);
+    return false;
+  }
+}
+
+// 自分が黙らせている相手の一覧（フレンド一覧の表示用）。
+// ⚠ so7_get_friends は1バイトも変えていない（列を足すと戻り値の型が変わる＝続き604）。
+export async function fetchMyMutes() {
+  if (!client || !cachedUser || cachedUser.is_anonymous) return new Set();
+  try {
+    const { data, error } = await client.rpc("so7_get_my_mutes");
+    if (error) throw error;
+    return new Set((data ?? []).map((r) => (typeof r === "string" ? r : r?.so7_get_my_mutes)).filter(Boolean));
+  } catch (err) {
+    console.error("fetchMyMutes failed", err);
+    return new Set();
   }
 }
 

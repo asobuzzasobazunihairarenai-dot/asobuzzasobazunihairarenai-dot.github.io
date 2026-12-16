@@ -26229,6 +26229,10 @@ body.theme-light .friend-row-sub.is-online {
   flex: none;
   display: flex;
   gap: 0.3rem;
+  /* 【続き1096】フレンドの行はボタンが3つ（誘う・通知オフ・解除）になったので、狭い画面では
+     折り返す。flex: none のままだと行からはみ出す。 */
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .friend-btn {
   padding: 0.25rem 0.6rem;
@@ -26262,6 +26266,62 @@ body.theme-light .friend-btn.is-primary {
   background: #be185d;
   border-color: #be185d;
   color: #fff;
+}
+
+/* 【続き1096】届いた「対戦のお誘い」の札（フレンドが部屋で待っている時に出る）。
+   ⚠ 中身は名前と2つのボタンだけなので**流れない**（overflow を付けない）。流れるように
+      すると、ui-v2 の四隅の飾りを別の描き方に移す必要が出る（続き1094 の決まり）。
+   ⚠ 明暗2テーマの両方に色を書く（片方だけだと文字が見えなくなる＝教訓15）。
+   ⚠ ×ボタンは付けていない（「参加する」「今はやめておく」の2つで足りる。覆いを押しても閉じる）。 */
+#friend-invite-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10721;
+  width: min(22rem, 88vw);
+  padding: 1.15rem 1.2rem 1rem;
+  background: linear-gradient(160deg, #111827, #0b1120);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 0.7rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  color: #e2e8f0;
+  text-align: center;
+}
+body.theme-light #friend-invite-modal {
+  background: #fdfbf5;
+  border-color: #cbb779;
+  color: #3a3326;
+}
+/* 見出し。名前が -title で終わる直の子なので、ui-v2 の装丁（金の罫と菱形）が自動で当たる。 */
+.friend-invite-modal-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+}
+.friend-invite-body {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin-bottom: 0.5rem;
+}
+.friend-invite-status {
+  font-size: 0.76rem;
+  opacity: 0.8;
+  min-height: 1.1em;
+  margin-bottom: 0.5rem;
+}
+.friend-invite-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+.friend-invite-actions .friend-btn {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.8rem;
 }
 
 /* 対戦終了パネルの中に出す一行（モーダルを増やさない、というユーザーとの合意）。 */

@@ -21,6 +21,12 @@
 // 居る相手」にだけ送れる:
 //   ① 同じ so7_ranked_pending_match（レディチェック待ちのグループ）＝マッチ成立通知
 //   ② 🔴【続き756】同じ対局（so7_game_seats に席がある）＝**手番が回ったことの通知**
+//   ③ 🔴【続き1096】**成立しているフレンド**＝対戦のお誘い（kind:"friend_invite"）。
+//      ⚠ この道だけは、**相手が自分をミュートしていたら静かに外す**（so7_friend_mutes）。
+//        ミュートは「知らせ方を黙らせる」ものなので、**同じ対局の手番の通知には効かせない**
+//        ——遊んでいる最中の「あなたの番です」が止まると、誰から見ても不具合に見えるため。
+//      ⚠ お誘いの時は**何通送れたかを返さない**（返すと、誘った側の画面から相手が
+//        ミュートしていることが読めてしまう＝バレる）。
 //
 // 追加(2026-09-02): 全員への「お知らせプッシュ」（ユーザー要望）。body に broadcast:true を
 // 付けると、**管理者のメールアドレスでログインしている時だけ**、購読者全員へ一斉送信する
@@ -88,6 +94,8 @@ Deno.serve(async (req) => {
     // 全員への一斉送信（管理者のみ）。それ以外は従来通り「同じレディチェックのグループ」限定。
     const broadcast = reqBody.broadcast === true;
     let subs: { endpoint: string; p256dh: string; auth_key: string }[] | null = null;
+    // 【続き1096】お誘いの時は件数を返さない（ミュートが相手にバレないように）。
+    let quiet = false;
     if (broadcast) {
       const email = (userData.user.email ?? "").toLowerCase();
       if (!ADMIN_EMAILS.includes(email)) return json({ ok: false, error: "not_authorized" }, 403);
@@ -127,8 +135,37 @@ Deno.serve(async (req) => {
           .in("game_id", myGameIds);
         for (const m of mates ?? []) if ((m as any).user_id) allowed.add((m as any).user_id);
       }
-      const targets = targetUserIds.filter((id) => id && id !== callerId && allowed.has(id));
-      if (targets.length === 0) return json({ ok: true, sent: 0, skipped: "no_shared_match" });
+      // ③ 【続き1096】成立しているフレンド（対戦のお誘いのため）。
+      const friendInvite = reqBody.kind === "friend_invite";
+      if (friendInvite) {
+        const { data: fr } = await db
+          .from("so7_friendships")
+          .select("user_a, user_b")
+          .eq("status", "accepted")
+          .or(`user_a.eq.${callerId},user_b.eq.${callerId}`);
+        for (const row of fr ?? []) {
+          const other = (row as any).user_a === callerId ? (row as any).user_b : (row as any).user_a;
+          if (other) allowed.add(other);
+        }
+      }
+      let targets = targetUserIds.filter((id) => id && id !== callerId && allowed.has(id));
+      // 🔴 お誘いの時だけ、**自分を黙らせている相手を静かに外す**。
+      //    so7_friend_mutes は本人しか読めないテーブルだが、ここは service role なので読める。
+      //    外したことは呼び出し元に返さない（下の返事を見よ）。
+      if (friendInvite && targets.length > 0) {
+        const { data: mutes } = await db
+          .from("so7_friend_mutes")
+          .select("user_id")
+          .eq("target_id", callerId)
+          .in("user_id", targets);
+        const mutedBy = new Set((mutes ?? []).map((r: any) => r.user_id));
+        targets = targets.filter((id) => !mutedBy.has(id));
+      }
+      // ⚠ お誘いの時は、送れなかった理由も件数も返さない（ミュートが読めてしまうため）。
+      if (targets.length === 0) {
+        return json(friendInvite ? { ok: true, queued: true } : { ok: true, sent: 0, skipped: "no_shared_match" });
+      }
+      quiet = friendInvite;
 
       // 送信先の subscription を引く。
       const { data, error: subErr } = await db
@@ -138,7 +175,9 @@ Deno.serve(async (req) => {
       if (subErr) return json({ ok: false, error: "subscription_lookup_failed" }, 500);
       subs = data as typeof subs;
     }
-    if (!subs || subs.length === 0) return json({ ok: true, sent: 0, skipped: "no_subscriptions" });
+    if (!subs || subs.length === 0) {
+      return json(quiet ? { ok: true, queued: true } : { ok: true, sent: 0, skipped: "no_subscriptions" });
+    }
 
     webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
     const payload = JSON.stringify({ title, body: bodyText, url, tag });
@@ -163,7 +202,7 @@ Deno.serve(async (req) => {
     if (expired.length > 0) {
       await db.from("so7_push_subscriptions").delete().in("endpoint", expired);
     }
-    return json({ ok: true, sent, total: subs.length, cleaned: expired.length });
+    return json(quiet ? { ok: true, queued: true } : { ok: true, sent, total: subs.length, cleaned: expired.length });
   } catch (err) {
     console.error("so7-send-push error", err);
     return json({ ok: false, error: (err as Error)?.message ?? "error" }, 500);

@@ -5678,3 +5678,285 @@ end;
 $$;
 revoke execute on function so7_delete_my_account() from public;
 grant execute on function so7_delete_my_account() to authenticated;
+
+-- ============================================================================
+-- 【続き1096・2026-12-16】フレンドを対戦に誘う ＋ フレンドごとのミュート
+--
+-- ユーザー要望「誘う場合、誘われた側はどうなる？」→「③（プッシュ通知）もいれて、
+-- フレンド毎にミュートとかできたらいいんじゃないかな？ LINEとかと同じ仕組みにするのは
+-- どう？ ミュートにしてるのは相手にバレないようにするとか！ 心理的な配慮をいれるかんじで！」
+--
+-- 決めたこと（LINE の「通知オフ」に合わせる）:
+--   ・誘いは**行として必ず届く**。ミュートは「**知らせ方を黙らせる**」だけで、
+--     自分からフレンド一覧を開けば静かに見える（＝断る自由も、気づかないふりも残る）。
+--   ・ミュートしていることは**相手に一切分からない**。誘った側には「送りました」としか
+--     出さない（届いたか・既読か・ミュートかは返さない）。断ったことも伝えない
+--     （フレンド申請の declined を相手に見せない既存の作法と揃える）。
+--
+-- 🔴🔴 **ミュートは別テーブルにする（so7_friendships に列を足さない）。**
+--   so7_friendships の RLS は「**自分が当事者の行は読める**」＝**相手も読める**ので、
+--   あそこに muted 列を置くと**相手の端末から素で読めてしまう**（＝バレる）。
+--   so7_friend_mutes は「自分の行だけ」の RLS にして、相手からは1行も見えないようにする。
+--
+-- ⚠ 招待のテーブルは **RLS を有効にしたまま policy を1つも置かない**＝直接は誰も読めない。
+--   読み書きは下の SECURITY DEFINER 関数だけを通す（自分宛の分しか返さない）。
+--   これが無いと、誘われた側が status を 'declined' にしたことを誘った側が読めてしまう。
+-- ============================================================================
+
+-- ── ミュート（自分 → 相手。自分にしか見えない） ──────────────────────────────
+create table if not exists so7_friend_mutes (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  target_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, target_id)
+);
+alter table so7_friend_mutes enable row level security;
+-- 🔴 自分の行だけ。相手（target_id の側）には select も通らない＝ミュートは漏れない。
+drop policy if exists "so7_friend_mutes_own" on so7_friend_mutes;
+create policy "so7_friend_mutes_own" on so7_friend_mutes for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ── 対戦のお誘い ────────────────────────────────────────────────────────────
+create table if not exists so7_friend_invites (
+  id uuid primary key default gen_random_uuid(),
+  from_user uuid not null references auth.users(id) on delete cascade,
+  to_user uuid not null references auth.users(id) on delete cascade,
+  game_id text not null,
+  status text not null default 'pending', -- pending / accepted / declined
+  created_at timestamptz not null default now(),
+  responded_at timestamptz
+);
+create index if not exists so7_friend_invites_to_idx on so7_friend_invites (to_user, status, created_at desc);
+create index if not exists so7_friend_invites_game_idx on so7_friend_invites (game_id, to_user);
+alter table so7_friend_invites enable row level security;
+-- 🔴 policy を置かない（＝直接は誰も読めない・書けない）。下の関数だけが触る。
+--    ⚠ 再実行で前の版の policy が残らないよう、念のため落としておく。
+drop policy if exists "so7_friend_invites_select" on so7_friend_invites;
+
+-- 「この誘いはまだ生きているか」の決め。誘いは**生もの**なので、古いものを有効のままに
+-- しておくと「もう誰もいない部屋」へ飛ばしてしまう。10分で切れる。
+-- ⚠ 時間はここ1か所だけに書く（クライアント側では数えない）。
+
+-- フレンドを今いる部屋へ誘う。
+--   戻り値: 'ok' / 'not_friend'（フレンドが成立していない） / 'no_room'（自分がその部屋に
+--           居ない） / 'invalid'。
+--   🔴 **ミュートされていても 'ok' を返し、行も作る。** ここで 'muted' を返すと、
+--      誘った側の画面から相手の設定が読めてしまう（＝バレる）。黙らせるのは
+--      「知らせ方」だけ（プッシュは so7-send-push 側で、画面の札は so7_get_my_invites の
+--      muted 印でクライアントが抑える）。
+create or replace function so7_invite_friend(p_to uuid, p_game_id text)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  me uuid := auth.uid();
+  ok_friend boolean;
+begin
+  if me is null then raise exception 'not_signed_in'; end if;
+  if p_to is null or p_to = me or p_game_id is null or p_game_id = '' then return 'invalid'; end if;
+
+  select exists (
+    select 1 from so7_friendships
+     where user_a = least(me, p_to) and user_b = greatest(me, p_to) and status = 'accepted'
+  ) into ok_friend;
+  if not ok_friend then return 'not_friend'; end if;
+
+  -- 誘う人自身がその部屋に居ること（部屋のidを知っているだけでは誘えない＝濫用防止）。
+  if not exists (
+    select 1 from so7_game_seats s join so7_games g on g.id = s.game_id
+     where s.game_id = p_game_id and s.user_id = me and g.status = 'open'
+  ) then
+    return 'no_room';
+  end if;
+
+  -- 溜まった古い誘いはここで掃除する（読む側で消すと、読むだけの関数が書くことになる）。
+  delete from so7_friend_invites where created_at < now() - interval '2 days';
+
+  -- 同じ相手を同じ部屋へ何度も誘っても行は増やさない（連打しても1つ）。
+  if exists (
+    select 1 from so7_friend_invites
+     where from_user = me and to_user = p_to and game_id = p_game_id
+       and status = 'pending' and created_at > now() - interval '10 minutes'
+  ) then
+    return 'ok';
+  end if;
+
+  insert into so7_friend_invites (from_user, to_user, game_id) values (me, p_to, p_game_id);
+  return 'ok';
+end;
+$$;
+revoke execute on function so7_invite_friend(uuid, text) from public;
+grant execute on function so7_invite_friend(uuid, text) to authenticated;
+
+-- 自分宛に届いている、まだ生きている誘い。相手の表示名・アバターつき
+-- （so7_user_profiles は自分の行しか読めないので、so7_get_friends と同じ理由でここで解禁する）。
+--   ⚠ 返すのは**自分宛の分だけ**。自分が出した誘いの行き先や返事は誰にも返さない。
+--   ⚠ muted は「**自分が**その相手を黙らせているか」＝自分の設定なので漏れない。
+--      これが true の時、クライアントは画面の札を出さない（一覧には静かに出す）。
+--   ⚠ 部屋が閉じた・満席になった誘いは返さない（押しても入れないものを見せない）。
+create or replace function so7_get_my_invites()
+returns table (
+  invite_id uuid,
+  from_user uuid,
+  display_name text,
+  avatar text,
+  game_id text,
+  created_at timestamptz,
+  muted boolean
+)
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not_signed_in'; end if;
+  return query
+    select
+      i.id,
+      i.from_user,
+      p.display_name,
+      p.avatar,
+      i.game_id,
+      i.created_at,
+      exists (select 1 from so7_friend_mutes m where m.user_id = me and m.target_id = i.from_user) as muted
+    from so7_friend_invites i
+    join so7_games g on g.id = i.game_id and g.status = 'open'
+    left join so7_user_profiles p on p.user_id = i.from_user
+    where i.to_user = me
+      and i.status = 'pending'
+      and i.created_at > now() - interval '10 minutes'
+      and (select count(*) from so7_game_seats s where s.game_id = i.game_id) < 4
+    order by i.created_at desc;
+end;
+$$;
+revoke execute on function so7_get_my_invites() from public;
+grant execute on function so7_get_my_invites() to authenticated;
+
+-- 誘いに返事をする。'accepted' にしておくと so7_join_room が合言葉を飛ばす（下記）。
+--   ⚠ 断ったことは**誘った側に一切返らない**（そもそも向こうは自分の誘いの行を読めない）。
+create or replace function so7_respond_invite(p_id uuid, p_accept boolean)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  me uuid := auth.uid();
+  row_to uuid;
+  row_status text;
+begin
+  if me is null then raise exception 'not_signed_in'; end if;
+  select to_user, status into row_to, row_status from so7_friend_invites where id = p_id;
+  if row_to is null then return 'none'; end if;
+  if row_to <> me then return 'none'; end if; -- 自分宛でなければ、在ることすら知らせない
+  if row_status <> 'pending' then return row_status; end if;
+  update so7_friend_invites
+     set status = case when p_accept then 'accepted' else 'declined' end, responded_at = now()
+   where id = p_id;
+  return case when p_accept then 'accepted' else 'declined' end;
+end;
+$$;
+revoke execute on function so7_respond_invite(uuid, boolean) from public;
+grant execute on function so7_respond_invite(uuid, boolean) to authenticated;
+
+-- フレンドごとのミュートを入れる／外す。
+create or replace function so7_set_friend_mute(p_target uuid, p_muted boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not_signed_in'; end if;
+  if p_target is null or p_target = me then return false; end if;
+  if p_muted then
+    insert into so7_friend_mutes (user_id, target_id) values (me, p_target)
+      on conflict (user_id, target_id) do nothing;
+  else
+    delete from so7_friend_mutes where user_id = me and target_id = p_target;
+  end if;
+  return true;
+end;
+$$;
+revoke execute on function so7_set_friend_mute(uuid, boolean) from public;
+grant execute on function so7_set_friend_mute(uuid, boolean) to authenticated;
+
+-- 自分が黙らせている相手の一覧（フレンド一覧の表示に使う）。
+--   ⚠ so7_get_friends は1バイトも変えない（列を足すと戻り値の型が変わり、前の定義の方にも
+--      drop を足して回る羽目になる＝続き604 の実害。別の小さな関数で足す方が安い）。
+create or replace function so7_get_my_mutes()
+returns setof uuid
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not_signed_in'; end if;
+  return query select target_id from so7_friend_mutes where user_id = me;
+end;
+$$;
+revoke execute on function so7_get_my_mutes() from public;
+grant execute on function so7_get_my_mutes() to authenticated;
+
+-- 🔴 so7_join_room の**置き換え**（引数も戻り値も変えていない＝上書きできる。続き1016 と同じ作法）。
+--   足したのは1つだけ: **自分宛に生きている誘いがその部屋にあれば、合言葉の照合を飛ばす。**
+--   これが無いと、誘われた側は合言葉を知らないので入れない（フレンドを誘う部屋は、
+--   通りすがりが入ってこないようクライアントが自動で合言葉を付けて作る）。
+--   ⚠ ランクの部屋の守り（続き1016）はそのまま。誘いで入れるのは合言葉だけ。
+create or replace function so7_join_room(p_game_id text, p_password_attempt text default null)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  stored_hash text;
+  profile record;
+  invited boolean;
+begin
+  if exists (select 1 from so7_game_seats where game_id = p_game_id and user_id = auth.uid()) then
+    return;
+  end if;
+
+  if exists (
+    select 1 from so7_games g
+    where g.id = p_game_id and g.is_ranked
+      and not exists (select 1 from so7_game_passwords gp where gp.game_id = g.id)
+  ) then
+    raise exception 'ranked_match_room';
+  end if;
+
+  -- 【続き1096】自分宛の誘い（まだ生きているもの）があるか。
+  select exists (
+    select 1 from so7_friend_invites i
+     where i.game_id = p_game_id and i.to_user = auth.uid()
+       and i.status in ('pending', 'accepted')
+       and i.created_at > now() - interval '10 minutes'
+  ) into invited;
+
+  if not invited then
+    select password_hash into stored_hash from so7_game_passwords where game_id = p_game_id;
+    if stored_hash is not null then
+      if p_password_attempt is null or crypt(p_password_attempt, stored_hash) <> stored_hash then
+        raise exception 'invalid_password';
+      end if;
+    end if;
+  end if;
+
+  select display_name, avatar, piece_skin_index, pet_index into profile
+  from so7_user_profiles where user_id = auth.uid();
+
+  insert into so7_game_seats (game_id, user_id, display_name, avatar, piece_skin_index, pet_index)
+  values (p_game_id, auth.uid(), profile.display_name, profile.avatar, coalesce(profile.piece_skin_index, 0), profile.pet_index);
+end;
+$$;
+revoke execute on function so7_join_room(text, text) from public;
+grant execute on function so7_join_room(text, text) to authenticated;

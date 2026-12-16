@@ -55,6 +55,41 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-16",
+    summary: [
+      "フレンドを対戦に誘えるようになりました",
+      "フレンドごとに「通知オフ」にできます（相手には分かりません）",
+    ],
+    summaryEn: [
+      "You can now invite a friend to a match",
+      "You can mute notifications per friend, and they will never know",
+    ],
+    items: [
+      "マイページの「フレンド」から、フレンドを**その場で対戦に誘える**ようになりました。部屋を先に作っておく必要はありません——「誘う」を押すと、ほかの人が入れない部屋が自動で用意され、相手にお誘いが届きます。相手がアプリを開いていればその場で札が出ますし、閉じていても**通知が届きます**（通知を許可している場合）。次にアプリを開いた時にも、フレンドの一覧にお誘いが残っています（10分間）。誘われた人は合言葉を知らなくてもそのまま参加できます。",
+      "フレンドごとに**通知オフ**にできるようになりました。通知オフにすると、その人からのお誘いで通知が鳴らず、画面に札も出ず、画面上部の数字にも入りません。それでも、自分からフレンドの一覧を開けば静かに残っているので、気が向いた時に参加できます。🔴 **通知オフにしていることは、相手には一切分かりません。** 誘った側に出るのは「誘いました」の一言だけで、届いたかどうかも、断ったかどうかも伝わりません。",
+    ],
+    itemsEn: [
+      "From My Page > Friends you can now **invite a friend to a match right away**. You do not need to make a room first: pressing Invite sets up a room nobody else can enter and sends the invite. If they have the app open, a small card appears for them; if the app is closed, **a notification reaches them** (when they have allowed notifications). The invite also waits in their friends list for 10 minutes. The person invited can join without knowing the room password.",
+      "You can now **mute notifications for a single friend**. While muted, their invites make no notification, show no card, and are not counted in the number at the top of the screen. The invite is still there, quietly, if you open your friends list yourself, so you can still join if you feel like it. 🔴 **They can never tell that you muted them.** The person inviting only ever sees \"Invited\" - never whether it arrived, and never whether you declined.",
+    ],
+    devItems: [
+      "**ミュートは別テーブル（so7_friend_mutes）にした。** so7_friendships の RLS は「自分が当事者の行は読める」＝**相手も読める**ので、あそこに muted 列を足すと相手の端末から素で読めてしまう。so7_friend_mutes は「自分の行だけ」の RLS。誘いの表（so7_friend_invites）は **RLS を有効にしたまま policy を1つも置かない**＝直接は誰も読めず、SECURITY DEFINER の関数だけが触る（これが無いと、断ったことを誘った側が読めてしまう）。",
+      "**so7_join_room を置き換えた**（引数も戻り値も変えていない＝上書き可）。足したのは「自分宛に生きている誘いがその部屋にあれば合言葉の照合を飛ばす」1点だけ。ランクの部屋の守り（続き1016）はそのまま。誘う側は合言葉つきの部屋を自動で作るので、公開ロビーから通りすがりは入れない。",
+      "**so7-send-push に③フレンドの道を足した**（kind:\"friend_invite\" の時だけ）。その道では**相手が自分をミュートしていたら静かに外す**。⚠ **同じ対局の手番の通知には効かせない**——遊んでいる最中の「あなたの番です」が止まると、誰から見ても不具合に見えるため。お誘いの時は**何通送れたかを返さない**（返すと、誘った側の画面からミュートが読めてしまう）。**再デプロイが必要。**",
+      "**実測（手元の Supabase・本番には1件も通信していない）**: サーバー側 **OK 19 / NG 0**——誘った側は誘いの表を1行も読めない／ミュートの表も相手から0件／ミュートされていても返り値は ok のまま／断っても誘った側には何も返らない／誘われていれば合言葉なしで入れる／**対照**誘われていない人は invalid_password で撥ねられる・フレンド外は not_friend・自分が居ない部屋は no_room／10分で切れる／**回帰**合言葉を知っていれば今までどおり入れる。画面側 **OK 16 / NG 0**（本物の index.html・本物のアカウント3つ）。🔴 **A/B**: 6ファイルを HEAD に戻すと **OK 4 / NG 8**。",
+      "🔴 **絵を見て2つ直した。** ①「誘う」がプッシュの往復を待っていたので、サーバー部品が止まっていると**ボタンが「誘っています...」のまま4秒以上固まった** ⇒ 投げっぱなしに（誘い自体はもう行として残っている）。②ホームを開いた直後に見に行くと**ログインボーナスの上に札が重なった** ⇒ 真ん中がふさがっている間は出さない（describeCenterBlocker）＋**最初の1回を3秒待つ**（向こうが先に出る）。",
+      "⚠ **プッシュの本体は端から端まで通していない**（VAPID の鍵が要るので手元では出せない）。確かめたのは「あの関数が出す2つの問い合わせが、このデータでどう答えるか」まで（⑱⑲）。",
+    ],
+    devItemsEn: [
+      "**Mutes live in their own table (so7_friend_mutes).** RLS on so7_friendships lets either party read the row, so a muted column there would be readable by the other person. so7_friend_mutes is own-rows-only. so7_friend_invites has RLS on with no policy at all, so nobody reads it directly - only the SECURITY DEFINER functions - otherwise the inviter could read that you declined.",
+      "**so7_join_room was replaced** (same arguments and return type, so it overwrites cleanly). The only addition: a live invite addressed to you for that room skips the password check. The ranked-room guard from continuation 1016 is untouched. The inviting side auto-creates a password-protected room, so nobody wanders in from the public lobby.",
+      "**so7-send-push gained a third path for friends** (only when kind is \"friend_invite\"). On that path, anyone who muted the caller is dropped silently. It deliberately does NOT apply to turn notifications inside a shared game, because a stalled \"your turn\" looks like a bug to everyone. On the invite path the function returns no counts at all, since counts would leak the mute. **Needs redeploying.**",
+      "**Measured against a local Supabase, with zero requests to production**: server side **OK 19 / NG 0** - the inviter can read no rows of the invite table, the mute table returns 0 rows for them, the return value stays \"ok\" even when muted, declining returns nothing to the inviter, an invited player joins without the password, and the controls hold (uninvited gets invalid_password, non-friend gets not_friend, a room you are not in gets no_room), invites expire after 10 minutes, and the old password path still works. UI side **OK 16 / NG 0** with the real index.html and three real accounts. **A/B**: reverting six files to HEAD gives **OK 4 / NG 8**.",
+      "🔴 **Two problems were found by looking at the screenshots.** The Invite button waited on the push round trip and froze on \"Inviting...\" for over four seconds when the server function was down, so the push is now fire-and-forget. And the invite card stacked on top of the login bonus, so it now holds while the centre of the screen is occupied and waits three seconds before its first look.",
+      "⚠ **The push itself was not exercised end to end** (it needs VAPID keys). What was checked is how the two queries that function issues answer against this data.",
+    ],
+  },
+  {
     date: "2026-12-15",
     summary: [
       "フレンドの窓にも、四隅の飾りが付きました",

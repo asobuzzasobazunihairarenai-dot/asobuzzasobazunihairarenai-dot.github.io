@@ -16,8 +16,13 @@ import {
   requestFriend,
   respondFriend,
   removeFriend,
+  fetchMyInvites,
+  fetchMyMutes,
   getCachedUser,
 } from "./online.js";
+// 【続き1096】誘う／通知オフ。⚠ あちらは friends-ui.js を**動的に**しか import しない
+//   （静的に繋ぐと輪になる）ので、こちらからは静的で良い。
+import { inviteFriendFromList, toggleFriendMute, acceptInvite } from "./friend-invite.js";
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
 import { setIconButtonBadge } from "./icon-action-button.js";
 import { t } from "./ui-text.js";
@@ -37,7 +42,7 @@ function makeButton(label, className, onClick) {
 }
 
 // 相手1人ぶんの行（アバターの丸・名前・オンラインの点・成績・右側のボタン群）。
-function buildPersonRow({ name, avatarUrl, online, record }, actions) {
+function buildPersonRow({ name, avatarUrl, online, record, muted }, actions) {
   const row = document.createElement("div");
   row.className = "friend-row";
 
@@ -57,6 +62,9 @@ function buildPersonRow({ name, avatarUrl, online, record }, actions) {
   const parts = [];
   if (online !== undefined) parts.push(online ? t("fr.online") : t("fr.offline"));
   if (record) parts.push(record);
+  // 【続き1096】通知オフにしている相手には、自分の画面にだけ小さく印を出す。
+  // 🔴 **相手の画面には1ミリも出ない**（so7_friend_mutes は自分の行しか読めない）。
+  if (muted) parts.push(t("fi.mutedMark"));
   sub.textContent = parts.join(" ・ ");
   if (online) sub.classList.add("is-online");
   info.appendChild(sub);
@@ -99,7 +107,12 @@ async function renderFriendsBody(container) {
   const status = emptyNote(t("fr.loading"));
   container.appendChild(status);
 
-  const [friends, recent] = await Promise.all([fetchFriends(), fetchRecentOpponents()]);
+  const [friends, recent, invites, mutes] = await Promise.all([
+    fetchFriends(),
+    fetchRecentOpponents(),
+    fetchMyInvites(),
+    fetchMyMutes(),
+  ]);
   status.remove();
   // 【#444】一覧を描くたびに、画面上部のマイページアイコンの数字も合わせる。承諾/辞退した
   // 直後（reload）もここを通るので、数字がすぐ減る。
@@ -107,7 +120,12 @@ async function renderFriendsBody(container) {
   //    もう1回走る）。
   {
     const iconBtn = document.getElementById("my-page-button");
-    const n = friends.filter((f) => f.direction === "incoming").length;
+    // 【続き1096】届いている誘いも数える。🔴 **通知オフにした相手の分は足さない**
+    //   ——数字が増えたら「来ている」と分かってしまい、黙らせた意味が無くなる。
+    //   その分はこの一覧の中にだけ静かに出る。
+    const n =
+      friends.filter((f) => f.direction === "incoming").length +
+      invites.filter((i) => !i.muted).length;
     if (iconBtn) setIconButtonBadge(iconBtn, n > 0 ? String(n) : "");
   }
 
@@ -115,6 +133,28 @@ async function renderFriendsBody(container) {
   for (const o of recent) recordByUser.set(o.userId, t("fr.record", { n: o.matches, w: o.wins }));
 
   const reload = () => renderFriendsBody(container).catch((err) => console.error("renderFriendsBody failed", err));
+
+  // ⓪ 【続き1096】届いている対戦のお誘い（相手が部屋で待っている）— 申請より急ぐので最上段。
+  //    ⚠ 通知オフにした相手の分も**ここには出す**（LINE の未読と同じ。自分から見に来た時だけ
+  //    見える＝断る自由も、やっぱり参加する自由も残す）。知らせ方だけを黙らせてある。
+  if (invites.length > 0) {
+    container.appendChild(sectionHeading(t("fi.section")));
+    for (const inv of invites) {
+      const 参加 = makeButton(t("fi.join"), "friend-btn is-primary", async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = t("fi.joining");
+        const ok = await acceptInvite(inv, null);
+        if (!ok) {
+          btn.textContent = t("fi.joinFailed");
+        }
+      });
+      container.appendChild(
+        buildPersonRow({ name: inv.name, avatarUrl: inv.avatar, muted: inv.muted }, [参加])
+      );
+    }
+    if (invites.some((i) => i.muted)) container.appendChild(emptyNote(t("fi.mutedNote")));
+  }
 
   // ① 届いている申請（相手からの pending）— 一番上に置く。
   const incoming = friends.filter((f) => f.direction === "incoming");
@@ -150,8 +190,28 @@ async function renderFriendsBody(container) {
     container.appendChild(emptyNote(t("fr.none")));
   } else {
     for (const f of mutual) {
+      const 黙らせている = mutes.has(f.userId);
+      // 【続き1096】「誘う」= 今いる部屋へ招く。部屋に居なければ合言葉つきの部屋を自動で作る。
+      // 🔴 **オフラインの相手にも出す**（プッシュで届くし、次に開いた時には一覧に残っている）。
+      const 誘う = makeButton(t("fi.invite"), "friend-btn is-primary", async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = t("fi.inviting");
+        const r = await inviteFriendFromList(f.userId, f.name);
+        // ⚠ 相手が通知オフにしていても "ok" が返る（＝ここの文面は変わらない）。
+        //    どう伝わったかを画面に出さないのが、バレないことの要。
+        btn.textContent = r === "ok" ? t("fi.invited") : r === "not_friend" ? t("fi.notFriend") : t("fi.inviteFailed");
+      });
+      const 黙らせる = makeButton(黙らせている ? t("fi.unmute") : t("fi.mute"), "friend-btn", async (e) => {
+        e.currentTarget.disabled = true;
+        await toggleFriendMute(f.userId, !黙らせている);
+        reload();
+      });
+      黙らせる.title = t("fi.muteHint");
       container.appendChild(
-        buildPersonRow({ name: f.name, avatarUrl: f.avatar, online: f.online, record: recordByUser.get(f.userId) }, [
+        buildPersonRow({ name: f.name, avatarUrl: f.avatar, online: f.online, record: recordByUser.get(f.userId), muted: 黙らせている }, [
+          誘う,
+          黙らせる,
           makeButton(t("fr.remove"), "friend-btn", async (e) => {
             if (!window.confirm(t("fr.removeConfirm", { name: f.name || t("fr.noName") }))) return;
             e.currentTarget.disabled = true;
@@ -236,7 +296,11 @@ export async function refreshFriendRequestBadge() {
   let n = 0;
   if (canUseFriends()) {
     try {
-      n = (await fetchFriends()).filter((f) => f.direction === "incoming").length;
+      // 【続き1096】届いている誘いも数える（🔴 通知オフにした相手の分は足さない）。
+      const [friends, invites] = await Promise.all([fetchFriends(), fetchMyInvites()]);
+      n =
+        friends.filter((f) => f.direction === "incoming").length +
+        invites.filter((i) => !i.muted).length;
     } catch {
       n = 0;
     }
