@@ -55,6 +55,39 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-17",
+    summary: [
+      "ひとりで遊べる「詰め7シェーズ」を足しました",
+    ],
+    summaryEn: [
+      "Added Seven Puzzle, a solo challenge",
+    ],
+    items: [
+      "ホーム画面に**詰め7シェーズ**が増えました。相手は要りません。盤面の49枚が**最初から全部表向き**で並んでいて、「**決められた手数のうちに七色をそろえられるか**」を考えて解く、詰将棋のような遊びです。画面の上に「のこり何手か」と「いま何色そろっているか」が出ます。どの道を通るかで結果が変わるので、動く前にじっくり読んでみてください。うまくいかない時は、いつでも「もう一度」で最初からやり直せます。",
+    ],
+    itemsEn: [
+      "**Seven Puzzle** has been added to the home screen. No opponent needed. All 49 board cards are **face up from the start**, and you work out whether you can lock all seven colours **within a set number of moves** - a bit like a chess problem. The top of the screen shows how many moves are left and how many colours you have. The route you take changes the outcome, so read the board before you move. You can restart from the beginning at any time with Try again.",
+    ],
+    fixes: [
+      "ひとり用の盤面で、ターンが勝手にどんどん進んでしまうことがありました。",
+    ],
+    fixesEn: [
+      "On a solo board, turns could race ahead on their own.",
+    ],
+    devItems: [
+      "【続き1097】詰め7シェーズ。盤面は state.js の TUTORIAL_SCENARIO_SETUP をそのまま使い回して宣言から組む。🔴 **盤面に置けるのは「到達しても何も起きない札」だけ**——129種を数えたところ、何も起きないのはファースト7種・エターナル7種（＋虹の欠片）だけで、通常カード19種はどれも到達で何かする（しかもザ・ギャンブル／スライトオブハンドは**乱数**、パーティ／色宣言／マスチェンジは**選択を求める**）ので「読み切る」形と噛み合わない。⇒ 地は静かな札で敷いた。静かな札は効果表を持たないので自動処理に乗らず、**到達モーダルの「このカードを手札に加える」を人が押す**形になる＝詰めの問題にちょうど欲しい形。",
+      "【続き1097】🔴🔴 **一人用ではフェイズの後片付けが一度も走らなかった**（phase-automation.js）。前のターンの残骸を片付ける条件が「phaseOwner !== player」だけだったので、席が1つしかない対局では永遠に偽になり、currentPhase=move ＋ moveActionTaken が残ったまま次のターンに入る ⇒ computeShouldEmphasize() が即 true になって**何も起きないターンが猛スピードで流れ続ける**（実測: ターン 1 → 18 → 27）。不具合#19 とまったく同じ形で、**席が変わらない場合だけ網から漏れていた**。⇒ フェイズに**ターン番号**を持たせ、番号が変わっていたら席が同じでも片付ける。⚠ 複数人の対局では席の方が先に片付けるので**何も変わらない**。",
+      "【続き1097】⚠ 残り手数は **state.turnNumber では数えない**（上の不具合を直した後も、自動進行は「することが無い」と見ればターンを閉じる）。**その人が駒を動かした回数**で数えている＝移動は必ず人の操作なので荒らされない。",
+      "【続き1097】⚠ ホームのタイルは TILES に足すだけでは画面に出ない。並べ方は home-screen.js の**鍵の明示リスト**（右の列は cpu / puzzle / friendly / tutorial / packs）で決まる。実際に1度それで出なかった。",
+    ],
+    devItemsEn: [
+      "[1097] Seven Puzzle. The board is declared through state.js TUTORIAL_SCENARIO_SETUP. 🔴 **Only cards whose arrival does nothing can be used as terrain** - of 129 definitions, only the 7 First and 7 Eternal cards (plus the rainbow shard) are silent; all 19 normal cards act on arrival, and some are **random** (Gamble, Sleight of Hand) or **ask for choices** (Party, colour declarations, Mass Change), which breaks a read-it-out puzzle. Silent cards have no effect table, so they are not auto-processed and the player presses **Add this card to your hand** on the arrival modal - exactly the interaction a puzzle wants.",
+      "[1097] 🔴🔴 **In a one-seat match the phase state was never cleaned up** (phase-automation.js). The stale-phase cleanup keyed only on phaseOwner !== player, which is never true with a single seat, so currentPhase=move plus moveActionTaken carried into the next turn and computeShouldEmphasize() immediately ended it, over and over (measured: turn 1 -> 18 -> 27). Same shape as bug #19; only the seat-never-changes case slipped through. ⇒ The phase now remembers its turn number and is cleared when the number changes. ⚠ In multi-seat matches the seat check fires first, so nothing changes.",
+      "[1097] ⚠ Moves left is **not** counted from state.turnNumber - the automation still closes turns when there is nothing to do. It counts **how many times the player moved the piece**.",
+      "[1097] ⚠ Adding a tile to TILES is not enough: home-screen.js lays tiles out from an **explicit key list** (right column: cpu / puzzle / friendly / tutorial / packs).",
+    ],
+  },
+  {
     date: "2026-12-16",
     summary: [
       "フレンドを対戦に誘えるようになりました",

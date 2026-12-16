@@ -33852,3 +33852,75 @@ body.is-phone-device .bug-report-actions {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* 【続き1097】詰め7シェーズ（一人用の問題）。 */
+/*  ⚠ 結果の窓は id が -modal で終わるので、金の罫・四隅のかぎ・見出しの菱形は
+    ui-v2.css の装丁が**自動で当たる**（続き1093/1094）。ここでは置き場所と地だけ書く。 */
+/*  ⚠ overflow は付けない（付けると「流れる窓」の名簿に足す必要が出る＝検査48本目）。 */
+#daily-puzzle-hud {
+  position: fixed;
+  top: 0.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1.1rem;
+  padding: 0.42rem 1.1rem;
+  border-radius: 0.3rem;
+  background: rgba(14, 12, 10, 0.78);
+  border: 1px solid rgba(176, 141, 63, 0.55);
+  color: #f3ead6;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none; /* 盤面の当たり判定を邪魔しない（教訓5の家族） */
+  z-index: 10398;       /* ⚠ 行動の実況（10399）より下。色者の見せ場（10400）はさらに上 */
+}
+.daily-puzzle-hud-retry {
+  pointer-events: auto; /* 枠は pointer-events:none なので、ボタンだけ戻す */
+  background: none;
+  border: 1px solid rgba(176, 141, 63, 0.5);
+  border-radius: 0.2rem;
+  padding: 0 0.5rem;
+  color: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.daily-puzzle-hud-retry:hover {
+  border-color: rgba(176, 141, 63, 0.9);
+}
+#daily-puzzle-hud.is-last .daily-puzzle-hud-turn {
+  color: #f0b45a; /* 最後の1ターンだけ色を変える（音も揺れも足さない） */
+}
+#daily-puzzle-result-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(22rem, 88vw);
+  padding: 1.5rem 1.4rem 1.3rem;
+  border-radius: 0.4rem;
+  background: #16130f;
+  border: 1px solid rgba(176, 141, 63, 0.6);
+  box-shadow: 0 1.2rem 2.6rem rgba(0, 0, 0, 0.55);
+  color: #f3ead6;
+  text-align: center;
+}
+body.theme-light #daily-puzzle-result-modal {
+  background: #fdfbf5;
+  color: #2b2419;
+}
+.daily-puzzle-result-title {
+  margin: 0 0 0.7rem;
+  font-size: 1.25rem;
+}
+.daily-puzzle-result-body {
+  margin: 0 0 1.2rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.daily-puzzle-result-actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}

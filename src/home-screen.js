@@ -218,6 +218,21 @@ const TILES = [
       });
     },
   },
+  // 【続き1097】詰め7シェーズ（一人用の問題）。ユーザー判断 2026-12-16。
+  //   「325人が来て7人しか残らなかった」の数字を見て、**2回目に開く理由**を作るために足した。
+  //   ⚠ 相手が要らない遊びなので、CPU戦の次（＝ひとりで遊べるものの並び）に置く。
+  {
+    icon: "🧩",
+    svgKey: "puzzle",
+    key: "puzzle",
+    labelKey: "home.tile.puzzle",
+    status: "ready",
+    onOpen: async () => {
+      closeHomeScreen();
+      const m = await import("./daily-puzzle.js");
+      m.startDailyPuzzle({ openHome: () => openHomeScreen() });
+    },
+  },
   {
     icon: "🤝",
     image: "assets/home-icons/friend-match.webp",
@@ -968,6 +983,9 @@ const V2_ICON = {
   // 物語チュートリアル＝案内（方位磁針）
   tutorial:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M15.4 8.6 13.4 13.4 8.6 15.4l2-4.8z"/></svg>',
+  // 【続き1097】詰め7シェーズ＝盤面のマスに立つ旗（解く目印）
+  puzzle:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="1.6"/><path d="M9.2 3.6v16.8M14.8 3.6v16.8M3.6 9.2h16.8M3.6 14.8h16.8"/><path d="M12 7.4v9.2M12 7.4l4 1.6-4 1.6"/></svg>',
   // ショップ＝手提げ袋
   shop:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 7.8h14.4l-1.2 12.4H6z"/><path d="M8.8 7.8a3.2 3.2 0 0 1 6.4 0"/></svg>',
@@ -1110,7 +1128,9 @@ function buildHomeV2(overlayEl, parts) {
   // 【#647】CPU戦とフレンドリーマッチは分かれたので、右の列は3つ並ぶ。
   // 【続き726】管理者だけ「パックを開ける」が4つ目として加わる（作る() が null を返すので
   //   管理者でなければ**この行は何も足さない**）。
-  for (const key of ["cpu", "friendly", "tutorial", "packs"]) {
+  // 🔴【続き1097】並べ方は**この鍵の一覧**で決まる。TILES に足しただけでは画面に出ない
+  //   （実際に1度それで出なかった）。詰め7シェーズは「ひとりで遊ぶもの」なので CPU戦の次。
+  for (const key of ["cpu", "puzzle", "friendly", "tutorial", "packs"]) {
     const el = 作る(key);
     if (el) {
       el.classList.add("is-card");

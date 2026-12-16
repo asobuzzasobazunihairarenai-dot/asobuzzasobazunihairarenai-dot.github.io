@@ -332,6 +332,10 @@ import { initUpdateChecker, setUpdateBannerGate, reevaluateUpdateBanner } from "
 import { initTutorialAutoStart, registerTutorialStageHelpers } from "./tutorial.js";
 // チュートリアルCPU戦（台本化された練習試合）へ、ロック効果アニメとステージ座標変換を注入する。
 import { registerTutorialBattleHelpers, isTutorialBattleActive } from "./tutorial-battle.js";
+// 【続き1097】詰め7シェーズ（一人用の問題）を解いている最中か。
+// 🔴 印だけの葉から引く。daily-puzzle.js 本体は admin.js → main.js を引くので、
+//   ここから本体を引くと循環 import になる（続き573 の TDZ）。
+import { isDailyPuzzleActive } from "./daily-puzzle-state.js";
 // 開発用: エイドス会話パネルのプレビュー（本番導線からは呼ばない。コンソールで __eidosDialogueDemo()
 // / __eidosPlayScene("eidos_first_encounter") ）。
 import { runEidosDialogueDemo, playEidosScene } from "./eidos-dialogue-fixtures.js";
@@ -17286,7 +17290,10 @@ function render() {
   flushPendingCardFlipOpens();
   // 黒のカードがロックエリアに置かれた／なないろの欠片が2枚そろった瞬間の演出（2026-09-06）。
   maybeAnnounceSpecialLockPlacement();
-  if (!isTutorialBattleActive()) checkForVictory();
+  // 🔴 詰め7シェーズの間は、ふつうの勝利演出・戦績の記録を走らせない
+  //   （7色そろえるのが問題の正解なので、毎回「勝利」として記録されてしまう）。
+  //   成功／失敗は daily-puzzle.js が state を見て自分で出す。
+  if (!isTutorialBattleActive() && !isDailyPuzzleActive()) checkForVictory();
   // 更新バナーは対局中は保留。対局終了・ホーム復帰などで状況が変わったここで再評価する。
   reevaluateUpdateBanner();
   // ユーザー要望「効果自動処理がオンの時はフェイズも自動で流れるようにしよう」。

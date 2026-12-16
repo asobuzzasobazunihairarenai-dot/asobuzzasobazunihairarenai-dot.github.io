@@ -31,6 +31,16 @@ const UI = {
     // 🔴【#647・2026-11-14】ホームから直接それぞれへ行けるように分けた。
     //   match の方は**消していない**（2択のモーダルを戻せるように残してある）。
     "home.tile.cpu": "CPU戦",
+    // 【続き1097】詰め7シェーズ（一人用の問題）
+    "home.tile.puzzle": "詰め7シェーズ",
+    "dp.movesLeft": "のこり {n} 手",
+    "dp.colors": "そろえた色 {n} / 7",
+    "dp.clearTitle": "正解！",
+    "dp.clearBody": "{n} 手で七色をそろえました。",
+    "dp.failTitle": "とどかなかった",
+    "dp.failBody": "{n} 手では七色にとどきませんでした。順番を変えてもう一度どうぞ。",
+    "dp.retry": "もう一度",
+    "dp.toHome": "タイトルに戻る",
     "home.tile.friendly": "フレンドリーマッチ",
     "home.tile.ranked": "フリーマッチ（ランク戦）",
     "home.tile.shop": "ショップ",
@@ -2883,6 +2893,16 @@ const UI = {
     "home.tile.tutorial": "Story Tutorial",
     "home.tile.match": "CPU & Friendly Match",
     "home.tile.cpu": "Play vs CPU",
+    // 【続き1097】詰め7シェーズ（一人用の問題）
+    "home.tile.puzzle": "Seven Puzzle",
+    "dp.movesLeft": "{n} moves left",
+    "dp.colors": "Colors locked {n} / 7",
+    "dp.clearTitle": "Solved!",
+    "dp.clearBody": "You locked all seven colors in {n} moves.",
+    "dp.failTitle": "Not quite",
+    "dp.failBody": "Seven colors were out of reach in {n} moves. Try a different order.",
+    "dp.retry": "Try again",
+    "dp.toHome": "Back to title",
     "home.tile.friendly": "Friendly Match",
     "home.tile.ranked": "Free Match (Ranked)",
     "home.tile.shop": "Shop",

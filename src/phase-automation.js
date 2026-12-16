@@ -240,6 +240,8 @@ queueMicrotask(() => {
 });
 
 let currentPhase = null; // null | "lock" | "hand" | "move"
+// 🔴【続き1097】このフェイズが**どのターンのもの**か。下の「前のターンの残骸を片付ける」で使う。
+let phaseTurnNumber = null;
 
 // --- #167: フェイズを共有ステートに残し、再読み込みしても続きから再開する --------------
 // オンラインで対局中にブラウザを更新すると、currentPhase はただのモジュール変数なので
@@ -1371,6 +1373,7 @@ function enterPhase__inner(phase, player) {
   const prevPhase = currentPhase;
   currentPhase = phase;
   phaseOwner = player; // このフェイズがどの席のものか（ターン境界のリセット判定に使う。#19）
+  phaseTurnNumber = getState().turnNumber ?? null; // 【続き1097】どのターンのものか
   // 🔴【B-2・2026-11-10】**案内板の発光は currentPhase と同じ所で更新する。**
   //   それまでは下の announcePhase() の後にしか無く、**自動でスキップされるフェイズ**
   //   （ロックできる札が無い／使える手札が無い）は早期 return でそこへ辿り着かなかった。
@@ -1542,6 +1545,7 @@ function clearPhase() {
   if (currentPhase === null) return;
   currentPhase = null;
   phaseOwner = null;
+  phaseTurnNumber = null;
   broadcastMyPhase(); // 自分のフェイズが終わった（＝手番が移る）ことを相手の案内板へも反映
   updatePhaseGuideGlow();
   updateSkipButtonVisibility();
@@ -1739,6 +1743,18 @@ export function reconcilePhaseAutomation() {
   // いた。フェイズの持ち主(phaseOwner)が今の駆動対象(player)と食い違っていたら、新しいターンの
   // 先頭としてリセットする（通常プレイではplayerは常に自分なので発火せず無害）。
   if (currentPhase !== null && phaseOwner !== null && phaseOwner !== player) {
+    clearPhase();
+  }
+  // 🔴🔴【続き1097】**席が1つしかない対局（詰め7シェーズ＝一人用）では、上の片付けが
+  //   一度も走らない。** phaseOwner はいつも自分なので `phaseOwner !== player` が
+  //   永遠に偽になり、前のターンの currentPhase="move" ＋ moveActionTaken が残ったまま
+  //   次のターンに入る ⇒ computeShouldEmphasize() が即 true になって、**何も起きない
+  //   ターンが猛スピードで流れ続ける**（実測: ターン1 → 18 → 27。不具合#19 とまったく
+  //   同じ形で、**席が変わらない場合だけ網から漏れていた**）。
+  //   ⇒ **ターン番号が変わっていたら**、席が同じでも新しいターンの先頭として片付ける。
+  //   ⚠ 複数人の対局では、ターンが変われば席も変わるので上の行が先に片付ける
+  //     ＝この行は**何も変えない**（clearPhase は冪等）。
+  if (currentPhase !== null && phaseTurnNumber !== null && (getState().turnNumber ?? null) !== phaseTurnNumber) {
     clearPhase();
   }
   // 【#266/#267】ユーザー報告「フェイズの切り替えが演出中（ロック演出とか）に起きます。ミニモーダルが
