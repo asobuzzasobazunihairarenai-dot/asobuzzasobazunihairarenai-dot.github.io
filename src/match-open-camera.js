@@ -94,7 +94,11 @@ export async function playMatchOpenCamera() {
   if (走っている) return;
   // ⚠ 出さない場面: 演出オフ／動きを控える設定／平面表示（3Dの回転をどれも当てていないので
   //   回しても何も起きない）／盤面がまだ無い。
-  if (!cinematicAllows("highlights")) return;
+  // 🔴🔴【続き1101】**合言葉は単数形の "highlight"。** 設定のレベル名が "highlights"（複数形）
+  //   なので取り違えて複数形で呼んでいたら、**既定のレベルでは常に false**＝ほとんどの人に
+  //   1度も出ていなかった（ユーザー報告「段位戦やってみたけど、でなかった」）。
+  //   ⚠ 他の13か所は全部 "highlight"。**検査（tools/check-cinematic-allows.mjs）で見張る。**
+  if (!cinematicAllows("highlight")) return;
   if (isArrivalEffectDisabled()) return;
   try {
     if (isFlatten2dMode()) return;
