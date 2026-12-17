@@ -4372,6 +4372,19 @@ function showDeclaredColorsIndicator(fromPlayer, colors) {
     const dot = document.createElement("div");
     dot.className = "declared-colors-indicator-swatch";
     dot.style.setProperty("--swatch-color", `var(--color-${color})`);
+    // 🔴【#1026・続き1099】**紋様も選ぶ画面とそろえる。** 形だけ四角にして紋様が無いと、
+    //   選んだ時に見ていたものと別の札に見える（報告「ここが丸のままです」の延長）。
+    //   ⚠ 絵の場所は piece-skins.js が唯一の持ち主（パスをここで組み立てない＝続き886）。
+    //   ⚠ **既定のスキン（variant 0）＝色ごとの本来の紋様**（買ったスキンではない）。
+    //   🔴 **document 基準の絶対URLにする。** カスタムプロパティの中の `url()` は
+    //     **それを使う CSS ファイル**を基準に解かれるので、相対のままだと style.css の隣
+    //     （/src/assets/...）を取りに行って**7色とも404**になる（続き1060 の実害）。
+    try {
+      const 紋様のURL = new URL(getSkinImagePathForVariant(color, 0), document.baseURI).href;
+      dot.style.setProperty("--swatch-art", `url("${紋様のURL}")`);
+    } catch (err) {
+      /* 絵が引けない色（将来増えるかもしれない）は、地の色だけで出す */
+    }
     dot.title = colorLabel(color) ?? color;
     swatches.appendChild(dot);
   }
@@ -26279,9 +26292,25 @@ function turnAnnounceLook(player) {
 // （続き454の『待ちには例外なく上限を付ける』を満たしている）。
 // 告知そのものの表示時間は 2.2 秒（turn-announce.js）なので、その分だけ中央を予約する。
 const TURN_ANNOUNCE_HOLD_MS = 2200;
+// 🔴【#1027・続き1099】ユーザー報告「**色者のターン終了時演出が始まる前に次のターンの
+//   表示が出た**」。中央の順番待ち（waitForNoticeSlot）は**その時すでに出ている物**しか
+//   見ないので、これから出る見せ場には間に合わない——色者は `flipShikijaRivals()` →
+//   捨て札（オンラインでは通信）→ … と await を重ねてから見せ場を出すため、**まだ中央が
+//   空いている間に告知が滑り込む**。⇒ 色者の解決そのものを控えておき、告知だけがそれを待つ。
+//   ⚠ **上限を付ける**（続き454「待ちには例外なく上限を付ける」）。色者が人の選択を挟んで
+//     長引いても、告知は必ず出る。⚠ 待つのは告知だけ＝**対局の進行は1ミリも止めない**。
+//   ⚠ オンラインで**担当でない端末**（色者を走らせない側）では控えが立たないので、
+//     そちらは今までどおり（見せ場が出ていれば waitForNoticeSlot が拾う）。**未確認。**
+const SHIKIJA_ANNOUNCE_WAIT_MAX_MS = 12000;
+let 色者の解決 = null;
 function announceTurnChangeWhenCenterIsFree(player) {
   const look = turnAnnounceLook(player);
-  waitForNoticeSlot(TURN_ANNOUNCE_HOLD_MS)
+  const 色者待ち = 色者の解決
+    ? Promise.race([色者の解決, new Promise((r) => setTimeout(r, SHIKIJA_ANNOUNCE_WAIT_MAX_MS))])
+    : Promise.resolve();
+  色者待ち
+    .catch(() => {})
+    .then(() => waitForNoticeSlot(TURN_ANNOUNCE_HOLD_MS))
     .catch(() => {})
     .then(() => {
       setTurnAnnounceActive(true);
@@ -26357,7 +26386,14 @@ subscribe(() => {
       // ① 平和への願い: 「次のあなたのターンの開始時」。
       resolvePeaceWishesAtTurnStart(turnPlayer).catch((err) => console.error("resolvePeaceWishesAtTurnStart failed", err));
       // ② 我忘れの白き龍の【色者】: 「各プレイヤーのターン終了時」＝今終わったターンのぶん。
-      resolveShikijaAtTurnEnd(prevTurnPlayerForAnnouncement).catch((err) => console.error("resolveShikijaAtTurnEnd failed", err));
+      // 🔴【#1027・続き1099】**告知がこれを待てるように控える。** ここは await しない
+      //   （対局を止めない）ままで、待つのは告知だけ。上は announceTurnChangeWhenCenterIsFree。
+      色者の解決 = resolveShikijaAtTurnEnd(prevTurnPlayerForAnnouncement).catch((err) => console.error("resolveShikijaAtTurnEnd failed", err));
+      ((この回) => {
+        この回.finally(() => {
+          if (色者の解決 === この回) 色者の解決 = null;
+        });
+      })(色者の解決);
       // ③ 1st EDITION の【状況】カード: 「自分のターン開始時に」。
       resolveSituationAtTurnStart(turnPlayer).catch((err) => console.error("resolveSituationAtTurnStart failed", err));
     }
