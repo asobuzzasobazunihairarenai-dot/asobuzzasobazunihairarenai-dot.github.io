@@ -1870,8 +1870,37 @@ export function reconcilePhaseAutomation() {
 // --- ムーブフェイズ: 移動・接触できるマスをハイライトし、両方無ければ自動でルール上の
 // 救済（隣の空マスへ山札から1枚表向きに置いてターン終了）を行う。 -----------------------
 let highlightedMoveCellEls = [];
+
+// 🔴【続き1105】移動先・接触先のマスから「光が立ち上る」見せ方（CSSは style.css の
+// .so7-move-glow-flame / .so7-move-glow-ring）。ユーザー要望「枠をもっと目立たせて。
+// 炎のような光が直上方向にランダムな高さで少し立ち上っているとか」「四辺が連なるように」。
+// ⚠ 擬似要素（::before/::after）では足りない——::after はもう「候補以外を暗くする」幕で
+//   使っており、そもそも**壁4枚＋輪2つ＝6個**は擬似要素2つでは入らない。
+// ⚠ 壁は pointer-events: none なので、当たり判定（main.js の elementsFromPoint 方式）には
+//   1つも入らない。ゲートマスの台座（buildGatePedestal）と同じ作法。
+const MOVE_GLOW_SIDES = ["n", "s", "w", "e"];
+function addMovableGlow(el) {
+  removeMovableGlow(el);
+  for (const side of MOVE_GLOW_SIDES) {
+    const wall = document.createElement("div");
+    wall.className = `so7-move-glow-flame so7-move-glow-flame-${side}`;
+    el.appendChild(wall);
+  }
+  for (const n of [1, 2]) {
+    const ring = document.createElement("div");
+    ring.className = `so7-move-glow-ring so7-move-glow-ring-${n}`;
+    el.appendChild(ring);
+  }
+}
+function removeMovableGlow(el) {
+  for (const g of el.querySelectorAll(":scope > .so7-move-glow-flame, :scope > .so7-move-glow-ring")) g.remove();
+}
+
 function clearMovableHighlights() {
-  for (const el of highlightedMoveCellEls) el.classList.remove("phase-move-highlight", "phase-contact-highlight");
+  for (const el of highlightedMoveCellEls) {
+    el.classList.remove("phase-move-highlight", "phase-contact-highlight");
+    removeMovableGlow(el);
+  }
   highlightedMoveCellEls = [];
   document.body.classList.remove("phase-move-picking");
 }
@@ -1943,6 +1972,7 @@ function reconcileMovePhase(player) {
       const el = table.querySelector(`.cell[data-row="${loc.row}"][data-col="${loc.col}"]`);
       if (el) {
         el.classList.add("phase-move-highlight");
+        addMovableGlow(el);
         highlightedMoveCellEls.push(el);
       }
     }
@@ -1950,6 +1980,7 @@ function reconcileMovePhase(player) {
       const el = table.querySelector(`.cell[data-row="${loc.row}"][data-col="${loc.col}"]`);
       if (el) {
         el.classList.add("phase-contact-highlight");
+        addMovableGlow(el);
         highlightedMoveCellEls.push(el);
       }
     }

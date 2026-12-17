@@ -12896,15 +12896,29 @@ body.reduce-glow #phase-guide-bar button.is-current-phase {
 /* ムーブフェイズの移動可能／接触可能ハイライト。既存のcard-effect-target-cell
    （黄色、クリックして選ぶ候補）とは別物であることが分かるよう、移動可能は緑、
    接触可能はオレンジにする。 */
+/* 🔴【続き1105】ユーザー報告「**カードの枠はそのカードの色がわかるようになってるんだけど、
+   それがハイライトで隠れちゃってる気がする**」。実測すると、緑の枠は outline-offset: -3px ＝
+   **マスの内側 0〜3px** に描かれ、カードの色の枠は **2.73〜4.73px**（.board-card は inset: 3%、
+   枠は 0.16rem）＝**隣り合って接していた**。重なりは 0.27px しかないが、遠目には
+   「緑の太い線の内側に細い色の線」にしか見えず、**色の線が緑の一部に見える**。
+   ⇒ outline-offset を **+1px（マスの外）** へ出す。マス同士の隙間は 0.2rem（3.2px）あるので
+     ここに収まり、カードの色の枠との間に**マスの地の 3.7px**が空いて見分けが付く。
+   ⚠ レイアウトには1pxも影響しない（outline は場所を取らない＝教訓11）。 */
 .cell.phase-move-highlight {
   outline: 3px solid rgba(74, 222, 128, 0.85);
-  outline-offset: -3px;
+  outline-offset: 1px;
   animation: phase-move-highlight-pulse 1.4s ease-in-out infinite;
+  --so7-move-glow-stops: rgba(74, 222, 128, 0.5), rgba(74, 222, 128, 0.16) 28%, rgba(74, 222, 128, 0) 64%;
+  --so7-move-glow-ring: rgba(74, 222, 128, 0.5);
+  --so7-move-glow-ring-fade: rgba(74, 222, 128, 0);
 }
 .cell.phase-contact-highlight {
   outline: 3px solid rgba(251, 146, 60, 0.9);
-  outline-offset: -3px;
+  outline-offset: 1px;
   animation: phase-contact-highlight-pulse 1.4s ease-in-out infinite;
+  --so7-move-glow-stops: rgba(251, 146, 60, 0.5), rgba(251, 146, 60, 0.16) 28%, rgba(251, 146, 60, 0) 64%;
+  --so7-move-glow-ring: rgba(251, 146, 60, 0.5);
+  --so7-move-glow-ring-fade: rgba(251, 146, 60, 0);
 }
 /* ユーザー報告「接触できる相手の駒がなぜかペッちゃんこです」の原因・修正: opacity（0.7↔1）で
    パルスさせていたが、opacityが1未満の要素はブラウザが独立した合成レイヤーへ強制的に
@@ -12919,6 +12933,96 @@ body.reduce-glow #phase-guide-bar button.is-current-phase {
 @keyframes phase-contact-highlight-pulse {
   0%, 100% { outline-color: rgba(251, 146, 60, 0.9); }
   50% { outline-color: rgba(251, 146, 60, 0.35); }
+}
+/* 🔴【続き1105】ユーザー要望「**枠をもっと目立たせて。炎のような光が直上方向に
+   ランダムな高さで少し立ち上っているとか**」→ 作って見せたら「**四辺が連なるように
+   できる？ 今、途切れているように見える**」。
+   ⚠ **最初に作った試作は、画面の方を向いた板を4枚並べる形**（billboard）だった。あれは
+     板の端が角まで届かず、**四隅が必ず欠ける**（板は長方形なので、辺の長さを伸ばすと
+     今度は角で重なって濃くなる）。
+   ⇒ **本物の3Dの壁4枚**にした。ゲートマスの台座（.gate-pedestal、buildGatePedestal）が
+     同じ「マスの縁から立てた4枚の壁」を既にやっている**実績のある形**で、4枚の壁は
+     **角で辺を共有する＝原理的に途切れない**。
+   ⓘ 壁は4枚とも同じ定義（bottom:100% ＋ transform-origin: 0% 100% ＋ rotateX(-90deg)）で、
+     西/東は rotateZ(90deg) を先に掛けて立てる向きだけ変える。南だけは基準の辺が
+     マスの下端なので top:100% ＋ transform-origin: 0% 0% ＋ rotateX(90deg)（＝上下が逆に
+     なるので、光のグラデーションも to bottom にしてある）。
+   ⚠ **opacity も filter も使わない**（.cell は preserve-3d で立体駒を子に持つ＝平面化の罠）。
+     炎の揺らぎは **background-size の縦だけ**を伸び縮みさせて出す（背景の絵の話なので
+     合成レイヤーを分けない）。4枚は**長さも間も別々**にしてあるので、揃って動かない。
+   ⚠ 壁も輪も **pointer-events: none**（当たり判定＝elementsFromPoint に一切入らない）。
+   ⚠ 輪は inset: -1px ＝**マスの縁より外**。カードは inset: 3% なので、輪がカードの色の枠に
+     重なることはない（上の①と同じ理由）。 */
+:root {
+  /* 壁の高さ。盤面は上から見下ろしているので、**画面上の立ち上がりは高さの4割ほど**にしか
+     ならない（実測: 1.5rem＝24px の壁が画面では 10px）。2.6rem でようやく 17px 立つ。 */
+  --so7-move-glow-height: 2.6rem;
+  /* 壁をマスの縁より少し外へ出す幅。マス同士の隙間（0.2rem）に収め、光のいちばん明るい
+     根元が**カードの色の枠に乗らない**ようにする（続き1105 の①と同じ理由）。 */
+  --so7-move-glow-out: 0.16rem;
+}
+.so7-move-glow-flame {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+  height: var(--so7-move-glow-height);
+  pointer-events: none;
+  transform-origin: 0% 100%;
+  background-image: linear-gradient(to top, var(--so7-move-glow-stops));
+  background-repeat: no-repeat;
+  background-position: 50% 100%;
+  background-size: 100% 100%;
+  animation: so7-move-glow-flicker 1.7s ease-in-out infinite;
+}
+/* ⚠ translate は**回転より左**に書く（＝盤面の平面での移動が最後に効く）。右に書くと
+     立てた後の壁の中での移動になり、外へ出ずに壁が伸びるだけになる。 */
+.so7-move-glow-flame-n { transform: translateY(calc(-1 * var(--so7-move-glow-out))) rotateX(-90deg); }
+.so7-move-glow-flame-w {
+  transform: translateX(calc(-1 * var(--so7-move-glow-out))) rotateZ(90deg) rotateX(-90deg);
+  animation-duration: 2.3s;
+  animation-delay: -0.6s;
+}
+.so7-move-glow-flame-e {
+  transform: translateX(calc(100% + var(--so7-move-glow-out))) rotateZ(90deg) rotateX(-90deg);
+  animation-duration: 1.9s;
+  animation-delay: -1.15s;
+}
+.so7-move-glow-flame-s {
+  bottom: auto;
+  top: 100%;
+  transform-origin: 0% 0%;
+  transform: translateY(var(--so7-move-glow-out)) rotateX(90deg);
+  background-image: linear-gradient(to bottom, var(--so7-move-glow-stops));
+  background-position: 50% 0%;
+  animation-duration: 2.1s;
+  animation-delay: -0.35s;
+}
+@keyframes so7-move-glow-flicker {
+  0%, 100% { background-size: 100% 70%; }
+  35% { background-size: 100% 118%; }
+  62% { background-size: 100% 88%; }
+}
+.so7-move-glow-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: 0.25rem;
+  border: 1.5px solid var(--so7-move-glow-ring);
+  pointer-events: none;
+  animation: so7-move-glow-rise 2.4s ease-out infinite;
+}
+.so7-move-glow-ring-2 { animation-delay: -1.2s; }
+@keyframes so7-move-glow-rise {
+  0% { transform: translateZ(0.05rem); border-color: var(--so7-move-glow-ring); }
+  100% { transform: translateZ(2.6rem); border-color: var(--so7-move-glow-ring-fade); }
+}
+/* 「動きを控える」設定では止めるだけ（消しはしない＝目立たせる役目は残す）。 */
+body.reduce-glow .so7-move-glow-flame,
+body.reduce-glow .so7-move-glow-ring {
+  animation: none;
+}
+body.reduce-glow .so7-move-glow-ring {
+  transform: translateZ(0.05rem);
 }
 body.reduce-glow .cell.phase-move-highlight,
 body.reduce-glow .cell.phase-contact-highlight {
@@ -12942,7 +13046,11 @@ body.phase-move-picking .cell:not(.phase-move-highlight):not(.phase-contact-high
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgba(0, 0, 0, 0.55);
+  /* 🔴【続き1105】ユーザー報告「**移動先以外がグレーアウトして見にくい。とはいえ
+     グレーアウトで移動先が分かりやすいのはいい**」⇒ 濃さをユーザーが選んだ 18% へ
+     （4段階を本物の画面で並べて見てもらった）。薄くしたぶんの「移動先の目立ち」は、
+     下の立ち上る光で補っている。 */
+  background: rgba(0, 0, 0, 0.18);
   pointer-events: none;
 }
 

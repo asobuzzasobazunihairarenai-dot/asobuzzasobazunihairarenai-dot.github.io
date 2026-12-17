@@ -55,6 +55,47 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-18",
+    summary: [
+      "移動できるマスから、炎のような光が立ち上るようになりました",
+      "移動先をさがしている間、まわりのマスが暗くなりすぎないようにしました",
+    ],
+    summaryEn: [
+      "Squares you can move to now send up a flame of light",
+      "The rest of the board no longer goes so dark while you pick a square",
+    ],
+    items: [
+      "ムーブフェイズで移動できるマス・接触できるマスの四辺から、炎のような光がゆらぎながら立ち上るようになりました。四辺はつながっていて、角で途切れません。接触できる相手のマスは橙色です。「動きを控える」設定にしている時は、光は出たままでゆらぎだけが止まります。",
+      "移動先をさがしている間、候補ではないマスにかぶせる暗さをこれまでの3分の1ほどにしました。どのマスに何のカードが置いてあるかを見ながら移動先を選べます。",
+    ],
+    itemsEn: [
+      "In the move phase, a flickering flame of light now rises from all four edges of every square you can move to, and from squares where you can touch a rival (those are orange). The four sides join at the corners, so the light never breaks. With Reduced motion on, the light stays but stops flickering.",
+      "While you are choosing where to move, the squares that are not candidates are now only about a third as dark as before, so you can still read which card is on each square while you decide.",
+    ],
+    fixes: [
+      "移動先のマスで、カードの色の枠がハイライトにまぎれて見えにくかったのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed the colour band around a card being hard to tell apart from the move highlight.",
+    ],
+    devItems: [
+      "【続き1105】立ち上る光は .cell に入れた**本物の3Dの壁4枚**（.so7-move-glow-flame）＋昇る輪2つ（.so7-move-glow-ring）。ゲートマスの台座（buildGatePedestal）と同じ preserve-3d の作りで、4枚の壁は角で辺を共有するため**原理的に途切れない**。画面に正対する板（billboard）を4枚並べる試作は、板が長方形なので**四隅が必ず欠ける**ため採らなかった（ユーザー報告「四辺が連なるようにできる？ 今、途切れているように見える」）。",
+      "opacity も filter も使っていない（.cell は preserve-3d で立体駒を子に持つ＝平面化の罠）。炎のゆらぎは background-size の**縦だけ**を 70%↔118% で伸び縮みさせて出し、4枚は長さも間も別々にしてある。壁も輪も pointer-events: none なので当たり判定（elementsFromPoint）には1つも入らない。",
+      "ユーザー報告「カードの枠はそのカードの色がわかるようになってるんだけど、それがハイライトで隠れちゃってる気がする」。実測すると緑の帯は**マスの内側 0〜3px**、カードの色の帯は **2.73〜4.73px** で**隣り合って接していた**（間 -0.27px）。outline-offset を -3px → +1px（マスの外）へ出して **3.73px** 空けた。壁も --so7-move-glow-out（0.16rem）ぶん外へ出してあり、いちばん明るい根元がカードの色の枠に乗らない。",
+      "壁の高さは 2.6rem。盤面は見下ろしているので**画面上の立ち上がりは高さの4割ほど**にしかならない（実測: 1.5rem＝24px の壁が画面では 10px、2.6rem で 17px）。",
+      "本物の画面の台（_p1105rig.mjs・本番への通信0件・例外0）で **OK 12 / NG 0**。style.css と phase-automation.js を HEAD に戻すと **OK 2 / NG 10**。通る2件は対照と回帰（ハイライトでないマスに壁が無い／候補が3マス）＝既存を壊していないことの確認。",
+      "⚠ カード効果の候補選び（ジャンプ台・ゴメンナサイッ！の移動先など、body.card-effect-picking-cells）の暗転は **0.55 のまま**。今回の報告はムーブフェイズの移動先についてだったので、そちらだけを変えてある。",
+    ],
+    devItemsEn: [
+      "[#1105] The rising light is four real 3D walls (.so7-move-glow-flame) plus two rising rings (.so7-move-glow-ring) appended to the cell. Same preserve-3d construction as the gate pedestal (buildGatePedestal), so the four walls share their edges at the corners and cannot break. A prototype using four screen-facing billboards was rejected because rectangular boards always leave the four corners empty (user report: \"can the four sides join up? right now it looks broken\").",
+      "No opacity and no filter (a cell holds 3D cube pieces, which those properties flatten). The flicker is background-size on the vertical axis only, 70% to 118%, with a different length and phase per wall. Walls and rings are pointer-events: none, so they never enter hit testing (elementsFromPoint).",
+      "User report: \"the border around a card tells you its colour, and the highlight seems to hide it.\" Measured, the green band sat 0-3px inside the cell and the card's colour band at 2.73-4.73px, i.e. touching (-0.27px apart). outline-offset moved from -3px to +1px (outside the cell), leaving 3.73px of gap. The walls are also pushed out by --so7-move-glow-out (0.16rem) so their brightest base never lands on the colour band.",
+      "Wall height is 2.6rem. Because the board is seen from above, only about 40% of that height reads as rise on screen (measured: a 1.5rem/24px wall rises 10px; 2.6rem rises 17px).",
+      "Measured in the real screen (_p1105rig.mjs, zero calls to production, zero exceptions): OK 12 / NG 0. Reverting style.css and phase-automation.js to HEAD gives OK 2 / NG 10; the two that still pass are the control and regression checks, confirming nothing existing broke.",
+      "Note: the dim used while picking cells for a card effect (jump pad, Sorry!'s move, body.card-effect-picking-cells) is still 0.55. The report was about the move phase, so only that one was changed.",
+    ],
+  },
+  {
     date: "2026-12-17",
     summary: [
       "詰め7シェイズの盤面を、本物の対局で見る形に作り直しました",
