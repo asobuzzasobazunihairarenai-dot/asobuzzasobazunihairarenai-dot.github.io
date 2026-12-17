@@ -148,7 +148,15 @@ export function setCinematicTuning(patch) {
 // --- カメラの現在値（main.js が画角を組み立てる時に読む）--------------------------------
 // zoom: 画角の倍率に掛ける／panX・panY: 画面上の移動量（rem）
 // yaw: 左右に振る角度（度）／tilt: 傾きに足す角度（度）
-const HOME = { zoom: 1, panX: 0, panY: 0, yaw: 0, tilt: 0 };
+// 🔴【続き1099】**spin（盤面を真上から見た時の回り）を足した。** ユーザー要望
+//   「盤面中央の直上から真下へカメラを下ろし、盤面の中心を向いたまま円周上を回る」
+//   ＝対戦開始の見せ場（match-open-camera.js）。yaw（rotateY＝左右に倒す）だけでは
+//   「周りを回る」にならず、**盤面が紙のように薄くなる**だけだった。
+//   ⚠ 軸は `AXES = Object.keys(HOME)` から作られるので、ここへ1行足すだけで
+//     cameraTo / cameraHome / isCinematicCameraHome の全部がそのまま面倒を見る。
+//   ⚠ 既定は 0＝**これまでの決め所の寄りは1ミリも変わらない**（spin を渡さない
+//     呼び出しでは今の値が保たれ、cameraHome で必ず 0 に戻る）。
+const HOME = { zoom: 1, panX: 0, panY: 0, yaw: 0, tilt: 0, spin: 0 };
 const AXES = Object.keys(HOME);
 let cam = { ...HOME };
 let applier = null;

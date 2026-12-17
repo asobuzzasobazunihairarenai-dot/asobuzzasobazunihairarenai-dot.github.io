@@ -27,6 +27,7 @@ import { t } from "./ui-text.js"; // UI英語化フェーズ10
 // 【#448】言語の切り替えで入口ボタンの文字を貼り直す。i18n.js は葉モジュール。
 import { onLangChange } from "./i18n.js";
 import { animateFirstCardsDealt, animateBoardFilled } from "./setup-animation.js";
+import { playMatchOpenCamera } from "./match-open-camera.js";
 import { applyAvatarContent } from "./avatar-render.js";
 import { getSelfSeat } from "./online.js";
 import { setSetupRevealActive } from "./phase-automation.js";
@@ -431,6 +432,18 @@ function runStep3() {
 async function runAll() {
   await runStep1();
   await runStep2();
+  // 🔴【続き1099】**対戦開始の見せ場（カメラ）。** 盤面が出来上がった所で、真上から
+  //   降りて一周し、手前に来た席が順に光る（ユーザー要望 2026-12-17）。
+  //   ⚠ ここに置くのは、**49枚が並び終えた盤面**を見せたいから（配布前は空の盤）。
+  //   ⚠ **runAll は入口が1か所**（クイックスタート・CPU戦・物語戦・オンラインの開始は
+  //     全部 quickStart → runAll を通る）ので、ここ1つで全部の経路に届く。
+  //   ⚠ 出せない場面（演出オフ・動きを控える設定・平面表示）では**何もせず即座に返る**。
+  //   ⚠ await する＝スタートプレイヤーの発表が見せ場の途中に割り込まない（上の注と同じ考え）。
+  try {
+    await playMatchOpenCamera();
+  } catch (err) {
+    /* 見せ場が転んでも対局の準備は止めない */
+  }
   runStep3();
   if (closePanel) closePanel();
 }

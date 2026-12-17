@@ -17483,10 +17483,15 @@ function getFlatTableAdjustments() {
 // 自体が無い（フラット化されている）ので scale3d は不要。
 // 【続き550】yawDeg = カメラを左右に振る角度（アグレッシブモードの「斜めのアングル」）。
 // 2D表示（flat）では立体が無いのでアングルは付けない。
-function tableTransform(translatePart, tilt, s, flat, yawDeg = 0) {
+function tableTransform(translatePart, tilt, s, flat, yawDeg = 0, spinDeg = 0) {
   const head = translatePart ? `${translatePart} ` : "";
   const yaw = yawDeg ? `rotateY(${yawDeg}deg) ` : "";
-  if (!flat) return `${head}${yaw}rotateX(${tilt}) scale3d(${s}, ${s}, ${s})`;
+  // 🔴【続き1099】spin は **rotateX の後ろ**＝盤面そのものを「真上から見て回す」。
+  //   前に置くと画面を回してしまい、**傾いた盤面が画面ごと傾く**（別物になる）。
+  //   ⚠ 平面表示（flat）では 3D の回転をどれも当てていないので spin も当てない
+  //     ——あちらは scale だけで奥行きを模している。
+  const spin = spinDeg ? ` rotateZ(${spinDeg}deg)` : "";
+  if (!flat) return `${head}${yaw}rotateX(${tilt})${spin} scale3d(${s}, ${s}, ${s})`;
   const deg = parseFloat(tilt) || 0;
   const cos = Math.cos((Math.abs(deg) * Math.PI) / 180);
   return `${head}scale(${s}, ${s * cos})`;
@@ -17665,6 +17670,7 @@ function writeTableTransform(override) {
       scale * c.zoom * k,
       flat,
       c.yaw || 0,
+      c.spin || 0,
     );
   };
   書く(1);

@@ -33939,3 +33939,41 @@ body.theme-light #daily-puzzle-result-modal {
   justify-content: center;
   flex-wrap: wrap;
 }
+
+/* ===== 【続き1099】対戦開始の見せ場（match-open-camera.js）=====================
+   ユーザー要望「盤面中央の直上から真下へカメラを下ろし、盤面を突き抜け、盤面の中心に
+   アングルを固定して円周上を移動」＋「1番と2番のハイブリッド」＝回りながら席が順に光る。
+   ⚠ **盤面の裏は描かれていない**ので、突き抜ける瞬間は白い光で飛ばす。 */
+.match-open-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, rgba(255, 255, 255, 0.82) 45%, rgba(255, 255, 255, 0) 100%);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+  pointer-events: none; /* 盤面の当たり判定を邪魔しない（教訓5の家族） */
+  z-index: 10397;       /* ⚠ リーチの一行（10398）より下。盤面より上 */
+}
+.match-open-flash.is-on {
+  animation: match-open-flash 560ms ease-out forwards;
+}
+@keyframes match-open-flash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* 手前に来た席。**名前とアバターが一拍だけ脈打ち**、その辺のロックエリアに金の線が走る。
+   ⚠ ロックエリアは既に box-shadow を持つので `outline` を使う（教訓10＝box-shadow は
+     複数の規則で合成されず、後から効いた方で丸ごと上書きされる）。 */
+.zone.is-match-open-spot .label,
+.zone.is-match-open-spot .player-avatar {
+  animation: match-open-spot 620ms ease-out;
+}
+@keyframes match-open-spot {
+  0% { transform: scale(1); filter: brightness(1); }
+  30% { transform: scale(1.14); filter: brightness(1.7); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.lock-area.is-match-open-spot {
+  outline: 2px solid rgba(250, 204, 21, 0.9);
+  outline-offset: 2px;
+}
