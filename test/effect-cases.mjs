@@ -1428,7 +1428,7 @@ export const CASES = [
     ],
   },
   {
-    name: "志炎者 赤(到達): 🔴【#952・#957】同じ色の手札を持っている本人に「あなたは対象外です」と一言出す",
+    name: "志炎者 赤(到達): 🔴【#952・#957 → #1029・続き1098】同じ色の手札を持っていても帯は出さない（補足に書いた）",
     kind: "arrival",
     cardId: "cf-red-ignis",
     state: {
@@ -1444,14 +1444,14 @@ export const CASES = [
     ctx: { player: "A", cardId: "cf-red-ignis", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
     picks: { delegate: [null] },
     expect: [
-      { kind: "called", name: "notice", arg: "ce.cfShienSelfNotTarget", n: 1 },
+      { kind: "called", name: "notice", arg: "ce.cfShienSelfNotTarget", n: 0 },
       // 🔴 一言を出しても、効果そのものは今までどおり（相手には聞く・本人の札は捨てない）
       { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 1 },
       { kind: "tokenZone", id: "amine", zone: "hand" },
     ],
   },
   {
-    name: "志炎者 赤(到達): 🔴【#957】なないろの欠片を持っている本人にも一言出す（欠片はすべての色）",
+    name: "志炎者 赤(到達): 🔴【#957 → 続き1098】なないろの欠片を持っていても帯は出さない（欠片はすべての色）",
     kind: "arrival",
     cardId: "cf-red-ignis",
     state: {
@@ -1467,14 +1467,14 @@ export const CASES = [
     ctx: { player: "A", cardId: "cf-red-ignis", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
     picks: {},
     expect: [
-      { kind: "called", name: "notice", arg: "ce.cfShienSelfNotTarget", n: 1 },
+      { kind: "called", name: "notice", arg: "ce.cfShienSelfNotTarget", n: 0 },
       // 🔴 報告 #957 そのものの形（相手は出せず不発）。それでも本人の欠片は捨てない。
       { kind: "called", name: "delegateToPlayer", arg: "may-discard-color-draw", n: 0 },
       { kind: "tokenZone", id: "ashard", zone: "hand" },
     ],
   },
   {
-    name: "志炎者 赤(到達): 🔴 対照＝本人が赤を持っていなければ一言は出さない（毎回出すとうるさい）",
+    name: "志炎者 赤(到達): 🔴 対照＝本人が赤を持っていなくても帯は出さない（続き1098 でどの場合も出さない）",
     kind: "arrival",
     cardId: "cf-red-ignis",
     state: {

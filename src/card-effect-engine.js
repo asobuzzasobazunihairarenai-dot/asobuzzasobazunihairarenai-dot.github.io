@@ -2674,20 +2674,17 @@ async function runAction(action, ctx, helpers) {
       const 色 = action.color ?? getCardDefinition(ctx.cardId)?.color ?? null;
       if (!色) return false;
       const 引く枚数 = action.draw ?? 2;
-      // 🔴🔴【#952・#957・続き990】**「あなたは対象外です」を一言。**
-      //   報告が2回来た（#952 紫のファビラ・#957 赤のイグニス）。どちらも
-      //   **到達した本人が「自分の手札を捨てますか」を聞かれなかった**という訴えで、
-      //   カード文「**相手全員は**〜」のとおり**仕様どおり**。ただし
-      //   **遊ぶ人には分からない**（#729 の家族＝正しいのに壊れて見える）。
-      //   ⚠ 判定は**自分の手札だけ**を見るので、相手の手札は1文字も漏れない
-      //     （#893・続き921 の「不発の間」を台無しにしない）。
-      //   ⚠ 出すのは**聞きに行く前**＝迷いが生まれる瞬間。非ブロックの軽い通知。
-      //   ⚠ 同じ色を持っていない時は出さない（志炎者7枚で毎回出るとうるさい）。
-      if (
-        getHandTokens(ctx.player).some((tk) => cardMatchesColor(tk.cardId, 色) && isTargetableToken(tk))
-      ) {
-        await helpers.announceEffectNotice?.(ctx.cardId, t("ce.cfShienSelfNotTarget"));
-      }
+      // 🔴🔴【#952・#957・続き990 → #1029・続き1098】**「あなたは対象外です」の帯はやめた。**
+      //   続き990 で、同じ色を持っている人にだけ 2.6 秒の帯を出していた（報告2回＝
+      //   #952 紫のファビラ・#957 赤のイグニス。どちらも「到達した本人が聞かれなかった」で、
+      //   カード文「**相手全員は**〜」のとおり**仕様どおり**だが遊ぶ人には分からない）。
+      //   ⇒ ユーザー指摘「早く消えすぎてそもそも読めないかも！ 普通にカードの補足画面に
+      //     載せるだけでいいかも！」。実測しても **2.6 秒**（REASON_MODAL_DURATION_MS）で、
+      //     25文字の文が**到達の演出の最中**に出ていた＝読めないのが道理だった。
+      //   ⇒ 志炎者**7枚の補足の先頭**に「到達効果の対象は相手だけです（到達した本人は
+      //     捨てません）。」を足した（cards-data-cf.js の note ＋ card-text-cf.en.js の note）。
+      //     補足ならいつでも読み返せる。⚠ ja と en の両方に在る（英語は7枚とも新設）。
+      //   ⓘ ui-text の `ce.cfShienSelfNotTarget` は**消していない**（公開済みの鍵）。
       let 捨てた人 = 0;
       for (const p of rotatedActivePlayersFrom(ctx.player)) {
         if (p === ctx.player) continue;

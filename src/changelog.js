@@ -58,14 +58,22 @@ export const CHANGELOG = [
     date: "2026-12-17",
     summary: [
       "ひとりで遊べる「詰め7シェーズ」を足しました",
+      "小さなお知らせの右上にあった閉じるボタンをやめました",
+      "「志炎者」の説明に「対象は相手だけ」を書きました",
     ],
     summaryEn: [
       "Added Seven Puzzle, a solo challenge",
+      "Removed the close button from the small banners",
+      "The Shien cards now explain that only opponents are targeted",
     ],
     items: [
+      "「〇を待つ志炎者」7枚の**カードの説明**の先頭に「到達効果の対象は相手だけです（到達した本人は捨てません）。」を足しました。これまでは対局中に短い帯でお知らせしていましたが、すぐ消えて読めなかったので、**いつでも読み返せるカードの説明の方へ移しました**。英語の説明も、この7枚ぶん新しく足しました。",
+      "画面の中ほどに出る小さなお知らせ（カードを引いた・ロックした等）から、右上の**閉じるボタンをなくしました**。あのお知らせは数秒で自動的に右下へ畳まれ、**画面のどこを押しても消える**ので、閉じるボタンを押す暇がありませんでした。⚠ オプションやショップのように**自分で閉じる窓**のボタンは今までどおりです。",
       "ホーム画面に**詰め7シェーズ**が増えました。相手は要りません。盤面の49枚が**最初から全部表向き**で並んでいて、「**決められた手数のうちに七色をそろえられるか**」を考えて解く、詰将棋のような遊びです。画面の上に「のこり何手か」と「いま何色そろっているか」が出ます。どの道を通るかで結果が変わるので、動く前にじっくり読んでみてください。うまくいかない時は、いつでも「もう一度」で最初からやり直せます。",
     ],
     itemsEn: [
+      "All 7 Who Awaits the ... cards now open their **card notes** with a line saying that the Arrival Effect targets only your opponents, and that the player who arrived does not discard. It used to appear as a short banner during the match, but it vanished before anyone could read it, so it **now lives in the card notes, where you can read it any time**. English notes were added for these 7 cards as well.",
+      "The small banners that appear mid-screen (a draw, a lock, and so on) **no longer have a close button** in the corner. They fold away to the bottom right after a few seconds, and **a tap anywhere dismisses them**, so there was never time to press it. Note: windows you close yourself, such as Options or the Shop, keep their close button.",
       "**Seven Puzzle** has been added to the home screen. No opponent needed. All 49 board cards are **face up from the start**, and you work out whether you can lock all seven colours **within a set number of moves** - a bit like a chess problem. The top of the screen shows how many moves are left and how many colours you have. The route you take changes the outcome, so read the board before you move. You can restart from the beginning at any time with Try again.",
     ],
     fixes: [
@@ -75,12 +83,18 @@ export const CHANGELOG = [
       "On a solo board, turns could race ahead on their own.",
     ],
     devItems: [
+      "【続き1098】#1028「ミニモーダルの右上にバツボタンはいらないかも」。外したのは**勝手に消える帯7種（4ファイル）だけ** — hand-announcer.js の hand-pickup-toast／hand-effect-ui.js の use・reason・received・multiple-received／card-arrival.js／discard-reveal.js。数えたら**7種とも ①時間で自動消去 ②帯自身のクリックで消える**（うち2種は画面のどこを押しても消える）で、**✕でしか閉じられない場面は0件**だった。`createModalCloseX` の import も4ファイルから外し、style.css の `.hand-pickup-toast-close` と、続き1089 で #1023 に当てた `padding-right: 1.4rem` も要らなくなったので外した。",
+      "【続き1098】#1029「このモーダルいらないかも」。`ce.cfShienSelfNotTarget` の帯は **REASON_MODAL_DURATION_MS = 2.6秒**で、25文字の文が**到達の演出の最中**に出ていた＝読めないのが道理。⇒ card-effect-engine.js の呼び出しをやめ、cards-data-cf.js の `note` **7枚の先頭**へ移した。英語は card-text-cf.en.js に `note` を**新設**（cf の7枚はこれまで英語の補足を1つも持たず、英語でも日本語の note が出ていた）。ui-text の鍵は**消していない**（公開済み）。",
+      "【続き1098】test/effect-cases.mjs の志炎者3件を `notice n:1 → n:0` に書き直し、**帯が戻らない見張り**に転用した（314/314 PASS）。実測 `_p1098rig.mjs` **OK 12 / NG 0**・本番への通信0件、A/B（7ファイルHEAD）**OK 4 / NG 8**。⚠ 台のミス2件: ①識別子に `✕` を使って SyntaxError（**通算12回目**）②帯が出た瞬間に押すと直後の rAF が `show` を付け直し「消えていない」に見える。",
       "【続き1097】詰め7シェーズ。盤面は state.js の TUTORIAL_SCENARIO_SETUP をそのまま使い回して宣言から組む。🔴 **盤面に置けるのは「到達しても何も起きない札」だけ**——129種を数えたところ、何も起きないのはファースト7種・エターナル7種（＋虹の欠片）だけで、通常カード19種はどれも到達で何かする（しかもザ・ギャンブル／スライトオブハンドは**乱数**、パーティ／色宣言／マスチェンジは**選択を求める**）ので「読み切る」形と噛み合わない。⇒ 地は静かな札で敷いた。静かな札は効果表を持たないので自動処理に乗らず、**到達モーダルの「このカードを手札に加える」を人が押す**形になる＝詰めの問題にちょうど欲しい形。",
       "【続き1097】🔴🔴 **一人用ではフェイズの後片付けが一度も走らなかった**（phase-automation.js）。前のターンの残骸を片付ける条件が「phaseOwner !== player」だけだったので、席が1つしかない対局では永遠に偽になり、currentPhase=move ＋ moveActionTaken が残ったまま次のターンに入る ⇒ computeShouldEmphasize() が即 true になって**何も起きないターンが猛スピードで流れ続ける**（実測: ターン 1 → 18 → 27）。不具合#19 とまったく同じ形で、**席が変わらない場合だけ網から漏れていた**。⇒ フェイズに**ターン番号**を持たせ、番号が変わっていたら席が同じでも片付ける。⚠ 複数人の対局では席の方が先に片付けるので**何も変わらない**。",
       "【続き1097】⚠ 残り手数は **state.turnNumber では数えない**（上の不具合を直した後も、自動進行は「することが無い」と見ればターンを閉じる）。**その人が駒を動かした回数**で数えている＝移動は必ず人の操作なので荒らされない。",
       "【続き1097】⚠ ホームのタイルは TILES に足すだけでは画面に出ない。並べ方は home-screen.js の**鍵の明示リスト**（右の列は cpu / puzzle / friendly / tutorial / packs）で決まる。実際に1度それで出なかった。",
     ],
     devItemsEn: [
+      "[1098] #1028. The close button was removed from the **7 self-dismissing banners only** (4 files): hand-pickup-toast, the use / reason / received / multiple-received modals, the arrival panel and the discard reveal. All 7 already **close on a timer and on a tap of the banner itself** (2 of them on a tap anywhere), so there was **no case where the X was the only way out**. The createModalCloseX imports were dropped from the 4 files, and the now-dead .hand-pickup-toast-close rule plus the padding-right added for #1023 in [1089] were removed too.",
+      "[1098] #1029. The ce.cfShienSelfNotTarget banner ran for **REASON_MODAL_DURATION_MS = 2.6s**, on top of the arrival animation - too short to read. The engine call was dropped and the sentence moved to the **front of the note** on all 7 cf cards (cards-data-cf.js), with English notes **newly added** in card-text-cf.en.js (the 7 cf cards had no English note at all, so English players saw the Japanese one). The ui-text key was **not** deleted.",
+      "[1098] The 3 Shien cases in test/effect-cases.mjs were rewritten from notice n:1 to n:0, so they now guard against the banner coming back (314/314 PASS). Rig _p1098rig.mjs: **OK 12 / NG 0**, zero production calls; A/B against HEAD (7 files): **OK 4 / NG 8**.",
       "[1097] Seven Puzzle. The board is declared through state.js TUTORIAL_SCENARIO_SETUP. 🔴 **Only cards whose arrival does nothing can be used as terrain** - of 129 definitions, only the 7 First and 7 Eternal cards (plus the rainbow shard) are silent; all 19 normal cards act on arrival, and some are **random** (Gamble, Sleight of Hand) or **ask for choices** (Party, colour declarations, Mass Change), which breaks a read-it-out puzzle. Silent cards have no effect table, so they are not auto-processed and the player presses **Add this card to your hand** on the arrival modal - exactly the interaction a puzzle wants.",
       "[1097] 🔴🔴 **In a one-seat match the phase state was never cleaned up** (phase-automation.js). The stale-phase cleanup keyed only on phaseOwner !== player, which is never true with a single seat, so currentPhase=move plus moveActionTaken carried into the next turn and computeShouldEmphasize() immediately ended it, over and over (measured: turn 1 -> 18 -> 27). Same shape as bug #19; only the seat-never-changes case slipped through. ⇒ The phase now remembers its turn number and is cleared when the number changes. ⚠ In multi-seat matches the seat check fires first, so nothing changes.",
       "[1097] ⚠ Moves left is **not** counted from state.turnNumber - the automation still closes turns when there is nothing to do. It counts **how many times the player moved the piece**.",

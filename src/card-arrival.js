@@ -8,7 +8,7 @@
 
 import { getCardDefinition, getCardImagePath } from "./cards-data.js";
 import { buildCardBox } from "./card-face-display.js";
-import { createModalCloseX, createCardDetailButton } from "./ui-helpers.js";
+import { createCardDetailButton } from "./ui-helpers.js";
 // 🔴【#912・続き938】絵文字をやめて線画のアイコンにする（何も import しない葉）。
 import { setIcon } from "./ui-icons.js";
 import { isCardArrivalModalPersistent } from "./admin.js";
@@ -132,7 +132,12 @@ export function showCardArrivalModal(cardId, options = {}) {
     iconRow.appendChild(pinBtn);
   }
 
-  modal.appendChild(createModalCloseX(dismiss));
+  // 🔴【#1028・続き1098】**✕は置かない。** ユーザー指摘「今は数秒で右側に畳まれる仕様だと思います！
+  //   あと画面の適当な場所をタップで消えます。なのでバツを押す暇がない？」⇒ 数えたら、勝手に消える
+  //   帯4種（手札に加わった知らせ・効果の説明・到達パネル・捨て場めくり）は**どれも**
+  //   ①時間で自動的に消える ②帯そのものを押しても消える——つまり **✕でしか閉じられない場面は0件**。
+  //   ⚠ **自分で閉じる窓（オプション・ショップ・フレンド等）の✕は残す。** あちらは唯一の出口。
+  //   ⓘ #1023「✕が文字にかぶる」の根っこもこれで消えた（続き1089 の padding の手当ても外した）。
 
   // 🔴【続き903】虫眼鏡＝カードの詳細（効果文・補足・固有効果の印まで読める）。
   // ⚠ 押したら**自動で消えるのを止める**（詳細を読んでいる間に下の札が消えると、

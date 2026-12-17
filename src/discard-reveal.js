@@ -37,7 +37,6 @@
 
 import { getCardDefinition, getCardImagePath } from "./cards-data.js";
 import { showCardFace } from "./card-face-display.js";
-import { createModalCloseX } from "./ui-helpers.js";
 import { t } from "./ui-text.js";
 
 // 一度に出す上限。これを超えたぶんは「＋n」とだけ出す（白の意志の覚醒のように
@@ -114,7 +113,12 @@ export function showDiscardedCardsModal(cardIds, options = {}) {
     modal.appendChild(more);
   }
 
-  modal.appendChild(createModalCloseX(hideDiscardRevealModal));
+  // 🔴【#1028・続き1098】**✕は置かない。** ユーザー指摘「今は数秒で右側に畳まれる仕様だと思います！
+  //   あと画面の適当な場所をタップで消えます。なのでバツを押す暇がない？」⇒ 数えたら、勝手に消える
+  //   帯4種（手札に加わった知らせ・効果の説明・到達パネル・捨て場めくり）は**どれも**
+  //   ①時間で自動的に消える ②帯そのものを押しても消える——つまり **✕でしか閉じられない場面は0件**。
+  //   ⚠ **自分で閉じる窓（オプション・ショップ・フレンド等）の✕は残す。** あちらは唯一の出口。
+  //   ⓘ #1023「✕が文字にかぶる」の根っこもこれで消えた（続き1089 の padding の手当ても外した）。
   // 触れば消える（到達モーダルと同じ作法）。
   modal.addEventListener("click", () => hideDiscardRevealModal());
 

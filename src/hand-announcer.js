@@ -8,7 +8,7 @@ import { getCardName } from "./card-text.js"; // UI英語化フェーズ6: 表�
 import { t } from "./ui-text.js";
 import { showCardFace } from "./card-face-display.js";
 import { getPlayerName } from "./player-identity.js";
-import { createModalCloseX, createOpenGuard } from "./ui-helpers.js";
+import { createOpenGuard } from "./ui-helpers.js";
 import { getSelfSeat, isOnlineMode } from "./online.js";
 import { pushTurnEventStock, getTurnEventStockTargetRect, getTurnEventStockKey } from "./turn-event-stock.js";
 import { stageClientToLocal, stageDelta } from "./main.js";
@@ -128,12 +128,12 @@ async function showToast(innerHTML, opts = {}) {
   };
   const content = document.createElement("div");
   content.innerHTML = innerHTML;
-  const closeBtn = createModalCloseX((e) => {
-    e.stopPropagation(); // トースト全体のクリックでも飛ばせるようにしているため、二重に走らないよう止める
-    stow();
-  });
-  closeBtn.classList.add("hand-pickup-toast-close");
-  toast.appendChild(closeBtn);
+  // 🔴【#1028・続き1098】**✕は置かない。** ユーザー指摘「今は数秒で右側に畳まれる仕様だと思います！
+  //   あと画面の適当な場所をタップで消えます。なのでバツを押す暇がない？」⇒ 数えたら、勝手に消える
+  //   帯4種（手札に加わった知らせ・効果の説明・到達パネル・捨て場めくり）は**どれも**
+  //   ①時間で自動的に消える ②帯そのものを押しても消える——つまり **✕でしか閉じられない場面は0件**。
+  //   ⚠ **自分で閉じる窓（オプション・ショップ・フレンド等）の✕は残す。** あちらは唯一の出口。
+  //   ⓘ #1023「✕が文字にかぶる」の根っこもこれで消えた（続き1089 の padding の手当ても外した）。
   toast.appendChild(content);
   toast.addEventListener("click", stow); // クリックで即ストックへ（読み終えた人を待たせない）
   document.body.appendChild(toast);
