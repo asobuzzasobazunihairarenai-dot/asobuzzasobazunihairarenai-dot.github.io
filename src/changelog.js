@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-17",
     summary: [
+      "詰め7シェイズの盤面を、本物の対局で見る形に作り直しました",
       "対戦の始まりのカメラが、低い目線で回るようになりました",
       "対戦の始まりに、盤面を見せるカメラの演出が付きました",
       "ひとりで遊べる「詰め7シェイズ」を足しました",
@@ -64,6 +65,7 @@ export const CHANGELOG = [
       "「志炎者」の説明に「対象は相手だけ」を書きました",
     ],
     summaryEn: [
+      "The Seven Puzzle board now uses cards you would really see in a game",
       "The opening camera now circles from a lower angle",
       "A camera flourish now opens every match",
       "Added Seven Puzzle, a solo challenge",
@@ -71,6 +73,7 @@ export const CHANGELOG = [
       "The Shien cards now explain that only opponents are targeted",
     ],
     items: [
+      "詰め7シェイズの盤面を**作り直しました**。これまでは、実物では**1枚しかないカード**（各プレイヤーの始まりのカードと、ゲート侵攻でもらうカード）が盤面に12枚ずつ並んでいて、実際の対局では起こりえない並びでした。これからは**本当に盤面に配られるカード**（7色×2種）が散らばります。しかも**到達効果がちゃんと起きます**——今回の問題は、紫の「ゴメンナサイッ！」を踏むと**もう1マス動ける**ことに気づけるかどうかが鍵です。効果を読み切れば、**1回の移動宣言で2色まとめて**手に入ります。",
       "対戦の始まりのカメラが、**もっと低い目線**で盤面を回るようになりました（ユーザー要望）。普段より盤面を寝かせた、ほぼ真横に近いアングルです。合わせて少し引いたので、**回っている間、各席のプレイヤーのアイコンも一緒に画面に写ります**——誰と戦うのかが、盤面と一緒にひと目で分かります。",
       "対戦が始まる時、**盤面を見せるカメラの演出**が入るようになりました。真上から盤面を見下ろす所から始まり、盤面すれすれまで一気に降りて、突き抜ける瞬間に光が走ります。そのあとは盤面の中心を向いたまま**ぐるりと一周**し、手前に来た席が順番に光ります。「これから7色を奪い合う盤はこれだ」というのを、始まる前にひと目で見せる演出です。⚠ ⚙オプションで**カメラ演出を切っている方・動きを控える設定の方には出ません**（今までどおり静かに始まります）。",
       "「〇を待つ志炎者」7枚の**カードの説明**の先頭に「到達効果の対象は相手だけです（到達した本人は捨てません）。」を足しました。これまでは対局中に短い帯でお知らせしていましたが、すぐ消えて読めなかったので、**いつでも読み返せるカードの説明の方へ移しました**。英語の説明も、この7枚ぶん新しく足しました。",
@@ -78,6 +81,7 @@ export const CHANGELOG = [
       "ホーム画面に**詰め7シェイズ**が増えました。相手は要りません。盤面の49枚が**最初から全部表向き**で並んでいて、「**決められた手数のうちに七色をそろえられるか**」を考えて解く、詰将棋のような遊びです。画面の上に「のこり何手か」と「いま何色そろっているか」が出ます。どの道を通るかで結果が変わるので、動く前にじっくり読んでみてください。うまくいかない時は、いつでも「もう一度」で最初からやり直せます。",
     ],
     itemsEn: [
+      "The Seven Puzzle board has been **rebuilt**. It used to be laid out with cards that only exist as **a single copy** in the real game (each player's starting card, and the cards awarded for gate invasion) - twelve of each, a layout no real game could produce. Now it uses the cards that are actually dealt to the board (two kinds in each of the seven colours), and **their arrival effects really fire**. In this puzzle the key is spotting that stepping on the purple \"Sorry!\" card lets you **move one more square** - read the effect correctly and a single move declaration nets you **two colours at once**.",
       "The opening camera now circles the board from a **much lower angle** - closer to eye level with the table. It also pulls back a little, so **each seat's player icon stays in frame as the camera comes around**, showing who you are up against along with the board.",
       "Every match now opens with a **camera flourish over the board**. It starts looking straight down from above, drops all the way to the surface, and a flash of light marks the moment it passes through. From there it circles the board once while staying aimed at the centre, and each seat lights up in turn as it comes to the front - a look at the board you are about to fight over. Note: nothing appears if you have turned camera flourishes off, or have reduced motion enabled.",
       "All 7 Who Awaits the ... cards now open their **card notes** with a line saying that the Arrival Effect targets only your opponents, and that the player who arrived does not discard. It used to appear as a short banner during the match, but it vanished before anyone could read it, so it **now lives in the card notes, where you can read it any time**. English notes were added for these 7 cards as well.",
@@ -101,6 +105,10 @@ export const CHANGELOG = [
       "On a solo board, turns could race ahead on their own.",
     ],
     devItems: [
+      "【続き1103】ユーザー指摘「**詰めシェイズがあり得ない感じに！**」＋ユーザー判断「**B案で！**」（効果が起きる通常カードで組む）。🔴 続き1097 の盤面は `first-*` / `eternal-*` を12〜13枚ずつ並べていたが、**あれらは cards-data.js で count を持たない＝実物では1種1枚**。しかも**盤面の49マスには配られない**（本物の49マスは通常カード＝各種7枚・全114枚）。⇒ LEGEND を通常カード14種に置き換え、地を各3〜4枚で敷き直した。**盤面+ロックの合計が実物の枚数を1枚も超えないことを検算**（ファーストカードは自分の1枚だけ残した＝対局開始時に自分のロックエリアに在るので実物と矛盾しない）。",
+      "【続き1103】🔴 **問題の肝は `purple-sorry`（ゴメンナサイッ！）の到達効果「１マス移動」**。踏むと移動先を選ぶ画面が出て、**移動の宣言1回で駒が2マス進む**（総合ルール 505.1 はムーブフェイズの移動を隣1マスに限るが、効果による移動はそれとは別）。⇒ (6,3)→(6,2) で紫を拾い、効果の移動で (5,2) の桃も拾う＝**2手で2色**。⚠ 2色をロックするにはロックフェイズが2回要り、その間のムーブフェイズは**必ず動かなければならない**（505.1）ので `maxMoves` は **2 → 3**。⚠ その3手目でどこへ動いても損しないよう、(5,2) の隣3マスは**拾うだけで済む桃**にした。",
+      "【続き1103】実測 `scratchpad/_p1103rig.mjs` **OK 13 / NG 0**・例外0・**本番への通信0件**。本物の index.html・本物の `startDailyPuzzle`・本物のマスのクリック・本物の移動先の選択・本物のロックフェイズで、**「正解！ 2 手で七色をそろえました。」まで到達**（絵も撮った）。🔴 **A/B**: `daily-puzzle-data.js` だけ HEAD に戻すと **OK 2 / NG 11**（盤面がエターナル12枚に戻り、肝の2マスも別物になって解けない）。",
+      "【続き1103】⚠ 調べる途中で `diag-picker-leak-blocked`（stuckMs 25000）が出て、**到達効果が止まっているように見えた**が、これは**台が「移動先を選ぶ」画面に答えていなかっただけ**で製品は正常だった。正本（総合ルール 604.2「到達効果の処理後、原則としてそのカードを手札に加える」）を引いて切り分けた。⚠ 台の片付けに `#contact-approval-modal` を足した（最前面に残って以降のクリックを食う）。",
       "【続き1102】ユーザー要望「**もっとローアングルできますか？ あとその時アバターも写ってたいかも！**」⇒ 一周している間の `tilt` を **0 → +22**（`--table-tilt` の既定 42度への足し算なので **64度**＝ほぼ真横）、`zoom` を **1.3 → 1.04**（寄ったままだと席のアバターが画面の外へ出る）。⚠ 一周を閉じる所で **tilt も 0 に戻す**（戻し忘れると盤面が寝たまま残る）。⚠ 深くしすぎると盤面が線に潰れてカードが読めなくなる（90度で真横）ので 64度で止めた。",
       "【続き1102】実測 `scratchpad/_p1102rig.mjs` **OK 4 / NG 0**・例外0・**本番への通信0件**。🔴 **設定を1つも触らずに**（続き1101 の教訓）本物の `startCpuBattle(4)` → `runCpuBattleSetup` で4人の盤面を作り、見せ場と同じ値を当てて静止させてから、アバターの矩形が画面内にあるかを数えた。新は**傾き64度・3人とも画面内**（高さ34〜131px）。🔴 **A/B**: 旧の値（zoom 1.3 / tilt 0）では**傾き42度・西が手前の時にアバターが2人しか写らない**（B席は下端 1240px ＝画面の外）。🔴 **絵も並べた**。",
       "【続き1102】ユーザー指摘「**シェーズではなくシェイズです**」⇒ 誤表記を**22か所**直した（画面の文言3か所・お知らせ4か所・コード内の説明15か所）。⚠ `docs/dev-log.md` には **0件**だった。⚠ 直した後に数えて**残り0件**を確認。",
@@ -124,6 +132,10 @@ export const CHANGELOG = [
       "【続き1097】⚠ ホームのタイルは TILES に足すだけでは画面に出ない。並べ方は home-screen.js の**鍵の明示リスト**（右の列は cpu / puzzle / friendly / tutorial / packs）で決まる。実際に1度それで出なかった。",
     ],
     devItemsEn: [
+      "[1103] Rig note: the puzzle entry now also clears #contact-approval-modal, which otherwise stays on top and swallows every later click.",
+      "[1103] User: the puzzle board was impossible. The old layout stacked twelve copies each of first/eternal cards, which exist as a single copy and are never dealt to the board. The board now uses the fourteen regular card types (two per colour), three to four of each, verified so that board plus locked area never exceeds the real print run of any card.",
+      "[1103] The puzzle now turns on purple-sorry, whose arrival effect moves the piece one more square: one move declaration covers two squares, picking up purple and then pink. maxMoves went 2 -> 3 because locking two colours needs two lock phases and the move phase between them is mandatory (rule 505.1); the three squares reachable on that spare move are all pink so the detour costs nothing.",
+      "[1103] Rig _p1103rig.mjs: OK 13 / NG 0, zero production calls, driven through the real puzzle entry, real cell clicks, the real effect target picker and the real lock phase, all the way to the success modal. A/B reverting only daily-puzzle-data.js: OK 2 / NG 11. A diag-picker-leak-blocked with stuckMs 25000 during investigation turned out to be the rig failing to answer the target picker, not a product fault; the comprehensive rules (604.2) settled it.",
       "[1102] User note: the Japanese spelling of the Seven Puzzle name was wrong. The misspelling was corrected in 22 places (3 in on-screen text, 4 in the changelog, 15 in code comments); docs/dev-log.md had none, and a recount after the edit found zero remaining.",
       "[1102] User request: lower the camera and keep the avatars in frame. The circling beat now uses tilt +22 (added to the 42-degree default, so 64 degrees - nearly edge-on) and zoom 1.04 instead of 1.3, since the seats fall outside the viewport at the closer zoom. The closing beat resets tilt to 0 as well, or the board would stay reclined.",
       "[1102] Rig _p1102rig.mjs: **OK 4 / NG 0**, zero production calls, **no settings touched** (the [1101] lesson). A real four-player CPU board is built, the camera is frozen at the exact values of the beat, and avatar rectangles are measured against the viewport: 64 degrees, all three opponents in frame (34-131 px tall). A/B with the old values: 42 degrees and only two avatars visible - seat B sits at 1240 px, off a 800 px screen.",
