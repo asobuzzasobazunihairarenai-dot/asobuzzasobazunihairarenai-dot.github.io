@@ -1745,7 +1745,7 @@ export function reconcilePhaseAutomation() {
   if (currentPhase !== null && phaseOwner !== null && phaseOwner !== player) {
     clearPhase();
   }
-  // 🔴🔴【続き1097】**席が1つしかない対局（詰め7シェーズ＝一人用）では、上の片付けが
+  // 🔴🔴【続き1097】**席が1つしかない対局（詰め7シェイズ＝一人用）では、上の片付けが
   //   一度も走らない。** phaseOwner はいつも自分なので `phaseOwner !== player` が
   //   永遠に偽になり、前のターンの currentPhase="move" ＋ moveActionTaken が残ったまま
   //   次のターンに入る ⇒ computeShouldEmphasize() が即 true になって、**何も起きない

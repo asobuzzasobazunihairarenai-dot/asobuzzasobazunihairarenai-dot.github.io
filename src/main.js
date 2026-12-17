@@ -332,7 +332,7 @@ import { initUpdateChecker, setUpdateBannerGate, reevaluateUpdateBanner } from "
 import { initTutorialAutoStart, registerTutorialStageHelpers } from "./tutorial.js";
 // チュートリアルCPU戦（台本化された練習試合）へ、ロック効果アニメとステージ座標変換を注入する。
 import { registerTutorialBattleHelpers, isTutorialBattleActive } from "./tutorial-battle.js";
-// 【続き1097】詰め7シェーズ（一人用の問題）を解いている最中か。
+// 【続き1097】詰め7シェイズ（一人用の問題）を解いている最中か。
 // 🔴 印だけの葉から引く。daily-puzzle.js 本体は admin.js → main.js を引くので、
 //   ここから本体を引くと循環 import になる（続き573 の TDZ）。
 import { isDailyPuzzleActive } from "./daily-puzzle-state.js";
@@ -17304,7 +17304,7 @@ function render() {
   flushPendingCardFlipOpens();
   // 黒のカードがロックエリアに置かれた／なないろの欠片が2枚そろった瞬間の演出（2026-09-06）。
   maybeAnnounceSpecialLockPlacement();
-  // 🔴 詰め7シェーズの間は、ふつうの勝利演出・戦績の記録を走らせない
+  // 🔴 詰め7シェイズの間は、ふつうの勝利演出・戦績の記録を走らせない
   //   （7色そろえるのが問題の正解なので、毎回「勝利」として記録されてしまう）。
   //   成功／失敗は daily-puzzle.js が state を見て自分で出す。
   if (!isTutorialBattleActive() && !isDailyPuzzleActive()) checkForVictory();
@@ -26225,7 +26225,7 @@ subscribe(() => {
       //   **オンラインでだけ出ていなかった**（ユーザー報告「段位戦やってみたけど、でなかった」）。
       //   ⚠ 私の申し送りには「オンラインの開始も全部 quickStart → runAll を通る」と書いて
       //     あったが、**数えずに書いた推測で誤り**だった（quickStart を呼ぶのは cpu-battle.js と
-      //     quick-start.js の2つだけ）。⚠ 物語チュートリアルと詰め7シェーズも通らないが、
+      //     quick-start.js の2つだけ）。⚠ 物語チュートリアルと詰め7シェイズも通らないが、
       //     あちらは**出さないのが正しい**（説明や問題を読む邪魔になる）ので足していない。
       //   ⚠ 出す場所は**配布が終わった後・スタートプレイヤー告知（finally の中）の前**
       //     ＝ローカルとまったく同じ順番。⚠ 転んでも対局の開始は止めない。

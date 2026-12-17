@@ -31,8 +31,8 @@ const UI = {
     // 🔴【#647・2026-11-14】ホームから直接それぞれへ行けるように分けた。
     //   match の方は**消していない**（2択のモーダルを戻せるように残してある）。
     "home.tile.cpu": "CPU戦",
-    // 【続き1097】詰め7シェーズ（一人用の問題）
-    "home.tile.puzzle": "詰め7シェーズ",
+    // 【続き1097】詰め7シェイズ（一人用の問題）
+    "home.tile.puzzle": "詰め7シェイズ",
     "dp.movesLeft": "のこり {n} 手",
     "dp.colors": "そろえた色 {n} / 7",
     "dp.clearTitle": "正解！",
@@ -2893,7 +2893,7 @@ const UI = {
     "home.tile.tutorial": "Story Tutorial",
     "home.tile.match": "CPU & Friendly Match",
     "home.tile.cpu": "Play vs CPU",
-    // 【続き1097】詰め7シェーズ（一人用の問題）
+    // 【続き1097】詰め7シェイズ（一人用の問題）
     "home.tile.puzzle": "Seven Puzzle",
     "dp.movesLeft": "{n} moves left",
     "dp.colors": "Colors locked {n} / 7",
