@@ -571,6 +571,7 @@ import { boardLayerMB, boardLayerBudgetMB } from "./board-layer-budget.js";
 // 【続き547】カメラ演出（アグレッシブモード）。倍率と移動量を持つだけで、実際に transform を
 // 書くのはこちら（画角・手動ズーム・2D表示と1か所で合流させるため）。
 import { cinematicAllows, cinematicShotOff, getCinematicCamera, getCinematicTuning, isCinematicCameraHome, setCinematicApplier, cameraTo, cameraHome } from "./cinematic-camera.js";
+import { playMatchOpenCamera } from "./match-open-camera.js";
 import { showCardFace } from "./card-face-display.js";
 // 🔴【#802・続き825】画面の上の「ログイン中」から、アカウントを切り替えられるようにする。
 import { openAccountMenu } from "./account-menu.js";
@@ -26219,6 +26220,16 @@ subscribe(() => {
     setSetupPendingTokenIds(new Set(getState().tokens.map((t) => t.id)));
     animateFirstCardsDealt()
       .then(() => animateBoardFilled())
+      // 🔴【続き1100】**オンライン対戦（段位戦を含む）は game-setup.js の runAll を通らない。**
+      //   盤面が始まるのはこの道だけなので、続き1099 で runAll へ入れた対戦開始の見せ場が
+      //   **オンラインでだけ出ていなかった**（ユーザー報告「段位戦やってみたけど、でなかった」）。
+      //   ⚠ 私の申し送りには「オンラインの開始も全部 quickStart → runAll を通る」と書いて
+      //     あったが、**数えずに書いた推測で誤り**だった（quickStart を呼ぶのは cpu-battle.js と
+      //     quick-start.js の2つだけ）。⚠ 物語チュートリアルと詰め7シェーズも通らないが、
+      //     あちらは**出さないのが正しい**（説明や問題を読む邪魔になる）ので足していない。
+      //   ⚠ 出す場所は**配布が終わった後・スタートプレイヤー告知（finally の中）の前**
+      //     ＝ローカルとまったく同じ順番。⚠ 転んでも対局の開始は止めない。
+      .then(() => playMatchOpenCamera().catch(() => {}))
       .finally(() => {
         suppressGenericRenderForOnlineStart = false;
         // 配布アニメーション中はremote-move-animator.js自体が丸ごと呼ばれず
