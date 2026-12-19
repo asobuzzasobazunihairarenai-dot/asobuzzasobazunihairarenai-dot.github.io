@@ -34116,3 +34116,128 @@ body.theme-light #daily-puzzle-result-modal {
   outline: 2px solid rgba(250, 204, 21, 0.9);
   outline-offset: 2px;
 }
+
+/* ===========================================================================
+   【続き1108】カードの詳細を「暗幕に浮かぶカード」へ（MTGA 風）
+   ユーザー要望 2026-12-19（MTGA の絵つき）「カードの詳細を見る画面ですが、MTGA みたいな
+   かんじにしません？ 背景を暗くして、モーダル形式ではない感じ！どう？」
+   🔴 数えた事実:
+     ・#card-note-modal-backdrop は **暗くしていなかった**（押して閉じるための透明な膜だけ）。
+     ・窓は枠つきの箱（地・1px の枠・角丸・影）で、続き1093/1094 の**金の罫と四隅のかぎも
+       付いていた** ⇒ 正方形のカード自身が立派な枠を持っているのに、その外にもう1枚額縁が
+       あった。⇒ ui-v2.css の①の鎖と②の一覧から外した（検査48本目の「飾らない」に登録）。
+     ・カードの絵は箱の幅の **50% まで**に抑えられていた。
+   ⚠ **この一式は style.css のいちばん後ろに置く**——明暗2テーマのまとめ（body.theme-light
+     #card-note-modal …）が 25000 行台に在り、同じ強さなので**後に書いた方が勝つ**。
+   ⚠ 地を消すので、文字はどこにも載らなくなる ⇒ **文は自分の地を持つ吹き出しへ入れる**
+     （教訓15: 決め打ちの文字色にしない。吹き出しの色は明暗で切り替える）。
+   =========================================================================== */
+#card-note-modal-backdrop {
+  /* 暗幕。カードを浮き上がらせるのが目的なので、**明暗どちらのテーマでも暗くする**。 */
+  background: radial-gradient(circle at 50% 42%, rgba(14, 11, 8, 0.78) 0%, rgba(6, 5, 4, 0.92) 70%);
+}
+#card-note-modal,
+body.theme-light #card-note-modal {
+  /* 紙を消す。⚠ ロングハンドで消す（background の短縮は他のサブプロパティも巻き込む＝教訓9）。 */
+  background-image: none;
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  /* 絵を大きく見せるぶん、箱も少し広く。⚠ 縮みを打ち消す書き方は続き888 のまま。 */
+  width: calc(min(44rem, 96vw) / var(--stage-scale, 1));
+  color: #f3efe6;
+}
+/* 🔴 絵を見て直した（数字は合格していた）: 紙が無くなったので、**地を持っていなかった小物が
+   暗幕の上で読めなくなった**——「追色」などの用語のチップ・「もっと詳しく」・✕ の3つ。
+   いずれも、もとは紙の色を背負って読めていた（＝教訓15 の家族）。⇒ **自分の地を持たせる**。
+   ⚠ ✕ は id で当てる（1,1,0）ので、装丁のまとめ（body.ui-v2 .modal-close-x ＝ 0,2,1）に勝つ。
+      !important は使わない。 */
+#card-note-modal > .modal-close-x {
+  background: rgba(20, 17, 13, 0.9);
+  border: 1px solid rgba(176, 141, 63, 0.5);
+  border-radius: 0.4rem;
+  color: #f0e9d9;
+}
+#card-note-modal .card-note-chip,
+#card-note-modal .card-note-more-btn {
+  background: rgba(20, 17, 13, 0.9);
+  border: 1px solid rgba(176, 141, 63, 0.5);
+  color: #efe8d8;
+}
+#card-note-modal .card-note-chip.is-changed {
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fecaca;
+}
+/* 明るいテーマでは、吹き出しと同じアイボリーに（✕ だけは暗幕に直接乗るので暗いまま）。 */
+body.theme-light #card-note-modal .card-note-chip,
+body.theme-light #card-note-modal .card-note-more-btn {
+  background: rgba(253, 251, 245, 0.95);
+  border-color: rgba(176, 141, 63, 0.6);
+  color: #3a3326;
+}
+body.theme-light #card-note-modal .card-note-chip.is-changed {
+  border-color: rgba(185, 28, 28, 0.5);
+  color: #7f1d1d;
+}
+#card-note-modal .card-note-content {
+  gap: 1.1rem;
+  align-items: flex-start;
+}
+/* カードは紙から出して、暗闇に浮かせる（影＋ほのかな金の光）。 */
+#card-note-modal .card-note-image {
+  width: min(calc(30rem / var(--stage-scale, 1)), 52%);
+  border-radius: 0.55rem;
+  box-shadow: 0 1.4rem 3.2rem -0.9rem rgba(0, 0, 0, 0.9), 0 0 2.2rem rgba(176, 141, 63, 0.22);
+}
+/* ── 文は「浮かぶ吹き出し」に入れる（MTGA の用語チップと同じ作り）── */
+#card-note-modal .card-note-title {
+  display: inline-block;
+  background: rgba(20, 17, 13, 0.9);
+  border: 1px solid rgba(176, 141, 63, 0.5);
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  margin-bottom: 0.5rem;
+  color: #f7f2e5;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  letter-spacing: 0.08em;
+}
+#card-note-modal .card-note-body,
+#card-note-modal .card-note-more {
+  background: rgba(20, 17, 13, 0.9);
+  border: 1px solid rgba(176, 141, 63, 0.28);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  color: #e9e3d5;
+}
+/* 節の見出しは吹き出しの外に、金の小さな字で（吹き出しの題）。 */
+#card-note-modal .card-note-section-label,
+body.theme-light #card-note-modal .card-note-section-label {
+  color: rgba(214, 180, 108, 0.95);
+  margin-top: 0.5rem;
+}
+/* 効果文の吹き出しの中は、節ごとの見出しを浮かせない（1つの吹き出しにまとめる）。 */
+#card-note-modal .card-note-more .card-note-body {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+#card-note-modal .card-note-more-btn {
+  margin-top: 0.5rem;
+}
+/* ── 明るいテーマ: 暗幕は暗いままだが、吹き出しはアイボリーにして地の文を濃くする ── */
+body.theme-light #card-note-modal .card-note-title {
+  background: rgba(253, 251, 245, 0.95);
+  border-color: rgba(176, 141, 63, 0.6);
+  color: #3a3326;
+}
+body.theme-light #card-note-modal .card-note-body,
+body.theme-light #card-note-modal .card-note-more {
+  background: rgba(253, 251, 245, 0.95);
+  border-color: rgba(176, 141, 63, 0.45);
+  color: #3a3326;
+}
+body.theme-light #card-note-modal .card-note-more .card-note-body {
+  background: none;
+  color: inherit;
+}
