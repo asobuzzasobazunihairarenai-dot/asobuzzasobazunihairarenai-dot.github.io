@@ -11563,7 +11563,12 @@ function deckStackRect() {
 function playDeckToCellLanding(deckRect, location) {
   if (!deckRect || location?.zone !== "cell") return Promise.resolve();
   const placed = findTopCardAt(location);
-  if (placed) return playCardCellLanding(deckRect, location, placed.id);
+  // 🔴【#1038・続き1113】**もう表向きになっている札は、文字まで乗せて飛ばす。**
+  //   ここは landFaceUp を渡していなかったので、ゴーストは実カードの背景（＝絵だけ）を
+  //   敷いていた。0th拡張・1st の札は**文字が絵に焼き込まれていない**ので、
+  //   飛んでいる間だけ**効果欄が真っ白**に見える（#660 で手札からの飛翔を直した時と同じ穴）。
+  //   ⚠ 裏向きの札（増殖する樹々など大多数）は今までどおり裏の面で飛ぶ。
+  if (placed) return playCardCellLanding(deckRect, location, placed.id, !!placed.faceUp);
   return Promise.resolve();
 }
 // 続き212（ユーザー要望2026-08-18）: 飛翔演出が完全に終わってから次のアクション（駒の移動等）へ

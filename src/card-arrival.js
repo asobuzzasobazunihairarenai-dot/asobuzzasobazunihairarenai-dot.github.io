@@ -8,7 +8,7 @@
 
 import { getCardDefinition, getCardImagePath } from "./cards-data.js";
 import { buildCardBox } from "./card-face-display.js";
-import { createCardDetailButton } from "./ui-helpers.js";
+import { createCardDetailButton, createModalCloseX } from "./ui-helpers.js";
 // 🔴【#912・続き938】絵文字をやめて線画のアイコンにする（何も import しない葉）。
 import { setIcon } from "./ui-icons.js";
 import { isCardArrivalModalPersistent } from "./admin.js";
@@ -164,6 +164,15 @@ export function showCardArrivalModal(cardId, options = {}) {
     keepBtn.remove();
     const pin = modal.querySelector(".card-arrival-modal-pin");
     if (pin) pin.remove(); // 「消えないように」はキープに包含されるので不要
+    // 🔴🔴【#1039・続き1113】**キープした時だけ✕を出す。**
+    //   続き1098（#1028）で「✕でしか閉じられない場面は0件」と数えて✕を外したが、
+    //   **ここを数え落としていた**——キープ中は下の本体クリックが `if (!kept)` で
+    //   止まるので、時間でも消えず・本体を押しても消えず・✕も無い＝**閉じる道が1つも無い**
+    //   （ユーザー報告「キープで左側に移動した到達拡大モーダルがバツボタンがなく消せません」）。
+    //   ⚠ **キープしていない間は今までどおり✕を出さない**（#1028 はそのまま守る）。
+    //   ⓘ 手札効果の拡大（hand-effect-ui.js）は本体クリックに `kept` の門が無いので、
+    //     キープ中でも押せば閉じる＝あちらは直さなくてよい（数えて確かめた）。
+    modal.appendChild(createModalCloseX(dismiss));
   });
   iconRow.appendChild(keepBtn);
 

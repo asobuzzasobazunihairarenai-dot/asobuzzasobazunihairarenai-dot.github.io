@@ -140,6 +140,18 @@ export async function runOneCase(spec) {
     //   ピーターフッドのテストが落ちた。engine からは誰も faceUp を渡していない。
     placeFromDeck: async (location, opts) => { callLog.push(["placeFromDeck", location, opts && opts.quick ? "quick" : ""]); st.drawFromPile("deck", location); },
     placeFromDeckReveal: async (location) => { callLog.push(["placeFromDeckReveal", location]); st.drawFromPile("deck", location); },
+    // 🔴【#1038・続き1113】**表向きで置く**入口（本物は main.js の placeFromDeckFaceUpForEffect）。
+    //   本物は「置く→表にする→**それから**着地の演出」の順なので、飛んでいる間から表の面になる。
+    //   ⚠ 本物は **noteCardOpenedThisTurn を付けない**（置いただけで「オープンされた」ではない）。
+    //     ここでも flipCard を通さず st.flipToken を直に呼んで、その違いを写しておく。
+    //   ⚠ 本物の戻り値は cardId。
+    placeFromDeckFaceUp: async (location) => {
+      callLog.push(["placeFromDeckFaceUp", location]);
+      st.drawFromPile("deck", location);
+      const 置いた = S().tokens.filter((t) => t.kind === "card" && t.location.zone === location.zone && t.location.row === location.row && t.location.col === location.col).slice(-1)[0];
+      if (置いた && !置いた.faceUp) st.flipToken(置いた.id);
+      return 置いた ? 置いた.cardId : null;
+    },
     swapPieces: async (pieceTokenId, fromLocation, targetLocation) => {
       callLog.push(["swap", pieceTokenId, targetLocation]);
       const opp = S().tokens.find((t) => t.kind === "piece" && t.location.zone === "cell" && t.location.row === targetLocation.row && t.location.col === targetLocation.col);

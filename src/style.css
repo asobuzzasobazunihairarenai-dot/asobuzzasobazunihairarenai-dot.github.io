@@ -34268,3 +34268,21 @@ body.theme-light #card-note-modal .glossary-term {
 body.theme-light #card-note-modal .glossary-term:hover {
   color: #bae6fd;
 }
+/* 🔴🔴【#1037・続き1113】スマホで**カードの詳細が画面から見切れていた**（ユーザー報告「カードが
+   見切れてる」＋スマホ横向きの絵）。実測した原因:
+     ・スマホ用の幅（28042行付近の `body.is-phone-device #card-note-modal` ＝ #879 で
+       「縮みの打ち消しを外す」ために置いたもの）は詳細度 (1,1,1)。
+     ・続き1108 で足した `#card-note-modal, body.theme-light #card-note-modal` のうち、
+       **`body.theme-light …` の方も (1,1,1)** で、**ファイルの後ろに在る**。
+     ⇒ **明るいテーマのスマホでだけ**、打ち消し（÷--stage-scale）が復活して**二重に拡大**されていた。
+   実測（844x390・実画面）: 暗いテーマ 527px（収まる）／明るいテーマ **1408px**（画面は844px）。
+   縦向き 390x844 でも 749px まで膨らんでいた。
+   ⇒ **スマホでは明暗どちらでも打ち消さない**（#879 の判断をそのまま守る）。
+   ⚠ PC は1pxも変えていない（この規則はスマホにしか当たらない）。
+   ⚠ **ここより後ろに `#card-note-modal` の幅を書かないこと**（また同じ形で負ける）。
+   ⓘ 絵の幅（`body.is-phone-device .card-note-image` ＝ (0,2,0)）は、続き1108 の
+     `#card-note-modal .card-note-image` ＝ (1,1,0) に**負けていて効いていない**。
+     ただし絵は箱の 52% なので、箱が直れば絵も収まる（実測で確認済み）＝そのままにする。 */
+body.is-phone-device #card-note-modal {
+  width: min(44rem, 96vw);
+}

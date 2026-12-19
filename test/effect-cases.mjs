@@ -5355,6 +5355,16 @@ export const CASES = [
       { kind: "deckLen", n: 1 },
       { kind: "cellStackOrder", row: 4, col: 4, cards: ["red-jump-pad", "white-radiance"] }, // 引いた札が1番下
       { kind: "cardAtCell", row: 4, col: 4, faceUp: true }, // 引いた札は表向き（farは裏向きのまま）
+      // 🔴🔴【#1038・続き1113】**表向きのまま山から出す入口を通ること。**
+      //   報告「飛翔する時裏向きでマスについてからオープンされました。オープンという効果では
+      //   ないため表向きの状態が正しいです」。裏向きで置いてから後でめくると、
+      //   ①裏の面で飛ぶ ②着地してからめくれる ③**「このターンにオープンされた」の印が付く**
+      //   （バスストップ・色寄せの笛・サフランがその印を見る）——の3つが同時に起きる。
+      //   ⚠ 盤面の見た目（cardAtCell faceUp:true）だけでは**どちらの道でも通ってしまう**ので、
+      //     入口の名前と「めくっていないこと」の両方で見張る。
+      { kind: "called", name: "placeFromDeckFaceUp", n: 1 },
+      { kind: "called", name: "placeFromDeck", n: 0 },
+      { kind: "called", name: "flip", n: 0 },
       { kind: "tokenZone", id: "self", zone: "hand", player: "A" }, // 既定どおり手札へ
     ],
   },

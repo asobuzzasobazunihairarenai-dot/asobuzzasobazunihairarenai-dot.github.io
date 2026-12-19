@@ -4801,7 +4801,10 @@ async function runAction(action, ctx, helpers) {
           : await helpers.pickLocation(cells, t("ce.ex0PickCellForBottom"), { purpose: "place" });
       if (!cell) return false;
       for (let i = 0; i < (action.count ?? 1); i++) {
-        await helpers.placeFromDeck(cell);
+        // 【#1038・続き1113】こちらも「表向きで置く」なので表向き版で出す（上の現行版と同じ理由）。
+        //   ⚠ この動詞は**どのカードからも使われていない**（旧の形）が、戻した時に
+        //     同じ不具合が復活しないよう、一緒に直しておく。
+        await helpers.placeFromDeckFaceUp(cell);
         // 置いた札は（その時点の）一番上に来る。それを表向きにしてから一番下へ沈める。
         const placed = findTopCardAtCell(cell.row, cell.col);
         if (!placed) return i > 0;
@@ -4883,7 +4886,21 @@ async function runAction(action, ctx, helpers) {
           置いた = getState().tokens.find((tk) => tk.id === chosen.id) ?? null;
         } else {
           if (getState().piles.deck.length === 0) return i > 0;
-          await helpers.placeFromDeck(cell);
+          // 🔴🔴【#1038・続き1113】**表向きのまま山から出す。**
+          //   ユーザー報告「隠し財産の効果で表向きで置く時、飛翔する時裏向きでマスについてから
+          //   オープンされました。オープンという効果ではないため表向きの状態が正しいです」。
+          //   記録を読んだら、落ちていたのは**山札から出す枝**だった（手札の枝は続き911 で
+          //   landFaceUp を渡して直してある）。placeFromDeck はマスの既定＝**裏向き**で置き、
+          //   下の行の flipCard が**後から**めくっていた＝「裏で飛ぶ→着地→めくる」の3段。
+          //   ⇒ 表向き版（試練の儀式が使っている入口）に替える。あちらは**着地の演出より前に**
+          //     表にするので、飛んでいる間から表の面で飛ぶ。
+          //   🔴 ついでに**「このターンにオープンされた」の印が付かなくなる**のが正しい——
+          //     flipCard（flipToFaceUpForEffect）は noteCardOpenedThisTurn を付けるが、
+          //     この札は「置かれた」だけでオープンされていない（バスストップ・色寄せの笛・
+          //     サフランがその印を見る）。ユーザーの指摘「オープンという効果ではない」のとおり。
+          //   ⚠ 下の `if (!置いた.faceUp)` は**保険として残す**（表向き版が何かの理由で
+          //     めくれなかった時に裏のまま沈むのを防ぐ）。ふだんは素通りする。
+          await helpers.placeFromDeckFaceUp(cell);
           置いた = findTopCardAtCell(cell.row, cell.col);
         }
         if (!置いた) return i > 0;
