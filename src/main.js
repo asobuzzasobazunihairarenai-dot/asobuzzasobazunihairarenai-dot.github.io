@@ -122,6 +122,7 @@ import {
   hasDrawnMyDeckThisPhase,
   noteMyDeckDrawThisPhase,
   noteLockSubmitInFlight,
+  syncEffectTargetGlow,
 } from "./phase-automation.js";
 // 🔴【続き1079】烙印・呪いの「関所札」の見分け。**にじいろの呪いの★の後半**
 //   （そこへロックしたなら、これを任意のマスに裏向きで置く）がどの経路でも走って
@@ -6662,6 +6663,7 @@ function reapplyEffectPickerHighlights(table) {
       const el = findLocationElement(table, loc);
       if (el) el.classList.add("card-effect-target-cell");
     }
+    syncEffectTargetGlow(); // 【続き1106】立ち上る光も貼り直す（render でマスごと作り直されるため）
   } else if (activeEffectPicker.type === "hand") {
     for (const tokenId of activeEffectPicker.tokenIds) {
       const el = document.querySelector(`.hand-card[data-token-id="${tokenId}"], .hand-reveal-card[data-token-id="${tokenId}"]`);
@@ -10853,6 +10855,7 @@ function requestCellChoiceForEffectOnce(candidates, hint, options = {}) {
     if (!cpuSelecting) {
       for (const entry of entries) entry.el.classList.add("card-effect-target-cell");
       document.body.classList.add("card-effect-picking-cells");
+      syncEffectTargetGlow(); // 【続き1106】
       // 【#383】駒を選ばせる効果では、その駒自身も光らせる。
       if (options.pickTarget === "piece") setEffectTargetPieces(pieceIdsOnCells(candidates));
     }
@@ -10889,6 +10892,7 @@ function requestCellChoiceForEffectOnce(candidates, hint, options = {}) {
       resolve: (loc) => {
         for (const entry of entries) entry.el.classList.remove("card-effect-target-cell");
         document.body.classList.remove("card-effect-picking-cells");
+        syncEffectTargetGlow(); // 【続き1106】
         setEffectTargetPieces(null); // 【#383】駒の光も必ず消す（どの経路でもここを通る）
         hideEffectPickerHint();
         hideEffectSkipButton();

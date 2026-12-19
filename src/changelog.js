@@ -55,6 +55,41 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-19",
+    summary: [
+      "カード効果でマスを選ぶ時も、移動の時と同じ光と明るさになりました",
+    ],
+    summaryEn: [
+      "Choosing a square for a card effect now looks like choosing a move",
+    ],
+    items: [
+      "ジャンプ台やゴメンナサイッ！の移動先など、カード効果でマスを選ぶ時の見え方を、ムーブフェイズの移動先と同じにしました。選べるマスの四辺から黄色い光が立ち上り、それ以外のマスにかぶせる暗さもこれまでの3分の1ほどになります。選べるマスのカードの色の枠も、光にまぎれずに読めます。",
+    ],
+    itemsEn: [
+      "Choosing a square for a card effect (a jump pad, the move from Sorry!, and so on) now looks the same as choosing where to move in the move phase: a yellow light rises from all four edges of every square you can pick, and the other squares are only about a third as dark as before. The colour band around each card stays readable instead of blending into the highlight.",
+    ],
+    fixes: [
+      "カード効果でマスを選んだあと、ときどき効果がそこで止まってしまう不具合を直しました。",
+    ],
+    fixesEn: [
+      "Fixed an effect sometimes stalling right after you chose a square for it.",
+    ],
+    devItems: [
+      "【続き1106】ユーザー指示「はい！揃えよう！」＝続き1105 の申し送り（カード効果の候補選びの暗転だけ 0.55 のまま）への対応。body.card-effect-picking-cells の暗転を 0.18 にし、.cell.card-effect-target-cell にも同じ立ち上る光（黄色）と outline-offset: 1px を当てた。⚠ 暗転を薄くしただけでは候補が目立たなくなるので、光とセットで入れている。",
+      "当て先は .cell だけ。同じ class は .hand-card と .lock-slot にも付くが、あちらは盤面のマスではないので outline-offset は -3px のまま（対照で確かめた）。⚠ 追加ブロックは共有ルールより後ろに置くこと——詳細度が同じ（0,2,0）なので前に置くと上書きされない。",
+      "光の付け外しは phase-automation.js の syncEffectTargetGlow()（export）。main.js の3か所（render のたびの貼り直し・候補を出す所・選び終わる所）から呼ぶ、「見比べて直す」形＝何度呼んでも同じ結果になるので付け忘れ・消し忘れが起きない。",
+      "🔴 実測で見つけた不具合（回帰の印で捕まえた）: 剥がす時に querySelectorAll で壁を集めてから1枚ずつ parentElement を辿っていたため、1枚目を剥がした時点で同じマスの残り3枚の parentElement が null になり TypeError。効果の後片付けがそこで止まり、ゴメンナサイッ！の移動が完了しなかった（駒が動かない）。先にマスを Set に集めてから剥がす形へ直した。",
+      "本物の画面の台（_p1106rig.mjs・本番への通信0件・例外0）で OK 11 / NG 0。style.css・phase-automation.js・main.js を HEAD に戻すと OK 6 / NG 5（通る6件は対照と回帰）。npm run check 49本とも合格、カード効果のテスト 314/314。",
+    ],
+    devItemsEn: [
+      "[#1106] User instruction \"yes, let's match them\" — the follow-up from #1105, where only the card-effect cell picker kept the old 0.55 dim. The dim on body.card-effect-picking-cells is now 0.18, and .cell.card-effect-target-cell gets the same rising light (in yellow) plus outline-offset: 1px. Note: lightening the dim alone would make candidates less visible, so the light ships with it.",
+      "Only .cell is targeted. The same class also lands on .hand-card and .lock-slot, which are not board squares, so those keep outline-offset: -3px (verified by a control check). The added block must sit after the shared rule: same specificity (0,2,0), so placing it earlier would not override.",
+      "The light is attached and detached by syncEffectTargetGlow() (exported from phase-automation.js), called from three places in main.js (the per-render reapply, the point where candidates appear, and the point where the choice resolves). It reconciles rather than toggles, so it is idempotent and cannot drift.",
+      "Bug found by measurement (caught by the regression check): when detaching, the code walked the querySelectorAll result and used parentElement on each wall; removing the first wall took all four off that cell, so the remaining three had a null parentElement and threw a TypeError. The effect's cleanup stopped there and Sorry!'s move never completed (the piece did not move). Fixed by collecting the cells into a Set first.",
+      "Measured in the real screen (_p1106rig.mjs, zero calls to production, zero exceptions): OK 11 / NG 0. Reverting style.css, phase-automation.js and main.js to HEAD gives OK 6 / NG 5, and the six that pass are the control and regression checks. npm run check passes all 49, card effect tests 314/314.",
+    ],
+  },
+  {
     date: "2026-12-18",
     summary: [
       "移動できるマスから、炎のような光が立ち上るようになりました",

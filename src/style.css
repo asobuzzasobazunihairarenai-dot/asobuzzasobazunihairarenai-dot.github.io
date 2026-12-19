@@ -18342,8 +18342,24 @@ body.card-effect-picking-cells .cell:not(.card-effect-target-cell)::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgba(0, 0, 0, 0.55);
+  /* 🔴【続き1106】ユーザー指示「**はい！揃えよう！**」＝ムーブフェイズ（続き1105 で 0.18 に
+     した方）と同じ濃さにする。**薄くしただけでは候補が目立たなくなる**ので、下で候補の
+     マスにも同じ「立ち上る光」（黄色）を出すようにしてある。 */
+  background: rgba(0, 0, 0, 0.18);
   pointer-events: none;
+}
+/* 🔴【続き1106】候補のマスにも、ムーブフェイズと同じ立ち上る光を出す（色は黄色）。
+   ⚠ **このブロックは上の共有ルールより後ろに置くこと**——詳細度が同じ（0,2,0）なので、
+     前に置くと outline-offset が -3px のまま上書きされない。
+   ⚠ 当て先は **.cell だけ**。同じ class は手札（.hand-card）とロックスロット（.lock-slot）にも
+     付くが、あちらは盤面のマスではない（壁を立てる場所が無い）ので触らない。
+   ⚠ outline を外へ出す理由は続き1105 の①と同じ——カードの色の枠（.board-card は inset 3%）と
+     接していて、遠目に色の線が黄色の一部に見えるため。 */
+.cell.card-effect-target-cell {
+  outline-offset: 1px;
+  --so7-move-glow-stops: rgba(250, 204, 21, 0.5), rgba(250, 204, 21, 0.16) 28%, rgba(250, 204, 21, 0) 64%;
+  --so7-move-glow-ring: rgba(250, 204, 21, 0.5);
+  --so7-move-glow-ring-fade: rgba(250, 204, 21, 0);
 }
 /* 上のbody.phase-lock-pickingルールと同じ理由で、逆方向（手札効果の候補選択中に
    ロックフェイズのハイライトが重なる場合）も互いのハイライトを暗転対象から除外する。 */

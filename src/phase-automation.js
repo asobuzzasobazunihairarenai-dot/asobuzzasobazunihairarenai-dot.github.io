@@ -1896,6 +1896,30 @@ function removeMovableGlow(el) {
   for (const g of el.querySelectorAll(":scope > .so7-move-glow-flame, :scope > .so7-move-glow-ring")) g.remove();
 }
 
+// 🔴【続き1106】カード効果でマスを選ばせる時（ジャンプ台・ゴメンナサイッ！の移動先など）も、
+// ムーブフェイズと同じ光を出す。ユーザー指示「はい！揃えよう！」。
+// ⚠ 付け外しの場所が main.js に散っている（候補を貼る所・render() のたびに貼り直す所・
+//   選び終わった所）ので、**どこで呼んでも同じ結果になる「見比べて直す」形**にした
+//   ＝付け忘れ・消し忘れが起きない。何度呼んでも無害。
+// ⚠ 当て先は **.cell だけ**（同じ class は手札・ロックスロットにも付くが、あちらは
+//   盤面のマスではない）。
+// ⚠ ムーブフェイズのハイライトが同時に付いているマスからは**剥がさない**
+//   （あちらが自分で面倒を見ている）。
+export function syncEffectTargetGlow() {
+  const table = document.getElementById("game-table");
+  if (!table) return;
+  for (const el of table.querySelectorAll(".cell.card-effect-target-cell")) {
+    if (!el.querySelector(":scope > .so7-move-glow-flame")) addMovableGlow(el);
+  }
+  const 要らない = ".cell:not(.card-effect-target-cell):not(.phase-move-highlight):not(.phase-contact-highlight) > .so7-move-glow-flame";
+  // 🔴 **先にマスを集めてから剥がす。** 1枚目を剥がした時点でそのマスの壁4枚が全部消えるので、
+  //   querySelectorAll が返した残りの3枚は **parentElement が null** になる
+  //   （実測で TypeError が出て、効果の後片付けがそこで止まり**駒が動かなかった**）。
+  const 片付ける = new Set();
+  for (const g of table.querySelectorAll(要らない)) if (g.parentElement) 片付ける.add(g.parentElement);
+  for (const el of 片付ける) removeMovableGlow(el);
+}
+
 function clearMovableHighlights() {
   for (const el of highlightedMoveCellEls) {
     el.classList.remove("phase-move-highlight", "phase-contact-highlight");
