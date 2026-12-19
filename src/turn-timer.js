@@ -32,6 +32,7 @@ import {
   isCpuResultHoldActive,
   isAnyEffectProcessingBusy,
   hasActiveEffectPicker,
+  isHumanOnlyPickerPending,
   updateEndTurnButton,
   syncCpuStepHint,
 } from "./main.js";
@@ -255,6 +256,13 @@ function isSelfTimeLimitExempt(seat) {
   if (!seat) return false;
   if (isOnlineMode()) return false;
   if (!isCpuBattleActive()) return false;
+  // 🔴【#1030・続き1112】報告「CPU戦で、時計が0になっても何も起きない」。
+  //   人間が持ち主の選択が開いている間は、時間切れになっても代行する人が誰も居ない
+  //   （main.js の isHumanOnlyPickerPending のコメント参照＝不具合#33 の手当て）。
+  //   時計だけが0まで進んで止まり、しかもその間に延長ロープが燃えて**砂時計まで減っていた**。
+  //   ⇒ 「自分にも持ち時間」を入れていても、この間だけは持ち時間の対象外として扱う。
+  //   ⚠ 自分の席に限る（CPU席の時計まで止めるとCPUの自動プレイが進まなくなる）。
+  if (seat === getSelfSeat() && isHumanOnlyPickerPending()) return true;
   // ユーザー要望2026-09-09「CPU戦でもタイマーあり（実質自分だけ）を選べるように」。
   // この設定がONの時は、自分の席も普通に持ち時間で回す（＝この免除を使わない）。
   if (isCpuSelfTimerEnabled()) return false;
@@ -262,6 +270,18 @@ function isSelfTimeLimitExempt(seat) {
   if (isPseudoCpuTarget(seat)) return false;
   if (isSelfCpuSubstituted()) return false;
   return true;
+}
+
+// 🔴【#598 / #612 / #1030・続き1112】CPU戦で、持ち時間の表示（基本時間の数字・延長ロープ）を
+//   隠すかどうかの門番。**この1か所だけ**にする——#612 では、まったく同じ条件が
+//   updateBaseClock と updateRope の2か所に書いてあり、片方だけ直して同じ不具合を再発させた。
+function isCpuBattleClockHidden(state) {
+  if (!isCpuBattleActive()) return false;
+  // 「自分にも持ち時間を付ける」を入れていない＝人間に持ち時間が無いので、数字もロープも出さない。
+  if (!isCpuSelfTimerEnabled()) return true;
+  // 入れていても、時間切れが何も起こさない間（＝人間しか答えられない選択の最中）は出さない。
+  // 止まった時計を見せると「0になったのに何も起きない」になる（#1030 の報告そのもの）。
+  return isSelfTimeLimitExempt(state.priorityPlayer);
 }
 
 // その座席が既に砂時計を使い始めている（＝そのターン中に1個でも正式消費している）場合は、
@@ -625,7 +645,9 @@ function updateBaseClock(state) {
   //   ことを見ていなかった＝**入れても数字が出ない**。⇒ 入れている時は見せる。
   //   ⓘ 延長ロープ・砂時計の側は元から isCpuSelfTimerEnabled を見ている
   //     （isSelfTimeLimitExempt）。隠れていたのは基本時間の数字だけ。
-  if (isCpuBattleActive() && !isCpuSelfTimerEnabled()) {
+  //   🔴【#1030・続き1112】「自分にも持ち時間」を入れていても、時間切れが何も起こさない間は
+  //     隠す（止まった時計を眺めさせない）。判定は isCpuBattleClockHidden に集約してある。
+  if (isCpuBattleClockHidden(state)) {
     setDisplayIfChanged(baseClockEl, "none");
     setTimeCriticalEdge(false, null);
     return;
@@ -782,7 +804,7 @@ function updateRope(state) {
   //   この設定を見ている」と書いたが、それは**時間切れの扱い**（isSelfTimeLimitExempt）の話で、
   //   **表示を隠すこの1行**とは別だった。⇒ 入れている時はロープも見せる。
   //   教訓: 同じ理由で書かれた門番は**まとめて grep してから直す**（片方だけ直すと必ず再発する）。
-  if (isCpuBattleActive() && !isCpuSelfTimerEnabled()) {
+  if (isCpuBattleClockHidden(state)) {
     setDisplayIfChanged(ropeEl, "none");
     return;
   }

@@ -6646,6 +6646,20 @@ export function hasActiveEffectPicker() {
   return activeEffectPicker !== null;
 }
 
+// 🔴【#1030・続き1112】「CPU戦で時計が0になっても何も起きない」の正体はここ。
+//   performPriorityTimeoutAutoAction は、ローカルCPU戦で**人間が持ち主の選択**が開いている
+//   間は何もせずに戻る（不具合#33 の手当て＝人間がじっくり選ぶための意図的な仕様）。
+//   つまりその間だけは「時間切れになっても誰も代行しない」ので、時計を進めても意味がない。
+//   turn-timer.js がこれを見て、その間は持ち時間を止める（時計・延長ロープ・砂時計の消費・
+//   時間切れ警告・画面のふちの点滅を出さない）。
+//   ⚠ **判定の式はこの1か所だけ**にする。同じ理由の門番を2か所に書いて片方だけ直し、
+//     同じ不具合を再発させた実害が2度ある（#586 の基本時間・#612 の表示）。
+export function isHumanOnlyPickerPending() {
+  if (!activeEffectPicker) return false;
+  if (isOnlineMode() || !isCpuBattleActive()) return false;
+  return !!activeEffectPicker.owner && !isPseudoCpuTarget(activeEffectPicker.owner);
+}
+
 // ユーザー報告「ジャンプ台の到達効果の移動先ハイライト時、ブラウザを最小化して
 // また開きなおすとハイライトが消えてしまっている」。render()はstateが変わる
 // たびに盤面（マス・手札・アバター）のDOM要素を丸ごと作り直すため、選択待ち中に
@@ -9377,7 +9391,7 @@ export function performPriorityTimeoutAutoAction() {
     // 疑似CPU対象でない席（＝人間）なら、CPUの時間切れ自動処理で勝手にランダム解決しない
     // （人間がじっくり選べるよう、その選択には手を出さず戻る）。オンライン等は owner を
     // 持たない/自席owner なので従来通り。
-    if (isCpuBattleActive() && !isOnlineMode() && activeEffectPicker.owner && !isPseudoCpuTarget(activeEffectPicker.owner)) {
+    if (isHumanOnlyPickerPending()) {
       return false;
     }
     // CPUの「選ぶ」モーダル（選択肢・色宣言・マス選択等）は、自動スキップON/OFFに関わらず

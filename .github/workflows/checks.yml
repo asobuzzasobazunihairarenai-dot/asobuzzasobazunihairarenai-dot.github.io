@@ -135,6 +135,8 @@ jobs:
         run: node tools/check-cinematic-allows.mjs
       - name: ヘルプの窓が全画面ページの後ろに埋まらないか
         run: node tools/check-help-layering.mjs
+      - name: CPU戦の持ち時間の表示の門番が1か所にまとまっているか
+        run: node tools/check-timer-gate.mjs
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs
 
