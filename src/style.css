@@ -34178,16 +34178,15 @@ body.theme-light #card-note-modal {
   color: #fecaca;
 }
 /* 明るいテーマでは、吹き出しと同じアイボリーに（✕ だけは暗幕に直接乗るので暗いまま）。 */
-body.theme-light #card-note-modal .card-note-chip,
-body.theme-light #card-note-modal .card-note-more-btn {
-  background: rgba(253, 251, 245, 0.95);
-  border-color: rgba(176, 141, 63, 0.6);
-  color: #3a3326;
-}
-body.theme-light #card-note-modal .card-note-chip.is-changed {
-  border-color: rgba(185, 28, 28, 0.5);
-  color: #7f1d1d;
-}
+/* 🔴【続き1110】明るいテーマでも、この窓の中だけは**暗いまま**にする（ユーザー判断 2026-12-19
+   「暗幕の場合、効果説明の部分のモーダルはライトモードでも、ダークな方がいいかも」）。
+   続き1108 ではここでアイボリーに戻していたが、**幕は明暗どちらでも暗い**ので、
+   その上の吹き出しだけが明るいと浮いて見える。しかも同じ窓の**✕は明暗とも暗いまま**で、
+   すでに不揃いだった（数えたら、明るいテーマ用の上書きは 6 つ在った）。
+   ⇒ 6つとも外し、**上の暗い規則が明暗ともそのまま効く**形にした。
+   ⚠ 外に出る時は明るいテーマへ戻る。暗くしているのは**この窓の中だけ**。
+   ⚠ 窓そのものの文字色（#f3efe6）は続き1108 から明暗ともこの値だった＝
+     自分の色を持たない字は**もともと明るい側**だったので、揃う方向の変更。 */
 #card-note-modal .card-note-content {
   gap: 1.1rem;
   align-items: flex-start;
@@ -34233,19 +34232,18 @@ body.theme-light #card-note-modal .card-note-section-label {
 #card-note-modal .card-note-more-btn {
   margin-top: 0.5rem;
 }
-/* ── 明るいテーマ: 暗幕は暗いままだが、吹き出しはアイボリーにして地の文を濃くする ── */
-body.theme-light #card-note-modal .card-note-title {
-  background: rgba(253, 251, 245, 0.95);
-  border-color: rgba(176, 141, 63, 0.6);
-  color: #3a3326;
+/* ⓘ【続き1110】ここに在った「明るいテーマでは吹き出しをアイボリーに」の3つも外した（上の理由）。 */
+/* 🔴【続き1110・絵を見て見つけた】**用語リンクが暗い吹き出しの上で読めなかった。**
+   .glossary-term は暗いテーマでは水色（#7dd3fc）だが、明るいテーマのまとめ（25310行付近）が
+   **濃い色へ上書き**する。この窓だけ地を暗いままにしたので、明るいテーマで
+   **濃い字が暗い地に乗って**読めなくなった（実測で **9か所**）。
+   ⇒ この窓の中だけ、明るいテーマでも暗いテーマと同じ水色に戻す。
+   ⚠ 教訓15 の家族（紙の色を借りて読めていたものが、紙を外すと読めなくなる）。
+     続き1108 のチップ・もっと詳しく・✕ に続いて**2度目**なので、
+     台に「暗い地の上に濃い字が1つも無い」という国勢調査の印を足した。 */
+body.theme-light #card-note-modal .glossary-term {
+  color: #7dd3fc;
 }
-body.theme-light #card-note-modal .card-note-body,
-body.theme-light #card-note-modal .card-note-more {
-  background: rgba(253, 251, 245, 0.95);
-  border-color: rgba(176, 141, 63, 0.45);
-  color: #3a3326;
-}
-body.theme-light #card-note-modal .card-note-more .card-note-body {
-  background: none;
-  color: inherit;
+body.theme-light #card-note-modal .glossary-term:hover {
+  color: #bae6fd;
 }

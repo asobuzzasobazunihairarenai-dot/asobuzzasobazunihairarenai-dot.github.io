@@ -63,6 +63,7 @@ export const CHANGELOG = [
       "カードの詳細が、暗い背景に浮かぶ大きなカードになりました",
       "カードを長押しすると、そのカードの詳細が出るようになりました",
       "パックを開け終わった後、7枚が画面いっぱいに大きく並ぶようになりました",
+      "明るい画面の設定でも、カードの詳細は暗いままになりました",
     ],
     summaryEn: [
       "Choosing a square for a card effect now looks like choosing a move",
@@ -71,6 +72,7 @@ export const CHANGELOG = [
       "Card details now float as a big card on a dark background",
       "Press and hold a card to open its details",
       "After a pack is opened, all seven cards now spread across the screen",
+      "Card details now stay dark even in the light theme",
     ],
     items: [
       "ジャンプ台やゴメンナサイッ！の移動先など、カード効果でマスを選ぶ時の見え方を、ムーブフェイズの移動先と同じにしました。選べるマスの四辺から黄色い光が立ち上り、それ以外のマスにかぶせる暗さもこれまでの3分の1ほどになります。選べるマスのカードの色の枠も、光にまぎれずに読めます。",
@@ -79,6 +81,7 @@ export const CHANGELOG = [
       "カードの詳細を開いた時の見え方を変えました。まわりがしっかり暗くなり、カードを囲んでいた枠と飾りを外したので、カードそのものが大きく浮かび上がります（これまでより2割ほど大きくなりました）。カードの名前や補足の文は、それぞれ独立した吹き出しに入っています。",
       "カードを長押しすると、カードの詳細（大きな絵・効果文・補足）が開くようになりました。パックを開けた後の一覧、マイストック、カードパックの画面のどこでも同じように使えます。マウスの場合は、これまでどおり重ねるだけで拡大が出ます（長く押した時だけ詳細に変わります）。",
       "パックを開け終わった後の一覧を、画面いっぱいに大きく並べるようにしました。7枚が1段に並び、1枚ずつが3割ほど大きくなったので、効果文もそのまま読めます。",
+      "明るい画面の設定にしていても、カードの詳細だけは暗いままで表示するようにしました。背景はもともと明暗どちらでも暗いので、その上の文字の囲みだけが白いと浮いて見えていました。詳細を閉じれば、いつもどおり明るい画面に戻ります。",
     ],
     itemsEn: [
       "Choosing a square for a card effect (a jump pad, the move from Sorry!, and so on) now looks the same as choosing where to move in the move phase: a yellow light rises from all four edges of every square you can pick, and the other squares are only about a third as dark as before. The colour band around each card stays readable instead of blending into the highlight.",
@@ -87,14 +90,17 @@ export const CHANGELOG = [
       "Opening a card's details looks different now. The background goes properly dark and the frame and ornaments around the card are gone, so the card itself floats large in front of you (about 20% bigger than before). The card name and the notes each sit in their own floating bubble.",
       "Press and hold any card to open its full details — the big art, the effect text and the notes. It works the same in the pack results, your stock and the card pack screen. With a mouse, hovering still shows the quick zoom; only a long press opens the details.",
       "The cards you just opened now spread across the whole screen. All seven sit in one row and each is about 30% bigger, so you can read the effect text right there.",
+      "Card details now stay dark even when you use the light theme. The backdrop behind them was already dark in both themes, so the ivory panels on top of it looked out of place. Close the details and everything is light again.",
     ],
     fixes: [
       "カード効果でマスを選んだあと、ときどき効果がそこで止まってしまう不具合を直しました。",
       "詰め7シェイズで山札が空のままだったため、カードを引く効果が何も起きなかったのを直しました。",
+      "カードの詳細で、用語のリンクが読みにくかったのを直しました。",
     ],
     fixesEn: [
       "Fixed an effect sometimes stalling right after you chose a square for it.",
       "Fixed the deck being empty in Shades Solitaire, so effects that draw a card did nothing.",
+      "Fixed glossary links being hard to read in the card details.",
     ],
     devItems: [
       "【続き1106】ユーザー指示「はい！揃えよう！」＝続き1105 の申し送り（カード効果の候補選びの暗転だけ 0.55 のまま）への対応。body.card-effect-picking-cells の暗転を 0.18 にし、.cell.card-effect-target-cell にも同じ立ち上る光（黄色）と outline-offset: 1px を当てた。⚠ 暗転を薄くしただけでは候補が目立たなくなるので、光とセットで入れている。",
@@ -121,6 +127,10 @@ export const CHANGELOG = [
       "🔴 実測で見つけた不具合: **指を離すと開いたばかりの詳細が閉じた。** ブラウザは pointerup の後に click を合成して投げるが、その時すでに詳細の覆いが画面を覆っているので click は覆いに当たり、覆いは「どこを押しても閉じる」作り。押した札に付けてある飲み込みは、札がもう覆いの下にいるので効かない。⚠ guardMs（開いてから数百ミリ秒は閉じない）だけでは足りない——長く押していた人ほど離すのが遅いので、その頃には守りが切れている。⇒ 長押しが成立した時点から、指を離した直後（350ms）まで click を文書の入口で飲み込む形にした。印も「2.6秒 押しっぱなしにしてから離す」へ強めた。",
       "本物の画面の台（_p1109rig.mjs・本番への通信0件・例外0）で OK 11 / NG 0。本物の openPackCeremony から本物のクリックで最後の段まで進め、本物の PointerEvent で長押しした。style.css / card-hover-preview.js / ui-helpers.js を HEAD に戻すと OK 6 / NG 5。",
       "⚠ 台のつまずき2件: ①段数を札（art）の上端で数えたら、NEW / ONLY の印で 1px ずれて「2段」と出た（嘘のNG）⇒ 枠（cell）の上端で数える。②札の大きさを画面の実寸で測っているのに舞台の寸法（198px）で期待値を書いた⇒ 倍率 0.8 を踏まえて 150px 超へ。",
+      "【続き1110】ユーザー判断 2026-12-19「暗幕の場合、効果説明の部分のモーダルはライトモードでも、ダークな方がいいかも」。続き1108 では明るいテーマだけ吹き出しをアイボリーへ戻していたが、幕は明暗どちらでも暗いので、その上の吹き出しだけが明るいと浮く。数えたら明るいテーマ用の上書きは **6つ**在り、しかも**同じ窓の✕は明暗とも暗いまま**で既に不揃いだった。⇒ 6つとも外し、暗い規則が明暗ともそのまま効く形へ。",
+      "🔴 絵を見て見つけた不具合（数字は OK 21/0 で合格していた）: **用語リンク（.glossary-term）が暗い吹き出しの上で読めなかった。** 暗いテーマでは水色（#7dd3fc）だが、明るいテーマのまとめが濃い色へ上書きするため、地だけ暗くしたこの窓で濃い字が暗い地に乗った（実測 **9か所**）。⇒ この窓の中だけ明るいテーマでも水色に戻した。教訓15 の家族で、続き1108 のチップ・もっと詳しく・✕ に続いて**2度目**。",
+      "⇒ 台に**国勢調査の印**を足した: 窓の全子孫を舐めて「暗い地の上に濃い字」が1つでもあれば落とす。⚠ 地が見つからないもの（rgba(0,0,0,0)）は除く——カードの**絵**の中の文字がこれで、札自身の明るい面に乗っているので読める（最初これで誤検出を8件出した）。",
+      "本物の画面の台（_p1110rig.mjs・本番への通信0件・例外0）で OK 22 / NG 0。style.css を HEAD に戻すと OK 18 / NG 3（吹き出し rgba(253,251,245) に対し ✕ は rgba(20,17,13) ＝不揃いがそのまま再現）。",
     ],
     devItemsEn: [
       "[#1106] User instruction \"yes, let's match them\" — the follow-up from #1105, where only the card-effect cell picker kept the old 0.55 dim. The dim on body.card-effect-picking-cells is now 0.18, and .cell.card-effect-target-cell gets the same rising light (in yellow) plus outline-offset: 1px. Note: lightening the dim alone would make candidates less visible, so the light ships with it.",
@@ -147,6 +157,10 @@ export const CHANGELOG = [
       "Bug found by measurement: lifting the finger closed the details that had just opened. The browser synthesises a click after pointerup, and by then the detail backdrop covers the screen, so the click lands on the backdrop, which closes on any click. The click-swallower attached to the card never sees it, because the card is now under the backdrop. guardMs alone is not enough — the longer someone holds, the later the release, and by then the guard has expired. The fix swallows the click at the document level from the moment the long press fires until 350ms after release, and the check now holds for 2.6 seconds before releasing.",
       "Measured in the real screen (_p1109rig.mjs, zero calls to production, zero exceptions): OK 11 / NG 0, driving the real openPackCeremony through to the final stage and dispatching real PointerEvents. Reverting the three files to HEAD gives OK 6 / NG 5.",
       "Rig pitfalls: counting rows from the art's top gave a false \"2 rows\" because the NEW/ONLY badges shift it by a pixel (count from the cell instead); and the size expectation was written in stage pixels (198) while the measurement was in screen pixels (159 at a 0.8 scale).",
+      "[#1110] User call: with the backdrop dark, the panels in the card details should stay dark in the light theme too. Version 1108 had restored ivory panels for the light theme, but the backdrop is dark in both themes, so only those panels stood out — and the same window's close button was already dark in both, so the window was inconsistent with itself. There were six light-theme overrides; all six are gone, and the dark rules now apply in both themes.",
+      "Bug found by looking at the screenshot, after the numbers had passed 21/0: glossary links were unreadable on the dark panels. They are sky blue in the dark theme, but the light theme's shared rules override them to a dark colour, so making only the background dark left dark text on dark ground in nine places. They are now sky blue inside this window in both themes. This is the second time the same family of bug has appeared here, after the chips, the 'more' button and the close button in 1108.",
+      "So the rig gained a census check: walk every descendant of the window and fail if any dark text sits on a dark background. Elements with no painted background are skipped — that is the text printed on the card art itself, which sits on the card's own light face; counting it gave eight false positives at first.",
+      "Measured in the real screen (_p1110rig.mjs, zero calls to production, zero exceptions): OK 22 / NG 0. Reverting style.css to HEAD gives OK 18 / NG 3.",
     ],
   },
   {
