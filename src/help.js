@@ -41,7 +41,7 @@ function closeItemModal() {
 
 function ensureItemModal() {
   if (itemModalEl) return;
-  itemModalBackdrop = createBackdrop(closeItemModal, { dim: true, zIndex: 2510 });
+  itemModalBackdrop = createBackdrop(closeItemModal, { dim: true, zIndex: 2720 });
   itemModalBackdrop.style.display = "none";
 
   itemModalEl = document.createElement("div");
@@ -280,7 +280,7 @@ export function initHelpButton() {
   function ensureBuilt() {
     if (panel) return;
     panel = buildPanel(close);
-    backdrop = createBackdrop(close, { dim: true, zIndex: 2500 });
+    backdrop = createBackdrop(close, { dim: true, zIndex: 2710 });
     backdrop.style.display = "none";
     panel.style.display = "none";
 

@@ -8665,7 +8665,18 @@ body.theme-light .daily-bonus-modal-stamps i.is-on {
   border: 1px solid rgba(148, 163, 184, 0.4);
   border-radius: 0.6rem;
   padding: 1.2rem 1.4rem;
-  z-index: 2501;
+  /* 🔴【#1035】ユーザー報告「**マイページで右上のヘルプボタンを押しても表示されない。
+     多分後ろに隠れちゃってる！**」。実測で**そのとおり**だった——ヘルプの窓は 2501 で、
+     マイページ（#profile-page）は **2650**、ショップ（#shop-panel）は **2601** なので、
+     どちらを開いていても**ヘルプが後ろに埋まる**（窓は開いていて、見えないだけ）。
+     ⇒ 全画面ページのどれよりも手前（ランキングの2択 2703 より上）の **2711** へ。
+     ⚠ **覆いの z は CSS ではなく help.js の createBackdrop(…, {zIndex}) で決まる**ので、
+       2か所そろえて上げる（#443 で覆いだけ取り残した実害がある）。
+     ⚠ ヘルプの中から開く用語の窓（#help-item-modal 2511）も**一緒に上げる**
+       ——置いていくと、今度はそれがヘルプの後ろに埋まる。
+     ⓘ これは #119（ショップでヘルプが背面）・#139（マイページでヘルプが背面）・
+       #443（マイページでランキングの2択が背面）と**同じ家族の4度目**。 */
+  z-index: 2711;
   font-family: sans-serif;
   color: #e2e8f0;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
@@ -8757,7 +8768,7 @@ body.theme-light .daily-bonus-modal-stamps i.is-on {
   border: 1px solid rgba(148, 163, 184, 0.4);
   border-radius: 0.6rem;
   padding: 1.2rem 1.4rem;
-  z-index: 2511;
+  z-index: 2721; /* 【#1035】ヘルプの窓(2711)と一緒に上げる（置いていくと後ろへ埋まる） */
   font-family: sans-serif;
   color: #e2e8f0;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
@@ -12908,16 +12919,23 @@ body.reduce-glow #phase-guide-bar button.is-current-phase {
   outline: 3px solid rgba(74, 222, 128, 0.85);
   outline-offset: 1px;
   animation: phase-move-highlight-pulse 1.4s ease-in-out infinite;
-  --so7-move-glow-stops: rgba(74, 222, 128, 0.5), rgba(74, 222, 128, 0.16) 28%, rgba(74, 222, 128, 0) 64%;
-  --so7-move-glow-ring: rgba(74, 222, 128, 0.5);
+  /* 🔴【#1036】ユーザー報告「**移動候補のマスの光の立ち上がりが描画されてない感じがします**」。
+     実測すると**壁は描かれていた**（無地の赤に塗り替えると同じ位置にはっきり出る）が、
+     光が**薄すぎて見えていなかった**——根元 0.5 から 64% で消えるので、画面上 19px の
+     立ち上がりのうち**実際に見える部分はごく僅か**だった。⇒ 濃さと伸びを上げる。
+     ⚠ 続き1105 の私の確認は**矩形の寸法（getBoundingClientRect）で合格にしていた**
+       ——寸法は描かれていなくても返るので、**見えるかどうかの証拠にはならない**。 */
+  --so7-move-glow-stops: rgba(74, 222, 128, 0.85), rgba(74, 222, 128, 0.42) 30%, rgba(74, 222, 128, 0.12) 62%, rgba(74, 222, 128, 0) 88%;
+  --so7-move-glow-ring: rgba(74, 222, 128, 0.78);
   --so7-move-glow-ring-fade: rgba(74, 222, 128, 0);
 }
 .cell.phase-contact-highlight {
   outline: 3px solid rgba(251, 146, 60, 0.9);
   outline-offset: 1px;
   animation: phase-contact-highlight-pulse 1.4s ease-in-out infinite;
-  --so7-move-glow-stops: rgba(251, 146, 60, 0.5), rgba(251, 146, 60, 0.16) 28%, rgba(251, 146, 60, 0) 64%;
-  --so7-move-glow-ring: rgba(251, 146, 60, 0.5);
+  /* 🔴【#1036】接触（橙）も同じだけ濃くする（緑だけ直すと2つの光が別物に見える）。 */
+  --so7-move-glow-stops: rgba(251, 146, 60, 0.85), rgba(251, 146, 60, 0.42) 30%, rgba(251, 146, 60, 0.12) 62%, rgba(251, 146, 60, 0) 88%;
+  --so7-move-glow-ring: rgba(251, 146, 60, 0.78);
   --so7-move-glow-ring-fade: rgba(251, 146, 60, 0);
 }
 /* ユーザー報告「接触できる相手の駒がなぜかペッちゃんこです」の原因・修正: opacity（0.7↔1）で
@@ -12955,8 +12973,10 @@ body.reduce-glow #phase-guide-bar button.is-current-phase {
      重なることはない（上の①と同じ理由）。 */
 :root {
   /* 壁の高さ。盤面は上から見下ろしているので、**画面上の立ち上がりは高さの4割ほど**にしか
-     ならない（実測: 1.5rem＝24px の壁が画面では 10px）。2.6rem でようやく 17px 立つ。 */
-  --so7-move-glow-height: 2.6rem;
+     ならない（実測: 1.5rem＝24px の壁が画面では 10px）。2.6rem では 17px しか立たず、
+     しかも上の 64% は透明なので**実際に見える部分は 6px ほど**だった（#1036）。
+     ⇒ 4.2rem（画面上およそ 31px）へ。 */
+  --so7-move-glow-height: 4.2rem;
   /* 壁をマスの縁より少し外へ出す幅。マス同士の隙間（0.2rem）に収め、光のいちばん明るい
      根元が**カードの色の枠に乗らない**ようにする（続き1105 の①と同じ理由）。 */
   --so7-move-glow-out: 0.16rem;
@@ -13007,7 +13027,8 @@ body.reduce-glow #phase-guide-bar button.is-current-phase {
   position: absolute;
   inset: -1px;
   border-radius: 0.25rem;
-  border: 1.5px solid var(--so7-move-glow-ring);
+  /* 【#1036】輪も 1.5px → 2.2px（光が見えないという報告に合わせて、昇る輪も太く）。 */
+  border: 2.2px solid var(--so7-move-glow-ring);
   pointer-events: none;
   animation: so7-move-glow-rise 2.4s ease-out infinite;
 }

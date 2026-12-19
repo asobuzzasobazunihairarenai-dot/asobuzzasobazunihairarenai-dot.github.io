@@ -1113,6 +1113,18 @@ function buildHomeV2(overlayEl, parts) {
     applyV2Icon(shopTile, "shop");
     colL.appendChild(shopTile);
   }
+  // 🔴【#1034】ユーザー案「**ホームのパックを開けるを、ホームの左側のお知らせとかある
+  //   ところに引っ越して、スクロール不要にした方が良くない？**」。
+  //   数えた事実: 「パックを開ける」は右の列の**5番目**（続きから・はじめての人の案内が
+  //   出ている時はさらに下）で、画面に収まらず**スクロールしないと出てこなかった**。
+  //   ⇒ 左の列のショップの下へ。買う所（ショップ）と開ける所が隣り合うので筋も通る。
+  //   ⚠ 右の列の一覧からは**外す**（両方に出すと2つ並ぶ）。
+  const packsTile = 作る("packs");
+  if (packsTile) {
+    packsTile.classList.add("is-wide");
+    applyV2Icon(packsTile, "packs");
+    colL.appendChild(packsTile);
+  }
   body.appendChild(colL);
 
   // ── 右の列：遊ぶ入口
@@ -1130,7 +1142,8 @@ function buildHomeV2(overlayEl, parts) {
   //   管理者でなければ**この行は何も足さない**）。
   // 🔴【続き1097】並べ方は**この鍵の一覧**で決まる。TILES に足しただけでは画面に出ない
   //   （実際に1度それで出なかった）。詰め7シェイズは「ひとりで遊ぶもの」なので CPU戦の次。
-  for (const key of ["cpu", "puzzle", "friendly", "tutorial", "packs"]) {
+  // ⚠【#1034】"packs" はここから外し、**左の列**（ショップの下）へ移した。
+  for (const key of ["cpu", "puzzle", "friendly", "tutorial"]) {
     const el = 作る(key);
     if (el) {
       el.classList.add("is-card");

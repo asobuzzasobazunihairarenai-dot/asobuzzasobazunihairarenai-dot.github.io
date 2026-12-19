@@ -133,6 +133,8 @@ jobs:
         run: node tools/check-dress-corners.mjs
       - name: 演出の合言葉の綴りが合っているか
         run: node tools/check-cinematic-allows.mjs
+      - name: ヘルプの窓が全画面ページの後ろに埋まらないか
+        run: node tools/check-help-layering.mjs
       - name: 手元の検査とCIの検査がズレていないか
         run: node tools/check-ci-steps.mjs
 

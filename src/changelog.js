@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-19",
     summary: [
+      "「パックを開ける」をホーム画面のすぐ見える所へ移しました",
       "カード効果でマスを選ぶ時も、移動の時と同じ光と明るさになりました",
       "詰め7シェイズののこりが「ターン」で数えられるようになりました",
       "詰め7シェイズで正解すると、大きな見せ場が出るようになりました",
@@ -66,6 +67,7 @@ export const CHANGELOG = [
       "明るい画面の設定でも、カードの詳細は暗いままになりました",
     ],
     summaryEn: [
+      "“Open packs” moved to where you can see it on the home screen",
       "Choosing a square for a card effect now looks like choosing a move",
       "Shades Solitaire now counts the turns you have left",
       "Solving a Shades Solitaire puzzle now gets a real celebration",
@@ -75,6 +77,7 @@ export const CHANGELOG = [
       "Card details now stay dark even in the light theme",
     ],
     items: [
+      "ホーム画面の「パックを開ける」を、右の列のいちばん下から**左の列（ショップの下）**へ移しました。これまでは下へスクロールしないと出てこなかったので、最初の画面に収まるようにしました。買う所と開ける所が隣り合うので、行き来もしやすくなっています。",
       "ジャンプ台やゴメンナサイッ！の移動先など、カード効果でマスを選ぶ時の見え方を、ムーブフェイズの移動先と同じにしました。選べるマスの四辺から黄色い光が立ち上り、それ以外のマスにかぶせる暗さもこれまでの3分の1ほどになります。選べるマスのカードの色の枠も、光にまぎれずに読めます。",
       "詰め7シェイズの画面に出る残りの数を、「手」ではなく「ターン」で数えるようにしました。このゲームは1つのターンの中でロック・ハンド・ムーブができ、カードの効果でも駒が動くので、「手」だと1回の宣言で2つ減ってしまうことがありました。これからは1ターンにつき1つだけ減ります。",
       "詰め7シェイズを解くと、ファンファーレと紙吹雪のお祝いが出るようになりました。その前にカメラが盤面のまわりを一周し、白い光で切り替わってからお祝いが始まります。演出を控える設定にしている場合は、今までどおり静かに結果だけが出ます。",
@@ -84,6 +87,7 @@ export const CHANGELOG = [
       "明るい画面の設定にしていても、カードの詳細だけは暗いままで表示するようにしました。背景はもともと明暗どちらでも暗いので、その上の文字の囲みだけが白いと浮いて見えていました。詳細を閉じれば、いつもどおり明るい画面に戻ります。",
     ],
     itemsEn: [
+      "“Open packs” has moved from the bottom of the right column to the **left column, under the shop**. You used to have to scroll down to reach it; now it fits on the first screen. Buying and opening also sit next to each other, so moving between them is easier.",
       "Choosing a square for a card effect (a jump pad, the move from Sorry!, and so on) now looks the same as choosing where to move in the move phase: a yellow light rises from all four edges of every square you can pick, and the other squares are only about a third as dark as before. The colour band around each card stays readable instead of blending into the highlight.",
       "The number shown in Shades Solitaire now counts turns instead of moves. A single turn in this game holds the lock, hand and move phases, and card effects can move your piece too, so counting moves could take two off for one declared move. It now goes down by exactly one per turn.",
       "Solving a Shades Solitaire puzzle now ends with a fanfare and confetti. Before that the camera circles the board once and a flash of white carries you into the celebration. If you have effects turned down, you still get the quiet result screen as before.",
@@ -93,16 +97,23 @@ export const CHANGELOG = [
       "Card details now stay dark even when you use the light theme. The backdrop behind them was already dark in both themes, so the ivory panels on top of it looked out of place. Close the details and everything is light again.",
     ],
     fixes: [
+      "ヘルプのボタンが、マイページやショップを開いている時に効かなかったのを直しました。",
+      "移動できるマスから立ち上る光が、ほとんど見えなかったのを直しました。",
       "カード効果でマスを選んだあと、ときどき効果がそこで止まってしまう不具合を直しました。",
       "詰め7シェイズで山札が空のままだったため、カードを引く効果が何も起きなかったのを直しました。",
       "カードの詳細で、用語のリンクが読みにくかったのを直しました。",
     ],
     fixesEn: [
+      "Fixed the help button doing nothing while My Page or the shop was open.",
+      "Fixed the light rising from movable squares being almost invisible.",
       "Fixed an effect sometimes stalling right after you chose a square for it.",
       "Fixed the deck being empty in Shades Solitaire, so effects that draw a card did nothing.",
       "Fixed glossary links being hard to read in the card details.",
     ],
     devItems: [
+      "【続き1111・#1035】ユーザー報告「マイページで右上のヘルプボタンを押しても表示されない。多分後ろに隠れちゃってる！」。実測で**そのとおり**だった——ヘルプの窓は z 2501 で、マイページ（#profile-page）は **2650**、ショップ（#shop-panel）は **2601** ＝どちらを開いていても**ヘルプが後ろに埋まる**（窓は開いていて、見えないだけ）。⇒ 全画面ページのどれよりも手前（ランキングの2択 2703 より上）の **2711** へ。⚠ **覆いの重なり順は CSS ではなく help.js の createBackdrop(…, {zIndex}) が決める**ので2か所そろえて上げた（#443 で覆いだけ取り残した実害がある）。⚠ ヘルプの中から開く用語の窓（#help-item-modal 2511→2721）も一緒に上げた（置いていくと今度はそれが後ろへ埋まる）。ⓘ #119・#139・#443 と**同じ家族の4度目**。",
+      "【続き1111・#1036】ユーザー報告「移動候補のマスの光の立ち上がりが描画されてない感じがします！」。🔴🔴 **切り分けに手間取った**——最初「壁が描かれていない」と読んだが、**無地の赤に塗り替えると同じ位置にはっきり出た**ので、描かれてはいた。薄すぎただけだった（根元 0.5・64% で透明・高さ 2.6rem＝画面上17px ⇒ **実際に見える部分は6px ほど**）。⇒ 高さ **4.2rem**（画面上32px）・根元 **0.85**・**88%** まで伸ばす・輪 1.5→**2.2px** へ。⚠ 接触（橙）も同じだけ濃くした（緑だけ直すと2つの光が別物に見える）。🔴 **続き1105 の私の確認は矩形の寸法（getBoundingClientRect）で合格にしていた**——寸法は描かれていなくても返るので、**見えるかどうかの証拠にはならない**。絵で確かめること。",
+      "【続き1111・#1034】ユーザー案「ホームのパックを開けるを、左側のお知らせとかあるところに引っ越して、スクロール不要にした方が良くない？」。数えた事実: 「パックを開ける」は右の列の**5番目**（「続きから」「はじめての人の案内」が出ている時はさらに下）で、画面に収まらなかった。⇒ **左の列のショップの下**へ（`is-wide` 付き）。右の列の鍵の一覧からは外した（両方に出すと2つ並ぶ）。⚠ このタイルは `adminOnly: true` なので**管理者以外には元から出ない**。⚠ 管理者でないと出ないため、**絵では未確認**（台はログインしていない）。",
       "【続き1106】ユーザー指示「はい！揃えよう！」＝続き1105 の申し送り（カード効果の候補選びの暗転だけ 0.55 のまま）への対応。body.card-effect-picking-cells の暗転を 0.18 にし、.cell.card-effect-target-cell にも同じ立ち上る光（黄色）と outline-offset: 1px を当てた。⚠ 暗転を薄くしただけでは候補が目立たなくなるので、光とセットで入れている。",
       "当て先は .cell だけ。同じ class は .hand-card と .lock-slot にも付くが、あちらは盤面のマスではないので outline-offset は -3px のまま（対照で確かめた）。⚠ 追加ブロックは共有ルールより後ろに置くこと——詳細度が同じ（0,2,0）なので前に置くと上書きされない。",
       "光の付け外しは phase-automation.js の syncEffectTargetGlow()（export）。main.js の3か所（render のたびの貼り直し・候補を出す所・選び終わる所）から呼ぶ、「見比べて直す」形＝何度呼んでも同じ結果になるので付け忘れ・消し忘れが起きない。",
@@ -133,6 +144,9 @@ export const CHANGELOG = [
       "本物の画面の台（_p1110rig.mjs・本番への通信0件・例外0）で OK 22 / NG 0。style.css を HEAD に戻すと OK 18 / NG 3（吹き出し rgba(253,251,245) に対し ✕ は rgba(20,17,13) ＝不揃いがそのまま再現）。",
     ],
     devItemsEn: [
+      "[#1111 / #1035] User report: the help button does nothing on My Page. Confirmed by measurement — the help panel sits at z 2501 while My Page (#profile-page) is 2650 and the shop (#shop-panel) is 2601, so the help panel opens *behind* them. Raised it to 2711 (above the ranking chooser at 2703) together with #help-item-modal (2511 → 2721). The backdrop z-index comes from createBackdrop() in help.js, not from CSS, so both were raised in step (see #443, where only the backdrop was left behind). This is the fourth instance of the same family (#119, #139, #443).",
+      "[#1111 / #1036] User report: the light rising from movable squares looks like it isn't drawn. Diagnosis took a while — at first it looked as though the walls never painted, but repainting them a flat red showed them clearly in the same place, so they *were* drawn, just far too faint (base alpha 0.5, fully transparent by 64%, height 2.6rem = 17px on screen, leaving only ~6px actually visible). Raised the height to 4.2rem (32px on screen), the base to 0.85, the fade to 88%, and the rings from 1.5px to 2.2px. The contact (orange) glow was strengthened identically so the two do not look like different effects. Note: the check in #1105 passed on bounding-box geometry, which is returned even for elements that never paint — it is not evidence that something is visible. Look at a screenshot.",
+      "[#1111 / #1034] User suggestion: move “Open packs” to the left-hand column so the home screen needs no scrolling. Counted: the tile was the fifth item in the right column (lower still when the resume card or first-step card is showing), so it fell off the screen. Moved it to the left column under the shop (with `is-wide`) and removed it from the right column's key list so it does not appear twice. The tile is `adminOnly: true`, so non-admins never saw it. Not verified in a screenshot, because the test harness is not signed in as an admin.",
       "[#1106] User instruction \"yes, let's match them\" — the follow-up from #1105, where only the card-effect cell picker kept the old 0.55 dim. The dim on body.card-effect-picking-cells is now 0.18, and .cell.card-effect-target-cell gets the same rising light (in yellow) plus outline-offset: 1px. Note: lightening the dim alone would make candidates less visible, so the light ships with it.",
       "Only .cell is targeted. The same class also lands on .hand-card and .lock-slot, which are not board squares, so those keep outline-offset: -3px (verified by a control check). The added block must sit after the shared rule: same specificity (0,2,0), so placing it earlier would not override.",
       "The light is attached and detached by syncEffectTargetGlow() (exported from phase-automation.js), called from three places in main.js (the per-render reapply, the point where candidates appear, and the point where the choice resolves). It reconciles rather than toggles, so it is idempotent and cannot drift.",
