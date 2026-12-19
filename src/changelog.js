@@ -58,21 +58,31 @@ export const CHANGELOG = [
     date: "2026-12-19",
     summary: [
       "カード効果でマスを選ぶ時も、移動の時と同じ光と明るさになりました",
+      "詰め7シェイズののこりが「ターン」で数えられるようになりました",
+      "詰め7シェイズで正解すると、大きな見せ場が出るようになりました",
     ],
     summaryEn: [
       "Choosing a square for a card effect now looks like choosing a move",
+      "Shades Solitaire now counts the turns you have left",
+      "Solving a Shades Solitaire puzzle now gets a real celebration",
     ],
     items: [
       "ジャンプ台やゴメンナサイッ！の移動先など、カード効果でマスを選ぶ時の見え方を、ムーブフェイズの移動先と同じにしました。選べるマスの四辺から黄色い光が立ち上り、それ以外のマスにかぶせる暗さもこれまでの3分の1ほどになります。選べるマスのカードの色の枠も、光にまぎれずに読めます。",
+      "詰め7シェイズの画面に出る残りの数を、「手」ではなく「ターン」で数えるようにしました。このゲームは1つのターンの中でロック・ハンド・ムーブができ、カードの効果でも駒が動くので、「手」だと1回の宣言で2つ減ってしまうことがありました。これからは1ターンにつき1つだけ減ります。",
+      "詰め7シェイズを解くと、ファンファーレと紙吹雪のお祝いが出るようになりました。その前にカメラが盤面のまわりを一周し、白い光で切り替わってからお祝いが始まります。演出を控える設定にしている場合は、今までどおり静かに結果だけが出ます。",
     ],
     itemsEn: [
       "Choosing a square for a card effect (a jump pad, the move from Sorry!, and so on) now looks the same as choosing where to move in the move phase: a yellow light rises from all four edges of every square you can pick, and the other squares are only about a third as dark as before. The colour band around each card stays readable instead of blending into the highlight.",
+      "The number shown in Shades Solitaire now counts turns instead of moves. A single turn in this game holds the lock, hand and move phases, and card effects can move your piece too, so counting moves could take two off for one declared move. It now goes down by exactly one per turn.",
+      "Solving a Shades Solitaire puzzle now ends with a fanfare and confetti. Before that the camera circles the board once and a flash of white carries you into the celebration. If you have effects turned down, you still get the quiet result screen as before.",
     ],
     fixes: [
       "カード効果でマスを選んだあと、ときどき効果がそこで止まってしまう不具合を直しました。",
+      "詰め7シェイズで山札が空のままだったため、カードを引く効果が何も起きなかったのを直しました。",
     ],
     fixesEn: [
       "Fixed an effect sometimes stalling right after you chose a square for it.",
+      "Fixed the deck being empty in Shades Solitaire, so effects that draw a card did nothing.",
     ],
     devItems: [
       "【続き1106】ユーザー指示「はい！揃えよう！」＝続き1105 の申し送り（カード効果の候補選びの暗転だけ 0.55 のまま）への対応。body.card-effect-picking-cells の暗転を 0.18 にし、.cell.card-effect-target-cell にも同じ立ち上る光（黄色）と outline-offset: 1px を当てた。⚠ 暗転を薄くしただけでは候補が目立たなくなるので、光とセットで入れている。",
@@ -80,6 +90,13 @@ export const CHANGELOG = [
       "光の付け外しは phase-automation.js の syncEffectTargetGlow()（export）。main.js の3か所（render のたびの貼り直し・候補を出す所・選び終わる所）から呼ぶ、「見比べて直す」形＝何度呼んでも同じ結果になるので付け忘れ・消し忘れが起きない。",
       "🔴 実測で見つけた不具合（回帰の印で捕まえた）: 剥がす時に querySelectorAll で壁を集めてから1枚ずつ parentElement を辿っていたため、1枚目を剥がした時点で同じマスの残り3枚の parentElement が null になり TypeError。効果の後片付けがそこで止まり、ゴメンナサイッ！の移動が完了しなかった（駒が動かない）。先にマスを Set に集めてから剥がす形へ直した。",
       "本物の画面の台（_p1106rig.mjs・本番への通信0件・例外0）で OK 11 / NG 0。style.css・phase-automation.js・main.js を HEAD に戻すと OK 6 / NG 5（通る6件は対照と回帰）。npm run check 49本とも合格、カード効果のテスト 314/314。",
+      "【続き1107】不具合報告 #1031 #1032 #1033（いずれもユーザー自身）への対応。#1031: daily-puzzle-data.js に 山（10枚）を新設し、daily-puzzle.js の piles.deck に積む。入れてよい札の条件は ①すでにロック済みの色だけ（桃・紫を入れると動かずに解ける）②手札効果が一人用で使えない／無害なものだけ（収穫と種まきは盤面のどの札でも取れるので不可）③1種7枚を超えない、の3つ。",
+      "🔴 続き1103 の「盤面＋ロックに7枚ちょうど」は数え違いで、実際は桃のプレゼントが8枚＝実物の枚数を1枚超えていた。(4,2) と (5,3) を blue-slum-official に替え、(5,1) の keyCells を削除（地の文字がもともと F ＝青の役人）して解消。検算の台（_p1107count2.mjs）で上限超過0種を確認。",
+      "#1032: ユーザーのルール指摘「ロック・ハンド・ムーブが1ターンにできる。効果でハンドフェイズに移動もできる」を受け、手数（駒が動いた回数）での計数をやめ、state.turnNumber の差で数える形へ（使ったターン = turnNumber - 始めたターン + 1、表示の残りは 上限 - 使った + 1）。maxMoves: 3 → maxTurns: 3。ui-text の dp.movesLeft / dp.clearBody / dp.failBody も「ターン」へ。docs/rules-facts.md に「ターンとフェイズ」の節を新設した。",
+      "🔴 一人用でも turnNumber は勝手に進まない（実測: 20秒間 1 のまま）。続き1097 のコード内コメント「勝手に進む」は同じ回で直す前の挙動を指した古い注だった。",
+      "#1033: 正解時に 祝う() を追加（cinematic-camera で spin -360・zoom 1.28 を 1.5秒 → .daily-puzzle-flash の白い幕 220ms → cameraHome → showCelebration('PERFECT!', …, 'success')）。演出オフ・動きを控える設定・平面表示では即座に返る（cinematicAllows(\"highlight\") ＝単数形・検査49本目が見張る）。",
+      "本物の画面の台（_p1107rig.mjs・本番への通信0件・例外0）で OK 19 / NG 0。本物のマウスで (6,2) を踏み、ゴメンナサイッ！の移動で (5,2) まで進み、本物のスキップボタンでハンドフェイズを抜け、3ターンで七色をそろえて「正解！ 3 ターンで七色をそろえました。」まで到達した。",
+      "⚠ 台のつまずき: ①到達の窓は「手札に加える」を押し切らないと2枚目を取りこぼす ②ハンドフェイズは手札が残っていると #phase-automation-skip-button を押すまで止まる（遊ぶ人と同じ）③移動の直後はまだターンが閉じていないので、ターン番号が進むのを待ってから画面を読む（早く読むと嘘のNGになる）④setTurnPhase の直後に reconcilePhaseAutomation を呼ぶとフェイズが戻される。",
     ],
     devItemsEn: [
       "[#1106] User instruction \"yes, let's match them\" — the follow-up from #1105, where only the card-effect cell picker kept the old 0.55 dim. The dim on body.card-effect-picking-cells is now 0.18, and .cell.card-effect-target-cell gets the same rising light (in yellow) plus outline-offset: 1px. Note: lightening the dim alone would make candidates less visible, so the light ships with it.",
@@ -87,6 +104,13 @@ export const CHANGELOG = [
       "The light is attached and detached by syncEffectTargetGlow() (exported from phase-automation.js), called from three places in main.js (the per-render reapply, the point where candidates appear, and the point where the choice resolves). It reconciles rather than toggles, so it is idempotent and cannot drift.",
       "Bug found by measurement (caught by the regression check): when detaching, the code walked the querySelectorAll result and used parentElement on each wall; removing the first wall took all four off that cell, so the remaining three had a null parentElement and threw a TypeError. The effect's cleanup stopped there and Sorry!'s move never completed (the piece did not move). Fixed by collecting the cells into a Set first.",
       "Measured in the real screen (_p1106rig.mjs, zero calls to production, zero exceptions): OK 11 / NG 0. Reverting style.css, phase-automation.js and main.js to HEAD gives OK 6 / NG 5, and the six that pass are the control and regression checks. npm run check passes all 49, card effect tests 314/314.",
+      "[#1107] Bug reports #1031, #1032 and #1033 (all from the user). #1031: daily-puzzle-data.js gains a 10-card deck that daily-puzzle.js loads into piles.deck. A card may join it only if (a) its colour is already locked (pink or purple would let the puzzle be solved without moving), (b) its hand effect is unusable or harmless in solo play (Harvest and Sow is out: it can take any card on the board), and (c) it stays within the real seven-per-kind limit.",
+      "The \"exactly seven\" count in #1103 was wrong: pink Present actually came to eight, one over the physical count. Fixed by turning (4,2) and (5,3) into blue-slum-official and dropping the (5,1) keyCell (the background row already spells F there). A counting rig (_p1107count2.mjs) confirms no kind exceeds its limit.",
+      "#1032: following the user's rules correction (lock, hand and move all happen within one turn, and card effects can move your piece during the hand phase), the counter no longer tracks declared moves but the difference in state.turnNumber (used = turnNumber - start + 1; the label shows limit - used + 1). maxMoves: 3 became maxTurns: 3, and dp.movesLeft / dp.clearBody / dp.failBody now say turns. A new \"turns and phases\" section was added to docs/rules-facts.md.",
+      "Measured: turnNumber does not advance on its own in solo play (it stayed at 1 for 20 seconds). The code comment from #1097 saying otherwise described the behaviour before that same entry fixed it.",
+      "#1033: solving now runs a celebration (cinematic-camera spin -360 and zoom 1.28 over 1.5s, then a 220ms white .daily-puzzle-flash, then cameraHome, then showCelebration('PERFECT!', …, 'success')). It returns immediately when effects are off, motion is reduced, or the board is flat — gated on cinematicAllows(\"highlight\"), the singular spelling the 49th check watches.",
+      "Measured in the real screen (_p1107rig.mjs, zero calls to production, zero exceptions): OK 19 / NG 0, driving a real mouse onto (6,2), riding Sorry!'s effect move to (5,2), leaving the hand phase through the real skip button, and locking all seven colours in three turns.",
+      "Rig pitfalls worth remembering: the arrival panel needs its 「add to hand」 pressed for each card or the second one is dropped; the hand phase waits on #phase-automation-skip-button while cards remain (exactly as it does for a player); the turn has not closed the instant a move lands, so read the label only after the turn number ticks; and calling reconcilePhaseAutomation right after setTurnPhase pushes the phase back.",
     ],
   },
   {

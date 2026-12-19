@@ -34030,6 +34030,21 @@ body.is-phone-device .bug-report-actions {
 #daily-puzzle-hud.is-last .daily-puzzle-hud-turn {
   color: #f0b45a; /* 最後の1ターンだけ色を変える（音も揺れも足さない） */
 }
+/* 🔴【続き1107・不具合報告 #1033】正解の見せ場で、盤面を一周したあとに一瞬だけ白く飛ばす幕。
+   ⚠ 当たり判定に入れない（pointer-events: none）。⚠ 消す時は要素ごと remove する（残すと盤面を覆う）。 */
+.daily-puzzle-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 10739;
+  background: radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.55) 48%, rgba(255, 255, 255, 0) 78%);
+  opacity: 0;
+  transition: opacity 110ms ease-out;
+  pointer-events: none;
+}
+.daily-puzzle-flash.show {
+  opacity: 1;
+}
+
 #daily-puzzle-result-modal {
   position: fixed;
   top: 50%;

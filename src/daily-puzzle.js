@@ -18,7 +18,15 @@ import { SEAT_TO_SIDE, GATE_POSITIONS } from "./board-layout.js";
 import { setAutoProcessingEnabled } from "./card-effect-engine.js";
 import { setTurnTimerEnabled, setPseudoCpuModeEnabled } from "./admin.js";
 import { t } from "./ui-text.js";
-import { createBackdrop } from "./ui-helpers.js";
+import { createBackdrop, showCelebration } from "./ui-helpers.js";
+// 🔴【続き1107・不具合報告 #1033】正解した時の見せ場に使う部品。**どれも葉**
+//   （cinematic-camera は import を1つも持たない。motion-prefs / tablet-2d-mode / sound も同じ側）。
+//   ⚠ 見せ場を**新しく作らない**——紙吹雪＋大きな見出し＋音は 2026-08-07 からもう在る
+//     （main.js の showCelebrationModal。ui-helpers の showCelebration がその入口）＝続き927 と同じ作法。
+import { cameraTo, cameraHome, cinematicAllows } from "./cinematic-camera.js";
+import { isArrivalEffectDisabled } from "./motion-prefs.js";
+import { isFlatten2dMode } from "./tablet-2d-mode.js";
+import { playSound } from "./sound.js";
 import { PUZZLES, LEGEND, LOCK_CARD_FOR_COLOR } from "./daily-puzzle-data.js";
 // 🔴 「解いている最中か」の印は**別の葉**に置いてある。main.js が勝利判定を止めるために
 //   それを見るが、main.js からこのファイルを引くと循環になるため（上の注を見よ）。
@@ -71,24 +79,40 @@ function 盤面を組む(問題) {
       cardId: LOCK_CARD_FOR_COLOR[color],
     })),
     board,
-    // 山は空（問題の中で引く札が出ないよう、読み切れる札だけで組んである）。
-    piles: { deck: [], eternal: [], first: [], discard: [] },
+    // 🔴【続き1107・不具合報告 #1031】**山札を置く。** 続き1103 までは空にしていたが、
+    //   正解の道筋にある桃（プレゼント）の到達効果が「１枚ドロー」なので、
+    //   **毎回「引けません」になっていた**。山に入れてよい札の条件は daily-puzzle-data.js に書いてある。
+    piles: { deck: [...(問題.deck ?? [])], eternal: [], first: [], discard: [] },
   };
 }
 
-// 🔴🔴 **ターン番号では数えない。**（続き1097 の実測）
-//   一人用では自動進行が「もう何もできない」と見るたびにターンを終わらせるので、
-//   state.turnNumber は人が何もしていなくても進む（台では 1 → 11 → 21 と跳ねた）。
-//   ⇒ **その人が駒を動かした回数（手数）**で数える。移動は必ず人の操作なので荒らされない。
-//   ⚠ ロックは「1ターンに1枚」を本体が守っているので、手数を縛れば置ける枚数も縛られる
-//     （手札は、動いて拾った分しか増えない）。
-let 手数 = 0;
-let 前の居場所 = null;
+// 🔴🔴【続き1107・不具合報告 #1032】**本物のターン番号で数える。**
+//   報告「**残り1手とかではなく残り◯ターンとかの表記しては？**」。
+//
+//   🔴 続き1097 はここに「一人用では turnNumber が人の操作なしに勝手に進むので使えない」と
+//     書いて、代わりに**駒が動いた回数**で数えていた。**これは、続き1097 が直す前の挙動**
+//     （フェイズの後片付けが一人用で一度も走らず、ターンが 1 → 18 → 27 と跳ねていた）を
+//     指した注で、**同じ回で直した後は当てはまらなくなっていた**。
+//     ⇒ 実測し直した（scratchpad/_p1107probe.mjs）: **人が何もしない20秒間、
+//       turnNumber は 1 のまま1つも進まない。** だからそのまま数えてよい。
+//
+//   🔴 動いた回数で数えてはいけない理由（ユーザーのルール指摘 2026-12-19）:
+//     ①この問題の肝であるゴメンナサイッ！は**移動の宣言1回で駒が2マス進む**ので、
+//       1回押しただけで残りが2つ減って見える。
+//     ②**このゲームは1ターンの中でロック→ハンド→ムーブが全部できる**うえ、
+//       **ハンドフェイズのカード効果でも駒は動く**。だから「動いた回数」は
+//       プレイヤーの感じる「ターン」と一致しない。
+//     ⇒ ターンそのものを数えれば、どちらの穴も開かない。
+//
+//   数え方: **使ったターン = いまのターン番号 − 始めたターン番号 + 1**（＝「いま何ターン目か」）。
+//   画面の「のこり」は **上限 − 使った + 1**（始めた瞬間が「のこり 上限」になる）。
+let 使ったターン = 1;
+let 始めたターン = null;
 
-function 駒の居場所() {
-  const t = getState().tokens.find((x) => x.kind === "piece" && x.player === 自席);
-  const l = t?.location;
-  return l && l.zone === "cell" ? l.row + "," + l.col : null;
+// ⚠ 既定値を2か所に書かない（#477 の家族）。問題が maxTurns を持たない事はあり得ないが、
+//   持たない時に黙って別の数で動くと気づけないので、ここ1か所だけに書く。
+function 上限ターン() {
+  return いまの問題?.maxTurns ?? 2;
 }
 
 export function startDailyPuzzle({ openHome = null, puzzle = null } = {}) {
@@ -97,8 +121,8 @@ export function startDailyPuzzle({ openHome = null, puzzle = null } = {}) {
   openHomeFn = openHome;
   いまの問題 = 問題;
   終わった = false;
-  手数 = 0;
-  前の居場所 = null;
+  使ったターン = 1;
+  始めたターン = null;
   setDailyPuzzleActive(true);
 
   // 一人用なので、CPUの自動運転とタイマーは切る。効果の自動処理は要る（到達効果が走る）。
@@ -137,22 +161,27 @@ export function finishDailyPuzzle() {
 // --- 見張り（state を見て、成功／失敗を決める）--------------------------------
 function 見張る() {
   if (!isDailyPuzzleActive() || !いまの問題) return;
-  // 駒が別のマスへ動いたら1手。⚠ 最初の観測は数えない（並べた瞬間を1手にしない＝続き1087）。
-  const いま = 駒の居場所();
-  if (前の居場所 === null) 前の居場所 = いま;
-  else if (いま && いま !== 前の居場所) { 前の居場所 = いま; 手数++; }
+  // いま何ターン目か。⚠ 並べた直後は turnNumber が null のことがあるので、数になってから掴む。
+  const ターン番号 = getState().turnNumber;
+  if (typeof ターン番号 === "number") {
+    if (始めたターン === null) 始めたターン = ターン番号;
+    使ったターン = ターン番号 - 始めたターン + 1;
+  }
   ターン表示を直す();
   if (終わった) return;
   const 色数 = getLockedCount(自席);
   if (色数 >= 7) {
     終わった = true;
-    結果を出す(true, 手数);
+    // 🔴 見せ場を先に出し、終わってから結果の窓を出す（窓が先に出ると祝いが隠れる）。
+    //   ⚠ 転んでも結果は必ず出す（見せ場は飾りで、結果は中身）。
+    const 勝ったターン = 使ったターン;
+    祝う(勝ったターン).catch(() => {}).finally(() => 結果を出す(true, 勝ったターン));
     return;
   }
-  // 手数を使い切ったら失敗（＝これ以上カードを拾えない）。
-  if (手数 > (いまの問題.maxMoves ?? 2)) {
+  // ターンを使い切ったら失敗（＝これ以上カードを拾えない）。
+  if (使ったターン > 上限ターン()) {
     終わった = true;
-    結果を出す(false, いまの問題.maxMoves ?? 2);
+    結果を出す(false, 上限ターン());
   }
 }
 
@@ -161,7 +190,7 @@ function ターン表示を出す() {
   if (document.getElementById("daily-puzzle-hud")) return;
   const el = document.createElement("div");
   el.id = "daily-puzzle-hud";
-  // ⚠ 手数が残っていても詰むこと（要る色の札に届かない）はあるので、いつでもやり直せる口を置く。
+  // ⚠ ターンが残っていても詰むこと（要る色の札に届かない）はあるので、いつでもやり直せる口を置く。
   el.innerHTML = `<span class="daily-puzzle-hud-turn"></span><span class="daily-puzzle-hud-colors"></span>` +
     `<button type="button" class="daily-puzzle-hud-retry">${t("dp.retry")}</button>`;
   el.querySelector(".daily-puzzle-hud-retry").addEventListener("click", () => restartDailyPuzzle());
@@ -172,7 +201,8 @@ function ターン表示を出す() {
 function ターン表示を直す() {
   const el = document.getElementById("daily-puzzle-hud");
   if (!el || !いまの問題) return;
-  const 残り = Math.max(0, (いまの問題.maxMoves ?? 2) - 手数);
+  // 「のこり」は**いまのターンを含める**（始めた瞬間が「のこり 上限」になる）。
+  const 残り = Math.max(0, 上限ターン() - 使ったターン + 1);
   const 色数 = getLockedCount(自席);
   el.querySelector(".daily-puzzle-hud-turn").textContent = t("dp.movesLeft").replace("{n}", String(残り));
   el.querySelector(".daily-puzzle-hud-colors").textContent = t("dp.colors").replace("{n}", String(色数));
@@ -181,6 +211,47 @@ function ターン表示を直す() {
 
 function ターン表示を消す() {
   document.getElementById("daily-puzzle-hud")?.remove();
+}
+
+// --- 正解の見せ場 --------------------------------------------------------------
+//
+// 🔴【続き1107・不具合報告 #1033】「**正解した時の演出が寂しすぎます、もっとド派手に
+//   しませんか？**」。続き1097 では**窓が1枚出るだけ**だった。
+//   ⇒ ①盤面へ寄りながら一周回す ②白い光 ③紙吹雪＋大きな見出し＋音 の順に出してから、
+//     いままでの結果の窓を出す。
+// ⚠ **出せない場面では何もせず即座に返る**（演出オフ／動きを控える設定／平面表示）。
+//   合言葉は **"highlight"（単数形）**＝既定のレベルでも出る（続き1101 の実害）。
+const 祝いの拍 = { 回る: 1500, 光: 220, 戻る: 420 };
+
+function 見せ場を出してよいか() {
+  if (isArrivalEffectDisabled()) return false; // 「動きを控える」設定
+  if (isFlatten2dMode()) return false; // 平面表示では3Dの回転を当てていない
+  return cinematicAllows("highlight");
+}
+
+function 白く飛ばす(ms) {
+  const el = document.createElement("div");
+  el.className = "daily-puzzle-flash";
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("show"));
+  return new Promise((r) => setTimeout(() => { el.remove(); r(); }, ms));
+}
+
+async function 祝う(ターン) {
+  // 🔴 音は見せ場の有無にかかわらず鳴らす（音だけを頼りにしている人が居るため）。
+  try { playSound("victoryFan"); } catch { /* noop */ }
+  if (見せ場を出してよいか()) {
+    try {
+      // 寄りながら一周（spin は rotateZ ＝盤面を回す軸。続き1099 で足した）。
+      cameraTo({ zoom: 1.28, spin: -360, tilt: 10 }, 祝いの拍.回る);
+      await new Promise((r) => setTimeout(r, 祝いの拍.回る));
+      await 白く飛ばす(祝いの拍.光);
+      cameraHome(祝いの拍.戻る);
+    } catch { /* 見せ場で転んでも結果は出す */ }
+  }
+  // 紙吹雪＋大きな見出し＋音（main.js の showCelebrationModal。登録が無ければ即座に返る）。
+  // ⚠ 見出しは**英語**（ユーザー判断 2026-08-07「おめでとうはダサいので英語で」）。
+  await showCelebration(t("dp.clearFanfare"), t("dp.clearSub").replace("{n}", String(ターン)), "success");
 }
 
 // --- 画面（結果）--------------------------------------------------------------
