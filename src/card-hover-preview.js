@@ -24,10 +24,15 @@
 
 import { showCardFace } from "./card-face-display.js";
 import { getCardImagePath } from "./cards-data.js";
-import { onBlockingBackdropOpen } from "./ui-helpers.js"; // 【#889・続き909】覆いが開いたら片付ける
+import { onBlockingBackdropOpen, openCardDetail, canOpenCardDetail } from "./ui-helpers.js"; // 【#889・続き909】覆いが開いたら片付ける／【続き1109】長押しで詳細
 import { 直前は指か } from "./pointer-kind-mark.js"; // 【続き962】直前が指かどうかの唯一の出どころ
 
 const LONG_PRESS_MS = 380;
+// 🔴【続き1109】マウスは**わざと長く**する。指には長押し以外の道が無いが、マウスは
+//   ホバーで拡大がもう出ているので、押しっぱなし＝「意図して押している」と言える長さにする。
+const LONG_PRESS_MOUSE_MS = 620;
+// 指が動いたら長押しを取り消す（ドラッグや画面送りを長押しと取り違えない）。
+const LONG_PRESS_SLOP_PX = 10;
 
 // 🔴【#889・続き909】**触る端末の「にせホバー」を無視する。**
 //   指でタップすると、ブラウザは pointerup のあとに `mouseenter` / `mousemove` / `click` を
@@ -38,6 +43,38 @@ const LONG_PRESS_MS = 380;
 // 🔴【続き962】ここに自前で持っていた覚えは **pointer-kind-mark.js へ移した**——
 //   同じ事実（直前が指か）をオプションの説明の札でも使うことになったため。
 //   2か所に置くと片方だけ直して食い違う。
+
+// 🔴【続き1109・実測で見つけた】**指を離すと、開いたばかりの詳細が閉じてしまう。**
+//   ブラウザは pointerup のあとに click を**合成して**投げる。その時すでに詳細の覆いが
+//   画面を覆っているので、click は**覆いに当たり**、覆いは「どこを押しても閉じる」作り
+//   ⇒ 開いた瞬間に閉じる。押した札に付けてある飲み込みは、**札がもう覆いの下にいる**ので効かない。
+//   ⚠ guardMs（開いてから数百ミリ秒は閉じない）だけでは足りない——**長く押していた人ほど
+//     離すのが遅い**ので、その頃には守りが切れている（実測でそうなった）。
+//   ⇒ 長押しが成立した時点から、**指を離した直後まで** click を文書の入口で飲み込む。
+let 次のクリックを飲む = false;
+let 飲む解除タイマー = null;
+function クリックを飲む(e) {
+  if (!次のクリックを飲む) return;
+  次のクリックを飲む = false;
+  e.preventDefault();
+  e.stopPropagation();
+}
+function 飲み始める() {
+  次のクリックを飲む = true;
+  clearTimeout(飲む解除タイマー);
+  飲む解除タイマー = null;
+  document.addEventListener("click", クリックを飲む, true);
+}
+// 指を離した「直後」までは守る（合成された click はそのすぐ後に来る）。
+function 飲むのをやめる() {
+  if (!次のクリックを飲む && !飲む解除タイマー) return;
+  clearTimeout(飲む解除タイマー);
+  飲む解除タイマー = setTimeout(() => {
+    次のクリックを飲む = false;
+    飲む解除タイマー = null;
+    document.removeEventListener("click", クリックを飲む, true);
+  }, 350);
+}
 
 let previewEl = null;
 let 長押しタイマー = null;
@@ -99,24 +136,54 @@ export function attachCardHoverPreview(el, cardId) {
   });
   el.addEventListener("mouseleave", hideCardHoverPreview);
 
-  // ── 触る端末（長押し）──
+  // ── 長押し ────────────────────────────────────────────────
+  // 🔴【続き1109】ユーザー要望 2026-12-19「**カードを長タップするとカード詳細がでます！**」。
+  //   これまでの長押しは「押している間だけ拡大した絵を出す」だった。詳細の方が**絵も大きく
+  //   （366px）、効果文も補足も読める**ので、長押しの行き先を詳細へ移す。
+  //   ⚠ **マウスのホバー拡大はそのまま**（軽く見たいだけの人の道を奪わない）。
+  //   ⚠ 詳細が開けない画面（登録が無い）では**今までどおり拡大を出す**＝何も失わない。
+  //   ⚠ guardMs を付ける——指を離すとブラウザが click を合成して投げ、詳細の覆いは
+  //     「どこを押しても閉じる」作りなので、**開いた瞬間に閉じてしまう**（B-1 と同じ形）。
+  let 押し始め = null;
   el.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.pointerType === "mouse") return; // マウスは上のホバーで出ている
       長押しで出した = false;
+      押し始め = { x: e.clientX, y: e.clientY };
       clearTimeout(長押しタイマー);
+      const 待つ = e.pointerType === "mouse" ? LONG_PRESS_MOUSE_MS : LONG_PRESS_MS;
       長押しタイマー = setTimeout(() => {
         長押しで出した = true;
-        showCardHoverPreview(札(), e.clientX, e.clientY);
-      }, LONG_PRESS_MS);
+        if (canOpenCardDetail()) {
+          hideCardHoverPreview();            // ホバーで出ていた拡大を先に片付ける
+          飲み始める();                      // 🔴 離した時の「合成クリック」で閉じさせない
+          openCardDetail(札(), { guardMs: 450 });
+        } else {
+          showCardHoverPreview(札(), e.clientX, e.clientY);
+        }
+      }, 待つ);
+    },
+    { passive: true }
+  );
+  // 指やマウスが動いたら長押しを取り消す（ドラッグ・画面送りと取り違えない）。
+  el.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!押し始め || !長押しタイマー) return;
+      if (Math.abs(e.clientX - 押し始め.x) > LONG_PRESS_SLOP_PX || Math.abs(e.clientY - 押し始め.y) > LONG_PRESS_SLOP_PX) {
+        clearTimeout(長押しタイマー);
+        長押しタイマー = null;
+      }
     },
     { passive: true }
   );
   const やめる = () => {
     clearTimeout(長押しタイマー);
     長押しタイマー = null;
-    if (長押しで出した) hideCardHoverPreview();
+    押し始め = null;
+    // ⚠ 詳細は**自分で閉じる窓**なので、指を離しても消さない。消すのは拡大だけ。
+    if (長押しで出した && !canOpenCardDetail()) hideCardHoverPreview();
+    飲むのをやめる();
   };
   el.addEventListener("pointerup", やめる);
   el.addEventListener("pointercancel", やめる);

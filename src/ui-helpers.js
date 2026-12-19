@@ -111,6 +111,20 @@ export async function showCelebration(headline, sub, tone = "success") {
     console.error("showCelebration failed", err);
   }
 }
+// 🔴【続き1109】**カードの詳細を直に開く口**（ユーザー要望 2026-12-19「カードを長タップすると
+//   カード詳細がでます」）。これまでは createCardDetailButton（ボタンを作る）しか口が無く、
+//   長押しのような**ボタン以外のきっかけ**からは開けなかった。
+//   ⚠ 登録が無ければ false を返すだけ（出ないだけで、何も壊さない）。
+export function openCardDetail(cardId, opts = {}) {
+  if (!cardId || !カードの詳細を開く) return false;
+  try {
+    カードの詳細を開く(cardId, opts);
+    return true;
+  } catch (err) {
+    console.error("openCardDetail failed", err);
+    return false;
+  }
+}
 export function canOpenCardDetail() {
   return typeof カードの詳細を開く === "function";
 }

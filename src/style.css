@@ -30888,15 +30888,23 @@ body.theme-light #profile-mainstack .profile-mainstack-name { color: #1e293b; }
 }
 
 /* ── ④ 7枚そろった画面 ──────────────────────────────────────────────────── */
+/* 🔴【続き1109】開封し終わった後の並びを**画面いっぱい**に（ユーザー要望 2026-12-19
+   「パックを開封ですが、開封し終わったら画面全体にこんな感じで並べるのはどう？」＝MTGA の絵）。
+   数えた事実: 舞台は 1600x900px ＝ 100rem x 56.25rem。1パックは **7枚**。
+   12.4rem(198px) x 7 ＋ すきま 0.9rem x 6 ＝ **1470px** で、94rem(1504px) にちょうど収まる
+   （13rem にすると 1540px で溢れて2段になる＝実測して 12.4rem を選んだ）。
+   ⚠ 縦は、札 12.4 ＋ 名前 1.3 ＋ 見出し 4 ＋ ボタン 3 ＋ すきま 3.2 ＝ 約24rem で、
+     56.25rem の舞台に余裕で収まる。
+   ⚠ 舞台ごと縮むので、スマホでも同じ並びになる（別の規則は要らない）。 */
 .pkc-summary {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.7rem;
-  max-width: 80rem;
+  gap: 0.9rem;
+  max-width: 94rem;
 }
 .pkc-sum-cell {
-  width: 9.2rem;
+  width: 12.4rem;
   text-align: center;
 }
 .pkc-sum-art {
@@ -30904,8 +30912,8 @@ body.theme-light #profile-mainstack .profile-mainstack-name { color: #1e293b; }
      置くので、必ず positioned にしておく。 */
   position: relative;
   overflow: hidden;
-  width: 9.2rem;
-  height: 9.2rem;
+  width: 12.4rem;
+  height: 12.4rem;
   background-size: cover;
   background-position: center;
   border: 2px solid rgba(176, 141, 63, 0.55);
