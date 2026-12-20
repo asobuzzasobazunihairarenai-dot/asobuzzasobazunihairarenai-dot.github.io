@@ -30,6 +30,24 @@
      判断した）。他のどのスクリプトより先に、確実にページ最初のタッチより前に登録
      しておく必要があるため、モジュール読み込みを待たずここでインラインに登録する。 -->
 <script>
+  // 🔴🔴【#1053・続き1126】**飾りの画像が読めなかった時に「？」の箱を残さない。**
+  //   報告「ショップの左側がハテナになってる」（絵つき）。本番の assets/icons/store.png は
+  //   正常（200・手元と同じ指紋）なので、**その端末で一度だけ読めなかった**形。
+  //   ⚠ img の alt="" は「飾り＝読み上げなくてよい」の印なので、読めなかった時も
+  //     **何も出ないのが正しい**。ところが CSS で大きさを決めてあるので箱が残る。
+  //   ⇒ 飾り（alt=""）だけ、読めなかったら消す。alt に字が入っている画像は**触らない**
+  //     （あちらは「何が出るはずだったか」を字で見せるのが正しい）。
+  //   ⚠ error は**上へ伝わらない**ので、捕捉段階（第3引数 true）で受ける。
+  //     これ1か所で、いま在る飾りの画像44か所と、これから足すものを全部まかなえる。
+  //   ⚠ ここ（module より前）に置くのが肝。後から入れると、先に読み込まれた画像を取りこぼす。
+  document.addEventListener(
+    "error",
+    (e) => {
+      const el = e.target;
+      if (el instanceof HTMLImageElement && el.alt === "") el.style.display = "none";
+    },
+    true
+  );
   document.addEventListener("gesturestart", (e) => e.preventDefault());
   document.addEventListener("gesturechange", (e) => e.preventDefault());
   document.addEventListener("gestureend", (e) => e.preventDefault());

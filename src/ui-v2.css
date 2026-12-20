@@ -1914,6 +1914,16 @@ body.ui-v2 #shop-panel-grid .shop-item-comingsoon-note {
   opacity: 1;
   font-size: 0.92rem;
 }
+/* 🔴【#1055・続き1126】**「贈る」も、値段の帯とまったく同じ背丈・同じ字の大きさに。**
+   新しい見た目（ui-v2）では値段の帯が 0.92rem・背丈 2.3rem に書き直されるので、
+   ここを書かないと「贈る」だけ**0.3px 小さく・背丈もちがう**まま残る（実測で出た）。
+   ⚠ 色は買う側（金のベタ塗り）とは分ける＝押し間違えを招かない。 */
+body.ui-v2 #shop-panel-grid .shop-item-gift {
+  width: 100%;
+  min-height: 2.3rem;
+  border-radius: 0.45rem;
+  font-size: 0.92rem;
+}
 /* リボン（無料・所持済み・近日公開）は札の左上の小さな旗に。
    ⚠ 管理者モードの位置合わせ（--shop-badge-*）は札の内側の余白が 0 になった分ズレるので解く。 */
 body.ui-v2 #shop-panel-grid .shop-item-ribbon {
@@ -1940,6 +1950,10 @@ body.ui-v2 #shop-panel-grid #shop-panel-empty {
    ⚠ 幅も**中身なり**にした（前は札いっぱいの帯）。「デカすぎる」の半分は幅の印象。 */
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-buy,
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-price-owned,
+/* 🔴【#1055・続き1126】**「贈る」もここに入れる。** スマホでは rem に画面全体の縮みが
+   掛かるので、打ち消しの計算が要る。入れ忘れると**値段 32px に対して「贈る」だけ 15px**
+   になる（実測で出た＝報告「文字も小さくて見にくい」のスマホ版）。 */
+body.ui-v2.is-phone-device #shop-panel-grid .shop-item-gift,
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-comingsoon-note {
   min-height: calc(2.5rem / var(--stage-scale, 1));
   font-size: calc(0.88rem / var(--stage-scale, 1));
@@ -1951,6 +1965,11 @@ body.ui-v2.is-phone-device #shop-panel-grid .shop-item-comingsoon-note {
 /* 中身なりの幅にしたので、下段の中で真ん中に置く。 */
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-card-footer {
   display: flex;
+  /* 🔴【#1055・続き1126】ここは display:flex を書き直すので、**向きも一緒に書く**
+     ——書かないと row に戻り、スマホでだけ「贈る」が値段と1行を取り合う。 */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
   justify-content: center;
 }
 body.ui-v2.is-phone-device #shop-panel-grid .shop-item-card-label {

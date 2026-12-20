@@ -85,6 +85,8 @@ export const CHANGELOG = [
       "Your friends list now shows a small note on friends whose anniversary is coming up, such as \"1-year friendship anniversary today\" or \"2-year SEVEN anniversary in 3 days\". It appears from seven days before up to the day itself. Friendships are counted in months up to eleven, then in years. A good excuse to say congratulations.",
     ],
     fixes: [
+      "ショップの「贈る」が、値段と横に並んで細く潰れていました。値段の下に横いっぱいで置き、字の大きさも値段とそろえ、セヴルのアイコンも出るようにしました。",
+      "飾りの絵が読み込めなかった時に、画面に「？」の箱が残ることがありました（ショップの題で出ました）。読めなかった飾りは静かに消えるようにしました。",
       "カードの絵の上に出る一言が、長いカードで2行になって絵に重なり読めなかったのを直しました。",
       "詰め7シェイズで、ゴメンナサイッ！の移動先をどこに選んでも解けてしまい、読みどころが無かったのを直しました。",
       "カードが手札へ飛んでいく時に、カードが縦や横に伸びて絵の端が切れていたのを直しました。",
@@ -93,6 +95,8 @@ export const CHANGELOG = [
       "セヴルを受け取った時の「+◯」が、所持金から離れた所に出て画面の上端で切れていたのを直しました。",
     ],
     fixesEn: [
+      "In the shop, the Gift button was squeezed beside the price and became a thin sliver. It now sits below the price at full width, matches the price's text size, and shows the Sevre coin.",
+      "If a decorative image failed to load, a broken-image box could be left on screen (it showed next to the shop title). Decorative images that fail now disappear quietly.",
       "Flavor text above the art no longer wraps onto the illustration on cards where it ran long.",
       "Fixed Shades Solitaire: the puzzle could be solved no matter where you sent your piece with Sorry!, so there was nothing to work out.",
       "Cards flying into your hand no longer stretch and lose the edges of their art.",
@@ -101,6 +105,7 @@ export const CHANGELOG = [
       "The \"+N\" shown when you receive Sevre now floats right above your balance instead of off to the side and clipped at the top of the screen.",
     ],
     devItems: [
+      "【#1053 #1055・続き1126】①飾りの img（alt=\"\"）が読めなかった時に壊れた画像の箱が残っていた。実測で 44 か所が無防備だったので、**index.html の module より前に捕捉段階の error 受け1つ**で全部まかなう（alt に字がある画像は触らない＝「何が出るはずだったか」を字で見せるのが正しい）。②ショップの .shop-item-card-footer が display:flex の**横並び**で、値段（width:100%）と「贈る」（同）が1行を取り合い、贈るが 105/229px に潰れていた ⇒ flex-direction: column。ui-v2 のスマホ用の上書きが display:flex を書き直すので**そこにも向きを書く**。字は 0.78rem→値段と同じ（ui-v2 0.92rem・スマホは縮みの打ち消し付き）、setTextWithCoin に {icon} を入れてセヴルのアイコンも出す。実測 scratchpad/_p1126img.mjs 10/0・_p1126shop.mjs PC 11/0・スマホ横 11/0、A/B（HEAD へ戻す）5/6（row・105px・コイン0 ＝報告の形が再現）。",
       "【続き1125】英語のカード補足を63種ぶん書いた（ex0 19・1st 25・元祖0th 19）。用語は card-text.en.js の頭の対応表に合わせた（到達効果補足→Arrival Effect note / 1番上の原則→the topmost principle / 処理順の原則→the resolution order principle / 善処の原則→the best-effort principle）。「デジタル版では」の断りは英語でも \"In the digital version\" を含めて書いた——main.js の畳み込みが en ではこの語で判定するため。pink-party だけ英語に断りが無かったので足した（これで10種そろった）。🔴 絵で2件見つけた: ①en は 文に切る が /(?<=\\.)\\s+/ で**空白を食べてから**切るのに \"\" で繋いでいたので「card.If they cannot」とくっついていた（英語の補足41種に前から出ていた）⇒ 繋ぐ() を足して en は \" \" で繋ぐ ②カード詳細の題が def.name 決め打ちで、英語でも日本語名が出ていた ⇒ cardDisplayName(cardId) へ。検査 check-card-notes.mjs は**日本語しか見ていなかった**ので card-text-*.en.js も見るようにした（135 → 246 件）。実測 scratchpad/_p1125rig.mjs 英語 PC 29/0・スマホ横 29/0・日本語の回帰 17/0、A/B（main.js と card-text-*.en.js を HEAD へ）18/11。",
       "【続き1124・#1043】カードの補足を HP（D:/AsobuzZ HP リニューアル/抽出/card-notes.json ＋ card-notes-1st.json）から24種ぶん入れた。数えた所: 元祖0th拡張は33種中29種が「特になし。」で、HPには22件在った（うち中身のあるものが15）。1st は7種、元祖0th 1種、リメイク 1種。こちらで書き足してはいない——形だけ直した（①日本語は改行で空けないので書き写しの折り返しを詰める ②「特になし。」だけの節は落とす ③2つの節が同じ文なら前置きを外す ④半角数字を全角へ ⑤日本語どうしの間の半角スペース＝リンクの名残を詰める）。「隠し財産」→「足下の隠し財産」は改名なので手で対応づけた。⚠ 報告が「補足が無い」に見えた理由は #918 の作り——「特になし」だけの補足は見出しごと出さない。残り: 元祖0th拡張14種・1st 8種は HP も「特になし」か HP に無い（白黒5種）。🔴 英語の補足は ex0・1st・元祖0th とも元から0件（リメイク41/41・クラファン7/7 だけ在る）＝英語の人には日本語の補足が出る。別件。",
       "【続き1123・#1043 #1044】フレーバーが2行になる札を ja 10種・en 9種 直した。2行目は暗い帯の外＝絵の上に落ちるので読めない。自動縮小（--cf-fit）は deepestTextPct が一番下の文字しか見ないので働かず（実測で該当19件とも fit=1）、字数でも決まらないので、本当に描いて行数を数えるしかない。方針は「話し手の名前がカード名に入っている7種は『── 名前』を落とすだけ＝引用は一字も変えない」。残り3種だけ文を縮めた。見張り tools/check-card-flavor-fit.mjs（検査54本目・browser ジョブ）を新設——136種 × ja/en × 3寸法 ＝ 816回描いて測る。折り返しは表示サイズで変わるので寸法は複数要る。🔴 台の罠2つ: ①.card-face-effect は見えない土手（.card-face-shape）を持つので箱で測ると必ず溢れる（中の .card-face-textline で測る）②言語の切り替えは i18n.js の setLang で、ui-text.js に setLanguage は無い——`if (T.setLanguage)` と書くと黙って日本語を2回測る（実際にそうなっていた）。",

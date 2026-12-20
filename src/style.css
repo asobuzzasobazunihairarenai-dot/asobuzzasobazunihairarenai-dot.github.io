@@ -9258,7 +9258,14 @@ body.shop-adjust-mode .shop-item-color-swatch {
   min-height: 2.2rem;
 }
 .shop-item-card-footer {
-  display: flex;
+display: flex;
+  /* 🔴【#1055・続き1126】**縦に積む。** 報告「贈るボタンがなんか微妙です。文字も小さくて
+     見にくい」（絵つき）。それまで横並びだったので、値段（width:100%）と「贈る」（同）が
+     1行を取り合い、**贈るだけが細い箱に潰れていた**（実測 絵で 65px）。
+     ⚠ 子が1つだけの時（まだ売っていない品・無料の品）は見た目が変わらない。 */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
   justify-content: center;
   min-height: 1.9rem;
 }
@@ -34636,18 +34643,34 @@ body.is-phone-device #card-note-modal {
    フレンドへ贈る（続き1121）── ショップの「贈る」ボタンと、相手を選ぶ窓
    🔴 字も地も自分で持つ（明るいテーマで紙の色を借りない＝続き1110/1119/1120 の家族）。
    ============================================================================ */
+/* 🔴【#1055・続き1126】**買うボタンと同じ背丈・同じ字の大きさにする。**
+   報告「文字も小さくて見にくい」。0.78rem は買う側（0.9rem）より小さく、
+   背丈の決まりも無かったので**中身なりの薄い帯**になっていた。
+   ⚠ 色は買う側（金のベタ塗り）とは分ける——「買う」と間違えて押されないように、
+     こちらは**枠だけ**にしておく。 */
 .shop-item-gift {
-  margin-top: 0.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
   width: 100%;
-  padding: 0.3rem 0.5rem;
-  border-radius: 0.4rem;
+  box-sizing: border-box;
+  min-height: 2.4rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.5rem;
   border: 1px solid rgba(222, 188, 108, 0.7);
   background-color: rgb(38, 31, 18);
   color: #ffeab4;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.9rem;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+  font-family: sans-serif;
   cursor: pointer;
   white-space: nowrap;
+}
+/* スマホでは指で押せる大きさに（買うボタンと同じ直し＝#932・続き969）。 */
+body.is-phone-device .shop-item-gift {
+  min-height: calc(2.75rem / var(--stage-scale, 1));
 }
 .shop-item-gift:hover { background-color: rgb(58, 47, 25); }
 

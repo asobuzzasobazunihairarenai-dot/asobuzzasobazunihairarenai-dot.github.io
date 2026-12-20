@@ -368,7 +368,9 @@ function buildItemCard(item) {
     const giftBtn = document.createElement("button");
     giftBtn.type = "button";
     giftBtn.className = "shop-item-gift";
-    setTextWithCoin(giftBtn, t("gift.button") + " " + ギフト価格(item.cost));
+    // 🔴【#1055・続き1126】**セヴルのアイコンを出す。** それまで「贈る 64」と
+    //   数字だけだったので、64 が値段だと読み取れなかった（買う側は {icon} を出している）。
+    setTextWithCoin(giftBtn, t("gift.button") + " {icon} " + ギフト価格(item.cost));
     giftBtn.addEventListener("click", () => {
       void import("./gift-ui.js").then((m) =>
         m.openGiftPicker(
