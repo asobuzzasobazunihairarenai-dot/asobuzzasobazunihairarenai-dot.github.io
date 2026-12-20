@@ -1654,6 +1654,11 @@ Meshy の出力には**骨もアニメーションも入っていない**。骨�
 
 **検査**: `npm run check` **52本**とも合格。
 🔴🔴 **SQL の手動実行が要る**（`supabase_setup_so7.sql` の末尾。**全文を貼って実行して安全**）。
+**⇒ 2026-12-20 に実行済み**（ユーザー判断「**SQLやっていいですよ！**」）。Chrome の SQL Editor から
+流し、**貼る前に合計で突き合わせ**（125333996・1336文字・46行＝手元と一致）、実行後に
+`pg_get_function_result` で **`joined_at timestamp with time zone` が8列目に在る**ことと、
+`authenticated` に EXECUTE が残っていることを確かめた。⚠ `drop function` を含むので
+Supabase が「Potential issue detected」の確認を出す（**関数の定義だけで、データには触らない**）。
 **Edge Function の変更は無い＝再デプロイ不要。**
 ⓘ お知らせに1件（items＋summary）。署名は `2026-12-20|5|239`。
 
