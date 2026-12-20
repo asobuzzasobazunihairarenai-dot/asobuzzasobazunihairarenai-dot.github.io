@@ -1023,6 +1023,16 @@ const UI = {
     "fr.online": "オンライン",
     "fr.offline": "オフライン",
     "fr.record": "{n}戦{w}勝",
+    // 🔴【続き1120】記念日（src/friend-anniversary.js が計算し、フレンド一覧の行に出す）。
+    //   ⚠ 「いつ」を別の語にしてあるのは、**1日と複数日で英語の文法が崩れない**ようにするため
+    //     （"in 1 days" を避ける）。日本語も語順がそのまま通る。
+    //   ⚠ 名前はこの文に入れない——行のすぐ上に名前が出ているので、繰り返すとうるさい。
+    "fa.joined": "{when}セヴンを始めて{n}年",
+    "fa.friendsMonths": "{when}フレンドになって{n}ヶ月",
+    "fa.friendsYears": "{when}フレンドになって{n}年",
+    "fa.whenToday": "今日で",
+    "fa.whenDay1": "あと1日で",
+    "fa.whenDays": "あと{d}日で",
     "fr.removeConfirm": "{name} とのフレンドを解除します。よろしいですか？",
     "fr.failed": "うまくいきませんでした。しばらくしてからもう一度お試しください。",
     "fr.postGame": "一緒に遊んだ人",
@@ -3858,6 +3868,12 @@ const UI = {
     "fr.online": "Online",
     "fr.offline": "Offline",
     "fr.record": "{n} games, {w} wins",
+    "fa.joined": "{n}-year SEVEN anniversary {when}",
+    "fa.friendsMonths": "{n}-month friendship anniversary {when}",
+    "fa.friendsYears": "{n}-year friendship anniversary {when}",
+    "fa.whenToday": "today",
+    "fa.whenDay1": "in 1 day",
+    "fa.whenDays": "in {d} days",
     "fr.removeConfirm": "Remove {name} from your friends?",
     "fr.failed": "That didn't work. Please try again in a moment.",
     "fr.postGame": "Played with",

@@ -34304,3 +34304,31 @@ body.theme-light #card-note-modal .glossary-term:hover {
 body.is-phone-device #card-note-modal {
   width: min(44rem, 96vw);
 }
+
+/* ═══ フレンドの記念日の帯（続き1120）═══
+   ユーザー要望「フレンドにセブン登録記念日を告知するようにしたい」。
+   フレンド一覧の行の中、オンライン表示の下に小さく出す1行。
+   ⚠ **自分の地と色を持つ**（教訓15）——明暗2テーマあり、親から色を継ぐと
+     片方のテーマで読めなくなる。この琥珀色は暗い地の上でも明るい地の上でも読める。
+   ⚠ 場所を取らないよう `display: inline-block`（文の幅ぶんだけ）。
+   ⚠ **当日だけ少し強める**（is-today）。ずっと強いと、ただの飾りに見えて目が慣れる。 */
+.friend-row-anniv {
+  display: inline-block;
+  margin-top: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.35rem;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  /* 🔴 **地は透かさない。** 透かすと、下の行の色が混ざって**明るいテーマだけ薄くなる**
+     （実測で比 2.24 まで落ちた＝教訓15 の家族）。暗い地を自分で持てば明暗とも同じに読める。
+     この濃さと金の枠は、カードの詳細のチップ（続き1108）と同じ家族の見た目。 */
+  background-color: rgb(26, 22, 16);
+  border: 1px solid rgba(176, 141, 63, 0.5);
+  color: #f0d89a;
+  white-space: nowrap;
+}
+.friend-row-anniv.is-today {
+  background-color: rgb(38, 31, 18);
+  border-color: rgba(222, 188, 108, 0.85);
+  color: #ffeab4;
+}

@@ -2885,6 +2885,11 @@ grant execute on function so7_remove_friend(uuid) to authenticated;
 -- 最終アクセス日時つきで返す。so7_user_profiles は自分の行しか読めないため、
 -- 「自分が当事者の行に出てくる相手の分だけ」をこの関数で解禁する。
 -- direction: 'incoming'（相手からの申請）/ 'outgoing'（自分が出した申請）/ 'mutual'（成立）。
+-- 🔴【続き1120】この file の末尾で**列を1つ足した版に置き換えている**ので、ここにも drop が要る。
+--   無いと、既に新しい版が入っている所で全文を貼り直した時に**ここで落ちる**
+--   （create or replace は返す列が違うと断る）。ユーザーは全文貼りを好むので、
+--   **この file は上から下まで何度でも通ること**が決まりごと。
+drop function if exists so7_get_friends();
 create or replace function so7_get_friends()
 returns table (
   friend_id uuid,
@@ -5960,3 +5965,72 @@ end;
 $$;
 revoke execute on function so7_join_room(text, text) from public;
 grant execute on function so7_join_room(text, text) to authenticated;
+
+-- ============================================================================
+-- 追加(2026-12-20・続き1120): フレンドの「セヴンを始めた日」を返す
+--
+-- ユーザー要望「フレンドにセブン登録記念日を告知するようにしたい。
+--   もうすぐで◯◯さんがセブンをやり始めた記念日です。的な！
+--   あともうすぐであなたとフレンドになって◯ヶ月ですとか！」
+--
+-- 「フレンドになった日」は so7_get_friends() が **もともと created_at で返していた**
+-- ので、こちらは何も要らなかった。足りなかったのは**相手がセヴンを始めた日**の方。
+-- 🔴 so7_user_profiles には created_at が無い（updated_at だけ）ので、
+--    auth.users.created_at を使う。security definer なのでここからは読める。
+--
+-- ⚠ **戻り値に列を1つ足すので、create or replace では置き換えられない**
+--   （Postgres は「返す型が違う」と言って断る）。先に drop する。
+--   古い画面は増えた列を**黙って無視する**だけなので、順番はどちらでもよい。
+--
+-- 実行方法: この file 全体をSQL Editorに貼って実行して構わない（何度実行しても安全）。
+--   ⚠ この節だけ貼る場合は、下の drop から grant までをまとめて実行すること。
+-- ============================================================================
+drop function if exists so7_get_friends();
+create or replace function so7_get_friends()
+returns table (
+  friend_id uuid,
+  status text,
+  direction text,
+  display_name text,
+  avatar text,
+  last_seen_at timestamptz,
+  created_at timestamptz,
+  joined_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not_signed_in'; end if;
+  return query
+    select
+      case when f.user_a = me then f.user_b else f.user_a end as friend_id,
+      f.status,
+      case
+        when f.status = 'accepted' then 'mutual'
+        when f.requested_by = me then 'outgoing'
+        else 'incoming'
+      end as direction,
+      p.display_name,
+      p.avatar,
+      p.last_seen_at,
+      f.created_at,
+      -- 🔴 相手がセヴンを始めた日。記念日を出すためだけに返す（時刻は使わない）。
+      --   ⚠ 明示的にキャストする（2026-09-05 の教訓＝returns table は型が厳密）。
+      u.created_at::timestamptz as joined_at
+    from so7_friendships f
+    left join so7_user_profiles p
+      on p.user_id = (case when f.user_a = me then f.user_b else f.user_a end)
+    left join auth.users u
+      on u.id = (case when f.user_a = me then f.user_b else f.user_a end)
+    where (f.user_a = me or f.user_b = me)
+      -- 断られた申請は自分の画面から静かに消す（相手にも自分にも見せない）。
+      and f.status <> 'declined'
+    order by f.status, f.created_at desc;
+end;
+$$;
+revoke execute on function so7_get_friends() from public;
+grant execute on function so7_get_friends() to authenticated;

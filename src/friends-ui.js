@@ -26,6 +26,8 @@ import { inviteFriendFromList, toggleFriendMute, acceptInvite } from "./friend-i
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
 import { setIconButtonBadge } from "./icon-action-button.js";
 import { t } from "./ui-text.js";
+// 🔴【続き1120】記念日の計算。**画面に触らない file** なので輪にならない。
+import { 近い記念日 } from "./friend-anniversary.js";
 
 function canUseFriends() {
   const user = getCachedUser();
@@ -42,7 +44,21 @@ function makeButton(label, className, onClick) {
 }
 
 // 相手1人ぶんの行（アバターの丸・名前・オンラインの点・成績・右側のボタン群）。
-function buildPersonRow({ name, avatarUrl, online, record, muted }, actions) {
+// 🔴【続き1120】記念日の帯を作る。計算は friend-anniversary.js（画面に触らない）に在る。
+//   ⚠ **名前は文に入れない**——すぐ上に名前が出ているので繰り返すとうるさい。
+//   ⚠ 「あと何日」は語を分けてある（英語で "in 1 days" にならないように）。
+function 記念日の帯(記念日) {
+  if (!記念日) return null;
+  const when = 記念日.あと === 0 ? t("fa.whenToday") : 記念日.あと === 1 ? t("fa.whenDay1") : t("fa.whenDays", { d: 記念日.あと });
+  const 鍵 = 記念日.種類 === "joined" ? "fa.joined" : 記念日.単位 === "month" ? "fa.friendsMonths" : "fa.friendsYears";
+  const el = document.createElement("div");
+  el.className = "friend-row-anniv";
+  if (記念日.あと === 0) el.classList.add("is-today");
+  el.textContent = t(鍵, { when, n: 記念日.数 });
+  return el;
+}
+
+function buildPersonRow({ name, avatarUrl, online, record, muted, 記念日 }, actions) {
   const row = document.createElement("div");
   row.className = "friend-row";
 
@@ -68,6 +84,9 @@ function buildPersonRow({ name, avatarUrl, online, record, muted }, actions) {
   sub.textContent = parts.join(" ・ ");
   if (online) sub.classList.add("is-online");
   info.appendChild(sub);
+  // 🔴 記念日は状態（オンライン・成績）の**下**に出す。上に挟むと、ふだん見る情報が下へずれる。
+  const 帯 = 記念日の帯(記念日);
+  if (帯) info.appendChild(帯);
   row.appendChild(info);
 
   const btns = document.createElement("div");
@@ -209,7 +228,7 @@ async function renderFriendsBody(container) {
       });
       黙らせる.title = t("fi.muteHint");
       container.appendChild(
-        buildPersonRow({ name: f.name, avatarUrl: f.avatar, online: f.online, record: recordByUser.get(f.userId), muted: 黙らせている }, [
+        buildPersonRow({ name: f.name, avatarUrl: f.avatar, online: f.online, record: recordByUser.get(f.userId), muted: 黙らせている, 記念日: 近い記念日(f) }, [
           誘う,
           黙らせる,
           makeButton(t("fr.remove"), "friend-btn", async (e) => {

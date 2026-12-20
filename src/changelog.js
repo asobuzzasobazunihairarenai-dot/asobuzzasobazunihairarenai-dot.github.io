@@ -56,6 +56,14 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-20",
+    summary: ["フレンドの記念日をお知らせするようにしました"],
+    summaryEn: ["Friend anniversaries now show up in your friends list"],
+    items: [
+      "フレンド一覧に、記念日が近い人の行へ小さなお知らせが出るようになりました。「今日でフレンドになって1年」「あと3日でセヴンを始めて2年」のように、7日前から当日まで出ます。フレンドになってからの日数は11ヶ月までは月で、1年からは年で数えます。お祝いの言葉をかけるきっかけにしてください。",
+    ],
+    itemsEn: [
+      "Your friends list now shows a small note on friends whose anniversary is coming up, such as \"1-year friendship anniversary today\" or \"2-year SEVEN anniversary in 3 days\". It appears from seven days before up to the day itself. Friendships are counted in months up to eleven, then in years. A good excuse to say congratulations.",
+    ],
     fixes: [
       "詰め7シェイズで、ゴメンナサイッ！の移動先をどこに選んでも解けてしまい、読みどころが無かったのを直しました。",
       "カードが手札へ飛んでいく時に、カードが縦や横に伸びて絵の端が切れていたのを直しました。",

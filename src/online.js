@@ -4868,7 +4868,10 @@ export async function fetchFriends() {
       avatar: r.avatar || null,
       lastSeenAt: r.last_seen_at || null,
       online: isFriendOnline(r.last_seen_at),
-      createdAt: r.created_at || null,
+      createdAt: r.created_at || null, // フレンドになった日（記念日に使う）
+      // 🔴【続き1120】相手がセヴンを始めた日。**古いサーバーにはこの列が無い**ので null に
+      //   なるだけ——その時は登録記念日が出ないだけで、フレンド記念日は今までどおり出る。
+      joinedAt: r.joined_at || null,
     }));
   } catch (err) {
     console.error("fetchFriends failed", err);
