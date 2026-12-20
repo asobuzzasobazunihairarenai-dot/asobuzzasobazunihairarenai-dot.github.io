@@ -96,12 +96,36 @@ const ITEM_SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 
 function readAccessor(json, bin, index) {
   const acc = json.accessors[index];
-  const bv = json.bufferViews[acc.bufferView];
   const Ctor = COMPONENT[acc.componentType];
   const items = ITEM_SIZE[acc.type];
   if (!Ctor || !items) throw new Error("知らない型: " + acc.componentType + "/" + acc.type);
-  const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
-  return { array: new Ctor(bin, byteOffset, acc.count * items), itemSize: items };
+  let array;
+  if (acc.bufferView != null) {
+    const bv = json.bufferViews[acc.bufferView];
+    const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+    array = new Ctor(bin, byteOffset, acc.count * items);
+  } else {
+    // bufferView が無い＝全部ゼロから始まる（sparse 専用）
+    array = new Ctor(acc.count * items);
+  }
+  // 🔴🔴【続き1116】**sparse（まばら）形式**。形の変化（モーフ）は、動く頂点だけを
+  //   「番号＋ずれ」で持つ形で書き出される（Blender の既定）。これを読めないと
+  //   accessor.bufferView が無く、立体ペットの読み込みがまるごと失敗する。
+  if (acc.sparse) {
+    array = new Ctor(array); // bin の上に重なっているので、書き換える前に写しを作る
+    const sp = acc.sparse;
+    const IC = COMPONENT[sp.indices.componentType];
+    const ibv = json.bufferViews[sp.indices.bufferView];
+    const vbv = json.bufferViews[sp.values.bufferView];
+    if (!IC || !ibv || !vbv) throw new Error("sparse の中身が読めない");
+    const idx = new IC(bin, (ibv.byteOffset || 0) + (sp.indices.byteOffset || 0), sp.count);
+    const val = new Ctor(bin, (vbv.byteOffset || 0) + (sp.values.byteOffset || 0), sp.count * items);
+    for (let i = 0; i < sp.count; i++) {
+      const dst = idx[i] * items;
+      for (let k = 0; k < items; k++) array[dst + k] = val[i * items + k];
+    }
+  }
+  return { array, itemSize: items };
 }
 
 async function buildModel(name) {
@@ -124,6 +148,26 @@ async function buildModel(name) {
   if (prim.indices != null) {
     const idx = readAccessor(json, bin, prim.indices);
     geometry.setIndex(new THREE.BufferAttribute(idx.array, 1));
+  }
+  // 【続き1116】形の変化（シェイプキー＝glTF のモーフターゲット）。
+  //   骨を入れずに耳や脚を動かすための仕掛け。体はつながったまま変形するので、
+  //   部位ごとに切り分けた時のような**継ぎ目の穴が開かない**。
+  const 名前 = (json.meshes[0].extras && json.meshes[0].extras.targetNames) || [];
+  if (Array.isArray(prim.targets) && prim.targets.length) {
+    const 一覧 = [];
+    prim.targets.forEach((tg, i) => {
+      if (tg.POSITION == null) return;
+      const a = readAccessor(json, bin, tg.POSITION);
+      const attr = new THREE.BufferAttribute(a.array, 3);
+      attr.name = 名前[i] || "t" + i;
+      一覧.push(attr);
+    });
+    if (一覧.length) {
+      geometry.morphAttributes.position = 一覧;
+      // 🔴 glTF は「元の形からのずれ」で持つ。three.js の既定は「そのものの座標」なので、
+      //   ここを true にしないと体が明後日の方向へ吹き飛ぶ。
+      geometry.morphTargetsRelative = true;
+    }
   }
   geometry.computeBoundingBox();
   const box = geometry.boundingBox;
@@ -253,6 +297,7 @@ export function syncPet3d(scene, sceneEl) {
     let slot = slots[used];
     if (!slot) {
       const mesh = new THREE.Mesh(model.geometry, model.material);
+      mesh.updateMorphTargets(); // 形の変化の受け皿（influences / dictionary）を用意する
       mesh.renderOrder = 100000;
       const root = new THREE.Group();
       root.add(mesh);
@@ -263,6 +308,7 @@ export function syncPet3d(scene, sceneEl) {
     } else if (slot.mesh.geometry !== model.geometry) {
       slot.mesh.geometry = model.geometry;
       slot.mesh.material = model.material;
+      slot.mesh.updateMorphTargets(); // 形が変わったら受け皿も作り直す
       changed = true;
     }
     slot.el = img;
@@ -364,13 +410,45 @@ function 動きを付ける(slot, model, motion, 今) {
       sz = sx;
     }
   }
+  // 【続き1116】形の変化（耳・脚）。体ごとの動きと合わせて「歩いている」ように見せる。
+  let 耳 = 0;
+  let 歩A = 0;
+  let 歩B = 0;
+  if (!reduceMotion) {
+    const t = 今 + slot.phase;
+    if (motion === "walk") {
+      // 対角の2本ずつが交互に前へ出る（四つ足の歩き方）
+      const w = t * 9;
+      歩A = (Math.sin(w) + 1) / 2;
+      歩B = 1 - 歩A;
+      耳 = 0.12 + Math.sin(w) * 0.12; // 歩くたびに耳も少し揺れる
+    } else if (motion === "ear") {
+      耳 = 0.2 + ((Math.sin(t * 9) + 1) / 2) * 0.8;
+    } else if (motion === "yawn") {
+      // 🔴 マイナスにすると「逆向きの変化」になる＝耳が後ろへ寝る
+      耳 = -0.25 * ((Math.sin(t * 1.6) + 1) / 2);
+    } else if (motion === "jump") {
+      耳 = 0.55; // 跳ねている間は耳がぴんと立つ
+    } else if (motion !== "static") {
+      // 待機中は、たまにピクッと耳が動くだけ
+      const g = Math.sin(t * 0.7);
+      耳 = g > 0.9 ? (g - 0.9) * 6 : 0;
+    }
+  }
+  const 影響 = slot.mesh.morphTargetInfluences;
+  const 名簿 = slot.mesh.morphTargetDictionary;
+  if (影響 && 名簿) {
+    if (名簿.ear != null) 影響[名簿.ear] = 耳;
+    if (名簿.stepA != null) 影響[名簿.stepA] = 歩A;
+    if (名簿.stepB != null) 影響[名簿.stepB] = 歩B;
+  }
   // 🔴 回転は mesh 自身の原点（＝体のほぼ中心）のまわりで起きる。position は回転の**後**に
   //   効くので、dy は画面の上下そのものになる。
   slot.mesh.position.set(-c.x, -c.y + dy, -c.z);
   slot.mesh.rotation.set(pitch, 0, roll);
   slot.mesh.scale.set(sx, sy, sz);
   // 前のコマと同じ姿かどうかだけ見る合わせ値（描き直しの要否を決めるため）。
-  const 姿 = dy + roll * 7 + pitch * 13 + sx * 29 + sy * 31;
+  const 姿 = dy + roll * 7 + pitch * 13 + sx * 29 + sy * 31 + 耳 * 37 + 歩A * 41 + 歩B * 43;
   const 変わった = slot.pose !== 姿;
   slot.pose = 姿;
   return 変わった;
@@ -410,6 +488,9 @@ export function debugPet3dInfo() {
           roll: Number(slots[0].mesh.rotation.z.toFixed(4)),
           pitch: Number(slots[0].mesh.rotation.x.toFixed(4)),
           sy: Number(slots[0].mesh.scale.y.toFixed(4)),
+          耳: Number((slots[0].mesh.morphTargetInfluences?.[slots[0].mesh.morphTargetDictionary?.ear ?? -1] ?? 0).toFixed(4)),
+          歩A: Number((slots[0].mesh.morphTargetInfluences?.[slots[0].mesh.morphTargetDictionary?.stepA ?? -1] ?? 0).toFixed(4)),
+          形の数: slots[0].mesh.morphTargetInfluences ? slots[0].mesh.morphTargetInfluences.length : 0,
           motion: slots[0].el ? /-(?:front|back|left|right)-([a-z0-9]+)\./.exec(slots[0].el.getAttribute("src") || "")?.[1] || "?" : "?",
         }
       : null,

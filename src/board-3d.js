@@ -2390,6 +2390,14 @@ export function debugPet3dProbe() {
   };
 }
 
+// 【続き1115】立体ペットの材質を取り出す（画素で不透明かを測るため）。
+export function debugPet3dMaterial() {
+  if (!scene) return null;
+  const g = scene.children.find((c) => c.userData && c.userData.pet3d);
+  const mesh = g && g.children[0] && g.children[0].children[0];
+  return mesh ? mesh.material : null;
+}
+
 export function debugShapeKeys() {
   return [...shapeTextures.keys()];
 }
