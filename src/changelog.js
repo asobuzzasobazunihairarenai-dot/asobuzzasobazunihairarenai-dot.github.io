@@ -77,18 +77,21 @@ export const CHANGELOG = [
       "Your friends list now shows a small note on friends whose anniversary is coming up, such as \"1-year friendship anniversary today\" or \"2-year SEVEN anniversary in 3 days\". It appears from seven days before up to the day itself. Friendships are counted in months up to eleven, then in years. A good excuse to say congratulations.",
     ],
     fixes: [
+      "カードの絵の上に出る一言が、長いカードで2行になって絵に重なり読めなかったのを直しました。",
       "詰め7シェイズで、ゴメンナサイッ！の移動先をどこに選んでも解けてしまい、読みどころが無かったのを直しました。",
       "カードが手札へ飛んでいく時に、カードが縦や横に伸びて絵の端が切れていたのを直しました。",
       "カードの詳細で、名前の長いカードだと名前が閉じるボタンに隠れていたのを直しました。",
       "セヴルを受け取った時の「+◯」が、所持金から離れた所に出て画面の上端で切れていたのを直しました。",
     ],
     fixesEn: [
+      "Flavor text above the art no longer wraps onto the illustration on cards where it ran long.",
       "Fixed Shades Solitaire: the puzzle could be solved no matter where you sent your piece with Sorry!, so there was nothing to work out.",
       "Cards flying into your hand no longer stretch and lose the edges of their art.",
       "In the card details, a long card name no longer hides under the close button.",
       "The \"+N\" shown when you receive Sevre now floats right above your balance instead of off to the side and clipped at the top of the screen.",
     ],
     devItems: [
+      "【続き1123・#1043 #1044】フレーバーが2行になる札を ja 10種・en 9種 直した。2行目は暗い帯の外＝絵の上に落ちるので読めない。自動縮小（--cf-fit）は deepestTextPct が一番下の文字しか見ないので働かず（実測で該当19件とも fit=1）、字数でも決まらないので、本当に描いて行数を数えるしかない。方針は「話し手の名前がカード名に入っている7種は『── 名前』を落とすだけ＝引用は一字も変えない」。残り3種だけ文を縮めた。見張り tools/check-card-flavor-fit.mjs（検査54本目・browser ジョブ）を新設——136種 × ja/en × 3寸法 ＝ 816回描いて測る。折り返しは表示サイズで変わるので寸法は複数要る。🔴 台の罠2つ: ①.card-face-effect は見えない土手（.card-face-shape）を持つので箱で測ると必ず溢れる（中の .card-face-textline で測る）②言語の切り替えは i18n.js の setLang で、ui-text.js に setLanguage は無い——`if (T.setLanguage)` と書くと黙って日本語を2回測る（実際にそうなっていた）。",
       "【続き1117・#1046】桃を (5,2) から (4,2) へ1マス奥へ移し、(5,2) は無害な青（スラム上がりの役人）にした。ロックは1ターンに1枚まで（総合ルール 503.3）なので、2色をそろえるには必ず3ターンかかる＝効果で稼いだ1マスが報われていなかった。上限を2ターンへ下げる道は取れない（2ターンでは誰にも解けない）ので盤面の方を直した。あわせて駒の出発マス (6,3) の収穫と種まき（到達効果＝盤面のどの札でも手札に取れる）を無害な青へ——効果の移動先にそこを選ぶだけで桃が取れてしまっていた。実測 `scratchpad/_p1117rig.mjs` 正しい選択 OK 16 / NG 0、まずい選択 (6,1) では色6止まり、A/B で旧盤面は1ターン目の終わりに2色とも手札に在った。",
     ],
   },

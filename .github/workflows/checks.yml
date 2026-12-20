@@ -184,5 +184,10 @@ jobs:
         run: node tools/check-cpu-value.mjs || (echo '1回目が転んだのでやり直す' && node tools/check-cpu-value.mjs)
       - name: ショップの値段が、サーバーの表とそろっているか
         run: node tools/gen-shop-prices.mjs || (echo '1回目が転んだのでやり直す' && node tools/gen-shop-prices.mjs)
+      # 🔴【続き1123】カードのフレーバーが帯からはみ出していないか（ユーザー報告 #1043）。
+      #   字数では決まらず、自動縮小も助けないので、**本当に描いて行数を数える**しかない。
+      #   折り返しは表示サイズで変わるので、3つの大きさ × ja/en で測る。
+      - name: カードのフレーバーが帯からはみ出していないか
+        run: node tools/check-card-flavor-fit.mjs || (echo '1回目が転んだのでやり直す' && node tools/check-card-flavor-fit.mjs)
       - name: スモーク（2人CPU戦を8ターン回す）
         run: node test/smoke.mjs 2 || (echo '1回目が転んだのでやり直す' && node test/smoke.mjs 2)

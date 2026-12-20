@@ -311,6 +311,12 @@ export function getFirstCards() {
   return FIRST_CARDS;
 }
 
+// 【続き1123】**ある札の全部**（id だけ）。カードの文字が枠からはみ出していないかを
+//   129種ぜんぶ描いて測る台（ユーザー指示「はみ出てるカードを総点検して」）のための口。
+//   ⚠ 遊びには使わない。山札に何を入れるかは getDeckNormalCards() が決める。
+export function getAllCardIds() {
+  return ALL_CARDS.map((c) => c.id);
+}
 export function getCardDefinition(cardId) {
   return CARD_BY_ID.get(cardId);
 }
