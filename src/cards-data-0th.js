@@ -11,7 +11,7 @@ export const OLD0TH_NORMAL_CARDS = [
   { id: "0th-red-dash", name: "ダッシュ", color: "red", count: 7, note: "※ デジタル版では、ゲームバランス調整のため、印刷されたカードから効果を一部変えています。手札効果を「このターン、通常の移動をしたなら、１マス移動する。」に変えています（印刷では「通常の移動または接触に加えて、もう１回移動できる。」）。" },
   { id: "0th-red-counterattack", name: "反撃", color: "red", count: 7, note: "「接触してきた時」とは相手が接触を宣言した時のこと。この効果による接触を受けた相手も、さらに反撃を使える。" },
   { id: "0th-orange-force", name: "フォース", color: "orange", count: 7, note: "「隣」とは前後左右のマスのことである。手に入れるのは選んだマスの１番上のカードである。（１番上の原則） 手札効果は「移動」扱いになるため、移動先のカードが裏向きであればオープンし、その相手は到達効果を得る。" },
-  { id: "0th-orange-lost-item", name: "誰かの落とし物", color: "orange", count: 7, note: "特になし。" },
+  { id: "0th-orange-lost-item", name: "誰かの落とし物", color: "orange", count: 7, note: "到達効果補足: なし。手札効果補足: 場のカードは何枚でも重ねて置くことができる。" },
   { id: "0th-yellow-steal", name: "盗賊の技 -スティール-", color: "yellow", count: 7, note: "「１番多くロックしているプレイヤー」とは、ロックしている枚数が１番多いプレイヤーのこと。対象は「相手」に限定されていないため、あなたが１番多くロックしていた場合、あなたも効果の対象となる。" },
   { id: "0th-yellow-thunder", name: "神鳴 -カミナリ-", color: "yellow", count: 7, note: "１マスに複数枚のカードがあれば、それらをすべて捨てる。" },
   { id: "0th-green-peoples-road", name: "民の道の建設", color: "green", count: 7, note: "「周囲」とは前後左右と斜めの８マスのことである。 「裏向きのまま」とあるので、選んだカードは見てはいけない。" },

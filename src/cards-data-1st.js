@@ -34,9 +34,9 @@ export const FIRST_ED_NORMAL_CARDS = [
 //   手札に加え…）は使わない（tools/1st-text-source.json から外してある）。
 // カードセットが 1st の時だけ、エターナルの山がこの7種になる（cards-data.js の getEternalCards）。
 export const FIRST_ED_ETERNAL_CARDS = [
-  { id: "eternal-1st-red", name: "走書の赤歴　ジョイナール", color: "red", note: "特になし。" },
+  { id: "eternal-1st-red", name: "走書の赤歴　ジョイナール", color: "red", note: "手札効果補足: 「通常の移動」とはムーブフェイズで通常行う移動のこと。「２マス移動」なのでまず、１マス移動してその後、もう１マス移動する。" },
   { id: "eternal-1st-orange", name: "強欲の絵本　オレギャング", color: "orange", note: "特になし。" },
-  { id: "eternal-1st-yellow", name: "黄王学の薦め　ネロイズム", color: "yellow", note: "特になし。" },
+  { id: "eternal-1st-yellow", name: "黄王学の薦め　ネロイズム", color: "yellow", note: "手札効果補足: 「次のあなたのターン開始時まで」とは、「次のあなたのターン開始時」を含みます。（「まで」はその時点を含む）よって例えば次のあなたのターン開始時にあなたの手札が４枚であったなら、あなたのターン開始時の財力は５と計算します。" },
   { id: "eternal-1st-green", name: "新緑の史文　グリングリン", color: "green", note: "特になし。" },
   { id: "eternal-1st-blue", name: "古の蒼書　ティセリオス", color: "blue", note: "特になし。" },
   { id: "eternal-1st-pink", name: "古紙恋書　ラブック", color: "pink", note: "特になし。" },
@@ -49,10 +49,10 @@ export const FIRST_ED_ETERNAL_CARDS = [
 // ⚠ 絵は**暫定で印刷データ（完成カード）そのもの**＝文字が焼き込まれている。
 export const FIRST_ED_FIRST_CARDS = [
   { id: "first-1st-red", name: "赤のジュエル　ルビナグナ", color: "red", note: "特になし。" },
-  { id: "first-1st-orange", name: "橙のジュエル　カリブランス", color: "orange", note: "特になし。" },
-  { id: "first-1st-yellow", name: "黄のジュエル　ルミナジア", color: "yellow", note: "特になし。" },
-  { id: "first-1st-green", name: "緑のジュエル　ネオリーフィア", color: "green", note: "特になし。" },
-  { id: "first-1st-blue", name: "青のジュエル　ラピスティア", color: "blue", note: "特になし。" },
-  { id: "first-1st-pink", name: "桃のジュエル　モルガライト", color: "pink", note: "特になし。" },
-  { id: "first-1st-purple", name: "紫のジュエル　ラヴェルナイト", color: "purple", note: "特になし。" },
+  { id: "first-1st-orange", name: "橙のジュエル　カリブランス", color: "orange", note: "手札効果補足: あなたから２マス以内とは、仮に２マス移動する場合に移動できる範囲のことを示す。相手の駒が乗っているマスも対象にでき、対象のマスのカードの表裏は問わない。" },
+  { id: "first-1st-yellow", name: "黄のジュエル　ルミナジア", color: "yellow", note: "手札効果補足: あなたから２マス以内とは、仮に２マス移動する場合に移動できる範囲のことを示す。" },
+  { id: "first-1st-green", name: "緑のジュエル　ネオリーフィア", color: "green", note: "手札効果補足: 相手プレイヤーに見える状態で公開したままにしておくのが望ましい。" },
+  { id: "first-1st-blue", name: "青のジュエル　ラピスティア", color: "blue", note: "手札効果補足: 複数のプレイヤーを対象にした効果は原則、効果の使用者から時計回りに効果を処理する。（処理順の原則）" },
+  { id: "first-1st-pink", name: "桃のジュエル　モルガライト", color: "pink", note: "手札効果補足: ロックフェイズでカードを１枚ロックしていたとしても、このカードの手札効果でハンドフェイズにもう１枚ロックすることができる。" },
+  { id: "first-1st-purple", name: "紫のジュエル　ラヴェルナイト", color: "purple", note: "手札効果補足: 「一気に移動」なので１マス目のカードや相手の駒等の有無は問わない。「通常の移動」とはムーブフェイズで通常行う移動のこと。" },
 ];

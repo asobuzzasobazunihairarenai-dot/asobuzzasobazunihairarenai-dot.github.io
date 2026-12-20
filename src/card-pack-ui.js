@@ -154,9 +154,13 @@ let 忙しい = false;
 function パックの版の名() {
   const ids = getPackPool().map((d) => d.id);
   const 版 = [];
-  if (ids.some((id) => id.startsWith("ex0-"))) 版.push("0th EXPANSION");
+  // 🔴【続き1124】元祖0th（作り直す前の版）の呼び名は「**元祖**0th拡張」＝
+  //   英語は "Original 0th Expansion"（ユーザー指示 2026-12-20「名前も元祖0th拡張に変えよう」）。
+  //   画面のほかの所（card-set.js の名前・ui-text.js）はもう「元祖」付きなので、ここだけ
+  //   取り残されていた。袋に刷る形なので大文字でそろえる。
+  if (ids.some((id) => id.startsWith("ex0-"))) 版.push("ORIGINAL 0th EXPANSION");
   if (ids.some((id) => id.startsWith("1st-"))) 版.push("1st EDITION");
-  if (ids.some((id) => id.startsWith("0th-"))) 版.push("0th EDITION");
+  if (ids.some((id) => id.startsWith("0th-"))) 版.push("ORIGINAL 0th EDITION");
   return 版.join(" + ");
 }
 // 🔴【#827・続き858】コレクションの絞り込み（この画面を開いている間だけ覚える）。
