@@ -250,12 +250,26 @@ export function showCurrencyAwardEffect(amount) {
   el.classList.add("is-pulsing");
   setTimeout(() => el.classList.remove("is-pulsing"), 900);
 
-  const rect = el.getBoundingClientRect();
+  // 🔴🔴【続き1119・不具合報告 #1045】「**セヴルを受け取るとここに数字が出ます**」。
+  //   絵では「+N」が**所持金の欄ではなく人型アイコンの上**に出て、**画面の上端で切れて**いた。
+  //   原因は2つとも、この数行に在った。
+  //   ① 🔴 **物差しの取り違え**——下の flyCurrencyToBalance に書いてある注意と同じ罠。
+  //      `position: fixed` でも body にステージ倍率の transform が掛かっているので
+  //      **left/top はステージ座標**。`getBoundingClientRect()` は**実画面px**を返すので、
+  //      そのまま入れるとまったく違う場所に出る（実測: スマホ横向きで **183px 左**へずれた）。
+  //      ⇒ `toStageLocalRect` で揃える（この関数は既にこのファイルで2か所使っている）。
+  //   ② 🔴 **上から昇らせていた**——「+N」は 2.6rem **上へ**昇って消える作り。
+  //      所持金の欄は**画面のてっぺんのヘッダー**に在るので、上端から昇らせると
+  //      画面の外へ出て切れる。⇒ **下端から昇らせる**（昇りきった所がちょうど欄の辺り）。
+  const rect = toStageLocalRect(el.getBoundingClientRect());
   const floatEl = document.createElement("div");
   floatEl.className = "currency-award-float";
   floatEl.textContent = `+${amount}`;
-  floatEl.style.left = `${rect.left + rect.width / 2}px`;
-  floatEl.style.top = `${rect.top}px`;
+  //   ⚠ **`toStageLocalRect` は left/right/top/bottom しか返さない**（width も height も無い）。
+  //     `rect.width` と書くと NaN になり、`left: NaNpx` は無効なので**位置指定ごと消えて**
+  //     画面の左端に出る。中心は left と right から出す（下の飛ぶコインも同じ書き方）。
+  floatEl.style.left = `${(rect.left + rect.right) / 2}px`;
+  floatEl.style.top = `${rect.bottom}px`;
   document.body.appendChild(floatEl);
   setTimeout(() => floatEl.remove(), 1700);
 }

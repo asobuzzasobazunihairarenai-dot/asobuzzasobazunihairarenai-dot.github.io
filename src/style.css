@@ -7739,6 +7739,13 @@ body.is-phone-device:not(.full-screen-page-active):not(.opening-screen-active) #
   filter: none;
   will-change: transform, opacity;
 }
+/* 🔴🔴【続き1119・#1045】**明るいテーマの一覧から外した。**
+   この「+N」は明るいテーマの字色のまとめ（`body.theme-light` の長い一覧）に入っていて、
+   濃い茶色（#3a3326）で描かれていた。ところが**この字が浮かぶのは所持金の欄の上＝ヘッダー**で、
+   **ヘッダーは明るいテーマでも暗いまま**（金色の数字が乗っている）。
+   ⇒ 暗い地に濃い字＝**読めない**（実測で確かめた）。続き1110 の用語リンクと同じ家族。
+   あの一覧は「明るい紙の上に乗る字」のためのもので、この字はそこに居ない。
+   ⚠ 地は明暗とも暗いので、**明暗どちらもこの琥珀色のまま**でよい。 */
 .currency-award-float {
   position: fixed;
   transform: translate(-50%, 0);
@@ -25353,7 +25360,6 @@ body.theme-light .changelog-dev-head,
 body.theme-light .changelog-dev-items li,
 body.theme-light .changelog-fix-items li,
 body.theme-light .currency-about-title,
-body.theme-light .currency-award-float,
 body.theme-light .emote-mute-menu-btn,
 body.theme-light .emote-picker-btn,
 body.theme-light .first-login-profile-name-input,
