@@ -24,6 +24,14 @@
 //   と書くと**黙って何もせず、日本語を2回測る**。続き1123 で実際にそうなっていた。
 //   ⇒ ここでは関数が無ければ**検査そのものを失敗**させる（空振りを合格にしない）。
 //
+// 【🔴🔴 フォントを待つこと】**折り返しはフォントで変わる。**
+//   フレーバーは **"Shippori Mincho B1"**（Google Fonts）で描く。読み込みは非同期なので、
+//   待たずに測ると**代わりのフォントの幅で測ってしまう**。手元（Windows）は游明朝などの
+//   代わりが在るので気づけないが、**CI の Linux には日本語の代わりが無い／別物**なので、
+//   続き1123 の1回目は **CI だけが赤**になった（手元は緑）。
+//   ⇒ **本物が載ったことを確かめてから測る**。載らなければ**合格にせず exit 2**
+//     （代わりのフォントで測った結果は、当たっていても外れていても意味が無い）。
+//
 // 終了コード: 0=合格 / 1=はみ出している札がある / 2=検査そのものが失敗（空振り・開けない）
 import { chromium } from "playwright";
 import http from "node:http";
@@ -87,6 +95,49 @@ try {
     d.style.cssText = "position:fixed;left:-4000px;top:0;container-type:inline-size;";
     document.body.appendChild(d);
   });
+
+  // 🔴 本物のフォントが載るまで待つ（上の説明）。
+  // ⚠ `document.fonts.check()` は当てにならない——フォントを止めても **true を返す**
+  //   （続き1123 で実測）。⇒ **幅を実測して見分ける**: 「"◯◯", monospace」と「monospace」で
+  //   同じ幅なら、◯◯ は使われていない（monospace まで落ちている）。
+  const フォント = await page.evaluate(async () => {
+    // ⚠ **太さもそろえること。** index.html は Shippori Mincho B1 を 600/700/800、
+    //   Noto Sans JP を 700/900 しか読み込んでいないので、太さを言わずに測ると
+    //   （既定の 400 が無いため）代わりのフォントに落ちて「載っていない」と出る。
+    const 要る = [["Shippori Mincho B1", 600], ["Noto Sans JP", 900]];
+    try {
+      await Promise.all([
+        document.fonts.load('600 16px "Shippori Mincho B1"', "あいうえお"),
+        document.fonts.load('900 16px "Noto Sans JP"', "あいうえお"),
+      ]);
+      await document.fonts.ready;
+    } catch (e) { return { 失敗: String(e).slice(0, 120) }; }
+    const 測る = (ff, w8) => {
+      const el = document.createElement("span");
+      el.textContent = "あいうえお漢字カナABCabc";
+      el.style.cssText = "position:absolute;left:-9999px;top:0;font-size:80px;white-space:nowrap;font-weight:" + w8 + ";font-family:" + ff;
+      document.body.appendChild(el);
+      const w = el.getBoundingClientRect().width;
+      el.remove();
+      return w;
+    };
+    const 載った = 要る
+      .filter(([name, w8]) => Math.abs(測る('"' + name + '", monospace', w8) - 測る("monospace", w8)) > 1)
+      .map(([name]) => name);
+    return { 載った, 要る: 要る.map(([name]) => name) };
+  });
+  if (フォント.失敗) {
+    console.error("❌ 検査そのものが失敗: フォントを読み込めなかった（" + フォント.失敗 + "）");
+    process.exit(2);
+  }
+  if (フォント.載った.length !== フォント.要る.length) {
+    console.error("❌ 検査そのものが失敗: カードのフォントが載らなかった。");
+    console.error("   載った: " + (フォント.載った.join(" / ") || "なし"));
+    console.error("   要る  : " + フォント.要る.join(" / "));
+    console.error("   ⇒ 代わりのフォントで測っても意味が無いので、合格にしない。");
+    console.error("     Google Fonts（fonts.googleapis.com / fonts.gstatic.com）へ届いているか確かめること。");
+    process.exit(2);
+  }
 
   const 悪い = [];
   let 枚数 = 0;
