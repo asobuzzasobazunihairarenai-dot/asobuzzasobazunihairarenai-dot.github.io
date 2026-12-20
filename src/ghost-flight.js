@@ -53,8 +53,21 @@ export function flyGhost(fromRect, toRect, imagePath, className, durationMs, { c
   const 文字を描く = !!cardId && hasNoPrintedFace(cardId) && !/\bis-facedown\b/.test(className || "");
   if (文字を描く) showCardFace(ghost, cardId, imagePath);
   else ghost.style.backgroundImage = `url("${imagePath}")`;
-  ghost.style.width = `${stageDelta(fromRect.width)}px`;
-  ghost.style.height = `${stageDelta(fromRect.height)}px`;
+  // 🔴🔴【続き1118・不具合報告 #1044】**文字を描く時は、箱を正方形にする。**
+  //   報告「**カードを手札に加える時、カードの両端が見切れています**」。
+
+  //   ゴーストの大きさは**飛び元の要素**に合わせている（マス・ロックスロット・手札エリア等で、
+  //   どれも正方形とは限らない）。絵を敷く道は `background-size: contain`（style.css の
+  //   `.setup-fly-card`）で letterbox されるので無事だが、**文字を描く道はそれが効かない**
+  //   ——`.card-face-mount` は `inset:0` で箱いっぱいに広がり、`.card-face` の
+  //   `background-size: cover` が**カードの絵（正方形）の長い方をはみ出させて切る**。
+  //   実測: 120x200 の箱から飛ばすと面も 120x200（＝絵の左右が切れる）。
+  //   ⇒ contain と同じ結果になるよう **min(幅, 高さ) の正方形**にする。
+  //   ⚠ 絵を敷く道は今までどおり（contain が効いているので見た目は変わらない）。
+  const 幅 = 文字を描く ? Math.min(fromRect.width, fromRect.height) : fromRect.width;
+  const 高さ = 文字を描く ? Math.min(fromRect.width, fromRect.height) : fromRect.height;
+  ghost.style.width = `${stageDelta(幅)}px`;
+  ghost.style.height = `${stageDelta(高さ)}px`;
 
   if (isDegenerateRect(fromRect) || isDegenerateRect(toRect)) {
     // 測れなかった側があるので飛ばさない（左上から飛ぶ誤演出を防ぐ）。診断用に1回だけ残す。
@@ -96,7 +109,10 @@ export function flyGhost(fromRect, toRect, imagePath, className, durationMs, { c
     requestAnimationFrame(() => {
       const to = localRectCenter(toRect);
       // 拡大率は実画面座標同士の比率（スケール不変）なので変換不要。
-      const scale = toRect.width / fromRect.width;
+      // 🔴 箱を正方形にした時は、行き先も正方形として比べる（でないと着地の大きさがずれる）。
+      const scale = 文字を描く
+        ? Math.min(toRect.width, toRect.height) / Math.min(fromRect.width, fromRect.height)
+        : toRect.width / fromRect.width;
       ghost.style.transition = `transform ${durationMs}ms ease-in-out`;
       ghost.style.transform = `translate(${to.x}px, ${to.y}px) translate(-50%, -50%) scale(${scale})`;
     });
