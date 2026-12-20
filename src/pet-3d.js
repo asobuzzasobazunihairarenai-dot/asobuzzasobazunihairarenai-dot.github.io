@@ -28,6 +28,17 @@ const FACING_TURN = {
 };
 
 let enabled = isPet3dEnabledSetting();
+
+// 【続き1115】「動きを控える」端末では、体の動き（呼吸・よちよち・伸び縮み）を止める。
+// 🔴 止めると board-3d の描き直しも止まる（毎コマ描かない＝#348 の発熱対策がそのまま効く）。
+let reduceMotion = false;
+try {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  reduceMotion = mq.matches;
+  mq.addEventListener("change", (e) => { reduceMotion = e.matches; });
+} catch (e) {
+  /* matchMedia が無い端末では今までどおり動かす */
+}
 let group = null; // 場面に置く入れ物（中に1匹ずつの立体が入る）
 const slots = []; // { root, mesh, el } ＝ .piece-pet 1つぶん
 const loaded = new Map(); // name -> { geometry, material, height } / Promise / null(失敗)
@@ -220,6 +231,7 @@ export function syncPet3d(scene, sceneEl) {
   if (W <= 0 || sceneRect.width <= 0) return false;
   const stageScale = sceneRect.width / W;
 
+  const 今 = performance.now() / 1000;
   let changed = false;
   let used = 0;
   for (const el of els) {
@@ -263,18 +275,32 @@ export function syncPet3d(scene, sceneEl) {
     const h = r.height / stageScale;
     const scale = h / model.height;
 
-    const turn = FACING_TURN[facingFromSrc(img.getAttribute("src") || "")] ?? 0;
-    const next = { x: cx, y: -cy, s: scale, t: turn };
+    const src = img.getAttribute("src") || "";
+    // 【続き1115】向きは**ぱっと切り替えず回して向き直らせる**（平面の絵は差し替えしか
+    //   できなかったが、立体なら回せる）。いちばん近い回り方で寄せる。
+    const 目標 = FACING_TURN[facingFromSrc(src)] ?? 0;
+    if (slot.turn === undefined) {
+      slot.turn = 目標;
+    } else if (slot.turn !== 目標) {
+      let d = 目標 - slot.turn;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      slot.turn += Math.abs(d) < 0.02 || reduceMotion ? d : d * 0.22;
+      changed = true;
+    }
+
+    const next = { x: cx, y: -cy, s: scale };
     const prev = slot.last;
-    if (!prev || prev.x !== next.x || prev.y !== next.y || prev.s !== next.s || prev.t !== next.t) {
-      slot.root.position.set(next.x, next.y, 0);
-      slot.root.scale.setScalar(scale);
-      slot.root.rotation.set(0, turn, 0);
-      // 立体の中心が原点に来るようにずらす（モデルの原点は足元とは限らない）。
-      slot.mesh.position.set(-model.center.x, -model.center.y, -model.center.z);
+    if (!prev || prev.x !== next.x || prev.y !== next.y || prev.s !== next.s) {
       slot.last = next;
       changed = true;
     }
+    slot.root.position.set(next.x, next.y, 0);
+    slot.root.scale.setScalar(scale);
+    slot.root.rotation.set(0, slot.turn, 0);
+
+    if (slot.phase === undefined) slot.phase = Math.random() * 10; // 全員が同じ拍にならないように
+    if (動きを付ける(slot, model, motionFromSrc(src), 今)) changed = true;
     if (img.style.visibility !== "hidden") {
       img.style.visibility = "hidden";
       changed = true;
@@ -291,6 +317,72 @@ export function syncPet3d(scene, sceneEl) {
   return changed;
 }
 
+// 骨の入っていないモデルに、**体ごとの動き**を付ける（上下・傾き・伸び縮み）。
+// 平面の絵は「歩く絵」「あくびの絵」と**絵そのものが差し替わる**が、立体は1つの姿しか
+// 無いので、代わりに体の動かし方で見分けがつくようにする。
+// 返り値: 前のコマから姿が変わったか（＝盤面を描き直す必要があるか）。
+function 動きを付ける(slot, model, motion, 今) {
+  const c = model.center;
+  let dy = 0;
+  let roll = 0;
+  let pitch = 0;
+  let sx = 1;
+  let sy = 1;
+  let sz = 1;
+  if (!reduceMotion) {
+    const t = 今 + slot.phase;
+    if (motion === "walk") {
+      // よちよち歩き: 一歩ごとに体が持ち上がり、左右に揺れる
+      const w = t * 9;
+      dy = Math.abs(Math.sin(w)) * 0.07;
+      roll = Math.sin(w) * 0.1;
+      pitch = Math.sin(w * 2) * 0.03;
+    } else if (motion === "jump") {
+      // 跳ねる: 伸びと縮み（上下の移動そのものは平面の時と同じ仕掛けが動かしている）
+      sy = 1 + Math.sin(t * 7) * 0.1;
+      sx = 1 - (sy - 1) * 0.5;
+      sz = sx;
+      pitch = -0.1;
+    } else if (motion === "yawn") {
+      // あくび: ゆっくり伸び上がってのけぞる
+      const a = (Math.sin(t * 1.6) + 1) / 2;
+      sy = 1 + a * 0.1;
+      sx = 1 - a * 0.04;
+      sz = sx;
+      pitch = -a * 0.18;
+      dy = a * 0.05;
+    } else if (motion === "ear") {
+      // 耳をぴくぴく: 小刻みに首をかしげる
+      roll = Math.sin(t * 11) * 0.12;
+      pitch = Math.sin(t * 5.5) * 0.04;
+    } else if (motion !== "static") {
+      // 待機＝呼吸。ごく小さく上下させる
+      const b = t * 1.9;
+      dy = Math.sin(b) * 0.025;
+      sy = 1 + Math.sin(b) * 0.018;
+      sx = 1 - Math.sin(b) * 0.009;
+      sz = sx;
+    }
+  }
+  // 🔴 回転は mesh 自身の原点（＝体のほぼ中心）のまわりで起きる。position は回転の**後**に
+  //   効くので、dy は画面の上下そのものになる。
+  slot.mesh.position.set(-c.x, -c.y + dy, -c.z);
+  slot.mesh.rotation.set(pitch, 0, roll);
+  slot.mesh.scale.set(sx, sy, sz);
+  // 前のコマと同じ姿かどうかだけ見る合わせ値（描き直しの要否を決めるため）。
+  const 姿 = dy + roll * 7 + pitch * 13 + sx * 29 + sy * 31;
+  const 変わった = slot.pose !== 姿;
+  slot.pose = 姿;
+  return 変わった;
+}
+
+// 動きもスプライトのファイル名から読む。
+//   assets/pets/cubit/cubit-left-walk.webp → "walk"
+function motionFromSrc(src) {
+  const m = /-(front|back|left|right)-([a-z0-9]+)\.[a-z0-9]+$/.exec(src);
+  return m ? m[2] : "idle";
+}
+
 // 向きはスプライトのファイル名から読む（piece-pet.js を触らずに済ませるため）。
 //   assets/pets/cubit/cubit-left-walk.webp → "left"
 function facingFromSrc(src) {
@@ -302,6 +394,7 @@ function facingFromSrc(src) {
 export function debugPet3dInfo() {
   return {
     enabled,
+    reduceMotion,
     inScene: !!(group && group.parent),
     slots: slots.length,
     models: Array.from(loaded.entries()).map(([k, v]) => [k, v instanceof Promise ? "読み込み中" : v ? "ok" : "失敗"]),
@@ -312,6 +405,12 @@ export function debugPet3dInfo() {
           scale: Number(slots[0].root.scale.x.toFixed(2)),
           turn: Number(slots[0].root.rotation.y.toFixed(2)),
           tris: slots[0].mesh.geometry.index ? slots[0].mesh.geometry.index.count / 3 : 0,
+          // 動きの様子（実測の台が時間を置いて2回読み、変わっているかを見る）
+          dy: Number(slots[0].mesh.position.y.toFixed(4)),
+          roll: Number(slots[0].mesh.rotation.z.toFixed(4)),
+          pitch: Number(slots[0].mesh.rotation.x.toFixed(4)),
+          sy: Number(slots[0].mesh.scale.y.toFixed(4)),
+          motion: slots[0].el ? /-(?:front|back|left|right)-([a-z0-9]+)\./.exec(slots[0].el.getAttribute("src") || "")?.[1] || "?" : "?",
         }
       : null,
   };
