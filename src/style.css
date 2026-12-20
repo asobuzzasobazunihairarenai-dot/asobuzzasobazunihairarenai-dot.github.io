@@ -34376,10 +34376,53 @@ body.is-phone-device #card-note-modal {
   color: #ffeab4;
   text-shadow: 0 0 1.2rem rgba(253, 224, 138, 0.55), 0 2px 6px rgba(0, 0, 0, 0.85);
 }
+/* 🔴【続き1122】贈り主を強調する（ユーザー要望「送り主のアバターと名前も強調した方がいいかも」）。
+   顔を大きな丸で出し、名前を金色で大きく。肩書（贈り主）は小さく上に添える。 */
 .gift-reveal-from {
-  font-size: 1.35rem;
-  color: #f0d89a;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1.4rem 0.5rem 0.6rem;
+  border-radius: 3rem;
+  background-color: rgba(28, 22, 12, 0.72);
+  border: 1px solid rgba(222, 188, 108, 0.45);
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+}
+.gift-reveal-sender-avatar {
+  flex: 0 0 auto;
+  width: 5.2rem;
+  height: 5.2rem;
+  border-radius: 50%;
+  background-color: rgb(46, 37, 20);
+  background-size: cover;
+  background-position: center;
+  border: 2px solid rgba(255, 226, 150, 0.9);
+  box-shadow: 0 0 1.4rem rgba(255, 216, 130, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gift-reveal-sender-avatar.is-letter {
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: #ffeab4;
+}
+.gift-reveal-sender-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+.gift-reveal-sender-label {
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  color: #cbb98c;
+}
+.gift-reveal-sender-name {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #ffeab4;
+  text-shadow: 0 0 1rem rgba(253, 224, 138, 0.6), 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 .gift-reveal-hint {
   font-size: 1.15rem;

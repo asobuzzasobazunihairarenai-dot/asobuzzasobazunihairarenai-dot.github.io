@@ -1937,6 +1937,7 @@ export async function fetchMyGifts() {
   return (data || []).map((r) => ({
     id: r.id,
     fromName: r.from_name || "",
+    fromAvatar: r.from_avatar || null, // 🔴【続き1122】贈り主のアバター（演出で大きく出す）
     kind: r.kind,
     itemKey: r.item_key || null,
     qty: r.qty || 1,

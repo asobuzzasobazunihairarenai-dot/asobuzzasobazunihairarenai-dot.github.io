@@ -6196,6 +6196,7 @@ create or replace function so7_get_my_gifts()
 returns table (
   id bigint,
   from_name text,
+  from_avatar text,
   kind text,
   item_key text,
   qty int,
@@ -6212,7 +6213,7 @@ begin
     raise exception 'not_authenticated';
   end if;
   return query
-    select g.id, p.display_name, g.kind, g.item_key, g.qty, g.created_at
+    select g.id, p.display_name, p.avatar, g.kind, g.item_key, g.qty, g.created_at
     from so7_item_gifts g
     left join so7_user_profiles p on p.user_id = g.from_user
     where g.to_user = v_uid and g.seen_at is null

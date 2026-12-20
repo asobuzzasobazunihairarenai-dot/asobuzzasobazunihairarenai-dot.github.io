@@ -109,9 +109,31 @@ function 一件を見せる(贈り物) {
     見出し.textContent = t("gift.reveal.title");
     舞台.appendChild(見出し);
 
+    // 🔴【続き1122】**贈り主を強調する**（ユーザー要望 2026-12-20
+    //   「送り主のアバターと名前も強調した方がいいかも！」）。
+    //   ⚠ アバターが無い人もいる（設定していない／古いサーバー）ので、
+     //     その時は**名前の1文字**を丸の中に出す（空の丸より誰からか分かる）。
+    const 名前 = 贈り物.fromName || t("gift.reveal.someone");
     const 誰から = document.createElement("div");
     誰から.className = "gift-reveal-from";
-    誰から.textContent = t("gift.reveal.from", { name: 贈り物.fromName || t("gift.reveal.someone") });
+    const 顔 = document.createElement("span");
+    顔.className = "gift-reveal-sender-avatar";
+    if (贈り物.fromAvatar) {
+      顔.style.backgroundImage = 'url("' + 贈り物.fromAvatar + '")';
+    } else {
+      顔.classList.add("is-letter");
+      顔.textContent = [...名前][0] || "?";
+    }
+    const 文の列 = document.createElement("span");
+    文の列.className = "gift-reveal-sender-info";
+    const 肩書 = document.createElement("span");
+    肩書.className = "gift-reveal-sender-label";
+    肩書.textContent = t("gift.reveal.senderLabel");
+    const 名 = document.createElement("span");
+    名.className = "gift-reveal-sender-name";
+    名.textContent = t("gift.reveal.senderName", { name: 名前 });
+    文の列.append(肩書, 名);
+    誰から.append(顔, 文の列);
     舞台.appendChild(誰から);
 
     // ── 箱 ──
