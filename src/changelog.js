@@ -55,6 +55,18 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-20",
+    fixes: [
+      "詰め7シェイズで、ゴメンナサイッ！の移動先をどこに選んでも解けてしまい、読みどころが無かったのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed Shades Solitaire: the puzzle could be solved no matter where you sent your piece with Sorry!, so there was nothing to work out.",
+    ],
+    devItems: [
+      "【続き1117・#1046】桃を (5,2) から (4,2) へ1マス奥へ移し、(5,2) は無害な青（スラム上がりの役人）にした。ロックは1ターンに1枚まで（総合ルール 503.3）なので、2色をそろえるには必ず3ターンかかる＝効果で稼いだ1マスが報われていなかった。上限を2ターンへ下げる道は取れない（2ターンでは誰にも解けない）ので盤面の方を直した。あわせて駒の出発マス (6,3) の収穫と種まき（到達効果＝盤面のどの札でも手札に取れる）を無害な青へ——効果の移動先にそこを選ぶだけで桃が取れてしまっていた。実測 `scratchpad/_p1117rig.mjs` 正しい選択 OK 16 / NG 0、まずい選択 (6,1) では色6止まり、A/B で旧盤面は1ターン目の終わりに2色とも手札に在った。",
+    ],
+  },
+  {
     date: "2026-12-19",
     summary: [
       "「パックを開ける」をホーム画面のすぐ見える所へ移しました",
