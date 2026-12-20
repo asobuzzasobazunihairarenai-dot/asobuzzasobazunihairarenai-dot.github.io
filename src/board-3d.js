@@ -48,6 +48,8 @@ import { getJewelGeometry, getJewelFacetCount, JEWEL_TOP_Z } from "./jewel-piece
 // 【#543・2026-11-10】WebGL が抱えている量を墜落の控えへ（crash-blackbox は import を
 // 1つも持たない葉なので循環しない）。
 import { registerBlackboxProbe } from "./crash-blackbox.js";
+// 【続き1114】立体ペット。board-3d の WebGL に相乗りして描く（新しい文脈は作らない）。
+import { syncPet3d, releasePet3d } from "./pet-3d.js";
 
 let renderer = null;
 let scene = null;
@@ -1690,6 +1692,12 @@ function frame() {
     }
   }
   if (needsSort) needsDraw = true; // 盤面の変形が変わった（syncCamera）か作り直した（rebuild）
+  // 【続き1114】立体ペットを置き直す。動いていればこのコマは描き直す。
+  try {
+    if (syncPet3d(scene, getScene())) needsDraw = true;
+  } catch (err) {
+    /* 立体ペットで落ちても盤面は描き続ける */
+  }
   sortByDepth();
   // #348: 何も変わっていなければ、前のフレームと同じ絵なので描かない（発熱対策）。
   if (!needsDraw) return;
@@ -2196,6 +2204,8 @@ function reconcileBoard3dActive() {
     shapeMeshByElement.clear();
     jewelMeshByElement.clear(); // 【続き677】
     trackedEls.clear(); // 追いかけ途中で止まっても残さない
+    // 【続き1114】立体ペットをしまい、隠していた平面のペットを出し直す。
+    try { releasePet3d(); } catch (err) {}
     lastStatsLogAt = 0;
     try { if (renderer) renderer.clear(); } catch (err) {}
   }
@@ -2347,6 +2357,39 @@ export function debugProjectElement(el) {
 
 // 検証用: その要素を描いている板の「描く順番」（大きいほど手前）。#241（駒がカードに
 // 隠れる）のように重なり順が問題になった時、目で見て判断せず数値で確かめるために使う。
+// 【続き1114】立体ペットが本当に描かれる所に居るか測る（見えない時の切り分け用）。
+export function debugPet3dProbe() {
+  if (!scene || !camera) return { scene: false };
+  const g = scene.children.find((c) => c.userData && c.userData.pet3d);
+  if (!g) return { scene: true, group: false, sceneChildren: scene.children.length };
+  const mesh = g.children[0] && g.children[0].children[0];
+  if (!mesh) return { scene: true, group: true, mesh: false };
+  mesh.updateWorldMatrix(true, false);
+  const v = new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld);
+  const ndc = v.clone().project(camera);
+  if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+  return {
+    scene: true, group: true, mesh: true,
+    visible: mesh.visible, groupVisible: g.visible,
+    world: { x: Math.round(v.x), y: Math.round(v.y), z: Math.round(v.z) },
+    ndc: { x: +ndc.x.toFixed(3), y: +ndc.y.toFixed(3), z: +ndc.z.toFixed(3) },
+    hasMap: !!mesh.material.map,
+    matType: mesh.material.type,
+    renderOrder: mesh.renderOrder,
+    frustumCulled: mesh.frustumCulled,
+    radius: Math.round(mesh.geometry.boundingSphere.radius * 100) / 100,
+    camZ: Math.round(camera.position.z),
+    info: { calls: renderer.info.render.calls, tris: renderer.info.render.triangles },
+    sceneChildren: scene.children.length,
+    板: (() => {
+      const b = rootGroup && rootGroup.children[0];
+      if (!b || !b.material) return null;
+      return { type: b.material.type, depthTest: b.material.depthTest, depthWrite: b.material.depthWrite, transparent: b.material.transparent, renderOrder: b.renderOrder };
+    })(),
+    sortObjects: renderer.sortObjects,
+  };
+}
+
 export function debugShapeKeys() {
   return [...shapeTextures.keys()];
 }

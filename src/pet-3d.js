@@ -1,0 +1,324 @@
+// 立体ペット（続き1114）
+// ------------------------------------------------------------------------------------
+// Meshy で作った立体データ（assets/pets/<名>/<名>.glb）を、**board-3d が既に持っている
+// WebGL の場面に相乗りさせて**描く。平面のスプライト（piece-pet.js の <img>）の代わりに
+// 同じ場所・同じ大きさで立体を置く。
+//
+// 🔴🔴 **新しい WebGL を作らないのが肝。** 未解決の「落ちる」報告（#974 #976 #977 #986
+//   #990 #1003 #1005 #1013 #1018）は WebGL の文脈作り直しに関わっている疑いがあるので、
+//   文脈をもう1つ増やさない。board-3d が動いていない時は、今までどおりスプライトのまま。
+//
+// 🔴 GLTFLoader（110KB）は入れない。このモデルは mesh 1・材質 1・JPEG 1枚と単純なので、
+//   下の parseGlb() で直接読む（jewel-piece-shape.js が形をコードで組むのと同じ流儀）。
+// ------------------------------------------------------------------------------------
+import * as THREE from "../vendor/three.module.min.js";
+import { isPet3dEnabledSetting, setPet3dEnabledSetting } from "./pet-3d-setting.js";
+
+// 立体データを持っているペット。無い名前は今までどおりスプライトで描く。
+const MODEL_URLS = {
+  cubit: "assets/pets/cubit/cubit.glb",
+};
+
+// 向き → Y軸まわりの回転。モデルは +Z（カメラの方）を向いて作られている。
+const FACING_TURN = {
+  front: 0,
+  back: Math.PI,
+  left: Math.PI / 2,
+  right: -Math.PI / 2,
+};
+
+let enabled = isPet3dEnabledSetting();
+let group = null; // 場面に置く入れ物（中に1匹ずつの立体が入る）
+const slots = []; // { root, mesh, el } ＝ .piece-pet 1つぶん
+const loaded = new Map(); // name -> { geometry, material, height } / Promise / null(失敗)
+
+export function isPet3dEnabled() {
+  return enabled;
+}
+
+export function setPet3dEnabled(on) {
+  enabled = !!on;
+  setPet3dEnabledSetting(enabled);
+  if (!enabled) 全部しまう();
+}
+
+// board-3d が描くのをやめた時に呼ぶ。隠していた平面のペットを出し直す。
+// 🔴 これを忘れると、WebGL を切った瞬間にペットが**消えたまま**になる。
+export function releasePet3d() {
+  全部しまう();
+}
+
+export function hasPet3dModel(name) {
+  return Object.prototype.hasOwnProperty.call(MODEL_URLS, name);
+}
+
+// --- GLB を読む ----------------------------------------------------------------------
+// GLB は「12バイトの頭 ＋ チャンクの並び」。チャンクは JSON と BIN の2つだけ。
+function parseGlb(buffer) {
+  const dv = new DataView(buffer);
+  if (dv.getUint32(0, true) !== 0x46546c67) throw new Error("glTF の印が無い");
+  if (dv.getUint32(4, true) !== 2) throw new Error("glTF 2.0 ではない");
+  let off = 12;
+  let json = null;
+  let bin = null;
+  while (off + 8 <= dv.byteLength) {
+    const len = dv.getUint32(off, true);
+    const type = dv.getUint32(off + 4, true);
+    const body = buffer.slice(off + 8, off + 8 + len);
+    if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(body));
+    else if (type === 0x004e4942) bin = body;
+    off += 8 + len;
+  }
+  if (!json || !bin) throw new Error("JSON か BIN のチャンクが無い");
+  return { json, bin };
+}
+
+const COMPONENT = {
+  5120: Int8Array,
+  5121: Uint8Array,
+  5122: Int16Array,
+  5123: Uint16Array,
+  5125: Uint32Array,
+  5126: Float32Array,
+};
+const ITEM_SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+
+function readAccessor(json, bin, index) {
+  const acc = json.accessors[index];
+  const bv = json.bufferViews[acc.bufferView];
+  const Ctor = COMPONENT[acc.componentType];
+  const items = ITEM_SIZE[acc.type];
+  if (!Ctor || !items) throw new Error("知らない型: " + acc.componentType + "/" + acc.type);
+  const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+  return { array: new Ctor(bin, byteOffset, acc.count * items), itemSize: items };
+}
+
+async function buildModel(name) {
+  const res = await fetch(MODEL_URLS[name]);
+  if (!res.ok) throw new Error("読み込めない: " + res.status);
+  const { json, bin } = parseGlb(await res.arrayBuffer());
+
+  const prim = json.meshes[0].primitives[0];
+  const geometry = new THREE.BufferGeometry();
+  const pos = readAccessor(json, bin, prim.attributes.POSITION);
+  geometry.setAttribute("position", new THREE.BufferAttribute(pos.array, 3));
+  if (prim.attributes.NORMAL != null) {
+    const nrm = readAccessor(json, bin, prim.attributes.NORMAL);
+    geometry.setAttribute("normal", new THREE.BufferAttribute(nrm.array, 3));
+  }
+  if (prim.attributes.TEXCOORD_0 != null) {
+    const uv = readAccessor(json, bin, prim.attributes.TEXCOORD_0);
+    geometry.setAttribute("uv", new THREE.BufferAttribute(uv.array, 2));
+  }
+  if (prim.indices != null) {
+    const idx = readAccessor(json, bin, prim.indices);
+    geometry.setIndex(new THREE.BufferAttribute(idx.array, 1));
+  }
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox;
+  const height = Math.max(0.001, box.max.y - box.min.y);
+
+  // 絵（JPEG）を取り出してテクスチャにする。
+  let map = null;
+  const imgIndex = prim.material != null && json.materials[prim.material]
+    && json.materials[prim.material].pbrMetallicRoughness
+    && json.materials[prim.material].pbrMetallicRoughness.baseColorTexture
+    ? json.textures[json.materials[prim.material].pbrMetallicRoughness.baseColorTexture.index].source
+    : null;
+  if (imgIndex != null) {
+    const im = json.images[imgIndex];
+    const bv = json.bufferViews[im.bufferView];
+    const blob = new Blob([new Uint8Array(bin, bv.byteOffset || 0, bv.byteLength)], {
+      type: im.mimeType || "image/jpeg",
+    });
+    const bitmap = await createImageBitmap(blob);
+    map = new THREE.Texture(bitmap);
+    // 🔴 glTF の UV は上が原点なので、three.js の既定（flipY=true）だと絵が上下逆になる。
+    map.flipY = false;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.needsUpdate = true;
+  }
+
+  // 🔴 光源に頼らない材質（MeshBasicMaterial）にしてある。board-3d の光は
+  //   「盤面に光を当てる」設定がONの時しか居らず、こちらの都合で光源を足すと
+  //   盤面のカードまで明るくなってしまうため。Meshy の絵には陰影が描き込まれている。
+  const material = new THREE.MeshBasicMaterial({
+    map,
+    // 🔴🔴【続き1114・実測で判明】**transparent: true にしないと盤面に隠れる。**
+    //   three.js は描く物を「不透明の組」と「透明の組」に分け、**不透明を全部描いてから
+    //   透明を描く**。renderOrder は**組の中の順番**しか決めない。盤面の板は
+    //   transparent:true なので、ペットを不透明のままにすると**必ず板より先に描かれ**、
+    //   手前半分の板（盤面は傾いているのでカメラに近い）に上書きされて見えなかった。
+    //   ⇒ 同じ透明の組に入れ、renderOrder を大きくして**その中の最後**に描く。
+    //   ⚠ 絵に透けている所は無いので、見た目は不透明のまま。
+    transparent: true,
+    side: THREE.FrontSide,
+    // 板（カード）は深度を書かない（depthWrite:false）ので、深度バッファは空のまま
+    // ペットの番が来る。ペットは自分の深度だけで前後が決まる＝自分の耳が顔を隠すような
+    // 重なりが正しく出る。
+    depthTest: true,
+    depthWrite: true,
+  });
+
+  return { geometry, material, height, center: box.getCenter(new THREE.Vector3()) };
+}
+
+function modelFor(name) {
+  if (!hasPet3dModel(name)) return null;
+  const got = loaded.get(name);
+  if (got !== undefined) return got instanceof Promise ? null : got;
+  const p = buildModel(name)
+    .then((m) => {
+      loaded.set(name, m);
+      return m;
+    })
+    .catch((err) => {
+      console.warn("pet-3d: 立体ペットを読めませんでした", name, err);
+      loaded.set(name, null);
+      return null;
+    });
+  loaded.set(name, p);
+  return null;
+}
+
+function 全部しまう() {
+  for (const s of slots) {
+    if (s.root.parent) s.root.parent.remove(s.root);
+    if (s.el) s.el.style.visibility = "";
+  }
+  slots.length = 0;
+  if (group && group.parent) group.parent.remove(group);
+  group = null;
+}
+
+/**
+ * board-3d の毎コマから呼ぶ。立体ペットを置き直して、描き直しが要るなら true を返す。
+ * @param {THREE.Scene} scene 相乗りする場面
+ * @param {HTMLElement} sceneEl .scene の要素（画面座標 → 場面座標の変換に使う）
+ */
+export function syncPet3d(scene, sceneEl) {
+  if (!enabled || !scene || !sceneEl) {
+    if (slots.length) 全部しまう();
+    return false;
+  }
+  const els = document.querySelectorAll(".piece-pet");
+  if (!els.length) {
+    if (slots.length) 全部しまう();
+    return false;
+  }
+  if (!group || group.parent !== scene) {
+    // 場面が作り直された時（renderer の作り直し・#616）は、入れ物も作り直す。
+    slots.length = 0;
+    group = new THREE.Group();
+    group.renderOrder = 100000; // 盤面の板より後に描く＝一番手前
+    group.userData.pet3d = true; // 診断（board-3d の debugPet3dProbe が探す目印）
+    scene.add(group);
+  }
+
+  const sceneRect = sceneEl.getBoundingClientRect();
+  const W = sceneEl.clientWidth;
+  if (W <= 0 || sceneRect.width <= 0) return false;
+  const stageScale = sceneRect.width / W;
+
+  let changed = false;
+  let used = 0;
+  for (const el of els) {
+    const img = el.querySelector(".piece-pet-sprite");
+    if (!img) continue;
+    const name = petNameFromSrc(img.getAttribute("src") || "");
+    const model = name ? modelFor(name) : null;
+    if (!model) {
+      // まだ読めていない／立体を持たないペットは、今までどおり平面のまま。
+      if (img.style.visibility === "hidden") {
+        img.style.visibility = "";
+        changed = true;
+      }
+      continue;
+    }
+    const r = img.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+
+    let slot = slots[used];
+    if (!slot) {
+      const mesh = new THREE.Mesh(model.geometry, model.material);
+      mesh.renderOrder = 100000;
+      const root = new THREE.Group();
+      root.add(mesh);
+      group.add(root);
+      slot = { root, mesh, el: img };
+      slots.push(slot);
+      changed = true;
+    } else if (slot.mesh.geometry !== model.geometry) {
+      slot.mesh.geometry = model.geometry;
+      slot.mesh.material = model.material;
+      changed = true;
+    }
+    slot.el = img;
+    used++;
+
+    // 画面座標 → .scene のレイアウト座標（CSSピクセル）。
+    // board-3d のカメラは「(x, -y, 0) が CSSピクセル (x, y) に写る」ように組んである。
+    const cx = (r.left + r.width / 2 - sceneRect.left) / stageScale;
+    const cy = (r.top + r.height / 2 - sceneRect.top) / stageScale;
+    const h = r.height / stageScale;
+    const scale = h / model.height;
+
+    const turn = FACING_TURN[facingFromSrc(img.getAttribute("src") || "")] ?? 0;
+    const next = { x: cx, y: -cy, s: scale, t: turn };
+    const prev = slot.last;
+    if (!prev || prev.x !== next.x || prev.y !== next.y || prev.s !== next.s || prev.t !== next.t) {
+      slot.root.position.set(next.x, next.y, 0);
+      slot.root.scale.setScalar(scale);
+      slot.root.rotation.set(0, turn, 0);
+      // 立体の中心が原点に来るようにずらす（モデルの原点は足元とは限らない）。
+      slot.mesh.position.set(-model.center.x, -model.center.y, -model.center.z);
+      slot.last = next;
+      changed = true;
+    }
+    if (img.style.visibility !== "hidden") {
+      img.style.visibility = "hidden";
+      changed = true;
+    }
+  }
+
+  // 余った枠を片付ける（ペットが減った時）
+  while (slots.length > used) {
+    const s = slots.pop();
+    if (s.root.parent) s.root.parent.remove(s.root);
+    if (s.el) s.el.style.visibility = "";
+    changed = true;
+  }
+  return changed;
+}
+
+// 向きはスプライトのファイル名から読む（piece-pet.js を触らずに済ませるため）。
+//   assets/pets/cubit/cubit-left-walk.webp → "left"
+function facingFromSrc(src) {
+  const m = /-(front|back|left|right)-[^/]*$/.exec(src);
+  return m ? m[1] : "front";
+}
+
+// 不具合報告・実測の台から中身を見るための口。
+export function debugPet3dInfo() {
+  return {
+    enabled,
+    inScene: !!(group && group.parent),
+    slots: slots.length,
+    models: Array.from(loaded.entries()).map(([k, v]) => [k, v instanceof Promise ? "読み込み中" : v ? "ok" : "失敗"]),
+    first: slots[0]
+      ? {
+          x: Math.round(slots[0].root.position.x),
+          y: Math.round(slots[0].root.position.y),
+          scale: Number(slots[0].root.scale.x.toFixed(2)),
+          turn: Number(slots[0].root.rotation.y.toFixed(2)),
+          tris: slots[0].mesh.geometry.index ? slots[0].mesh.geometry.index.count / 3 : 0,
+        }
+      : null,
+  };
+}
+
+function petNameFromSrc(src) {
+  // assets/pets/<名>/<名>-<向き>-<動き>.webp
+  const m = /assets\/pets\/([^/]+)\//.exec(src);
+  return m ? m[1] : "";
+}

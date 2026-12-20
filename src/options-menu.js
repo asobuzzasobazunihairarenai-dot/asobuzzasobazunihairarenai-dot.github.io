@@ -108,6 +108,8 @@ import { getState, requestAutoProcessingToggle } from "./state.js";
 import { shouldShowEmergencyControls, buildEmergencyControls, emergencyPhaseLabel } from "./emergency-controls.js";
 import { getFinalLockApprovalOrder } from "./board-layout.js";
 import { isBoard3dEnabled, setBoard3dEnabledSetting, isBoard3dLit, setBoard3dLit } from "./board-3d-setting.js";
+// 【続き1114】立体ペット。設定値だけの極小モジュール（three.js を巻き込まない）。
+import { isPet3dEnabledSetting, setPet3dEnabledSetting } from "./pet-3d-setting.js";
 // 【続き1077】「見た目の重さ」の3段。判断だけを持つ葉（import を1つも持たない）。
 import { GRAPHICS_PRESETS, detectGraphicsPreset, getGraphicsPreset } from "./graphics-preset.js";
 
@@ -1544,6 +1546,16 @@ export function initOptionsMenu() {
               import("./board-3d.js")
                 .then((m) => m.setBoard3dActive(checked))
                 .catch((err) => console.error("board-3d の切り替えに失敗", err));
+            })
+          );
+          // 【続き1114】盤面のペットを立体で描く（試作）。盤面のWebGLに相乗りするので、
+          //   WebGLがOFFの端末では何も起きない（今までどおり平面の絵のまま）。
+          管理者へ寄せる(
+            buildCheckboxRow(t("opt.chk.pet3d"), isPet3dEnabledSetting(), (checked) => {
+              setPet3dEnabledSetting(checked);
+              import("./pet-3d.js")
+                .then((m) => m.setPet3dEnabled(checked))
+                .catch((err) => console.error("立体ペットの切り替えに失敗", err));
             })
           );
           // 実体はtablet-2d-mode.jsで管理者モードのトグルと共有している（同じ状態）。
