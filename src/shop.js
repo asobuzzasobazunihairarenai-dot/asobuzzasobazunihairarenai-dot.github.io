@@ -21,6 +21,7 @@ import { SHOP_CATEGORIES, getShopCompletionStats } from "./shop-content.js";
 //   ⚠ deck-box-3d.js は何も import しない葉なので、輪にならない。
 import { buildDeckBox3d } from "./deck-box-3d.js";
 import { t } from "./ui-text.js";
+import { ギフト価格 } from "./gift-price.js"; // 🔴【続き1121】贈る時の値段（2割引き・画面用の写し）
 import { onLangChange } from "./i18n.js";
 // 【続き732】通貨アイコン（セヴル）を文の中へ差し込む共通部品。
 import { setTextWithCoin } from "./ui-helpers.js";
@@ -356,6 +357,32 @@ function buildItemCard(item) {
       }
     });
     footer.appendChild(buyBtn);
+  }
+
+  // 🔴【続き1121】**フレンドに贈る**（ユーザー要望「ショップにギフト価格を追加したい！
+  //   フレンドに贈る場合は半額になるとか！」→ ユーザー判断「**二割引き**」）。
+  //   ⚠ **自分が持っているかどうかとは関係なく出す**——自分がもう持っている品こそ
+  //     「これ良かったよ」と贈りたくなる。
+  //   ⚠ まだ売っていない品（comingSoon）・無料の品には出さない。
+  if (!item.comingSoon && item.cost > 0) {
+    const giftBtn = document.createElement("button");
+    giftBtn.type = "button";
+    giftBtn.className = "shop-item-gift";
+    setTextWithCoin(giftBtn, t("gift.button") + " " + ギフト価格(item.cost));
+    giftBtn.addEventListener("click", () => {
+      void import("./gift-ui.js").then((m) =>
+        m.openGiftPicker(
+          { itemKey: item.itemKey, label: itemLabel(item), cost: item.cost },
+          {
+            onStatus: (msg, bad) => setStatus(msg, bad),
+            onSent: async () => {
+              await Promise.all([refreshCurrencyDisplay(), refreshBalance()]);
+            },
+          },
+        ),
+      ).catch((err) => console.error("gift-ui load failed", err));
+    });
+    footer.appendChild(giftBtn);
   }
   card.appendChild(footer);
 

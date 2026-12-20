@@ -56,12 +56,24 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-20",
-    summary: ["フレンドの記念日をお知らせするようにしました"],
-    summaryEn: ["Friend anniversaries now show up in your friends list"],
+    summary: [
+      "フレンドにショップの品やカードパックを贈れるようになりました（2割引き）",
+      "贈り物が届くと、開ける演出が出るようになりました",
+      "フレンドの記念日をお知らせするようにしました",
+    ],
+    summaryEn: [
+      "You can now gift shop items and card packs to friends (20% off)",
+      "Gifts you receive now arrive with an opening ceremony",
+      "Friend anniversaries now show up in your friends list",
+    ],
     items: [
+      "ショップの品に「贈る」ボタンが付きました。フレンドに贈る時は定価の2割引きになります。カードパックも同じように贈れます。相手がもう持っている品は、その人の所に「持っています」と出るので無駄になりません。贈った品は相手の持ち物にすぐ入ります。",
+      "贈り物を受け取ると、ホーム画面にリボンのかかった箱が届きます。押して開けると、ふたが飛んで光があふれ、紙吹雪の中から中身がせり上がってきます。誰から届いたのかも一緒に出ます。何件届いていても1つずつ開けられます。",
       "フレンド一覧に、記念日が近い人の行へ小さなお知らせが出るようになりました。「今日でフレンドになって1年」「あと3日でセヴンを始めて2年」のように、7日前から当日まで出ます。フレンドになってからの日数は11ヶ月までは月で、1年からは年で数えます。お祝いの言葉をかけるきっかけにしてください。",
     ],
     itemsEn: [
+      "Shop items now have a Gift button. Gifting to a friend costs 20% less than the shelf price, and card packs can be gifted the same way. Anyone who already owns the item is marked \"Already owns it\", so nothing is wasted. The gift lands in their collection right away.",
+      "When a gift arrives, a ribboned box is waiting on your home screen. Open it and the lid flies off, light pours out, and your present rises through the confetti, with the sender's name alongside it. Gifts are opened one at a time, however many are waiting.",
       "Your friends list now shows a small note on friends whose anniversary is coming up, such as \"1-year friendship anniversary today\" or \"2-year SEVEN anniversary in 3 days\". It appears from seven days before up to the day itself. Friendships are counted in months up to eleven, then in years. A good excuse to say congratulations.",
     ],
     fixes: [

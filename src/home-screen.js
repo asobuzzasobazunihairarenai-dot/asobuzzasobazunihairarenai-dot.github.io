@@ -1282,6 +1282,20 @@ export function openHomeScreen() {
   // 対局中には出さない（手が止まる）し、起動直後の案内モーダルとも重ならない。
   // 動的import（この画面の起動を重くしない）・投げっぱなし（失敗してもホームは開く）。
   void import("./bug-report-thanks.js").then((m) => m.maybeShowBugReportThanks()).catch(() => {});
+  // 🔴【続き1121】**フレンドからの贈り物**が届いていたら、ここで開けてもらう
+  //   （ユーザー要望「贈られた側の画面にでるもらった時の表示を豪華な演出にしたい」）。
+  //   ⚠ **届いていなければ窓は1つも作らない**（通信1回だけで済ませる）。
+  //   ⚠ お礼の窓と重ならないよう、**先に贈り物を全部見せてから**ではなく、
+  //     どちらも「開いていたら出さない」作りなので、取ってくるのが遅い方が後に出る。
+  //   ⚠ 投げっぱなし（失敗してもホームは開く＝続き423 の家族）。
+  void import("./online.js")
+    .then((m) => m.fetchMyGifts())
+    .then(async (gifts) => {
+      if (!gifts || !gifts.length) return;
+      const r = await import("./gift-reveal.js");
+      await r.maybeShowGiftReveal(gifts);
+    })
+    .catch((err) => console.error("gift reveal failed", err));
   // 【#444】届いているフレンド申請の数を、画面上部のマイページアイコンに出し直す
   // （ユーザー要望「フレンドの申請が来ていることが画面上部のどこかでわかるといいかも！」）。
   // 動的import・投げっぱなし（失敗してもホームは開く）。常時の見張りは置かない

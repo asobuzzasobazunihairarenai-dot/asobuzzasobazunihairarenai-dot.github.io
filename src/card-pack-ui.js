@@ -48,6 +48,7 @@ import {
   adminResetCards,
 } from "./card-packs.js";
 import { createModalCloseX, createBackdrop, setTextWithCoin, CURRENCY_ICON, showNoticeModal } from "./ui-helpers.js";
+import { ギフト価格 } from "./gift-price.js"; // 🔴【続き1121】贈る時の値段（2割引き・画面用の写し）
 // 🔴【続き735】開封の演出（ユーザー要望「ポケポケみたいにめちゃ豪華に」）。
 //   ⚠ 画面を**作り直したのではない**——引いた7枚をそのまま渡すだけで、
 //     パックの画面（持ち物・コレクション）は今までどおりその後ろに残る。
@@ -748,6 +749,17 @@ function 中身を組む(inner) {
     ボタン(t("packs.buy", { n: PACK_COST }), async () => {
       await buyPacks(1);
       知らせ = t("packs.bought");
+    })
+  );
+  // 🔴【続き1121】**パックもフレンドに贈れる**（ユーザー判断「送れるのは全て」）。
+  //   値段は2割引き（サーバーの so7_gift_packs が決める。ここの表示は写し）。
+  actions.appendChild(
+    ボタン(t("gift.button") + " " + ギフト価格(PACK_COST), async () => {
+      const m = await import("./gift-ui.js");
+      m.openGiftPicker(
+        { pack: true, qty: 1, label: t("gift.reveal.packs", { n: 1 }), cost: PACK_COST },
+        { onSent: async () => { 知らせ = t("packs.bought"); await 再描画(); } },
+      );
     })
   );
   if (いまの引き && いまの引き.some((x) => !x.めくった)) {

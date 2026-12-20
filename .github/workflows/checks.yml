@@ -137,6 +137,8 @@ jobs:
         run: node tools/check-help-layering.mjs
       - name: CPU戦の持ち時間の表示の門番が1か所にまとまっているか
         run: node tools/check-timer-gate.mjs
+      - name: 贈り物の値段（画面とサーバーで同じ割引か）
+        run: node tools/check-gift-price.mjs
       - name: 記念日の計算（当日・7日前・月末の繰り上がり・うるう年）
         run: node tools/check-anniversary.mjs
       - name: 手元の検査とCIの検査がズレていないか

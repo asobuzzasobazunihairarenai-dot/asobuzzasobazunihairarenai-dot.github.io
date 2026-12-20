@@ -6034,3 +6034,240 @@ end;
 $$;
 revoke execute on function so7_get_friends() from public;
 grant execute on function so7_get_friends() to authenticated;
+
+-- ============================================================================
+-- 追加(2026-12-20・続き1121): フレンドへの贈り物（ギフト価格＝2割引き）
+--
+-- ユーザー要望「ショップにギフト価格を追加したい！フレンドに贈る場合は半額になるとか！」
+--   → ユーザー判断「**二割引きにする**」「**歯止めはなし**」「**送れるのは全て**」。
+--
+-- 🔴 **値段も相手も、クライアントを信じない。**
+--   ・値段は so7_shop_prices（サーバーの表）から引き、2割引きもここで計算する。
+--     ⚠ 割合は src/gift-price.js と**同じ**でなければならない（画面に出す値段とズレる）。
+--       tools/check-gift-price.mjs が両方を突き合わせる。
+--   ・相手は「**成立したフレンド**」だけ（申請中・ブロック中には贈れない）。
+--   ・**自分には贈れない**（2割引きで自分に買う抜け道になる）。
+-- ⚠ **歯止めは無い**（1人に何度でも、贈り合いも可）＝ユーザー判断。
+--   贈り合えば実質2割引きになるが、それを承知の上での決定。
+-- ============================================================================
+
+-- 贈った記録。受け取った人に知らせるためだけに在る（残高・所持の正本ではない）。
+-- ⚠ クライアントはこの表を直接読まない＝ポリシーを1つも作らない
+--   （RLS有効＋ポリシー無し＝SECURITY DEFINER の関数からしか見えない）。
+create table if not exists so7_item_gifts (
+  id bigint generated always as identity primary key,
+  from_user uuid not null references auth.users(id) on delete cascade,
+  to_user uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('item', 'pack')),
+  item_key text,
+  qty int not null default 1 check (qty > 0),
+  cost int not null check (cost >= 0),
+  created_at timestamptz not null default now(),
+  seen_at timestamptz
+);
+alter table so7_item_gifts enable row level security;
+create index if not exists so7_item_gifts_to_idx on so7_item_gifts (to_user, seen_at);
+
+-- 2割引きの計算。**1か所だけ**に置く（ギフトの関数が2つあるので、片方だけ直す事故を防ぐ）。
+-- 🔴 ceil（切り上げ）。切り捨てだと 1 セヴルぶん店が損をする方へ丸まる。
+--    ⚠ src/gift-price.js の ギフト価格() と同じ式。
+create or replace function so7_gift_cost(p_full int)
+returns int
+language sql
+immutable
+as $$ select ceil(p_full * 0.8)::int $$;
+
+-- 「成立したフレンドか」。**2つのギフト関数が同じ判定を使う**ための1か所
+-- （続き1112 の教訓＝同じ条件を2か所に書くと、片方だけ直して再発する）。
+-- ⚠ クライアントからは呼ばせない（誰と誰が友達かを問い合わせる口にしない）。
+create or replace function so7_are_friends(p_a uuid, p_b uuid)
+returns boolean
+language sql
+security definer
+set search_path = public, extensions
+as $$
+  select exists (
+    select 1 from so7_friendships
+    where status = 'accepted'
+      and ((user_a = p_a and user_b = p_b) or (user_a = p_b and user_b = p_a))
+  );
+$$;
+revoke execute on function so7_are_friends(uuid, uuid) from public, anon, authenticated;
+
+-- ショップの品を贈る。贈る人の残高から2割引きの額を引き、**相手**の所持品に足す。
+drop function if exists so7_gift_item(text, uuid);
+create or replace function so7_gift_item(p_item_key text, p_to uuid)
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_full int;
+  v_cost int;
+  v_balance int;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if p_to is null or p_to = v_uid then
+    raise exception 'cannot_gift_self';
+  end if;
+  if not so7_are_friends(v_uid, p_to) then
+    raise exception 'not_friends';
+  end if;
+  select cost into v_full from so7_shop_prices where item_key = p_item_key;
+  if v_full is null or v_full <= 0 then
+    raise exception 'unknown_item'; -- 値段を知らない物は贈れない（売っていないので）
+  end if;
+  if exists (select 1 from so7_user_unlocks where user_id = p_to and item_key = p_item_key) then
+    raise exception 'already_owned'; -- 相手が持っている物を贈っても無駄になる
+  end if;
+  v_cost := so7_gift_cost(v_full);
+  select balance into v_balance from so7_user_currency where user_id = v_uid for update;
+  if coalesce(v_balance, 0) < v_cost then
+    raise exception 'insufficient_balance';
+  end if;
+
+  insert into so7_user_currency (user_id, balance, updated_at)
+  values (v_uid, -v_cost, now())
+  on conflict (user_id) do update
+    set balance = so7_user_currency.balance - v_cost, updated_at = now();
+  insert into so7_user_unlocks (user_id, item_key) values (p_to, p_item_key);
+  insert into so7_item_gifts (from_user, to_user, kind, item_key, qty, cost)
+  values (v_uid, p_to, 'item', p_item_key, 1, v_cost);
+  return v_cost;
+end;
+$$;
+revoke execute on function so7_gift_item(text, uuid) from public, anon;
+grant execute on function so7_gift_item(text, uuid) to authenticated;
+
+-- パックを贈る。⚠ 1パックの値段は so7_buy_pack と同じ 100（そちらも定数で持っている）。
+--   tools/check-card-packs.mjs が src/card-packs.js の PACK_COST と突き合わせている。
+drop function if exists so7_gift_packs(uuid, int);
+create or replace function so7_gift_packs(p_to uuid, p_count int default 1)
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  c_cost constant int := 100;
+  v_n int := greatest(1, least(coalesce(p_count, 1), 10));
+  v_cost int;
+  v_balance int;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if p_to is null or p_to = v_uid then
+    raise exception 'cannot_gift_self';
+  end if;
+  if not so7_are_friends(v_uid, p_to) then
+    raise exception 'not_friends';
+  end if;
+  v_cost := so7_gift_cost(c_cost) * v_n;
+  select balance into v_balance from so7_user_currency where user_id = v_uid for update;
+  if coalesce(v_balance, 0) < v_cost then
+    raise exception 'insufficient_balance';
+  end if;
+
+  update so7_user_currency
+    set balance = balance - v_cost, updated_at = now()
+    where user_id = v_uid;
+  -- ⚠ 相手にはまだ通貨の行が無いことがある（一度も遊んでいない人）ので upsert。
+  insert into so7_user_currency (user_id, balance, packs, updated_at)
+  values (p_to, 0, v_n, now())
+  on conflict (user_id) do update
+    set packs = so7_user_currency.packs + v_n, updated_at = now();
+  insert into so7_item_gifts (from_user, to_user, kind, item_key, qty, cost)
+  values (v_uid, p_to, 'pack', null, v_n, v_cost);
+  return v_cost;
+end;
+$$;
+revoke execute on function so7_gift_packs(uuid, int) from public, anon;
+grant execute on function so7_gift_packs(uuid, int) to authenticated;
+
+-- 受け取った贈り物のうち、まだ知らせていないもの。
+drop function if exists so7_get_my_gifts();
+create or replace function so7_get_my_gifts()
+returns table (
+  id bigint,
+  from_name text,
+  kind text,
+  item_key text,
+  qty int,
+  created_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  return query
+    select g.id, p.display_name, g.kind, g.item_key, g.qty, g.created_at
+    from so7_item_gifts g
+    left join so7_user_profiles p on p.user_id = g.from_user
+    where g.to_user = v_uid and g.seen_at is null
+    order by g.created_at;
+end;
+$$;
+revoke execute on function so7_get_my_gifts() from public, anon;
+grant execute on function so7_get_my_gifts() to authenticated;
+
+-- 知らせ終わった印。⚠ **自分宛てのものしか触れない**（where に to_user を入れてある）。
+drop function if exists so7_mark_gifts_seen(bigint[]);
+create or replace function so7_mark_gifts_seen(p_ids bigint[])
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  update so7_item_gifts set seen_at = now()
+    where to_user = v_uid and seen_at is null and id = any(p_ids);
+end;
+$$;
+revoke execute on function so7_mark_gifts_seen(bigint[]) from public, anon;
+grant execute on function so7_mark_gifts_seen(bigint[]) to authenticated;
+
+-- 「この品を、もう持っているフレンド」の一覧（続き1121）。
+-- 贈る相手を選ぶ画面で、持っている人には**押せない形**で出すために使う
+--   ——押せるのに必ず失敗するボタンを作らない（#729 の家族）。
+-- 🔴 **フレンドの分しか返さない**（誰が何を持っているかを広く引ける口にしない）。
+--   so7_are_friends() を通すので、申請中・他人の所持は1件も出ない。
+drop function if exists so7_friends_owning(text);
+create or replace function so7_friends_owning(p_item_key text)
+returns setof uuid
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  return query
+    select u.user_id
+    from so7_user_unlocks u
+    where u.item_key = p_item_key
+      and u.user_id <> v_uid
+      and so7_are_friends(v_uid, u.user_id);
+end;
+$$;
+revoke execute on function so7_friends_owning(text) from public, anon;
+grant execute on function so7_friends_owning(text) to authenticated;

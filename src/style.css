@@ -34332,3 +34332,399 @@ body.is-phone-device #card-note-modal {
   border-color: rgba(222, 188, 108, 0.85);
   color: #ffeab4;
 }
+
+/* ============================================================================
+   フレンドからの贈り物の演出（続き1121・ユーザー要望 2026-12-20
+   「贈られた側の画面にでるもらった時の表示を豪華な演出にしたいです！嬉しくなるような」）
+   🔴 **明暗どちらのテーマでも暗い**（幕の上に出るので＝続き1110 と同じ考え方）。
+   🔴 字は自分の色を持たせる（紙の色を借りない＝続き1108/1110/1119/1120 の家族）。
+   ⚠ 置き場所は style.css の**いちばん後ろ**。前に置くと明暗のまとめに負ける。
+   ============================================================================ */
+.gift-reveal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100090; /* 覆い(100060)より上＝この演出の間は何も手前に来ない */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(74, 56, 16, 0.82) 0%, rgba(10, 8, 6, 0.96) 62%),
+    rgba(6, 5, 4, 0.97);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.gift-reveal-backdrop.is-on { opacity: 1; }
+
+.gift-reveal-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem;
+  text-align: center;
+  max-width: 90rem; /* 舞台の幅は 100rem＝画面いっぱい */
+}
+
+/* ── 文言 ───────────────────────────────────────────────────────────── */
+.gift-reveal-headline {
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffeab4;
+  text-shadow: 0 0 1.2rem rgba(253, 224, 138, 0.55), 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+.gift-reveal-from {
+  font-size: 1.35rem;
+  color: #f0d89a;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+}
+.gift-reveal-hint {
+  font-size: 1.15rem;
+  color: #e4cf96;
+  opacity: 0.9;
+  animation: gift-reveal-hint-blink 1.8s ease-in-out infinite;
+}
+@keyframes gift-reveal-hint-blink { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+/* ── 箱 ─────────────────────────────────────────────────────────────── */
+.gift-reveal-boxwrap {
+  position: relative;
+  width: 26rem;
+  height: 26rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gift-reveal-box {
+  position: relative;
+  width: 62%;
+  height: 52%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  animation: gift-reveal-drop 0.75s cubic-bezier(0.22, 1.4, 0.4, 1) both,
+             gift-reveal-breathe 1.9s ease-in-out 0.8s infinite;
+}
+.gift-reveal-backdrop.is-opened .gift-reveal-box { animation: gift-reveal-boxgo 0.5s ease-in both; }
+@keyframes gift-reveal-drop {
+  0% { transform: translateY(-90vh) scale(0.7); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes gift-reveal-breathe {
+  0%, 100% { transform: translateY(0) rotate(-1.2deg) scale(1); }
+  50% { transform: translateY(-5%) rotate(1.2deg) scale(1.04); }
+}
+@keyframes gift-reveal-boxgo {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.55) translateY(14%); opacity: 0; }
+}
+.gift-reveal-box-body {
+  position: absolute;
+  inset: 22% 0 0 0;
+  border-radius: 0.5rem;
+  background: linear-gradient(160deg, #b4332f 0%, #7d1f1c 58%, #541210 100%);
+  box-shadow: 0 1.2rem 2.4rem rgba(0, 0, 0, 0.7), inset 0 0 1.4rem rgba(255, 190, 150, 0.22);
+}
+.gift-reveal-box-lid {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 6%;
+  height: 24%;
+  border-radius: 0.4rem;
+  background: linear-gradient(160deg, #d2493f 0%, #93241f 100%);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.6), inset 0 0 1rem rgba(255, 200, 160, 0.25);
+  transform-origin: 50% 100%;
+}
+.gift-reveal-backdrop.is-opened .gift-reveal-box-lid { animation: gift-reveal-lid 0.75s cubic-bezier(0.3, -0.4, 0.5, 1) both; }
+@keyframes gift-reveal-lid {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(-150%) rotate(38deg) scale(0.8); opacity: 0; }
+}
+.gift-reveal-box-ribbon-v {
+  position: absolute;
+  left: 43%;
+  right: 43%;
+  top: 22%;
+  bottom: 0;
+  background: linear-gradient(90deg, #d9ab3f, #ffe79a 45%, #c38f24);
+}
+.gift-reveal-box-ribbon-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  height: 12%;
+  background: linear-gradient(180deg, #d9ab3f, #ffe79a 45%, #c38f24);
+}
+.gift-reveal-box-bow {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: 34%;
+  height: 20%;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 38%, #ffeeb0 0%, #e2b847 48%, #a8781c 100%);
+  box-shadow: 0 0.3rem 0.7rem rgba(0, 0, 0, 0.5);
+}
+.gift-reveal-backdrop.is-opened .gift-reveal-box-bow { animation: gift-reveal-lid 0.7s ease-in both; }
+
+/* ── 光の柱（開けた瞬間） ──────────────────────────────────────────── */
+.gift-reveal-beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190%;
+  height: 190%;
+  transform: translate(-50%, -50%) scale(0.1);
+  border-radius: 50%;
+  background:
+    conic-gradient(from 0deg, rgba(255, 232, 170, 0.5) 0deg, rgba(255, 232, 170, 0) 9deg,
+      rgba(255, 232, 170, 0.5) 18deg, rgba(255, 232, 170, 0) 27deg,
+      rgba(255, 232, 170, 0.5) 36deg, rgba(255, 232, 170, 0) 45deg,
+      rgba(255, 232, 170, 0.5) 54deg, rgba(255, 232, 170, 0) 63deg,
+      rgba(255, 232, 170, 0.5) 72deg, rgba(255, 232, 170, 0) 81deg,
+      rgba(255, 232, 170, 0.5) 90deg, rgba(255, 232, 170, 0) 99deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.gift-reveal-backdrop.is-opened .gift-reveal-beam { animation: gift-reveal-beam 1.5s ease-out both; }
+@keyframes gift-reveal-beam {
+  0% { transform: translate(-50%, -50%) scale(0.1) rotate(0deg); opacity: 0; }
+  22% { opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(1.25) rotate(140deg); opacity: 0; }
+}
+
+/* ── 中身 ───────────────────────────────────────────────────────────── */
+.gift-reveal-prize {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+}
+.gift-reveal-backdrop.is-prize .gift-reveal-prize {
+  display: flex;
+  animation: gift-reveal-rise 0.85s cubic-bezier(0.18, 1.3, 0.4, 1) both;
+}
+@keyframes gift-reveal-rise {
+  0% { transform: translate(-50%, 15%) scale(0.35) rotate(-200deg); opacity: 0; }
+  65% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+}
+.gift-reveal-prize-art {
+  width: 20rem;
+  height: auto;
+  max-height: 26rem; /* 舞台の高さは 56.25rem */
+  object-fit: contain;
+  border-radius: 0.6rem;
+  box-shadow: 0 0 2.4rem rgba(255, 216, 130, 0.75), 0 1rem 2rem rgba(0, 0, 0, 0.7);
+}
+.gift-reveal-prize-name {
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: #ffeab4;
+  text-shadow: 0 0 1rem rgba(253, 224, 138, 0.7), 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* ── ありがとう ─────────────────────────────────────────────────────── */
+.gift-reveal-close {
+  margin-top: 0.4rem;
+  padding: 0.7rem 2.2rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(222, 188, 108, 0.85);
+  background-color: rgb(38, 31, 18);
+  color: #ffeab4;
+  font-size: 1.3rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gift-reveal-close:hover { background-color: rgb(58, 47, 25); }
+
+/* ── 漂う金の粒・紙吹雪 ─────────────────────────────────────────────── */
+.gift-reveal-mote {
+  position: absolute;
+  z-index: 1;
+  width: var(--mote-size, 3px);
+  height: var(--mote-size, 3px);
+  border-radius: 50%;
+  background: rgba(255, 226, 150, 0.9);
+  box-shadow: 0 0 0.5rem rgba(255, 220, 140, 0.8);
+  animation: gift-reveal-mote linear infinite;
+  pointer-events: none;
+}
+@keyframes gift-reveal-mote {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  18% { opacity: 0.95; }
+  100% { transform: translateY(-40rem) scale(1.1); opacity: 0; }
+}
+.gift-reveal-confetti {
+  position: absolute;
+  z-index: 3;
+  top: -4rem;
+  width: 0.55rem;
+  height: 0.85rem;
+  border-radius: 0.1rem;
+  animation: gift-reveal-confetti ease-in forwards;
+  pointer-events: none;
+}
+@keyframes gift-reveal-confetti {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--confetti-drift, 0), 62rem) rotate(var(--confetti-spin, 720deg)); opacity: 0.1; }
+}
+
+/* 🔴 動きを控える端末では、箱も光も粒も出さずに中身だけを静かに見せる（#348 の家族）。 */
+.gift-reveal-backdrop.is-calm .gift-reveal-box,
+.gift-reveal-backdrop.is-calm .gift-reveal-beam,
+.gift-reveal-backdrop.is-calm .gift-reveal-mote,
+.gift-reveal-backdrop.is-calm .gift-reveal-confetti { display: none; }
+.gift-reveal-backdrop.is-calm .gift-reveal-prize { animation: none; }
+
+/* ============================================================================
+   フレンドへ贈る（続き1121）── ショップの「贈る」ボタンと、相手を選ぶ窓
+   🔴 字も地も自分で持つ（明るいテーマで紙の色を借りない＝続き1110/1119/1120 の家族）。
+   ============================================================================ */
+.shop-item-gift {
+  margin-top: 0.3rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(222, 188, 108, 0.7);
+  background-color: rgb(38, 31, 18);
+  color: #ffeab4;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.shop-item-gift:hover { background-color: rgb(58, 47, 25); }
+
+#gift-picker-modal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10801;
+  width: 24rem;
+  max-width: 92%;
+  max-height: 40rem;
+  overflow-y: auto;
+  padding: 1.1rem 1.2rem 1rem;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(176, 141, 63, 0.6);
+  background-color: rgb(26, 22, 16);
+  box-shadow: 0 1.4rem 3rem rgba(0, 0, 0, 0.7);
+  color: #f3efe6;
+}
+.gift-picker-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffeab4;
+  margin-bottom: 0.35rem;
+}
+.gift-picker-item {
+  font-size: 0.85rem;
+  color: #e9e2d2;
+  margin-bottom: 0.5rem;
+}
+.gift-picker-price {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #ffeab4;
+}
+.gift-picker-note {
+  font-size: 0.78rem;
+  color: #c7e8b8;
+}
+.gift-picker-was {
+  font-size: 0.75rem;
+  color: #b7ad99;
+  text-decoration: line-through;
+  margin-bottom: 0.2rem;
+}
+.gift-picker-list {
+  margin-top: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.gift-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+.gift-picker-name {
+  font-size: 0.9rem;
+  color: #f3efe6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gift-picker-send {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.8rem;
+  border-radius: 0.35rem;
+  border: 1px solid rgba(222, 188, 108, 0.8);
+  background-color: rgb(46, 37, 20);
+  color: #ffeab4;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gift-picker-send:hover { background-color: rgb(66, 53, 28); }
+.gift-picker-send:disabled { opacity: 0.5; cursor: default; }
+.gift-picker-owned {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  color: #b7ad99;
+}
+.gift-picker-status {
+  margin-top: 0.6rem;
+  min-height: 1.1rem;
+  font-size: 0.82rem;
+  color: #d9f0c8;
+}
+.gift-picker-status.is-bad { color: #ffb4a8; }
+
+/* 🔴 中身の後ろで静かに回り続ける光輪。絵を見たら「出たあと静止してしまう」ので足した
+   ——贈り物を受け取った手応えは、止まった絵より**まだ輝いている**方が残る。 */
+.gift-reveal-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: 150%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  /* 🔴 最初は扇形（conic）にしたが、絵で見たら**黒い扇**に見えて逆効果だった
+     （光の筋の間が透けて、背景の暗さがそのまま形になる）。
+     ⇒ **外へ向かって消えていく丸い光**だけにする。形が出ないので失敗しようがない。 */
+  background: radial-gradient(circle,
+    rgba(255, 226, 150, 0.34) 0%,
+    rgba(255, 216, 130, 0.16) 38%,
+    rgba(255, 216, 130, 0.05) 56%,
+    rgba(255, 216, 130, 0) 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+.gift-reveal-backdrop.is-prize .gift-reveal-halo {
+  animation: gift-reveal-halo 3.6s ease-in-out 0.35s infinite;
+}
+@keyframes gift-reveal-halo {
+  0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(0.92); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+}
+.gift-reveal-backdrop.is-calm .gift-reveal-halo { display: none; }

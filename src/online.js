@@ -1904,6 +1904,59 @@ export async function purchaseItem(itemKey, cost) {
   throw error;
 }
 
+// ── フレンドへの贈り物（続き1121・ユーザー判断「二割引き」「歯止めなし」「送れるのは全て」）──
+// 🔴 **値段も相手もサーバーが検める**（so7_gift_item / so7_gift_packs）。
+//   こちらから渡すのは「何を」「誰に」だけ。画面に出す値段は src/gift-price.js の写し。
+// ⚠ サーバーが投げる合言葉（not_friends / already_owned / insufficient_balance /
+//   cannot_gift_self / unknown_item）はそのまま上へ返す。文面は呼び出し側が決める。
+export async function giftItem(itemKey, toUserId) {
+  const { data, error } = await client.rpc("so7_gift_item", {
+    p_item_key: itemKey,
+    p_to: toUserId,
+  });
+  if (error) throw error;
+  return data; // 実際に引かれた額（サーバーが決めた値）
+}
+
+export async function giftPacks(toUserId, count = 1) {
+  const { data, error } = await client.rpc("so7_gift_packs", {
+    p_to: toUserId,
+    p_count: count,
+  });
+  if (error) throw error;
+  return data;
+}
+
+// 受け取った贈り物のうち、まだ知らせていないもの。
+// ⚠ SQL をまだ流していないサーバーでは関数が無い（PGRST202）ので、**空で返す**
+//   ——ここで転ぶとホーム画面が丸ごと止まる（続き423 の家族）。
+export async function fetchMyGifts() {
+  if (!getCachedUser()) return [];
+  const { data, error } = await client.rpc("so7_get_my_gifts");
+  if (error) return [];
+  return (data || []).map((r) => ({
+    id: r.id,
+    fromName: r.from_name || "",
+    kind: r.kind,
+    itemKey: r.item_key || null,
+    qty: r.qty || 1,
+    createdAt: r.created_at || null,
+  }));
+}
+
+// この品をもう持っているフレンドの id（贈る相手を選ぶ画面で使う）。
+// ⚠ 取れなくても空の Set を返す（窓は出す。押した時にサーバーが弾く＝二重の守り）。
+export async function fetchFriendsOwning(itemKey) {
+  if (!itemKey || !getCachedUser()) return new Set();
+  const { data, error } = await client.rpc("so7_friends_owning", { p_item_key: itemKey });
+  if (error) return new Set();
+  return new Set((data || []).map((r) => (typeof r === "string" ? r : r && r.so7_friends_owning)));
+}
+export async function markGiftsSeen(ids) {
+  if (!Array.isArray(ids) || !ids.length) return;
+  await client.rpc("so7_mark_gifts_seen", { p_ids: ids });
+}
+
 // ショップ（shop.js）の呼び出し口。piece-skins.js/card-back-skins.js/playmat.js/
 // background.js（ロックされた項目をクリックした時）・currency-display.js（残高表示自体を
 // クリックした時）のどちらも、shop.jsを直接importすると循環import（shop.jsが
