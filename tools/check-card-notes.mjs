@@ -19,9 +19,14 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 const 根 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // 補足が入っている所は2つ: カードの表（cards-data-*.js の note）と、
-// 文の表（card-text-*.ja.js の note。生成ツールが作る分はこちら）。
+// 文の表（card-text-*.{ja,en}.js の note。生成ツールが作る分はこちら）。
+// 🔴【続き1125】**英語も見る**。それまで日本語しか見ていなかったが、英語の補足を63種ぶん
+//   足したので、同じ事故（開発メモがそのまま画面に出る）が英語側でも起きうる。
 const カードの表 = ["cards-data.js", "cards-data-ex0.js", "cards-data-1st.js", "cards-data-0th.js", "cards-data-cf.js", "cards-data-new.js"];
-const 文の表 = ["card-text.ja.js", "card-text-ex0.ja.js", "card-text-1st.ja.js", "card-text-0th.ja.js", "card-text-cf.ja.js", "card-text-new.ja.js"];
+const 文の表 = [
+  "card-text.ja.js", "card-text-ex0.ja.js", "card-text-1st.ja.js", "card-text-0th.ja.js", "card-text-cf.ja.js", "card-text-new.ja.js",
+  "card-text.en.js", "card-text-ex0.en.js", "card-text-1st.en.js", "card-text-0th.en.js", "card-text-cf.en.js", "card-text-new.en.js",
+];
 
 const 禁じ手 = [
   ["**", "マークダウンの強調（画面ではそのまま ** と出る）"],

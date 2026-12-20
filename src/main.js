@@ -19806,12 +19806,17 @@ function showCardNoteModal(cardId, opts = {}) {
   const img = document.createElement("div");
   img.className = "card-note-image";
   showCardFace(img, cardId, getCardImagePath(cardId));
-  img.setAttribute("aria-label", def.name);
+  // 🔴【続き1125】**題は表示用の名前**（英語なら英語名）。それまで `def.name` ＝
+  //   cards-data.js の日本語名を決め打ちしていたので、英語で遊ぶ人には
+  //   **カードの絵は "Enchanting Yaeza" なのに題だけ「魅惑のヤエザ」**と出ていた（絵で見つけた）。
+  //   cardDisplayName は英語名が無ければ日本語名へ落ちるので、日本語の見え方は変わらない。
+  const 表示名 = cardDisplayName(cardId);
+  img.setAttribute("aria-label", 表示名);
   const textCol = document.createElement("div");
   textCol.className = "card-note-text-col";
   const title = document.createElement("div");
   title.className = "card-note-title";
-  title.textContent = def.name;
+  title.textContent = 表示名;
   // 🔴【B-4・2026-11-10】**ここに効果文も載せる。**
   //   実測（iPhone 932x430）: 長押しで拡大したカードの効果文は**実画面 6.8px**しかない
   //   （カードの絵の中の文字なので、カードを大きくしない限り大きくならない）。
@@ -19874,7 +19879,12 @@ function showCardNoteModal(cardId, opts = {}) {
   for (const 文2 of 文に切る(補足の全文)) {
     (文2.toLowerCase().includes(断りの目印.toLowerCase()) ? 断り : 残り).push(文2);
   }
-  const 補足の文 = (残り.join("").trim() || (断り.length ? "" : 補足の全文));
+  // 🔴🔴【続き1125】**英語は " " で繋ぐ。** 上の 文に切る は en で `/(?<=\.)\s+/` ＝
+//   **文の間の空白を食べてから**切るので、"" で繋ぐと「card.If they cannot」のように
+//   くっついた字になる（絵で見つけた。英語の補足41種にも前から出ていた）。
+//   ja は「。」の後に空白を置かないので今までどおり ""。
+  const 繋ぐ = (a) => (getLang() === "ja" ? a.join("") : a.join(" ")).trim();
+  const 補足の文 = (繋ぐ(残り) || (断り.length ? "" : 補足の全文));
   // 🔴🔴【#918 / #919・続き940】
   //   ①「特になし」だけなら**見出しごと出さない**（ユーザー指摘「いきなり『特になし』って
   //     書いてあっても、何が特になしなのかわからない」。168件のうち60件がこれだった）。
@@ -19966,7 +19976,7 @@ function showCardNoteModal(cardId, opts = {}) {
     見出し2.textContent = t("game.cardNote.changed");
     const 本文2 = document.createElement("div");
     本文2.className = "card-note-body";
-    linkifyGlossary(本文2, 断り.join("").trim());
+    linkifyGlossary(本文2, 繋ぐ(断り));
     詳しく.insertBefore(本文2, 詳しく.firstChild);
     詳しく.insertBefore(見出し2, 詳しく.firstChild);
   }

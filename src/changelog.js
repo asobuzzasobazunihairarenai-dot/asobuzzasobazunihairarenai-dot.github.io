@@ -59,24 +59,28 @@ export const CHANGELOG = [
     summary: [
       "フレンドにショップの品やカードパックを贈れるようになりました（2割引き）",
       "贈り物が届くと、開ける演出が出るようになりました",
+      "英語でも、すべてのカードの「補足」が読めるようになりました",
       "元祖0th拡張と1st EDITION のカードに、公式サイトと同じ「補足」が入りました",
       "フレンドの記念日をお知らせするようにしました",
     ],
     summaryEn: [
       "You can now gift shop items and card packs to friends (20% off)",
       "Gifts you receive now arrive with an opening ceremony",
+      "Card notes are now available in English for every card",
       "Original 0th Expansion and 1st Edition cards now carry the same notes as the official site",
       "Friend anniversaries now show up in your friends list",
     ],
     items: [
       "ショップの品に「贈る」ボタンが付きました。フレンドに贈る時は定価の2割引きになります。カードパックも同じように贈れます。相手がもう持っている品は、その人の所に「持っています」と出るので無駄になりません。贈った品は相手の持ち物にすぐ入ります。",
       "贈り物を受け取ると、ホーム画面にリボンのかかった箱が届きます。押して開けると、ふたが飛んで光があふれ、紙吹雪の中から中身がせり上がってきます。誰から届いたのかも一緒に出ます。何件届いていても1つずつ開けられます。",
+      "英語で遊んでいる時、元祖0th拡張・1st EDITION・元祖0th EDITION のカードは「補足」が日本語のまま出ていました。63枚ぶんを英語にしたので、どのカードも英語で読めます。あわせて、英語のカード詳細で題が日本語の名前のまま出ていたのと、補足の文と文の間の空白が落ちていたのも直しました。",
       "カードの詳細を開いた時に出る「補足」が、元祖0th拡張と1st EDITION のカードでは「特になし」ばかりで、ほとんど出ていませんでした。公式サイトのカード集に載っている補足を24枚ぶん入れました。「バスストップがあるマスとは、バスストップが表向きで一番上にあるマスのこと」のように、迷いやすい所の決まりごとが読めます。補足が本当に無いカードは、今までどおり何も出ません。",
       "フレンド一覧に、記念日が近い人の行へ小さなお知らせが出るようになりました。「今日でフレンドになって1年」「あと3日でセヴンを始めて2年」のように、7日前から当日まで出ます。フレンドになってからの日数は11ヶ月までは月で、1年からは年で数えます。お祝いの言葉をかけるきっかけにしてください。",
     ],
     itemsEn: [
       "Shop items now have a Gift button. Gifting to a friend costs 20% less than the shelf price, and card packs can be gifted the same way. Anyone who already owns the item is marked \"Already owns it\", so nothing is wasted. The gift lands in their collection right away.",
       "When a gift arrives, a ribboned box is waiting on your home screen. Open it and the lid flies off, light pours out, and your present rises through the confetti, with the sender's name alongside it. Gifts are opened one at a time, however many are waiting.",
+      "When playing in English, the Notes on Original 0th Expansion, 1st Edition and Original 0th Edition cards were still shown in Japanese. All 63 of them are now in English, so every card's note can be read. The card details also had the Japanese name as its heading in English, and lost the spaces between sentences in the Notes; both are fixed.",
       "The Notes shown in a card's details were almost always \"Nothing in particular\" for Original 0th Expansion and 1st Edition cards. Twenty-four of them now carry the notes published in the card list on the official site, covering the rules questions that come up most. Cards that genuinely have no note still show nothing. (The notes are in Japanese for now.)",
       "Your friends list now shows a small note on friends whose anniversary is coming up, such as \"1-year friendship anniversary today\" or \"2-year SEVEN anniversary in 3 days\". It appears from seven days before up to the day itself. Friendships are counted in months up to eleven, then in years. A good excuse to say congratulations.",
     ],
@@ -97,6 +101,7 @@ export const CHANGELOG = [
       "The \"+N\" shown when you receive Sevre now floats right above your balance instead of off to the side and clipped at the top of the screen.",
     ],
     devItems: [
+      "【続き1125】英語のカード補足を63種ぶん書いた（ex0 19・1st 25・元祖0th 19）。用語は card-text.en.js の頭の対応表に合わせた（到達効果補足→Arrival Effect note / 1番上の原則→the topmost principle / 処理順の原則→the resolution order principle / 善処の原則→the best-effort principle）。「デジタル版では」の断りは英語でも \"In the digital version\" を含めて書いた——main.js の畳み込みが en ではこの語で判定するため。pink-party だけ英語に断りが無かったので足した（これで10種そろった）。🔴 絵で2件見つけた: ①en は 文に切る が /(?<=\\.)\\s+/ で**空白を食べてから**切るのに \"\" で繋いでいたので「card.If they cannot」とくっついていた（英語の補足41種に前から出ていた）⇒ 繋ぐ() を足して en は \" \" で繋ぐ ②カード詳細の題が def.name 決め打ちで、英語でも日本語名が出ていた ⇒ cardDisplayName(cardId) へ。検査 check-card-notes.mjs は**日本語しか見ていなかった**ので card-text-*.en.js も見るようにした（135 → 246 件）。実測 scratchpad/_p1125rig.mjs 英語 PC 29/0・スマホ横 29/0・日本語の回帰 17/0、A/B（main.js と card-text-*.en.js を HEAD へ）18/11。",
       "【続き1124・#1043】カードの補足を HP（D:/AsobuzZ HP リニューアル/抽出/card-notes.json ＋ card-notes-1st.json）から24種ぶん入れた。数えた所: 元祖0th拡張は33種中29種が「特になし。」で、HPには22件在った（うち中身のあるものが15）。1st は7種、元祖0th 1種、リメイク 1種。こちらで書き足してはいない——形だけ直した（①日本語は改行で空けないので書き写しの折り返しを詰める ②「特になし。」だけの節は落とす ③2つの節が同じ文なら前置きを外す ④半角数字を全角へ ⑤日本語どうしの間の半角スペース＝リンクの名残を詰める）。「隠し財産」→「足下の隠し財産」は改名なので手で対応づけた。⚠ 報告が「補足が無い」に見えた理由は #918 の作り——「特になし」だけの補足は見出しごと出さない。残り: 元祖0th拡張14種・1st 8種は HP も「特になし」か HP に無い（白黒5種）。🔴 英語の補足は ex0・1st・元祖0th とも元から0件（リメイク41/41・クラファン7/7 だけ在る）＝英語の人には日本語の補足が出る。別件。",
       "【続き1123・#1043 #1044】フレーバーが2行になる札を ja 10種・en 9種 直した。2行目は暗い帯の外＝絵の上に落ちるので読めない。自動縮小（--cf-fit）は deepestTextPct が一番下の文字しか見ないので働かず（実測で該当19件とも fit=1）、字数でも決まらないので、本当に描いて行数を数えるしかない。方針は「話し手の名前がカード名に入っている7種は『── 名前』を落とすだけ＝引用は一字も変えない」。残り3種だけ文を縮めた。見張り tools/check-card-flavor-fit.mjs（検査54本目・browser ジョブ）を新設——136種 × ja/en × 3寸法 ＝ 816回描いて測る。折り返しは表示サイズで変わるので寸法は複数要る。🔴 台の罠2つ: ①.card-face-effect は見えない土手（.card-face-shape）を持つので箱で測ると必ず溢れる（中の .card-face-textline で測る）②言語の切り替えは i18n.js の setLang で、ui-text.js に setLanguage は無い——`if (T.setLanguage)` と書くと黙って日本語を2回測る（実際にそうなっていた）。",
       "【続き1117・#1046】桃を (5,2) から (4,2) へ1マス奥へ移し、(5,2) は無害な青（スラム上がりの役人）にした。ロックは1ターンに1枚まで（総合ルール 503.3）なので、2色をそろえるには必ず3ターンかかる＝効果で稼いだ1マスが報われていなかった。上限を2ターンへ下げる道は取れない（2ターンでは誰にも解けない）ので盤面の方を直した。あわせて駒の出発マス (6,3) の収穫と種まき（到達効果＝盤面のどの札でも手札に取れる）を無害な青へ——効果の移動先にそこを選ぶだけで桃が取れてしまっていた。実測 `scratchpad/_p1117rig.mjs` 正しい選択 OK 16 / NG 0、まずい選択 (6,1) では色6止まり、A/B で旧盤面は1ターン目の終わりに2色とも手札に在った。",
