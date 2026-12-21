@@ -83,6 +83,7 @@ export const CHANGELOG = [
       "The first settings screen keeps its familiar layout (we tried tiles there, then went back after feedback that the old layout was easier to read). When it does not all fit, flip pages at the bottom.",
     ],
         fixes: [
+      "オンライン対戦で、色者の演出が出ている途中に次の人のターンの告知が出てしまうことがあったのを直しました。",
       "オレンジバスで、自分のいるマスにもカードを置けてしまったのを直しました。",
       "「誰かの白きカゲ」の十字が、プレイヤーのいるマスにもカードを置いていたのを直しました（カードに書かれているとおり、そのマスは除きます）。",
       "CPUがセレナーデを使う時に、なないろの欠片をコストに捨ててしまうことがあったのを直しました。",
@@ -109,6 +110,7 @@ export const CHANGELOG = [
       "CPUが「このターンは２マス移動」の札を使った直後に、自分でターンを終える札を使ってしまうことがあったのを直しました。",
     ],
     fixesEn: [
+      "Online: the next player's turn banner could appear while the Shikija animation was still playing. Fixed.",
       "Orange Bus could be placed on the space you are standing on. Fixed.",
       "Someone's White Shadow no longer places cards on spaces with a player on them (the card says to skip them).",
       "Fixed the CPU discarding a Rainbow Shard to pay for Serenade.",

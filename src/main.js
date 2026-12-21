@@ -208,6 +208,8 @@ import {
   // 🔴【続き991】いつでも使える手札効果（志炎）の割り込みの窓に「中央を占めている」と
   //   名乗らせるため（ユーザー要望「割り込みが出てる時はゲームが進まないように」）。
   markCenterBusy,
+  // 🔴【#1051・続き1151】見せ場が始まったかを見るため（告知が待つ側）。
+  isCenterBusyNow,
 } from "./anim-gate.js";
 // 【#266】お知らせを待たせた時間を行動ログへ残す（ユーザー要望「表示タイミングをログに出るように」）。
 // anim-gate.js は import を一切持たない葉モジュールなので、記録する手段をここから差し込む。
@@ -5899,6 +5901,34 @@ function 色者の記録(結果, 他 = {}) {
     /* 記録に失敗しても進める */
   }
 }
+// 🔴🔴【#960・続き991・ユーザー裁定】**マスの一番上でなければ色者は働かない。**
+//   裁定「**一番上でなければだめです。盤面で見えていなけばダメ。**」
+//   ⚠ 重なり順は tokens 配列の順だけで決まる（後ろほど上＝#18 の MOVE_TOKEN）。
+// 🔴【#1051・続き1151】**2か所から読むので関数にした。** 色者を解決する所と、
+//   ターンの告知が「見せ場が始まるのを待つべきか」を決める所の両方で同じ数え方をする
+//   （同じ条件を2か所に書くと必ずズレる）。
+function 色者が一番上か(tk) {
+  const 同じマス = getState().tokens.filter(
+    (x) =>
+      x.kind === "card" &&
+      x.location.zone === "cell" &&
+      x.location.row === tk.location.row &&
+      x.location.col === tk.location.col
+  );
+  return 同じマス[同じマス.length - 1]?.id === tk.id;
+}
+// 表向きの色者（隠れていても拾う。「隠れていた」を別の理由として見分けるため）。
+function 盤面の表の色者() {
+  return getState().tokens.find(
+    (tk) => tk.kind === "card" && hasShikijaDial(tk.cardId) && tk.faceUp && tk.location.zone === "cell"
+  );
+}
+// **いま盤面で見えている**表の色者（＝実際に働く1枚）。
+function 盤面で見えている表の色者() {
+  const t = 盤面の表の色者();
+  return t && 色者が一番上か(t) ? t : null;
+}
+
 async function resolveShikijaAtTurnEnd(endedPlayer) {
   // 🔴【続き882】**表向きの色者は常に1枚**（上の注）。動かす前にそろえる。
   await flipShikijaRivals();
@@ -5910,20 +5940,9 @@ async function resolveShikijaAtTurnEnd(endedPlayer) {
   //   報告「色者の上にカードがあって色者が隠れてたのに色者が動いた」はそのとおりで、
   //   それまで向き（faceUp）とゾーンだけを見ていて、**上に載っている札を見ていなかった**。
   //   ⚠ 重なり順は tokens 配列の順だけで決まる（後ろほど上＝#18 の MOVE_TOKEN）。
-  const 一番上の札か = (tk) => {
-    const 同じマス = getState().tokens.filter(
-      (x) =>
-        x.kind === "card" &&
-        x.location.zone === "cell" &&
-        x.location.row === tk.location.row &&
-        x.location.col === tk.location.col
-    );
-    return 同じマス[同じマス.length - 1]?.id === tk.id;
-  };
-  const 表の色者 = getState().tokens.find(
-    (tk) => tk.kind === "card" && hasShikijaDial(tk.cardId) && tk.faceUp && tk.location.zone === "cell"
-  );
-  const token = 表の色者 && 一番上の札か(表の色者) ? 表の色者 : null;
+  const 一番上の札か = 色者が一番上か;
+  const 表の色者 = 盤面の表の色者();
+  const token = 盤面で見えている表の色者();
   // 🔴 **「隠れていた」を別の理由として残す。** 「色者が場に無い」に混ぜると、
   //   次に報告が来た時にまた見分けられない（#948 でまさにそれを踏んだ）。
   if (表の色者 && !token) {
@@ -12096,6 +12115,21 @@ export function debugShowCardNote(cardId) {
 export function debugShikijaBeats(shikija) {
   return playShikijaBoardBeats(shikija);
 }
+// 🔴【#1051・続き1151】**ターンの告知が見せ場を待つか**を実測するための覗き穴。
+//   ⚠ アプリ側からは呼ばない（debugShikijaBeats と同じ棚）。
+//   見せ場を待つ: true ＝「この端末は色者を走らせない」＝オンラインで担当でない端末と同じ形。
+// ⓘ 使っていない: 実測の台から**本物の道**を動かすための覗き穴なので、
+//   アプリ側に呼ぶ所が無いのが正しい。export しているのは台が import するため。
+export function debugAnnounceTurnChange(player, opts = {}) {
+  見せ場の始まりを待つ = !!opts.見せ場を待つ;
+  announceTurnChangeWhenCenterIsFree(player);
+}
+// 盤面で見えている表の色者（告知が待つかどうかの判断そのもの）を台から読む口。
+export function debugVisibleShikija() {
+  const t = 盤面で見えている表の色者();
+  return t ? { id: t.id, cardId: t.cardId, row: t.location.row, col: t.location.col } : null;
+}
+
 // 🔴【#901・続き920】**見せ場とお知らせの順番**を実測するための覗き穴（本物の入口）。
 //   ⚠ アプリ側からは呼ばない。⚠ オンラインではないので中継は走らない。
 export function debugShikijaNotice(cardId, text, shikija) {
@@ -26501,11 +26535,58 @@ const TURN_ANNOUNCE_HOLD_MS = 2200;
 //     そちらは今までどおり（見せ場が出ていれば waitForNoticeSlot が拾う）。**未確認。**
 const SHIKIJA_ANNOUNCE_WAIT_MAX_MS = 12000;
 let 色者の解決 = null;
+// 🔴🔴【#1051・続き1151】**オンラインで、自分が色者を走らせない端末の穴。**
+//   色者を実際に走らせるのは「新しい手番の人の端末」だけなので、ほかの人の端末には
+//   `色者の解決` が無い。そこでは告知は「**いま中央がふさがっているか**」しか見ないが、
+//   その端末では見せ場が**後から（中継で）始まる**ので、告知の時点では中央が空いている
+//   ⇒ **告知が先に出て、あとから見せ場**になっていた。
+//   ⇒ 盤面はどの端末でも同じものを見ているので、**盤面に見えている表の色者が在るなら**
+//     「見せ場が始まるのを少しだけ待つ」。始まったら、その後は今までどおり
+//     waitForNoticeSlot が**終わるまで**待つ（あちらは中央を名乗っている物を見ている）。
+//   ⚠ 自分が担当の端末（`色者の解決` が在る）は今までどおり＝1人用・CPU戦は1ミリも変わらない。
+//   ⚠ **上限つき**（見せ場が来なくても必ず先へ進む）。待つのは告知だけで、対局は止めない。
+const SHIKIJA_SHOW_START_WAIT_MS = 2200;   // 見せ場が**始まる**のを待つ上限
+const SHIKIJA_SHOW_END_WAIT_MS = 9000;     // 始まってから**終わる**のを待つ上限（色者の上限と同じ考え方）
+// 🔴 色者が盤面に置く物（尾・輪・光）。playShikijaBoardBeats が付けている名前で、
+//   **幕（中央）より1秒ほど長く残る**（実測: 幕は 308〜762ms、盤面の光は 1900ms まで）。
+//   担当の端末は `色者の解決` を await するのでここまで待つ（続き1129）。
+//   担当でない端末も同じだけ待たないと、**盤面がまだ光っているのに告知が出る**。
+const SHIKIJA_BOARD_FX = ".shikija-range-ring, .shikija-trail, .shikija-touch-glow";
+let 見せ場の始まりを待つ = false;
+function 見せ場が出ているか() {
+  try {
+    if (isCenterBusyNow()) return true;
+    for (const el of document.querySelectorAll(SHIKIJA_BOARD_FX)) {
+      if (el.getClientRects().length > 0) return true;
+    }
+  } catch (err) { /* DOM が無い所では止めない */ }
+  return false;
+}
+function 見せ場が始まるのを待つ() {
+  if (!見せ場の始まりを待つ) return Promise.resolve();
+  見せ場の始まりを待つ = false;
+  const 始まりの期限 = Date.now() + SHIKIJA_SHOW_START_WAIT_MS;
+  const 終わりの期限 = Date.now() + SHIKIJA_SHOW_END_WAIT_MS;
+  return new Promise((resolve) => {
+    let 始まった = false;
+    const 見る = () => {
+      const 出ている = 見せ場が出ているか();
+      if (出ている) 始まった = true;
+      // 始まる前の上限 / 始まった後の上限 / 終わった ——どれかで先へ進む。
+      if (Date.now() >= 終わりの期限) { resolve(); return; }
+      if (!始まった && Date.now() >= 始まりの期限) { resolve(); return; }
+      if (始まった && !出ている) { resolve(); return; }
+      setTimeout(見る, 80);
+    };
+    見る();
+  });
+}
+
 function announceTurnChangeWhenCenterIsFree(player) {
   const look = turnAnnounceLook(player);
   const 色者待ち = 色者の解決
     ? Promise.race([色者の解決, new Promise((r) => setTimeout(r, SHIKIJA_ANNOUNCE_WAIT_MAX_MS))])
-    : Promise.resolve();
+    : 見せ場が始まるのを待つ();
   色者待ち
     .catch(() => {})
     .then(() => waitForNoticeSlot(TURN_ANNOUNCE_HOLD_MS))
@@ -26595,6 +26676,10 @@ subscribe(() => {
       // ③ 1st EDITION の【状況】カード: 「自分のターン開始時に」。
       resolveSituationAtTurnStart(turnPlayer).catch((err) => console.error("resolveSituationAtTurnStart failed", err));
     }
+    // 🔴【#1051・続き1151】**この端末が色者を走らせないなら**、盤面を見て
+    //   「見せ場が始まるのを待つべきか」をここで決める（告知の時に決めると、
+    //   その頃には色者が裏返っていて見分けが付かない）。
+    見せ場の始まりを待つ = !色者の解決 && !!盤面で見えている表の色者();
     if (isGateInvasionPending() || isGateInvasionQueueActive()) {
       pendingTurnAnnouncePlayer = turnPlayer;
     } else {
