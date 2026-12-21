@@ -55,6 +55,18 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-21",
+    fixes: [
+      "色者の演出がまだ盤面に出ているうちに、次のターンの告知が出てしまうことがあったのを直しました。",
+    ],
+    fixesEn: [
+      "Fixed the next turn being announced while the Color Bearer effect was still playing on the board.",
+    ],
+    devItems: [
+      "🔴🔴【#1051・続き1129】**報告者の記録から数えて正体が分かった。** 色者が動いてから言葉が出るまで **1.23秒**しか無かった（T13/R5）。円盤の見せ場が出ない場面で、**尾（950ms）・輪（1600ms）・光（1100ms）はまだ画面に在る**のに、約束は 220ms で解けていた——待っていたのは**見せ場だけ**で、盤面に置いた物は投げっぱなしだった。⇒ 盤面に置いた物のうち**いちばん長く残る物**の時間まで待つ形へ。⚠ 上限（9秒）は今までどおり効く。⚠ 実測 1844ms（旧 1428ms・その時まだ光が1つ残っていた）。",
+    ],
+  },
+  {
     date: "2026-12-20",
     summary: [
       "フレンドにショップの品やカードパックを贈れるようになりました（2割引き）",

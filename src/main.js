@@ -4022,6 +4022,15 @@ function playShikijaBoardBeats(shikija) {
   if (!shikija) return Promise.resolve();
   if (isArrivalEffectDisabled()) return Promise.resolve();
   let 見せ場 = null; // 下の `show` の一連が終わる約束（見せ場が出た時だけ）
+  // 🔴🔴【#1051・続き1129】**盤面に置いた物が消えるまでも待つ。**
+  //   報告「色者の演出が終わる前に次のターンになります。いっこうになおってません」の正体。
+   //   報告者の記録（#1051・T13/R5）を数えたら、色者が動いてから言葉が出るまで **1.23秒**しか
+  //   無かった。見せ場（円盤）は出ていなかった＝この札には円盤が無い場面で、
+  //   **尾（950ms）・輪（1600ms）・光（1100ms）はまだ画面に出ていた**のに、
+  //   約束は 220ms で解けていた（待っていたのは見せ場だけだった）。
+  //   ⇒ 置いた物のうち**いちばん長く残る物**の時間まで待つ。
+  //   ⚠ 上限（SHIKIJA_SHOW_WAIT_CAP_MS）は今までどおり効くので、長引いても対局は止まらない。
+  let 盤面の最長 = 0;
   const 約束 = new Promise((resolve) => {
     const 終わり = () => resolve();
   // 🔴🔴【続き791】**画面に重ねる**（盤面の子にすると消える）。
@@ -4045,6 +4054,7 @@ function playShikijaBoardBeats(shikija) {
       const 中心 = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
       const 置く = (el, ms) => {
         document.body.appendChild(el);
+        if (ms > 盤面の最長) 盤面の最長 = ms;
         setTimeout(() => el.remove(), ms);
       };
       // 🔴【#869・続き896】**見せ場**（円盤が大きく出る → 捨色を確認 → 棘が光る → 札がアップで移動）。
@@ -4139,9 +4149,11 @@ function playShikijaBoardBeats(shikija) {
     } catch (err) {
       console.error("playShikijaBoardBeats failed", err);
     }
-    // 見せ場が出たならその終わりを待ち、出ていなければここで終わり。
-    if (見せ場 && typeof 見せ場.finally === "function") 見せ場.finally(終わり);
-    else 終わり();
+    // 見せ場が出たならその終わりを待つ。**盤面に置いた物が消えるまでも待つ**（#1051）。
+    const 盤面待ち = new Promise((r) => setTimeout(r, 盤面の最長));
+    if (見せ場 && typeof 見せ場.finally === "function") {
+      Promise.all([new Promise((r) => 見せ場.finally(r)), 盤面待ち]).then(終わり);
+    } else 盤面待ち.then(終わり);
     }, 220);
   });
   // ⚠ 上限で必ず解ける（止まった見せ場に対局を道連れにしない）。
