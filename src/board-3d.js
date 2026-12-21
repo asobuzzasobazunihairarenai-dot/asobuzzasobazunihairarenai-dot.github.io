@@ -2398,6 +2398,13 @@ export function debugPet3dMaterial() {
   return mesh ? mesh.material : null;
 }
 
+// 【#1052・続き1127】立体ペットの入れ物を取り出す（台で**止めてから**、居る時と
+//   居ない時の絵を比べるため。「透けているか」は面積や矩形では測れない＝続き1126 の教訓）。
+export function debugPet3dGroup() {
+  if (!scene) return null;
+  return scene.children.find((c) => c.userData && c.userData.pet3d) || null;
+}
+
 export function debugShapeKeys() {
   return [...shapeTextures.keys()];
 }

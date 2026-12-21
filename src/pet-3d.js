@@ -314,6 +314,19 @@ export function syncPet3d(scene, sceneEl) {
       const mesh = new THREE.Mesh(model.geometry, model.material);
       mesh.updateMorphTargets(); // 形の変化の受け皿（influences / dictionary）を用意する
       mesh.renderOrder = 100000;
+      // 🔴🔴【#1052・続き1127・絵で判明】**描く直前に深度バッファを空にする。**
+      //   両面にしても（続き1126）、**札に重なった所だけ**まだ体が透けていた
+      //   （ユーザー指摘「キューブの影が貫通してる？」＝そのとおりだった）。
+      //   🔴 盤面の板は **depthWrite: false**（board-3d の注のとおり）＝深度を1つも書かない。
+      //     つまりペットの番が来た時に深度バッファに入っているのは**前のコマの残り**で、
+      //     ペットは歩いて動くので、**自分がさっき居た所の深度**に負けて頭や耳が消えていた。
+      //   ⇒ ここで clearDepth() して、ペットが**自分の深度だけ**で前後を決めるようにする
+      //     （耳が顔を隠す重なりは今までどおり正しく出る）。
+      //   ⚠ depthTest を切る手もあるが、それだと**自分の重なりも壊れる**（後ろの面が
+      //     前の面を上書きする）ので採らない。
+      //   ⚠ ペットが2匹以上重なった時は、**後に描かれた方が必ず手前**になる
+      //     （各自が描く前に深度を空にするため）。盤面で重なることはまず無いので良しとする。
+      mesh.onBeforeRender = (r) => { r.clearDepth(); };
       const root = new THREE.Group();
       root.add(mesh);
       group.add(root);
