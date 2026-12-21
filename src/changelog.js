@@ -91,6 +91,7 @@ export const CHANGELOG = [
       "ゲート侵攻の演出の上に次のフェイズの案内が重なって出ていたのを直しました。",
       "設定の最初の画面は、下のページ移動ボタンをやめて、そのままスクロールで読めるようにしました。",
       "CPU戦で持ち時間が切れた時に、試練の儀式などの色宣言が勝手に決まってしまうことがあったのを直しました。",
+      "CPUが「このターンは２マス移動」の札を使った直後に、自分でターンを終える札を使ってしまうことがあったのを直しました。",
     ],
     fixesEn: [
       "Fixed the next turn being announced while the Color Bearer effect was still playing on the board.",
@@ -113,6 +114,7 @@ export const CHANGELOG = [
       "Fixed the next-phase notice appearing on top of the gate invasion scene.",
       "The first settings screen scrolls again instead of showing page buttons at the bottom.",
       "Fixed colors being declared for you (Trial Ritual and similar) when your clock ran out in a CPU match.",
+      "Fixed the CPU wasting a two-step move buff by ending its own turn right after gaining it.",
     ],
     devItems: [
       "🔴🔴【#1057 #1066・続き1141】「手札に加わる時のカードの左右が見切れてます」＝**#1044 の3回目**。続き1118 は `flyGhost` の方だけを直していたが、**盤面/手札 → 手札は `playCardLiftToHand`** を通る。🔴 原因を数字で押さえた: 飛び元ごとに箱の比を実測したところ、**手札の札は 44.8x37（起こすと 44.8x49.8 ＝比 0.899 の縦長）**——`showCardFace` は中で `background-size: cover` を使うので、**縦長の箱では絵の左右が切れる**。（マスは 1.032・ロックは 1.085 で、こちらは上下がわずかに切れていた。）⇒ 文字を描く時だけ **min(幅, 高さ) の正方形**にする。着地の方（`playCardCellLanding`）も同じ形に直した。測るための口 `debugLiftCardToHand` を足した。実測 OK 6 / NG 0。A/B: 正方形にする2行だけ戻すと **56.0x62.3（比 0.899）**＝報告の形がそのまま再現。",

@@ -378,6 +378,10 @@ function activateMovementBoostForTurn(player, atOnce) {
 export function __debugActivateMovementBoost(player, atOnce) {
   activateMovementBoostForTurn(player, !!atOnce);
 }
+// 実測の台から「このターンの移動の伸び」を立てる口（遊びには使わない）。
+export function debugActivateMovementBoost(player, atOnce) {
+  activateMovementBoostForTurn(player, !!atOnce);
+}
 export function isMovementBoostActiveThisTurn(player) {
   return movementBoostUntilTurn.get(player)?.turn === getState().turnNumber;
 }

@@ -704,6 +704,19 @@ function activeOpponentGateCells(state, seat) {
   }
   return cells;
 }
+// 🔴🔴【#1064・続き1146】このターンを終了する札を撃ってよいか。
+//   ユーザー報告「CPUがディメンションを使ったのに、食べ過ぎで自らターンを終えた」。
+//   ディメンションは**追色コストで手札を1枚捨てて**「このターンの移動を2マスにする」札なので、
+//   移動する前にターンを終えると**払った1枚が丸損**になる（#310 で「2回撃つのは損」を
+//   直したのと同じ家族）。
+//   ⚠ ハンドフェイズは**ムーブフェイズより前**（ロック→ハンド→ムーブ）なので、
+//     伸びが立っている＝まだ移動していない、とみなしてよい。
+//     効果でハンドフェイズへ戻った後（＝移動済み）は惜しくないが、その見分けは付かないので
+//     **安全側（撃たない）**に倒す——2枚ドローを見送る損より、払った札と2マス移動を
+//     捨てる損の方が大きい。
+function ターンを捨てるのは惜しいか(state, seat) {
+  return isMovementBoostActiveThisTurn(seat);
+}
 // 今まさに相手ゲートに乗っている（＝このままターン終了でゲート侵攻できる）か。
 function isOnActiveOpponentGate(state, seat) {
   const cell = pieceCellOf(state, seat);
@@ -1612,6 +1625,10 @@ function 状況を出せるか(cardId) {
 }
 
 // 1枚の手札効果カードの価値（大きいほど優先。0以下は使わない）。
+// 実測の台から値踏みだけを呼ぶ口（遊びには使わない）。
+export function debugScoreHandEffect(card, seat, state, handCount) {
+  return handEffectValueFor(card, seat, state, handCount);
+}
 function handEffectValueFor(card, seat, state, handCount) {
   switch (card.cardId) {
     // --- 既存（維持。回収系は空撃ち防止のガードを追加）---
@@ -1932,6 +1949,7 @@ function handEffectValueFor(card, seat, state, handCount) {
     case "first-1st-orange":       // 【財力＝1】2マス以内の1枚を手札に（1ターン1回・札は残る）
       return boardHasPickableCardWithin(state, seat, 2) ? 2 : 0;
     case "eternal-1st-orange":     // 【財力＝1】任意の1マスのカードをすべて手札に（ターン終了）
+      if (ターンを捨てるのは惜しいか(state, seat)) return 0; // 【#1064】移動の伸びを捨てない
       if (積まれたマスがある(state, 2, false)) return 3; // 積まれたマスを総取り
       return boardHasPickableCardWithin(state, seat, Infinity) ? 2 : 0;
     case "ex0-black-bad-burger":   // バッドバーガー: 任意の1マスを全捨て＋1枚ドロー
@@ -1953,11 +1971,13 @@ function handEffectValueFor(card, seat, state, handCount) {
     case "1st-pink-overeating":    // 食べ過ぎ: 【財力≧3】2枚ドロー（**このターンを終了する**）
       // ⚠ ターン終了＝ムーブを捨てる。侵攻が目前の時にそれを捨てるのは丸損。
       if (isOnActiveOpponentGate(state, seat) || canReachOpponentGateInOneStep(state, seat)) return 0;
+      if (ターンを捨てるのは惜しいか(state, seat)) return 0; // 【#1064】移動の伸びを捨てない
       return opponentThreateningOwnGate(state, seat, 2) ? 0 : 2;
     case "ex0-green-peterhood":    // ピーターフッド: 1〜7を選び、全員がその枚数になるよう引く/捨てる
       // 🔴 自分が引けて相手が捨てる形になる時だけ（自分の手札が相手よりはっきり少ない）。
       return handCount + 1 < 相手の最大手札(state, seat) ? 3 : 0;
     case "eternal-1st-purple":     // 【財力＝6】相手1人と手札をすべて交換（ターン終了）
+      if (ターンを捨てるのは惜しいか(state, seat)) return 0; // 【#1064】移動の伸びを捨てない
       return 相手の最大手札(state, seat) > handCount ? 2 : 0;
     case "eternal-1st-green":      // 【財力＝3】任意の1マスに手札から1枚裏向きで置く
       return 1;
@@ -1980,6 +2000,7 @@ function handEffectValueFor(card, seat, state, handCount) {
     case "0th-black-rainbow-curse": // にじいろの呪い: 最多ロックの相手が★を背負う（続き1081: その色はロックの代わりに1枚ずつ置く形になり、2枚そろうまでロックにならない＝実質2ターン遅らせる）
       return !自分が単独最多ロックか(state, seat) && 相手の最大ロック色数(state, seat) >= 2 ? 3 : 0;
     case "1st-blue-robbery":        // 強盗: 【財力≦2】最多ロックの相手のロック1枚を手札に（ターン終了）
+      if (ターンを捨てるのは惜しいか(state, seat)) return 0; // 【#1064】移動の伸びを捨てない
       return !自分が単独最多ロックか(state, seat) && 相手の最大ロック色数(state, seat) >= 2 ? 3 : 0;
     case "0th-black-faded-frog":    // いろ落ちガエル: 最多ロックの全員がロック1枚を捨てる／自分は手札全捨て
       // ⚠ **自分の手札を全部捨てる**ので、失うものが小さい時だけ。
