@@ -285,14 +285,17 @@ function applyBasicPagerV3(panel) {
     return false;
   }
 }
-function applyOptionsTilesV3(panel) {
+// 🔴【続き1138・ユーザー要望「基本設定画面もタイルにしませんか？」】
+//   行動（カード一覧・タイトルに戻る・詳細設定）は**押したら即その行動**の札にする
+//   ＝群の中へ入れない（1回で済むタップを2回にしない）。
+function applyOptionsTilesV3(panel, { 行動も札に = false, 残りの名 = null } = {}) {
   try {
     if (!panel || !document.body.classList.contains("ui-v2")) return false;
     const 箱 = [...panel.children].filter((el) => el.tagName === "DETAILS" && el.classList.contains("options-menu-details"));
-    if (箱.length < 2) return false;
+    if (箱.length + (行動も札に ? 1 : 0) < 2) return false;
     const 戻る = panel.querySelector("#options-menu-back");
     const 題 = [...panel.children].find((el) => el.classList?.contains("options-menu-section-title")) || null;
-    const 残り = [...panel.children].filter((el) => el !== 戻る && el !== 題 && !箱.includes(el));
+    let 残り = [...panel.children].filter((el) => el !== 戻る && el !== 題 && !箱.includes(el));
 
     const 舞台 = document.createElement("div");
     舞台.className = "options-v3-stage";
@@ -308,13 +311,24 @@ function applyOptionsTilesV3(panel) {
 
     // 群の一覧（折りたたみの箱）＋ 見出しを持たない行をまとめた「その他」の1枚
     const 群たち = 箱.map((d) => ({ 名: d.querySelector(".options-menu-details-title"), 中身: d }));
+    // ⚠ 行動の札は**元のボタンをそのまま押す**（配線を1本も引き直さない＝壊れようがない）。
+    const 行動 = 行動も札に
+      ? 残り.filter((el) => el.classList.contains("options-menu-item") || el.classList.contains("options-menu-detail-entry"))
+      : [];
+    for (const el of 行動) {
+      const 名 = document.createElement("span");
+      名.className = "options-menu-details-title";
+      名.textContent = (el.querySelector(".options-menu-detail-entry-title") || el).textContent.trim();
+      群たち.push({ 名, 行動: el });
+    }
+    残り = 残り.filter((el) => !行動.includes(el));
     if (残り.length) {
       const 他 = document.createElement("details");
       他.className = "options-menu-details is-v3-leftovers";
       const 頭 = document.createElement("summary");
       const 名 = document.createElement("span");
       名.className = "options-menu-details-title";
-      名.textContent = t("opt.v3.account");
+      名.textContent = 残りの名 || t("opt.v3.account");
       頭.appendChild(名);
       他.appendChild(頭);
       const c = document.createElement("div");
@@ -323,7 +337,8 @@ function applyOptionsTilesV3(panel) {
       他.appendChild(c);
       群たち.push({ 名, 中身: 他 });
     }
-    for (const g of 群たち) 控え.appendChild(g.中身);
+    for (const g of 群たち) if (g.中身) 控え.appendChild(g.中身);
+    for (const g of 群たち) if (g.行動) 控え.appendChild(g.行動); // 札から押すので元は隠す
 
     // ── ページ送り ──────────────────────────────
     let 総頁 = 1;
@@ -384,7 +399,7 @@ function applyOptionsTilesV3(panel) {
 
     // ── 開く／閉じる ────────────────────────────
     const 閉じる = () => {
-      for (const g of 群たち) 控え.appendChild(g.中身);
+      for (const g of 群たち) if (g.中身) 控え.appendChild(g.中身);
       送り.hidden = true;
       panel.classList.remove("is-v3-group-open");
       if (戻る) 戻る.textContent = t("opt.backToBasic");
@@ -392,6 +407,7 @@ function applyOptionsTilesV3(panel) {
     const 開く = (i) => {
       const g = 群たち[i];
       if (!g) return;
+      if (g.行動) { g.行動.click(); return; } // 行動の札＝元のボタンをそのまま押す
       群箱.insertBefore(g.中身, 送り);
       g.中身.open = true;
       panel.classList.add("is-v3-group-open");
@@ -1437,10 +1453,31 @@ export function initOptionsMenu() {
   // 「オプションのパネル外かつオプションボタン外」のクリックを検知して閉じる。パネル内や
   // オプションボタン自身、およびオプションから開く子パネル（管理者/山札一覧）内のクリックは
   // 閉じない（それらを触っている最中に裏でオプションが消えないように）。
+  // 🔴🔴【続き1138・ユーザー報告2件】「確認の窓で『やめる』を押すとホームまで戻る」
+  //   「タイトルでカード一覧を見ようとするとホームに戻される」。
+  //   **原因は、ここが「名前を並べた3つ」しか例外にしていなかったこと**（名簿方式）。
+  //   設定の上に出た窓（確認・カード一覧の中の窓・ヘルプ…）は全部「外」と見なされ、
+  //   その窓を押した瞬間に設定が閉じていた。名前を足す直し方では、**次に窓が増えた時に
+  //   また同じことが起きる**（今日の文字の大きさと同じ罠）。
+  //   ⇒ **「設定より手前に出ているものの上なら閉じない」**という形にした。
+  //   ⚠ 上端のアイコン列（#option-area）だけは別扱い——あれは「別の画面へ行く」ための
+  //     並びなので、今までどおり閉じる（設定が開いている間だけ z が高くしてあるので、
+  //     下の数え方だと「手前」に見えてしまう）。
+  function 手前に出ているか(t) {
+    if (!(t instanceof Element)) return false;
+    const 自分 = parseInt(getComputedStyle(panel).zIndex, 10) || 0;
+    for (let el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      const z = parseInt(getComputedStyle(el).zIndex, 10);
+      if (Number.isFinite(z) && z > 自分) return true;
+    }
+    return false;
+  }
   function onDocPointerDown(e) {
     const t = e.target;
     if (panel.contains(t)) return;
     if (document.getElementById("options-menu-button")?.contains(t)) return;
+    if (t.closest?.("#option-area")) { close(); return; } // 別の画面へ行く＝今までどおり閉じる
+    if (手前に出ているか(t)) return;
     if (t.closest?.("#admin-panel, #deck-viewer-panel, #profile-layout-export")) return;
     close();
   }
@@ -1699,7 +1736,12 @@ export function initOptionsMenu() {
 
       panel.appendChild(
         buildMenuItem(deckViewerTitle(), () => {
-          close();
+          // 🔴🔴【続き1138・ユーザー報告「カード一覧を見ようとするとホームに戻される」】
+          //   ここは **close() してから開いていた**ので、一覧を閉じると設定ではなく
+          //   ホームに出てしまっていた。一覧は設定より手前に出る読み物なので、
+          //   **設定は開いたままにして、閉じたら設定へ戻る**形にする。
+          //   ⚠ 管理者モード・カード開発モードは**今までどおり閉じる**——あちらは
+          //     盤面を見ながら触る道具で、全画面の設定が被ると使い物にならないため。
           openDeckViewer();
         })
       );
@@ -1725,8 +1767,10 @@ export function initOptionsMenu() {
           window.location.reload();
         })
       );
-      // 🔴【続き1137】基本設定にもページ送りを付ける（下が見えなくなるのを直す）。
-      applyBasicPagerV3(panel);
+      // 🔴【続き1138・ユーザー要望】基本設定も札に。だめなら続き1137 のページ送り。
+      // ⚠ 基本設定で群に入らないのは「言語 / Language」の行だけなので、札の名もそれにする
+      //   （「アカウントと記録」のままだと中身と合わない）。
+      if (!applyOptionsTilesV3(panel, { 行動も札に: true, 残りの名: "言語 / Language" })) applyBasicPagerV3(panel);
       return;
     }
 

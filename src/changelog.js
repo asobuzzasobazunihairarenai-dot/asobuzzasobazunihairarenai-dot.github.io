@@ -56,13 +56,15 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-21",
-    summary: ["設定の「詳細設定」が、大きな札を選ぶ形になりました"],
-    summaryEn: ["The detailed settings are now a board of large cards"],
+    summary: ["設定の「詳細設定」が、大きな札を選ぶ形になりました", "設定の最初の画面も、大きな札を選ぶ形になりました"],
+    summaryEn: ["The detailed settings are now a board of large cards", "The first settings screen is a board of large cards too"],
     items: [
       "⚙オプションの「詳細設定」を作り直しました。まず大きな札を並べた一覧が出て、押した札の中身だけが画面いっぱいに出ます。画面ごとスクロールすることはもうありません。1画面に入りきらない時は、下の「＜ 1 / 2 ＞」でめくれます。",
+      "設定の最初の画面も同じ形にしました。音量・案内表示・詳細設定・カード一覧・タイトルに戻る・言語が大きな札で並び、押すとその中身だけが画面いっぱいに開きます。カード一覧やタイトルに戻るは、札を押すとそのまま開きます。",
     ],
     itemsEn: [
       "Rebuilt the detailed settings. A board of large cards comes first, and tapping one fills the screen with just that group. The page no longer scrolls as a whole; when a group does not fit, flip it with “< 1 / 2 >” at the bottom.",
+      "The first settings screen now works the same way: volume, guidance, detailed settings, card list, back to title and language sit on large tiles, and tapping one fills the screen with just that group. The card list and “Back to title” open straight away.",
     ],
         fixes: [
       "色者の演出がまだ盤面に出ているうちに、次のターンの告知が出てしまうことがあったのを直しました。",
@@ -72,6 +74,7 @@ export const CHANGELOG = [
       "設定の詳細画面で、スマホだと小さすぎて読めない文字があったのを大きくしました。",
       "設定の詳細画面で、右と左の中身の下のほうが見えなくなっていたのを直しました。",
       "設定の最初の画面でも、項目を開くと下のほうが見えなくなっていたのを直しました（入りきらない時は下のページ送りでめくれます）。",
+      "設定の中で確認の窓を閉じたり、カード一覧を開いたりすると、ホームまで戻されてしまうことがあったのを直しました。カード一覧を閉じると設定へ戻ります。",
     ],
     fixesEn: [
       "Fixed the next turn being announced while the Color Bearer effect was still playing on the board.",
@@ -81,8 +84,10 @@ export const CHANGELOG = [
       "Enlarged text in the detailed settings that was too small to read on phones.",
       "Fixed the detailed settings so the lower part of both columns can be reached again.",
       "Fixed the first settings screen too: expanding a section no longer hides what is below (flip pages at the bottom when it does not fit).",
+      "Fixed being thrown back to Home when you closed a confirmation inside Settings, or opened the card list. Closing the card list now returns you to Settings.",
     ],
     devItems: [
+      "🔴🔴【続き1138・ユーザー報告2件＋要望】①「確認の窓で『やめる』を押すとホームまで戻る」②「タイトルでカード一覧を見ようとするとホームに戻される」。原因は `onDocPointerDown` が**名前を並べた3つ**しか例外にしていなかったこと（名簿方式）——設定の上に出た窓は全部「外」と見なされ、押した瞬間に設定が閉じていた。⇒ **「設定より手前（z-index が大きい）に出ているものの上なら閉じない」**形へ。⚠ 上端のアイコン列（#option-area）だけは別扱い＝今までどおり閉じる（別の画面へ行くため）。／②はもう1つ原因があり、カード一覧は **`close(); openDeckViewer();`** と書かれていた＝設計どおり設定を閉じていた。一覧は読み物なので**設定を開いたままにし、閉じたら設定へ戻る**。⚠ 管理者モードとカード開発モードは**今までどおり閉じる**（盤面を見ながら触る道具なので）。／要望「基本設定画面もタイルに」＝`applyOptionsTilesV3` に `行動も札に` を足した（カード一覧・タイトルに戻る・詳細設定は**元のボタンをそのまま押す**札にする＝配線を引き直さない）。実測 OK 32 / NG 0（PC・スマホ横）。",
       "🔴🔴【続き1137・ユーザー報告「通常の設定画面も項目を広げるとスクロールなしなので下側が見れなくなります」】続き1134 で足した `overflow: hidden` は**基本設定にも効いていた**のに、あちらにはページ送りが無かった。⇒ `applyBasicPagerV3` で**同じページ送り**を付けた。⚠ 中の箱を**包まない**（`#options-menu-panel.is-basic-view > …` の直下を指す規則が多く、包むと見た目が崩れる）。⚠ 折りたたみを開け閉めしたら数え直し、**いま触った箱の居るページへ移る**。／実測で3つ直した: ①**パネルは縦の flex なので、あふれている間は中身が押し潰される**——ページ送りの高さが0になって押せず、数える時の高さも潰れた値になっていた（`flex: 0 0 auto`）②🔴🔴**描き直すたびに見張りが増え、古い回の見張りが新しいページ送りを隠していた**（「同じ物か」で外していたため。**種類で外す**＋見張りは1つだけに）③見積もりが 23px 足りなかった ⇒ **出してから実際のあふれを測って数え直す**（多くても3回）。実測: スマホ横・PC とも、全部開いても切り落とし0・画面ぜんぶも動かない。",
       "🔴🔴【続き1135・ユーザー報告「右側の窓のスクロールが効かなくて下が見えない」「左側のメニューも効かない」】**原因は CSS ではなく、コードに直接書かれた `panel.style.display = \"block\"`。**インラインの指定はどの CSS よりも強いので、続き1133 で作った「上は動かず、中の列だけが動く」2段の形（`display: flex` 前提）は**一度も効いていなかった**。そこへ続き1134 で `overflow: hidden` だけが効いたため、**あふれた分が切り落とされて二度と見られない**状態になった（＝報告そのもの）。⇒ 開く時に**いまの見た目に合う値**（ui-v2 なら flex）を入れる形へ。⚠ 他が `panel.style.display !== \"none\"` で開閉を見ているので空文字にはしない。／あわせて升目の高さを親で決める（`align-items: stretch` ＋ `grid-template-rows: minmax(0,1fr)`）——`align-items: start` のままだと中身の高さのまま伸び、`max-height:100%` が「中身の高さ」を指して**はみ出しが生まれない**。実測（スマホ横）: パネルのはみ出し **150 → 0**（切り落とし無し）／中の列のはみ出し **0 → 150**（＝ここで初めて巻物として働く）／左右とも動かせる。",
       "🔴🔴【#1047 の続き・続き1134・ユーザーの絵で判明】**続き1133 の直しでは足りていなかった。**`applyOptionsRailV2` が見出しの行（アクションログ・管理者モード・カード開発モード…）を**全部パネル直下に残していた**ので、中の列の外に居残り、そのぶんパネルが画面より高くなっていた。⇒ **いちばん上の見出し（「詳細設定」）だけ残し、あとは順番を保ったまま中の列へ**。パネルの直下はきっちり3つ（← 戻る・題・中身）になった。／あわせて**文字の大きさの総点検**: 7つの見出しを順に開いて実画面の大きさを数えたら、スマホで **4.3〜5.9px** のものが **13種類**あった。2026-09-06 の手当てが**クラス名の名簿**だったので、後から足した部品が漏れていた。⇒ ①パネルに土台の大きさを置き（名簿に書き忘れても小さくならない）②漏れていた分を明示③**コードに直接書かれていた大きさ（inline style）14か所**は CSS から直せないので、変数（--note-size）へ出して CSS 側で決める形にした（**PCの見た目は変えていない**）。⚠ ui-v2.css は style.css の後に読まれるので、クラスだけで書くと負ける（`#options-menu-panel` で強さを上げた）。実測: スマホで読めないほど小さい文字 **13種類 → 0**。",
