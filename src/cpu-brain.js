@@ -1626,6 +1626,8 @@ function 状況を出せるか(cardId) {
 
 // 1枚の手札効果カードの価値（大きいほど優先。0以下は使わない）。
 // 実測の台から値踏みだけを呼ぶ口（遊びには使わない）。
+// ⓘ 使っていない: 実測（scratchpad の probe）から**本物の値踏み**を動かすための覗き穴なので、
+//   アプリ側に呼ぶ所が無いのが正しい。export しているのは probe が import するため。
 export function debugScoreHandEffect(card, seat, state, handCount) {
   return handEffectValueFor(card, seat, state, handCount);
 }
