@@ -18,7 +18,7 @@ export const EX0_NORMAL_CARDS = [
   { id: "ex0-yellow-gate-charge", name: "ゲートチャージ", color: "yellow", count: 4, note: "到達効果補足: 移動前の場所が相手のゲートなら強制移動は行わない。" },
   { id: "ex0-green-creation", name: "大地創造", color: "green", count: 4, note: "到達効果補足: 置く順もオープンする順も任意の順である。" },
   { id: "ex0-blue-strict-watch", name: "厳重警戒", color: "blue", count: 4, note: "到達効果補足: あなたの手札が１枚以下で捨てることができない場合、あなたのゲートに強制移動するしかない。あなたがあなたのゲートにいるなら手札を残り１枚になるように捨てるしかない。" },
-  { id: "ex0-pink-mystic-fruit", name: "不思議な果実", color: "pink", count: 4, note: "到達効果補足: 奇数とは、例えば「１,３,５,７,９,,,,」である。手札効果補足: 「移動させる」とあるので、移動先は右隣のプレイヤーが選ぶことができる。" },
+  { id: "ex0-pink-mystic-fruit", name: "不思議な果実", color: "pink", count: 4, note: "到達効果補足: デジタル版では偶数枚に変更されている。偶数とは、例えば「０,２,４,６,８,,,,」である（手札が０枚の時も偶数）。手札効果補足: 「移動させる」とあるので、移動先は右隣のプレイヤーが選ぶことができる。" },
   { id: "ex0-purple-redo-key", name: "やり直しのカギ", color: "purple", count: 4, note: "特になし。" },
   { id: "ex0-flute-red", name: "色寄せの笛", color: "red", count: 4, note: "特になし。" },
   { id: "ex0-flute-orange", name: "色寄せの笛", color: "orange", count: 4, note: "特になし。" },

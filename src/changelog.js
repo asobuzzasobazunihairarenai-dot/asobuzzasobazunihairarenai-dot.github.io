@@ -76,6 +76,9 @@ export const CHANGELOG = [
       "設定の最初の画面でも、項目を開くと下のほうが見えなくなっていたのを直しました（入りきらない時は下のページ送りでめくれます）。",
       "設定の中で確認の窓を閉じたり、カード一覧を開いたりすると、ホームまで戻されてしまうことがあったのを直しました。カード一覧を閉じると設定へ戻ります。",
       "ホームから設定を開いてカード一覧を出すと、一覧が設定の後ろに隠れてうっすらとしか見えなかったのを直しました。",
+      "英語表示なのにカード名が日本語のまま出ていた所を直しました（効果のお知らせ・ゲート侵攻・カードの詳細・マイデッキ編集）。",
+      "「不思議な果実」の補足が「奇数」のままでしたが、デジタル版は偶数枚なので書き直しました。",
+      "カードが手札に入る時、飛んでいるカードの左右が切れていたのを直しました。",
     ],
     fixesEn: [
       "Fixed the next turn being announced while the Color Bearer effect was still playing on the board.",
@@ -87,8 +90,13 @@ export const CHANGELOG = [
       "Fixed the first settings screen too: expanding a section no longer hides what is below (flip pages at the bottom when it does not fit).",
       "Fixed being thrown back to Home when you closed a confirmation inside Settings, or opened the card list. Closing the card list now returns you to Settings.",
       "Fixed the card list opening behind the settings screen — it was barely visible — when you opened Settings from Home.",
+      "Fixed card names still showing in Japanese while playing in English (effect notices, gate invasion, card details, deck builder).",
+      "“Mysterious Fruit” still explained odd numbers; the digital version uses an even number of cards, so the note was rewritten.",
+      "Fixed the left and right edges of a card being cut off while it flies into your hand.",
     ],
     devItems: [
+      "🔴🔴【#1057 #1066・続き1141】「手札に加わる時のカードの左右が見切れてます」＝**#1044 の3回目**。続き1118 は `flyGhost` の方だけを直していたが、**盤面/手札 → 手札は `playCardLiftToHand`** を通る。🔴 原因を数字で押さえた: 飛び元ごとに箱の比を実測したところ、**手札の札は 44.8x37（起こすと 44.8x49.8 ＝比 0.899 の縦長）**——`showCardFace` は中で `background-size: cover` を使うので、**縦長の箱では絵の左右が切れる**。（マスは 1.032・ロックは 1.085 で、こちらは上下がわずかに切れていた。）⇒ 文字を描く時だけ **min(幅, 高さ) の正方形**にする。着地の方（`playCardCellLanding`）も同じ形に直した。測るための口 `debugLiftCardToHand` を足した。実測 OK 6 / NG 0。A/B: 正方形にする2行だけ戻すと **56.0x62.3（比 0.899）**＝報告の形がそのまま再現。",
+      "🔴【#1068 #1065・続き1141】①「モーダルのカードタイトルが英語になってない。総点検を！」⇒ `def.name`（cards-data.js の日本語の原名）をそのまま出していた所を数え、**7か所**直した（hand-effect-ui の効果のお知らせ＝報告の窓／gate-invasion-modal／card-note-modal の題と読み上げ／my-deck-builder の名前と alt 2つ／card-arrival の読み上げ）。どのファイルも `getCardName` は**既に import していた**ので、`getCardName(id) || def.name` にするだけで済んだ。⚠ main.js 側は続き1125 で直してあり、**別モジュールの card-note-modal.js が取り残されていた**。／②#1065「不思議な果実は効果文がデジタルでは偶数枚に変更されました。なので補足も変えるべき」⇒ ja/en とも「デジタル版では偶数枚に変更されている。偶数とは０,２,４,６,８…（０枚も偶数）」へ。実測 OK 7 / NG 0。A/B: 4ファイルを HEAD に戻すと **4/3**——題が「手品師の技 -スリカエ-」に戻り、補足も「奇数」に戻る＝報告2件の形がそのまま再現。",
       "🔴🔴【#1069・続き1140】「カード一覧を押した状態の画面です。後ろにうっすらカードが見えてます」＝続き1138 で「カード一覧を開いても設定を閉じない」ようにした**副作用**。数えた事実: `#options-menu-panel` はふだん **z-index 1002** だが、**ホーム等の全画面ページが開いている間だけ 2701 まで上がる**（style.css `body.full-screen-page-active`）。一覧は **2001** なので**設定の後ろ**に出ていた。⇒ 開く時に**その時の設定より上**へ置く（`Math.max(2001, 設定のz + 2)`）。**数字を名簿に足すのではなく規則にした**＝また別の画面が上がっても同じことが起きない。⚠ 設定が閉じていれば今までどおり 2001。／🔴 **私の続き1138 の台はこれを見逃した**——`click({force:true})` で押していたので**見えているかを見ていなかった**。⇒ 台に「画面の真ん中はどの窓か」を足した。実測 OK 12 / NG 0（PC・スマホ横）。A/B: HEAD に戻すと 2001 のままで、真ん中は #options-menu-panel。",
       "🔴【続き1139・ユーザー判断「基本設定画面ですが、タイルではなくタイルにする前のやつのが見やすかったかも」】⇒ **基本設定の札をやめて、続き1137 のページ送りの形へ戻した**（`applyBasicPagerV3` を直に呼ぶ）。あの画面は項目が6つしかなく、開いた直後にそのまま触れるのが取り柄なので、札にすると「押す → 開く」が1回ぶん増えるだけだった。⚠ **詳細設定の札はそのまま。**⚠ `applyOptionsTilesV3` の `行動も札に` / `残りの名` は**残してあるが、いまは誰も使っていない**（また札にしたくなった時のため）。実測 OK 6 / NG 0 ＝札0枚に戻り、続き1138 の2つの直しは効いたまま。",
       "🔴🔴【続き1138・ユーザー報告2件＋要望】①「確認の窓で『やめる』を押すとホームまで戻る」②「タイトルでカード一覧を見ようとするとホームに戻される」。原因は `onDocPointerDown` が**名前を並べた3つ**しか例外にしていなかったこと（名簿方式）——設定の上に出た窓は全部「外」と見なされ、押した瞬間に設定が閉じていた。⇒ **「設定より手前（z-index が大きい）に出ているものの上なら閉じない」**形へ。⚠ 上端のアイコン列（#option-area）だけは別扱い＝今までどおり閉じる（別の画面へ行くため）。／②はもう1つ原因があり、カード一覧は **`close(); openDeckViewer();`** と書かれていた＝設計どおり設定を閉じていた。一覧は読み物なので**設定を開いたままにし、閉じたら設定へ戻る**。⚠ 管理者モードとカード開発モードは**今までどおり閉じる**（盤面を見ながら触る道具なので）。／要望「基本設定画面もタイルに」＝`applyOptionsTilesV3` に `行動も札に` を足した（カード一覧・タイトルに戻る・詳細設定は**元のボタンをそのまま押す**札にする＝配線を引き直さない）。実測 OK 32 / NG 0（PC・スマホ横）。",

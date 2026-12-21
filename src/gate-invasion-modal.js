@@ -123,7 +123,7 @@ function buildCardsHtml(player, pickups) {
       return `
         <div class="gate-invasion-modal-card">
           <div class="gate-invasion-modal-card-img" data-cardface-id="${p.cardId}"></div>
-          <div class="gate-invasion-modal-card-name">${def.name}</div>
+          <div class="gate-invasion-modal-card-name">${getCardName(def.id) || def.name}</div>
         </div>
       `;
     })

@@ -216,7 +216,7 @@ function buildCollectionCard(card) {
   art.className = "mdb-col-card-art";
   const img = document.createElement("img");
   img.src = getCardImagePath(card.id);
-  img.alt = card.name;
+  img.alt = getCardName(card.id) || card.name;
   img.loading = "lazy";
   art.appendChild(img);
 
@@ -316,7 +316,7 @@ function rebuildDeckList() {
     art.className = "mdb-deck-entry-art";
     const img = document.createElement("img");
     img.src = getCardImagePath(card.id);
-    img.alt = card.name;
+    img.alt = getCardName(card.id) || card.name;
     img.loading = "lazy";
     art.appendChild(img);
     const cnt = document.createElement("span");
@@ -342,7 +342,7 @@ function rebuildDeckList() {
 
     const nm = document.createElement("div");
     nm.className = "mdb-deck-entry-name";
-    nm.textContent = card.name;
+    nm.textContent = getCardName(card.id) || card.name; // 🔴【#1068】英語表示では英語名
     entry.appendChild(nm);
 
     entry.addEventListener("click", () => removeCard(card));

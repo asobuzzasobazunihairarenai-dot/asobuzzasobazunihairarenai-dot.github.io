@@ -287,7 +287,9 @@ export async function showEffectReasonModal(cardId, text, { holdUntilClick = fal
     if (def) {
       const nameEl = document.createElement("div");
       nameEl.className = "effect-reason-modal-name";
-      nameEl.textContent = def.name ?? cardId;
+      // 🔴【#1068・続き1141】英語表示でも日本語名のままだった（報告の絵＝本文は英語なのに
+      //   題だけ「手品師の技 -スリカエ-」）。英語名があればそちら、無ければ日本語名へ落ちる。
+      nameEl.textContent = getCardName(cardId) || def.name || cardId;
       modal.appendChild(nameEl);
     }
 

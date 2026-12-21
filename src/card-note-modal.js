@@ -14,7 +14,7 @@
 //   `ui-text` だけ）。画面の側（my-deck-builder / card-pack-ui）を import しない
 //   ——どちらからも呼ばれるので、輪になる（続き573 の TDZ）。
 import { getCardDefinition, getCardImagePath } from "./cards-data.js";
-import { getCardNote } from "./card-text.js";
+import { getCardNote, getCardName } from "./card-text.js";
 // 🔴【#918 / #919・続き940】補足の見せ方（空の補足・段分け・畳む）は葉が1か所で決める。
 import { 補足の中身, 補足を段に分ける, 長い補足か } from "./card-note-format.js";
 import { showCardFace } from "./card-face-display.js";
@@ -46,13 +46,14 @@ export function openCardNoteModal(cardId, opts = {}) {
   const img = document.createElement("div");
   img.className = "card-note-image";
   showCardFace(img, cardId, getCardImagePath(cardId));
-  img.setAttribute("aria-label", opts.名前 || def.name);
+  img.setAttribute("aria-label", opts.名前 || getCardName(def.id) || def.name);
 
   const textCol = document.createElement("div");
   textCol.className = "card-note-text-col";
   const title = document.createElement("div");
   title.className = "card-note-title";
-  title.textContent = opts.名前 || def.name;
+  // 🔴【#1068・続き1141】英語表示では英語名を出す（main.js 側は続き1125 で直してある）。
+  title.textContent = opts.名前 || getCardName(def.id) || def.name;
   textCol.append(title);
   // 🔴🔴【#918 / #919・続き940】補足の見せ方は card-note-format.js が1か所で決める。
   //   ①「特になし」だけなら**何も出さない**（見出しの下に「特になし」は何の説明にもならない）

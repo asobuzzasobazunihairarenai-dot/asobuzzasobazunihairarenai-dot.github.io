@@ -6,6 +6,7 @@
 // 中央ではなく右上に固定表示しているのは、モーダル表示中も盤面上の「駒がそのカードに
 // 乗っている姿」を隠さずに見えるようにするため。
 
+import { getCardName } from "./card-text.js";
 import { getCardDefinition, getCardImagePath } from "./cards-data.js";
 import { buildCardBox } from "./card-face-display.js";
 import { createCardDetailButton, createModalCloseX } from "./ui-helpers.js";
@@ -101,7 +102,7 @@ export function showCardArrivalModal(cardId, options = {}) {
 
   const box = buildCardBox(cardId, getCardImagePath(cardId));
   box.setAttribute("role", "img");
-  box.setAttribute("aria-label", def.name);
+  box.setAttribute("aria-label", getCardName(def.id) || def.name);
   modal.appendChild(box);
 
   // 🔴【続き908・案E】アイコンのボタンは**1列に並べる**。モーダルは縦並びなので、

@@ -11622,8 +11622,13 @@ function playCardCellLanding(sourceRect, cellLocation, tokenId, landFaceUp = fal
   const flat2d = document.body.classList.contains("diagnostic-flatten-3d");
   const tiltDeg = flat2d ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--table-tilt")) || 42;
   const cosT = Math.max(0.35, Math.cos((tiltDeg * Math.PI) / 180));
-  const baseW = cardRect.width;
-  const baseH = cardRect.height / cosT; // rotateXで縦がcosT倍に潰れる分を逆算して基準を伸ばす
+  // 🔴【#1057 #1066・続き1141】文字を描く時は箱を正方形に（理由は playCardLiftToHand の方に
+  //   詳しく書いた。実測でマスは比 1.032＝上下が3%切れる。手札ほどではないが同じ家族）。
+  const 生W2 = cardRect.width;
+  const 生H2 = cardRect.height / cosT; // rotateXで縦がcosT倍に潰れる分を逆算して基準を伸ばす
+  const 正方形2 = !!(landFaceUp && token実?.cardId);
+  const baseW = 正方形2 ? Math.min(生W2, 生H2) : 生W2;
+  const baseH = 正方形2 ? Math.min(生W2, 生H2) : 生H2;
   ghost.style.width = `${stageDelta(baseW)}px`;
   ghost.style.height = `${stageDelta(baseH)}px`;
   const from = stageClientToLocal(sourceRect.left + sourceRect.width / 2, sourceRect.top + sourceRect.height / 2);
@@ -11706,8 +11711,20 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
   const flat2d = document.body.classList.contains("diagnostic-flatten-3d");
   const tiltDeg = flat2d ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--table-tilt")) || 42;
   const cosT = Math.max(0.35, Math.cos((tiltDeg * Math.PI) / 180));
-  const baseW = sourceRect.width;
-  const baseH = sourceRect.height / cosT;
+  // 🔴🔴【#1044 → #1057 #1066・続き1141】**文字を描く時は箱を正方形にする。**
+  //   報告は3回目（#1044 を続き1118 で直したが、あれは flyGhost の方だけで、
+  //   **盤面→手札はこの関数（playCardLiftToHand）を通る**ので効いていなかった）。
+  //   このゲームの札は**正方形**。ところが飛び元のマスは傾きで縦が潰れており、
+  //   /cosT で起こした値も正方形になるとは限らない（実測で縦長）。
+  //   showCardFace は中で `background-size: cover` を使うので、**箱が正方形でないと
+  //   絵の長い方がはみ出して切れる**＝「カードの両端が見切れる」。
+  //   ⇒ 文字を描く時だけ min(幅, 高さ) の正方形にする（contain と同じ結果）。
+  //   ⚠ 絵を敷くだけの道（cardId が無い時）は今までどおり（CSS の contain が効く）。
+  const 生W = sourceRect.width;
+  const 生H = sourceRect.height / cosT;
+  const 正方形 = !!cardId;
+  const baseW = 正方形 ? Math.min(生W, 生H) : 生W;
+  const baseH = 正方形 ? Math.min(生W, 生H) : 生H;
   ghost.style.width = `${stageDelta(baseW)}px`;
   ghost.style.height = `${stageDelta(baseH)}px`;
   const from = stageClientToLocal(sourceRect.left + sourceRect.width / 2, sourceRect.top + sourceRect.height / 2);
@@ -11985,6 +12002,14 @@ export function debugOpenPlayerPick(candidates, hint, options) {
 // 【#866・続き887】同じ棚: カードの補足を外から出せるようにする（本物は長押しから出るが、
 //   「覆いが開いたら片付くか」を測るのに長押しの再現まで要らない）。
 //   ⚠ アプリ側のどこからも呼んでいない。
+// 🔴【#1057 #1066・続き1141】飛んでいる札の形を測るための口（遊びには使わない）。
+//   本物の持ち上がり（マス/手札 → 手札）をその場で起こす。
+export function debugLiftCardToHand(sourceSelector, player = "A", cardId = null) {
+  const el = document.querySelector(sourceSelector);
+  if (!el) return false;
+  playCardLiftToHand(el.getBoundingClientRect(), player, null, null, { cardId });
+  return true;
+}
 export function debugShowCardNote(cardId) {
   return showCardNoteModal(cardId);
 }
