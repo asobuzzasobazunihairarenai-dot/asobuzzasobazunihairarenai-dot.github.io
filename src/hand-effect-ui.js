@@ -630,7 +630,20 @@ export function showHandEffectOptionPicker(cardId, optionsWithUsability, onReady
     modal.appendChild(peekBtn);
 
     const list = document.createElement("div");
-    list.className = "hand-effect-option-picker-list";
+    // 🔴【#1042・続き1132】**短い選択肢がたくさんある時は横に並べる。**
+    //   報告「スクロールなしのモーダルのがいいかも」。ピーターフッドの「１枚〜７枚」は
+    //   7つが縦に積まれるので、スマホ横向きでは**5つしか入らず、残りはスクロール**だった
+    //   （#583 で窓の中をスクロールできるようにしたのは、その場しのぎだった）。
+    //   ⚠ **短い時だけ**。長い文の選択肢（効果の説明文）を横に並べると、かえって読めない。
+    //   ⚠ 3つ以下なら縦のままで困らないので触らない（見た目を無駄に変えない）。
+    const 並び = (() => {
+      try {
+        const ls = optionsWithUsability.map((o) => String(o?.label ?? ""));
+        if (ls.length < 4) return "";
+        return ls.every((x) => x.length <= 8) ? " is-grid" : "";
+      } catch (err) { return ""; }
+    })();
+    list.className = "hand-effect-option-picker-list" + 並び;
     // 🔴【#552・2026-11-11】**このモーダルには逃げ道が無い**（✕も覆いのキャンセルも無い＝
     //   カード効果はキャンセルできないので意図的）。だから「全部の選択肢が押せない」状態に
     //   なると**そのターンが完全に詰む**。実際に治安悪化で起きた（渡す側が印を付け忘れていた）。

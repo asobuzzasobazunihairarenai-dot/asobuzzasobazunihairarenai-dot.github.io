@@ -13498,6 +13498,18 @@ body.theme-light .draw-targets-modal-name {
   gap: 0.5rem;
   width: 100%;
 }
+/* 🔴【#1042・続き1132】短い選択肢がたくさんある時は横に並べる（スクロールさせない）。
+   ⚠ 1行に3つ。窓は min(20rem, 90vw) なので、7択なら3段で収まる。
+   ⚠ 縦積みのまま残る場合（長い文・3つ以下）は1ミリも変わらない。 */
+.hand-effect-option-picker-list.is-grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.hand-effect-option-picker-list.is-grid > .hand-effect-option-picker-btn {
+  flex: 1 1 calc(33.333% - 0.34rem);
+  min-width: calc(33.333% - 0.34rem);
+  text-align: center;
+}
 .hand-effect-option-picker-btn {
   padding: 0.6rem 0.8rem;
   background: rgba(var(--so7-accent), 0.2);

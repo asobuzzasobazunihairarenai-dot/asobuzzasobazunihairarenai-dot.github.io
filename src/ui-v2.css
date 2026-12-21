@@ -2567,6 +2567,30 @@ body.ui-v2 .self-status-hand-count {
    ⚠ 組み立ては options-menu.js の applyOptionsRailV2 が作る（v2 の時だけ）。
      ここは見た目だけ。既定（?ui=0）には1行も効かない。
    ──────────────────────────────────────────────────────────────────────── */
+/* 🔴【#1047・続き1133】**画面ぜんぶがスクロールするのをやめ、中の列だけが動くようにした。**
+   報告「設定画面がスクロールになっています！**画面全体のスクロールはブラウザ感を助長する**
+   のでなくしたい。**画面の一部ならいい**」。
+   ⇒ パネルを縦の2段（上＝戻る・見出し／下＝左の見出し列と右の中身）にして、
+     **下の段の中だけ**に `overflow-y: auto` を持たせた。上の「← 戻る」と見出しは動かない。
+   ⚠ `min-height: 0` が要る——flex の子は既定で中身より縮まないので、これが無いと
+     **下の段が伸びきってパネルごとスクロールに戻る**（直し自体が無効になる）。
+   ⚠ 当たるのは**詳細設定の形**だけ（applyOptionsRailV2 が作る .options-v2-wrap がある時）。
+     基本設定の1画面目は7つのボタンだけなので今までどおり。 */
+body.ui-v2 #options-menu-panel {
+  display: flex;
+  flex-direction: column;
+}
+body.ui-v2 #options-menu-panel > .options-v2-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+body.ui-v2 .options-v2-rail,
+body.ui-v2 .options-v2-body {
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 body.ui-v2 .options-v2-wrap {
   display: grid;
   grid-template-columns: 13.5rem minmax(0, 1fr);
