@@ -5296,8 +5296,9 @@ export const CASES = [
       { kind: "called", name: "endCurrentPhase" },
     ],
   },
-  // 誰かの白きカゲ（到達）。「これを捨てる。このマスから十字方向の計１２マスに山札から
-  // １枚ずつ裏向きで置く。それらをすべてオープンする。」
+  // 誰かの白きカゲ（到達）。印刷された札の文（＝正本・HP のカード画像で確認）:
+  // 「このマスから十字方向計１２マスに山札からカードを裏向きで１枚ずつ置く
+  //   （**プレイヤーのいるマスを除く**）。それらのカードをすべてオープンする。このカードを捨てる。」
   {
     name: "誰かの白きカゲ(到達): これを捨て、十字方向の12マスに1枚ずつ置いて全部オープンする",
     kind: "arrival",
@@ -5320,6 +5321,43 @@ export const CASES = [
       { kind: "boardCardCount", n: 12 },
       { kind: "deckLen", n: 1 },
       { kind: "cardAtCell", row: 0, col: 3, faceUp: true },  // 十字の一番遠い所まで届く
+      { kind: "cardAtCell", row: 6, col: 3, faceUp: true },
+      { kind: "cardAtCell", row: 3, col: 0, faceUp: true },
+      { kind: "cardAtCell", row: 3, col: 6, faceUp: true },
+    ],
+  },
+  // 🔴🔴【#1061・続き1148】**プレイヤーのいるマスには置かない。**
+  //   ユーザー指摘（HP の正式なカード効果文）で分かった。駒のいるマスにも置いていたので、
+  //   置いた札がそのマスの一番上になって**他人の駒が勝手に到達していた**。
+  //   ⚠ 「除く」であって「そこで止まる」ではないので、**その先のマスには置く**。
+  //     (1,3) に B の駒を置いた筋書きで、(1,3) は空・(0,3) には置かれる、を両方見る。
+  {
+    name: "誰かの白きカゲ(到達): プレイヤーのいるマスは飛ばし、その先には置く",
+    kind: "arrival",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A", turnNumber: 5,
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "pieceB", kind: "piece", player: "B", location: { zone: "cell", row: 1, col: 3 } },
+        { id: "self", kind: "card", cardId: "ex0-white-someones-shadow", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+      ],
+      piles: {
+        deck: ["red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad", "red-jump-pad"],
+        eternal: [], first: [], discard: [],
+      },
+    },
+    ctx: { player: "A", cardId: "ex0-white-someones-shadow", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: {},
+    expect: [
+      { kind: "tokenGone", id: "self" },
+      // 🔴 12 − 1（B の駒がいる (1,3)）＝ **11枚**。旧の作りだと 12 になる。
+      { kind: "boardCardCount", n: 11 },
+      { kind: "deckLen", n: 2 },
+      // 🔴 B のマスには1枚も置かれない（ここが今回の肝）。
+      { kind: "cellStackOrder", row: 1, col: 3, cards: [] },
+      // 🔴 その先（0,3）には置かれる＝「除く」であって「止まる」ではない。
+      { kind: "cardAtCell", row: 0, col: 3, faceUp: true },
+      // 対照: ほかの3方向は今までどおり一番遠い所まで届く。
       { kind: "cardAtCell", row: 6, col: 3, faceUp: true },
       { kind: "cardAtCell", row: 3, col: 0, faceUp: true },
       { kind: "cardAtCell", row: 3, col: 6, faceUp: true },

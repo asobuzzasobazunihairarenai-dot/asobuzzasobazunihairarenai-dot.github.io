@@ -4754,8 +4754,13 @@ async function runAction(action, ctx, helpers) {
       return true;
     }
     case VERBS.PLACE_DECK_CARDS_IN_CROSS_AND_OPEN_ALL: {
-      // 誰かの白きカゲ（0th拡張）到達効果。「このマスから十字方向の計１２マスに山札から
-      //   １枚ずつ裏向きで置く。それらをすべてオープンする。」
+      // 誰かの白きカゲ（0th拡張）到達効果。印刷された札の文（＝正本）はこう:
+      //   「このマスから十字方向計１２マスに山札からカードを裏向きで１枚ずつ置く
+      //     （**プレイヤーのいるマスを除く**）。それらのカードをすべてオープンする。
+      //     このカードを捨てる。」
+      // 🔴🔴【#1061・続き1148】**（プレイヤーのいるマスを除く）を落としていた。**
+      //   ユーザー指摘（HP のカード画像）で分かった。駒のいるマスにも置いていたので、
+      //   置いた札がそのマスの一番上になって**他人の駒が勝手に到達していた**。
       // ⓘ 「十字方向」＝上下左右の4方向。7×7 なのでどの方向も最大3マス＝4×3＝12マス。
       //   盤の外へ出る分は置けない（善処の原則）。
       const here = ctx.pieceLocation;
@@ -4767,6 +4772,9 @@ async function runAction(action, ctx, helpers) {
           const row = here.row + dr * step;
           const col = here.col + dc * step;
           if (!inBounds(row, col)) break;
+          // 🔴【#1061】駒のいるマスは**飛ばす**（その先はそのまま続ける＝「除く」であって
+          //   「そこで止まる」ではない）。
+          if (hasPieceAt(row, col)) continue;
           for (let k = 0; k < (action.count ?? 1); k++) {
             await helpers.placeFromDeck({ zone: "cell", row, col });
             const top = findTopCardAtCell(row, col);
@@ -4779,18 +4787,10 @@ async function runAction(action, ctx, helpers) {
         const tk = getState().tokens.find((x) => x.id === id);
         if (tk && !tk.faceUp) await helpers.flipCard?.(id);
       }
-      // 🔴 駒がいるマスで新しい一番上が表向きになったら**到達する**（用語集「到達」。
-      //   サフラン＝FLIP_UP_TO_N_WITHIN_RANGE が既にこの形で、ユーザー報告を受けて
-      //   直した前例がある）。置いた札がそのマスの一番上である時だけ。
-      for (const id of 置いた) {
-        const tk = getState().tokens.find((x) => x.id === id);
-        if (!tk || tk.location.zone !== "cell") continue;
-        const { row, col } = tk.location;
-        if (!hasPieceAt(row, col)) continue;
-        if (findTopCardAtCell(row, col)?.id !== id) continue;
-        const piece = findPieceAtCell(row, col);
-        await helpers.triggerArrivalAtIfFaceUp?.({ zone: "cell", row, col }, piece?.player ?? null);
-      }
+      // 🔴【#1061】ここには「駒のいるマスで一番上が表向きになったら到達させる」後始末が
+      //   在ったが、**駒のいるマスには1枚も置かなくなった**ので起こり得ない（消した）。
+      //   ⚠ サフラン（FLIP_UP_TO_N_WITHIN_RANGE）の方はいまも駒のマスをめくるので、
+      //     あちらの到達の後始末は**そのまま必要**。
       return true;
     }
     case VERBS.PUBLIC_DRAW_TO_BOTTOM_OF_CHOSEN_CELL: {

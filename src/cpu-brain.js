@@ -714,6 +714,25 @@ function activeOpponentGateCells(state, seat) {
 //     効果でハンドフェイズへ戻った後（＝移動済み）は惜しくないが、その見分けは付かないので
 //     **安全側（撃たない）**に倒す——2枚ドローを見送る損より、払った札と2マス移動を
 //     捨てる損の方が大きい。
+
+// 🔴🔴【#1048・続き1148】追色コストを**なないろの欠片でしか払えない**か。
+//   ユーザー指摘「CPUがなないろの欠片2枚持ちでセレナーデを使ったが、**コストに欠片を捨てて**
+//   いる。欠片2枚でロックするのもセレナーデで1枚ロックするのも勝利への歩みは同じなら、
+//   欠片2枚ロック（＋2枚ドロー）の方が得では？」——**そのとおり**。
+//   欠片は「すべての色」なので、同色の札が他に無いと**追色コストに食われる**。
+//   ⚠ 欠片が**2枚**ある時だけ効かせる——1枚しか無い時は「2枚ロック」が使えないので、
+//     欠片をコストに使ってでもロックを進める方が得（欠片はロックフェイズでは
+//     ロックできない札なので、抱えていても色は増えない）。
+function 追色を欠片でしか払えないか(state, seat, cardId) {
+  const 色 = getCardDefinition(cardId)?.color;
+  if (!色) return false;
+  const 手札 = 手札の札(state, seat);
+  const 欠片 = 手札.filter((t) => t.cardId === "rainbow-shard").length;
+  if (欠片 < 2) return false;
+  const 同色のほか = 手札.some((t) => t.cardId !== "rainbow-shard" && getCardDefinition(t.cardId)?.color === 色);
+  return !同色のほか;
+}
+
 function ターンを捨てるのは惜しいか(state, seat) {
   return isMovementBoostActiveThisTurn(seat);
 }
@@ -1726,6 +1745,9 @@ function handEffectValueFor(card, seat, state, handCount) {
       return !isCpuPeekAllowed() && faceDownCardWithin(state, seat, 2) ? 1 : 0;
     case "first-pink": // セレナーデ: 【追色1】手札を1枚ロック（最後のロック以外）。ロックフェイズとは別にもう1色進む＝
       // 勝利へ明確に前進。使用可否（ロックできる手札あり＋追色コスト＋1ターン1回）はcanUseHandEffectが担保。
+      // 🔴【#1048】ただし**コストに欠片を食う**なら撃たない（上の説明）。欠片2枚の
+      //   「2枚ロック＋2枚ドロー」の方が、同じ1色ぶんの前進に2枚のドローが付く。
+      if (追色を欠片でしか払えないか(state, seat, card.cardId)) return 0;
       return 3;
     // --- F: ハイリスク系（ユーザー要望2026-08-10。厳しめ条件で、危険が低い時だけ使う）---
     case "yellow-gamble": { // ザ・ギャンブル: 宣言色が公開ドローに出ると手札全捨て。CPUは残枚数が最少の2色を宣言する

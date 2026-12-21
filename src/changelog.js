@@ -56,21 +56,27 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-21",
-    summary: ["割り込みの窓に「あと何秒」が出ます", "小さなお知らせのカードも長押しで詳細が見られます", "設定の「詳細設定」が、大きな札を選ぶ形になりました", "設定の最初の画面は、今までどおりの並びのままです"],
-    summaryEn: ["The interrupt window now shows how long you have", "Long-press a card in the small notices to open its details", "The detailed settings are now a board of large cards", "The first settings screen keeps its familiar layout"],
+    summary: [
+      "ロックエリアから選ぶ時は、そこへ寄るようになりました","割り込みの窓に「あと何秒」が出ます", "小さなお知らせのカードも長押しで詳細が見られます", "設定の「詳細設定」が、大きな札を選ぶ形になりました", "設定の最初の画面は、今までどおりの並びのままです"],
+    summaryEn: [
+      "The camera now moves to the lock area when you pick from it","The interrupt window now shows how long you have", "Long-press a card in the small notices to open its details", "The detailed settings are now a board of large cards", "The first settings screen keeps its familiar layout"],
     items: [
+      "相手のロックエリアからカードを選ぶ場面で、画面がそのロックエリアへ寄るようになりました。案内の帯と重なって見づらかったのが解消します。選び終わると元の眺めに戻ります。演出を切っている方・動きを控える設定の端末では寄りません。",
       "「いつでも使える」カードの割り込みの窓に、自動で消えるまでの残り秒と、減っていく帯を出しました。待っていいのか急ぐのかが分かります。",
       "「〜が捨てました」などの小さなお知らせに出るカードの絵を、長押し（マウスは押しっぱなし）するとカードの詳細が開くようにしました。",
       "⚙オプションの「詳細設定」を作り直しました。まず大きな札を並べた一覧が出て、押した札の中身だけが画面いっぱいに出ます。画面ごとスクロールすることはもうありません。1画面に入りきらない時は、下の「＜ 1 / 2 ＞」でめくれます。",
       "設定の最初の画面は、札にせず今までどおりの並びのままにしました（一度札にしてみましたが、こちらのほうが見やすいというご意見をいただいたので戻しました）。入りきらない時は、下のページ送りでめくれます。",
     ],
     itemsEn: [
+      "When you pick a card from a lock area, the view now moves in close to it, so the prompt banner no longer covers it. The view returns to normal once you have chosen. It stays put if you have turned effects off or your device prefers reduced motion.",
       "The interrupt window for anytime-usable cards now shows the seconds left before it closes, with a shrinking bar, so you can tell whether to wait or hurry.",
       "Long-pressing (or press-and-holding with a mouse) a card shown in the small notices such as “… discarded” now opens that card's details.",
       "Rebuilt the detailed settings. A board of large cards comes first, and tapping one fills the screen with just that group. The page no longer scrolls as a whole; when a group does not fit, flip it with “< 1 / 2 >” at the bottom.",
       "The first settings screen keeps its familiar layout (we tried tiles there, then went back after feedback that the old layout was easier to read). When it does not all fit, flip pages at the bottom.",
     ],
         fixes: [
+      "「誰かの白きカゲ」の十字が、プレイヤーのいるマスにもカードを置いていたのを直しました（カードに書かれているとおり、そのマスは除きます）。",
+      "CPUがセレナーデを使う時に、なないろの欠片をコストに捨ててしまうことがあったのを直しました。",
       "色者の演出がまだ盤面に出ているうちに、次のターンの告知が出てしまうことがあったのを直しました。",
       "駒が移動し終わった時に、一瞬だけ駒が大きくなって見えたのを直しました。",
       "数を選ぶ画面で、選択肢が縦に長く並んでスクロールが要ったのを、横に並べて収まるようにしました。",
@@ -94,6 +100,8 @@ export const CHANGELOG = [
       "CPUが「このターンは２マス移動」の札を使った直後に、自分でターンを終える札を使ってしまうことがあったのを直しました。",
     ],
     fixesEn: [
+      "Someone's White Shadow no longer places cards on spaces with a player on them (the card says to skip them).",
+      "Fixed the CPU discarding a Rainbow Shard to pay for Serenade.",
       "Fixed the next turn being announced while the Color Bearer effect was still playing on the board.",
       "Fixed pieces looking like they grew for an instant as they finished moving.",
       "Number choices now sit side by side instead of in one long scrolling column.",

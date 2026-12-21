@@ -10943,6 +10943,24 @@ function requestCellChoiceForEffectOnce(candidates, hint, options = {}) {
     // 🔴【#1004・続き1048】**案内の方にも「誰が選ぶのか」を渡す**（すぐ上の cpuSelecting と
     //   同じ pickerOwner(options.owner)）。渡さないと既定の「優先権の持ち主」で判断され、
     //   相手の手番に割り込んで選ぶ場面では優先権が相手（CPU）なので案内だけ消える。
+    // 🔴🔴【#1041・続き1148・ユーザー判断①】**候補がロックエリアなら、そこへ寄る。**
+    //   報告「『選んでください』のモーダルとロックエリアが被っていて見にくい。
+    //   ロックエリアにズームするのはどう？」。案内の帯は画面の決まった所に出るので、
+    //   **盤面の方を動かして**重なりを解く。
+    //   ⚠ **候補が全部ロックスロットの時だけ**（盤面のマスが混ざる選択で寄ると、
+    //     #384 の「寄ったせいで画面の外の札に手が届かない」をまた起こす）。
+    //   ⚠ CPU が選ぶ番は寄らない（そもそもハイライトも案内も出していない）。
+    //   ⚠ 演出を切っている人・動きを控える端末では寄らない（cinematicAllows）。
+    //   ⚠ 寄ったかどうかを覚えておき、**どの経路で閉じても必ず戻す**（下の resolve）。
+    const ロック候補 = entries.filter((e) => e.loc?.zone === "lock");
+    let ロックへ寄った = false;
+    if (!cpuSelecting && ロック候補.length > 0 && ロック候補.length === entries.length && cinematicAllows("highlight")) {
+      const 寄り先 = ロック候補[0].el?.closest(".lock-area") || ロック候補[0].el;
+      if (寄り先) {
+        ロックへ寄った = true;
+        void focusCameraOnElement(寄り先, { zoom: 1.22, ms: 420 });
+      }
+    }
     if (hint) showEffectPickerHint(hint, pickerOwner(options.owner));
     if (options.allowSkip && !cpuSelecting) showEffectSkipButton(options.skipLabel ?? t("game.pick.noMore"));
     // 🔴【#744 / #765・続き801】「おまかせ」。**眠っていた showEffectAutoButton を使う**
@@ -10978,6 +10996,8 @@ function requestCellChoiceForEffectOnce(candidates, hint, options = {}) {
         hideEffectPickerHint();
         hideEffectSkipButton();
         hideEffectAutoButton(); // 【#744 / #765・続き801】どの経路でもここを通る
+        // 🔴【#1041】寄っていたら必ず戻す（抱えていても戻す＝選び終わったら全体を見せる）。
+        if (ロックへ寄った) void cameraHomeForPicking({ respectHold: false });
         resolve(loc);
         // ロック候補のミニロックハイライトを即座に消す（解決後）。
         updateMiniLockArea();
