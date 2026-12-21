@@ -56,13 +56,17 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-21",
-    summary: ["設定の「詳細設定」が、大きな札を選ぶ形になりました", "設定の最初の画面は、今までどおりの並びのままです"],
-    summaryEn: ["The detailed settings are now a board of large cards", "The first settings screen keeps its familiar layout"],
+    summary: ["割り込みの窓に「あと何秒」が出ます", "小さなお知らせのカードも長押しで詳細が見られます", "設定の「詳細設定」が、大きな札を選ぶ形になりました", "設定の最初の画面は、今までどおりの並びのままです"],
+    summaryEn: ["The interrupt window now shows how long you have", "Long-press a card in the small notices to open its details", "The detailed settings are now a board of large cards", "The first settings screen keeps its familiar layout"],
     items: [
+      "「いつでも使える」カードの割り込みの窓に、自動で消えるまでの残り秒と、減っていく帯を出しました。待っていいのか急ぐのかが分かります。",
+      "「〜が捨てました」などの小さなお知らせに出るカードの絵を、長押し（マウスは押しっぱなし）するとカードの詳細が開くようにしました。",
       "⚙オプションの「詳細設定」を作り直しました。まず大きな札を並べた一覧が出て、押した札の中身だけが画面いっぱいに出ます。画面ごとスクロールすることはもうありません。1画面に入りきらない時は、下の「＜ 1 / 2 ＞」でめくれます。",
       "設定の最初の画面は、札にせず今までどおりの並びのままにしました（一度札にしてみましたが、こちらのほうが見やすいというご意見をいただいたので戻しました）。入りきらない時は、下のページ送りでめくれます。",
     ],
     itemsEn: [
+      "The interrupt window for anytime-usable cards now shows the seconds left before it closes, with a shrinking bar, so you can tell whether to wait or hurry.",
+      "Long-pressing (or press-and-holding with a mouse) a card shown in the small notices such as “… discarded” now opens that card's details.",
       "Rebuilt the detailed settings. A board of large cards comes first, and tapping one fills the screen with just that group. The page no longer scrolls as a whole; when a group does not fit, flip it with “< 1 / 2 >” at the bottom.",
       "The first settings screen keeps its familiar layout (we tried tiles there, then went back after feedback that the old layout was easier to read). When it does not all fit, flip pages at the bottom.",
     ],
@@ -79,6 +83,13 @@ export const CHANGELOG = [
       "英語表示なのにカード名が日本語のまま出ていた所を直しました（効果のお知らせ・ゲート侵攻・カードの詳細・マイデッキ編集）。",
       "「不思議な果実」の補足が「奇数」のままでしたが、デジタル版は偶数枚なので書き直しました。",
       "カードが手札に入る時、飛んでいるカードの左右が切れていたのを直しました。",
+      "対局中の山札一覧に、その対局に出てくるカードが載っていないことがあったのを直しました。",
+      "パックが真横を向いたまま、紙のように薄く見えたままになることがあったのを直しました。",
+      "ペットが左右に歩く時、後ろ向きに歩いて見えたのを直しました。",
+      "まとめて何枚も捨てた時、カードが消える演出が2種類混ざっていたのをそろえました。",
+      "リーチキャンセル待ちの間に、割り込みの入／切ボタンが消えていたのを直しました。",
+      "ゲート侵攻の演出の上に次のフェイズの案内が重なって出ていたのを直しました。",
+      "設定の最初の画面は、下のページ移動ボタンをやめて、そのままスクロールで読めるようにしました。",
     ],
     fixesEn: [
       "Fixed the next turn being announced while the Color Bearer effect was still playing on the board.",
@@ -93,6 +104,13 @@ export const CHANGELOG = [
       "Fixed card names still showing in Japanese while playing in English (effect notices, gate invasion, card details, deck builder).",
       "“Mysterious Fruit” still explained odd numbers; the digital version uses an even number of cards, so the note was rewritten.",
       "Fixed the left and right edges of a card being cut off while it flies into your hand.",
+      "Fixed the in-game deck list sometimes missing cards that actually appear in that game.",
+      "Fixed a booster pack sometimes staying edge-on, so it looked paper-thin.",
+      "Fixed pets looking like they walk backwards when moving left or right.",
+      "Fixed two different vanishing effects being mixed when several cards are discarded at once.",
+      "Fixed the interrupt on/off button disappearing while a final-lock approval was pending.",
+      "Fixed the next-phase notice appearing on top of the gate invasion scene.",
+      "The first settings screen scrolls again instead of showing page buttons at the bottom.",
     ],
     devItems: [
       "🔴🔴【#1057 #1066・続き1141】「手札に加わる時のカードの左右が見切れてます」＝**#1044 の3回目**。続き1118 は `flyGhost` の方だけを直していたが、**盤面/手札 → 手札は `playCardLiftToHand`** を通る。🔴 原因を数字で押さえた: 飛び元ごとに箱の比を実測したところ、**手札の札は 44.8x37（起こすと 44.8x49.8 ＝比 0.899 の縦長）**——`showCardFace` は中で `background-size: cover` を使うので、**縦長の箱では絵の左右が切れる**。（マスは 1.032・ロックは 1.085 で、こちらは上下がわずかに切れていた。）⇒ 文字を描く時だけ **min(幅, 高さ) の正方形**にする。着地の方（`playCardCellLanding`）も同じ形に直した。測るための口 `debugLiftCardToHand` を足した。実測 OK 6 / NG 0。A/B: 正方形にする2行だけ戻すと **56.0x62.3（比 0.899）**＝報告の形がそのまま再現。",

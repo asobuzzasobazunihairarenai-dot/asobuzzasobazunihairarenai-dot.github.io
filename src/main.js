@@ -1272,7 +1272,50 @@ function buildPlayerZone(side, player, isSelf) {
 // カードを捨てる瞬間、そのカードの位置・サイズで霧散(焼失)演出を出す（残骸はその場から上へ立ち上る）。
 // 中身が分かる(cardId既知)手札/公開エリアのカードだけ——オンラインで裏向き/マスク中のカードや、
 // ロック中カードの破棄(色落ちキャット等、盤面のカード)は対象外。fire-and-forget（実際の破棄は別途進む）。
+// 🔴🔴【#1067・続き1143】**まとめて捨てる時は、全部おなじ見た目にする。**
+//   報告「革命で5枚捨てた時、割れる演出と燃える演出が混ざる」。原因は下の分かれ道で、
+//   **1枚目だけ重い霧散（燃える）・2枚目から軽い砕け（割れる）**になっていた
+//   （#441 の手当てで、同時に何枚も霧散すると端末が落ちるので軽い方へ逃がしてある）。
+//   ⇒ **100ms だけ待って枚数を数え**、2枚以上なら全部を軽い方で出す。1枚なら今までどおり。
+//   🔴 **場所（矩形）は待たずにその場で控える**——待っている間に描き直しが走ると
+//     札はもう DOM から消えていて、後から測ると「演出が1つも出ない」になる。
+const 捨てる待ち = [];
+let 捨てる待ちの予約 = 0;
+const 捨てるのをまとめる待ちms = 100;
 function playHandCardBurn(tokenId) {
+  try {
+    const token = getState().tokens.find((t) => t.id === tokenId);
+    if (!token || token.kind !== "card" || !token.cardId) return;
+    if (token.location?.zone !== "hand" && token.location?.zone !== "publicDraw") return;
+    if (!getCardDefinition(token.cardId)) return; // 中身不明(マスク)は出さない
+    const clientRect = cardElRectForToken(tokenId);
+    if (!clientRect || clientRect.width < 1) return;
+    const s2 = toStageLocalRect(clientRect);
+    捨てる待ち.push({ id: tokenId, cardId: token.cardId, zone: token.location?.zone, stageRect: s2 });
+    if (捨てる待ちの予約) return;
+    捨てる待ちの予約 = setTimeout(() => {
+      捨てる待ちの予約 = 0;
+      const まとめ = 捨てる待ち.splice(0, 捨てる待ち.length);
+      if (!まとめ.length) return;
+      // 2枚以上、または既に霧散が生きている時は**全部まとめて軽い方**（#441 の家族）。
+      if (まとめ.length > 1 || getCardDissolveLoad() >= 1) {
+        spawnBoardCardDiscardBurst(まとめ, { sound: false });
+        return;
+      }
+      const v = まとめ[0];
+      playCardDissolve(v.cardId, {
+        atRect: { x: v.stageRect.left, y: v.stageRect.top, w: v.stageRect.right - v.stageRect.left, h: v.stageRect.bottom - v.stageRect.top },
+        inPlace: true,
+      });
+    }, 捨てるのをまとめる待ちms);
+  } catch (_) {
+    /* 演出失敗は無視（破棄自体には影響しない） */
+  }
+}
+
+// 旧 playHandCardBurn の本体。いまは誰も呼んでいないが、
+// **公開済みの道筋を消さない**ために形だけ残す（中身は上の新しい道が全部やる）。
+function 手札の1枚を消す(tokenId, 軽く) {
   try {
     const token = getState().tokens.find((t) => t.id === tokenId);
     if (!token || token.kind !== "card" || !token.cardId) return;
@@ -1294,7 +1337,7 @@ function playHandCardBurn(tokenId) {
     //
     // 直し: 既に霧散が生きている間は、**その軽い方**（1枚あたりDOM数個）に回す。
     // 1枚ずつ使う普段の見た目は**今までと一字も変わらない**（0枚の時は従来どおり）。
-    if (getCardDissolveLoad() >= 1) {
+    if (軽く || getCardDissolveLoad() >= 1) {
       spawnBoardCardDiscardBurst([{ id: tokenId, cardId: token.cardId, zone: token.location?.zone }], { sound: false });
       return;
     }
@@ -8448,9 +8491,14 @@ function spawnBoardCardDiscardBurst(victims, options = {}) {
   let shown = 0;
   for (let i = 0; i < list.length; i++) {
     const v = list[i];
-    const rect = cardElRectForToken(v.id); // この時点の DOM はまだ前回の描画＝消える前の位置
-    if (!rect || rect.width < 2) continue;
-    const s = toStageLocalRect(rect);
+    // 🔴【#1067・続き1143】呼ぶ側が**先に控えておいた場所**があればそれを使う
+    //   （まとめて捨てる時は少し待ってから出すので、その頃には札が DOM から消えている）。
+    let s = v.stageRect || null;
+    if (!s) {
+      const rect = cardElRectForToken(v.id); // この時点の DOM はまだ前回の描画＝消える前の位置
+      if (!rect || rect.width < 2) continue;
+      s = toStageLocalRect(rect);
+    }
     const w = s.right - s.left;
     const h = s.bottom - s.top;
     const tone = discardBurstToneFor(v);
@@ -12139,6 +12187,7 @@ export function isAnyEffectProcessingBusy() {
 let anytimeInterruptQueue = []; // ローカル対戦で複数プレイヤー分を順番に見せるための待ち行列
 let anytimeInterruptModalEl = null;
 let anytimeInterruptTimer = null;
+let anytimeInterruptCountdownTimer = null; // 【#1040】残り秒の書き換え（閉じる時に必ず止める）
 // 🔴【2026-11-11・ユーザー提案】**割り込みモーダルを出している間は、その席に優先権を預ける。**
 //   それまでは「モーダルは出ているのに優先権は手番プレイヤーのまま」だった。つまり、
 //   **考えている間ずっと相手の持ち時間が減っていく**（#491・#500 でロック宣言がこの窓の
@@ -12191,6 +12240,8 @@ function getAnytimeUsableHandTokensFor(player) {
 function closeAnytimeInterruptModal() {
   clearTimeout(anytimeInterruptTimer);
   anytimeInterruptTimer = null;
+  clearInterval(anytimeInterruptCountdownTimer);
+  anytimeInterruptCountdownTimer = null;
   releaseAnytimeInterruptPriority(); // 預かっていた優先権を必ず返す（取り残すと膠着する）
   anytimeInterruptModalEl?.remove();
   anytimeInterruptModalEl = null;
@@ -12298,6 +12349,13 @@ function advanceAnytimeInterruptQueue() {
   showAnytimeInterruptModal(player, tokens);
 }
 
+// 実測の台から、割り込みの窓とまとめ捨ての見た目を確かめるための口（遊びには使わない）。
+export function debugShowAnytimeInterruptModal(player, tokens) {
+  showAnytimeInterruptModal(player, tokens);
+}
+export function debugBurnHandCards(tokenIds) {
+  for (const id of tokenIds) playHandCardBurn(id);
+}
 function showAnytimeInterruptModal(player, tokens) {
   closeAnytimeInterruptModal();
   const modal = document.createElement("div");
@@ -12404,6 +12462,24 @@ function showAnytimeInterruptModal(player, tokens) {
     optOutDone.style.display = "";
   });
 
+  // 🔴【#1040・続き1143】ユーザー要望「割り込みモーダルに**自動で消えるまでの**
+  //   カウントダウンがあるといい」。⇒ 残り秒と、減っていく帯を足す。
+  //   ⚠ 帯は CSS の animation 1本（毎コマ JS を走らせない＝#348 の家族）。
+  //   ⚠ 時間そのものは今までどおり ANYTIME_INTERRUPT_MODAL_DURATION_MS が唯一の正で、
+  //     ここはその値を見て表示するだけ（2か所に書かない＝続き1112 の教訓）。
+  const 残り = document.createElement("div");
+  残り.className = "anytime-interrupt-countdown";
+  const 残りの帯 = document.createElement("div");
+  残りの帯.className = "anytime-interrupt-countdown-bar";
+  残りの帯.style.setProperty("--anytime-ms", ANYTIME_INTERRUPT_MODAL_DURATION_MS + "ms");
+  const 残りの字 = document.createElement("div");
+  残りの字.className = "anytime-interrupt-countdown-text";
+  const 秒を書く = (ms) => { 残りの字.textContent = t("game.anytime.countdown", { n: Math.max(0, Math.ceil(ms / 1000)) }); };
+  秒を書く(ANYTIME_INTERRUPT_MODAL_DURATION_MS);
+  残り.append(残りの帯, 残りの字);
+  modal.appendChild(残り);
+  const 終わり = Date.now() + ANYTIME_INTERRUPT_MODAL_DURATION_MS;
+  anytimeInterruptCountdownTimer = setInterval(() => 秒を書く(終わり - Date.now()), 250);
   document.body.appendChild(modal);
   anytimeInterruptModalEl = modal;
   takeAnytimeInterruptPriority(player); // 出している間はこの席が考える番
@@ -26499,7 +26575,13 @@ subscribe(() => {
 subscribe(() => {
   try {
     const seat = getSelfSeat();
-    setAnytimeInterruptToggleAvailable(!!seat && getAnytimeUsableHandTokensFor(seat).length > 0);
+    // 🔴【#1063・続き1143】**リーチキャンセル待ちの間も出す。**
+    //   報告「リーチキャンセル待ちなのに割り込みのオンオフボタンが出ない」。
+    //   それまでの出し分けは「いつでも使える札を持っているか」だけを見ていたが、
+    //   リーチキャンセル（最後のロックの承認待ち）で使う札＝ゴメンナサイッ！等は
+    //   **その数え方に入らない**ので、いちばん割り込みたい場面で切り替えが消えていた。
+    const リーチ待ち = !!getState().pendingFinalLock?.queue?.length;
+    setAnytimeInterruptToggleAvailable(!!seat && (リーチ待ち || getAnytimeUsableHandTokensFor(seat).length > 0));
   } catch (err) {
     console.error("setAnytimeInterruptToggleAvailable failed", err);
   }

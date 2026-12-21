@@ -6,7 +6,7 @@
 // のid配列）」だけ。将来docs/game-state-design.mdの本格的なGameState設計へ拡張し、オンライン
 // 非同期化する際は同じactionをサーバーに送って同期する流れにそのまま乗せる想定。
 
-import { getDeckNormalCards, getEternalCards, getFirstCards, ETERNAL_CARDS, getCardDefinition } from "./cards-data.js";
+import { getDeckNormalCards, rerollDeckNormalCards, getEternalCards, getFirstCards, ETERNAL_CARDS, getCardDefinition } from "./cards-data.js";
 import { setMyStackSuspended } from "./my-stack.js"; // マイ山札（続き725）。import を1つも持たない葉なので循環しない
 import { COLORS, GATE_POSITIONS, SEAT_ORDER, SEAT_TO_SIDE } from "./board-layout.js";
 import { logAction, registerTurnInfoProvider } from "./action-log.js";
@@ -47,6 +47,9 @@ function expandDeck(cardDefs) {
 }
 
 function createInitialState() {
+  // 🔴【#1060・続き1142】新しい対局＝山札の中身をここで1回だけ引き直す。
+  //   以降は同じ配列が返るので、**山札・盤面・山札一覧がそろう**。
+  rerollDeckNormalCards();
   const tokens = [];
   for (const p of PIECE_START) {
     tokens.push({ id: uid("piece"), kind: "piece", color: p.color, location: p.location });
@@ -516,6 +519,8 @@ function reduce(current, action) {
     // 組み立て直すため、現在ある駒・カード（手札含む）を全て消し、山札・エターナル・
     // ファーストの3つの山を新しくシャッフルし直す（捨て場は空にする）。
     case "RESET_GAME": {
+      // 🔴【#1060・続き1142】組み直し＝ここも新しい対局なので引き直す。
+      rerollDeckNormalCards();
       return {
         tokens: [],
         piles: {

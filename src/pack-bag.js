@@ -200,6 +200,24 @@ function 回せるようにする(pack, flip) {
     書く(角, true);
   };
   for (const ev of ["pointerup", "pointercancel", "pointerleave"]) pack.addEventListener(ev, 離す);
+  // 🔴🔴【#1056・続き1143】「右側のパックに厚みが無い」＝**真横を向いたまま止まっていた**。
+  //   指を離した時の「いちばん近い面で止める」が走らないと、90度のまま残る＝紙が線に見える。
+  //   指を離した合図を **pack の上でしか聞いていなかった**ので、取り逃すと直らなかった:
+  //     ・捕まえ（setPointerCapture）に失敗した時は、外で離すと pack には届かない
+  //     ・捕まえに成功していても、途中で横取りされると lostpointercapture だけが来る
+  //   ⇒ **窓（window）でも聞く**。⚠ どちらで聞いても 離す() は1回しか効かない
+  //     （つかんだ が null なら素通りする）ので、二重に走る心配は無い。
+  for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, 離す);
+  pack.addEventListener("lostpointercapture", 離す);
+  // 🔴 それでも取り逃した時のための用心＝**動きが止まって1.2秒たったら面で止める**。
+  //   指が触れている間は動くたびに数え直すので、ふつうの操作では走らない。
+  let 見張り = 0;
+  const 数え直す = () => {
+    clearTimeout(見張り);
+    見張り = setTimeout(() => { if (つかんだ) 離す(); }, 1200);
+  };
+  pack.addEventListener("pointerdown", 数え直す);
+  pack.addEventListener("pointermove", 数え直す);
   pack.addEventListener("click", () => {
     // ⚠ なぞった後の click は無視する（押さないと、払っただけで余計に回る＝続き847 と同じ）。
     if (動いた > 6) { 動いた = 0; return; }

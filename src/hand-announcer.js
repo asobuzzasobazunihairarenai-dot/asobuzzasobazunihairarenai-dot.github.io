@@ -7,6 +7,7 @@ import { getCardDefinition, getCardImagePath, getCardBackImagePath } from "./car
 import { getCardName } from "./card-text.js"; // UI英語化フェーズ6: 表示用カード名（英語版があればそちら）
 import { t } from "./ui-text.js";
 import { showCardFace } from "./card-face-display.js";
+import { attachCardHoverPreview } from "./card-hover-preview.js"; // 【#1059】長押しでカード詳細
 import { getPlayerName } from "./player-identity.js";
 import { createOpenGuard } from "./ui-helpers.js";
 import { getSelfSeat, isOnlineMode } from "./online.js";
@@ -153,6 +154,10 @@ async function showToast(innerHTML, opts = {}) {
   content.querySelectorAll(".hand-pickup-toast-img[data-cardface-id]").forEach((el) => {
     const id = el.dataset.cardfaceId;
     showCardFace(el, id, getCardImagePath(id));
+    // 🔴【#1059・続き1143】ユーザー要望「右に畳んだミニモーダルのカード画像を
+    //   **長押しでカード詳細**が出るといい」。続き1109 で作った仕掛けをそのまま当てる
+    //   （マウスは重ねると拡大・押しっぱなしで詳細／指は長押しで詳細）。
+    attachCardHoverPreview(el, id);
   });
   requestAnimationFrame(() => toast.classList.add("show"));
   const timer = setTimeout(stow, flashDurationMs());

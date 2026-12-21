@@ -20,11 +20,15 @@ const MODEL_URLS = {
 };
 
 // 向き → Y軸まわりの回転。モデルは +Z（カメラの方）を向いて作られている。
+// 🔴🔴【#1058・続き1143】「キュービットが後ろ方向に歩いている」＝**左右が逆だった**。
+//   Y軸まわりに θ 回すと、顔の向き (0,0,1) は (sinθ, 0, cosθ) へ動く。
+//   ⇒ **+90度で顔は画面の右（+X）**。「右へ歩く＝right」なので right が +90度。
+//   それまでは left に +90度を当てていたので、左へ歩く時に右を向いていた（＝後ろ歩き）。
 const FACING_TURN = {
   front: 0,
   back: Math.PI,
-  left: Math.PI / 2,
-  right: -Math.PI / 2,
+  left: -Math.PI / 2,
+  right: Math.PI / 2,
 };
 
 let enabled = isPet3dEnabledSetting();

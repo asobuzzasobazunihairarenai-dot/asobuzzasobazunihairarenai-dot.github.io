@@ -34882,3 +34882,36 @@ body.is-phone-device .shop-item-gift {
   50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
 }
 .gift-reveal-backdrop.is-calm .gift-reveal-halo { display: none; }
+
+/* 🔴【#1040・続き1143】割り込みの窓の「あと何秒で消えるか」。
+   ⚠ 文字色は決め打ちしない（明暗2テーマ＝教訓15）。窓の文字色をそのまま継ぐ。
+   ⚠ 帯は CSS の animation 1本だけ（毎コマ JS を走らせない）。 */
+.anytime-interrupt-countdown {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+.anytime-interrupt-countdown-bar {
+  width: 100%;
+  height: 0.28rem;
+  border-radius: 0.14rem;
+  background: currentColor;
+  opacity: 0.75;
+  transform-origin: left center;
+  animation: anytime-interrupt-countdown-kf var(--anytime-ms, 6000ms) linear forwards;
+}
+.anytime-interrupt-countdown-text {
+  font-size: 0.72rem;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes anytime-interrupt-countdown-kf {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+/* 動きを控える端末では帯を動かさない（残り秒の数字だけで伝わる）。 */
+@media (prefers-reduced-motion: reduce) {
+  .anytime-interrupt-countdown-bar { animation: none; opacity: 0.35; }
+}

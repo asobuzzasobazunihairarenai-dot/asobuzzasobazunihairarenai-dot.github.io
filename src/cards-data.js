@@ -204,7 +204,28 @@ const CARD_BY_ID = new Map(ALL_CARDS.map((c) => [c.id, c]));
 //     ⚠ 山札に入れられるのは**7枚**（ONLY の「1種類1枚まで」ではない＝ユーザー判断 2026-11-21）。
 export const MY_STACK_SETS = [NORMAL_CARDS, EX0_NORMAL_CARDS, FIRST_ED_NORMAL_CARDS, CF_NORMAL_CARDS];
 
+// 🔴🔴【#1060・続き1142】**この対局の山札の中身は1回だけ決めて、ずっと同じものを返す。**
+//   「まぜる」の山札は白黒を **Math.random() で選び直す**ので、呼ぶたびに顔ぶれが変わっていた。
+//   呼ぶ所は3つ（state.js の山札・リセット・SETUP_FILL_BOARD）＋ deck-viewer の一覧 ＝
+//   **山札・盤面・一覧がそれぞれ別の抽選**になり、「対局に出た札が一覧に無い」（報告 #1060）
+//   が起きていた。⇒ セット（とマイ山札）が同じ間は**同じ配列を返す**。
+//   ⚠ 新しい対局のたびに引き直したいので、state.js の対局開始で rerollDeckNormalCards() を呼ぶ。
+let 山札の写し = null;
+function 山札の鍵() {
+  return getCardSet() + "|" + (isMyStackActive() ? JSON.stringify(getMyStackRecipe()) : "");
+}
+// 新しい対局を始める時に呼ぶ（次の getDeckNormalCards でもう一度抽選する）。
+export function rerollDeckNormalCards() {
+  山札の写し = null;
+}
 export function getDeckNormalCards() {
+  const 鍵 = 山札の鍵();
+  if (山札の写し && 山札の写し.鍵 === 鍵) return 山札の写し.list;
+  const list = 山札を組む();
+  山札の写し = { 鍵, list };
+  return list;
+}
+function 山札を組む() {
   // 🔴【続き725】マイ山札。**色ごとの合計は標準と同じまま**、その色の中の内訳だけ差し替える。
   //   ⚠ オンラインでは my-stack.js 側が黙っている（山札を組むのはサーバーだけなので）。
   if (isMyStackActive()) {

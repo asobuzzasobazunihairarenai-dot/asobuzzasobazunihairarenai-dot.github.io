@@ -1772,9 +1772,22 @@ export function initOptionsMenu() {
       //   ここは項目が6つしかなく、開いた直後にそのまま触れるのが取り柄の画面なので、
       //   札にすると「押す → 開く」が1回ぶん増えるだけだった。
       //   ⚠ 詳細設定の札（applyOptionsTilesV3）はそのまま。入らない分は続き1137 のページ送り。
-      applyBasicPagerV3(panel);
+      // 🔴🔴【続き1144・ユーザー判断】「**今画面下部にページ移動ボタンが出るけど、
+      //   これをやるくらいならスクロールのがマシ**」⇒ **基本設定のページ送りをやめた**。
+      //   送っていただいた絵のとおり、ページ送りは**1つの並びを見出しの途中で切る**ので
+      //   かえって読みにくかった（詳細設定は群ごとに切れるので札＋ページ送りのまま）。
+      //   ⚠ 代わりに**この画面だけ巻物を許す**（下の is-basic-scroll）。
+      //     「画面全体のスクロールは嫌」（#1047）に反するように見えるが、**ユーザーが
+      //     この画面についてはスクロールの方がよいと決めた**ので、その判断に従う。
+      panel.classList.add("is-basic-scroll");
+      panel.classList.remove("is-v3", "is-v3-overflow");
+      for (const el of panel.querySelectorAll(".options-v3-pager")) el.remove();
+      for (const el of panel.querySelectorAll(".is-v3-hidden")) el.classList.remove("is-v3-hidden");
       return;
     }
+
+    // 🔴【続き1144】詳細設定へ移る時は、基本設定の巻物の印を必ず外す（取り残すと札が巻物になる）。
+    panel.classList.remove("is-basic-scroll");
 
     // --- ここから下は詳細設定ビュー。「困りごと」ごとの折りたたみ（入れ子なし・1階層のみ） ---
 

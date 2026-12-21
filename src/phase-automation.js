@@ -55,7 +55,7 @@ import { logAction } from "./action-log.js";
 import { isAutoPhaseSkipEnabled, onAutoPhaseSkipChange } from "./auto-phase-skip-setting.js";
 import { isCpuBattleActive } from "./cpu-battle-state.js";
 // 【#266】盤面の演出・中央のお知らせが出ている間はフェイズを進めない（下記 reconcile 参照）。
-import { isBoardAnimationPlaying, isNoticeQueueBusy, isPhaseAnnounceVisible, describeCenterBlocker, isCenterBusyNow } from "./anim-gate.js";
+import { isBoardAnimationPlaying, isNoticeQueueBusy, isPhaseAnnounceVisible, describeCenterBlocker, isCenterBusyNow, waitForNoticeSlot } from "./anim-gate.js";
 
 // フェイズ自動進行が「今どの席を対象に動くか」。通常は自分の席（getSelfSeat）。ただしローカルの
 // CPU戦では、自分(A)だけでなくCPU(C)の番も自動で流したいので、その時だけ「今のターン
@@ -866,7 +866,28 @@ function getAdjacentEmptyCells(pieceLocation) {
 function phaseDescription(phase) {
   return t(phase === "lock" ? "phaseautomation.L544" : phase === "hand" ? "phaseautomation.L545" : "phaseautomation.L546");
 }
+// 🔴🔴【#1050・続き1143】**中央がふさがっている間は、フェイズの案内を出さない。**
+//   報告「ゲート侵攻した時に次のロックフェイズの案内が出た」。ゲート侵攻の見せ場は
+//   画面の中央で進むのに、この案内は**何も見ずにその場で出していた**ので上に重なっていた。
+//   ⇒ ①ゲート侵攻のキューが動いている間は待つ ②ほかの見せ場・お知らせも待つ
+//     （waitForNoticeSlot＝ターンの告知が使っているのと同じ順番待ち。上限つきなので止まらない）。
+//   ⚠ 音も一緒に遅らせる（音だけ先に鳴ると、何の音か分からない）。
+//   ⚠ 待っている間にフェイズが変わっていたら**出さない**（古い案内を出さない）。
 function announcePhase(phase) {
+  const いまの合図 = () => getDisplayedPhase();
+  const 出す = () => {
+    if (いまの合図() !== phase) return;
+    announcePhaseNow(phase);
+  };
+  if (!isGateInvasionQueueActive() && !isCenterBusyNow()) {
+    出す();
+    return;
+  }
+  Promise.resolve(waitForNoticeSlot())
+    .then(出す)
+    .catch(() => 出す());
+}
+function announcePhaseNow(phase) {
   playSound("turnSwitch");
   const el = document.createElement("div");
   el.className = "phase-announce-toast";

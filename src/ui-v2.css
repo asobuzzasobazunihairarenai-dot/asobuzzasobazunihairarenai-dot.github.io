@@ -3450,3 +3450,11 @@ body.ui-v2 #options-menu-panel.is-v3 > #options-menu-back {
 }
 /* 札には開閉の三角を出さない（札は開く入口であって、折りたたみではない）。 */
 body.ui-v2 .options-v3-tile .options-menu-details-title::before { content: none; }
+
+/* 🔴【続き1144・ユーザー判断】基本設定は**ページ送りをやめて巻物に戻す**
+   （「ページ移動ボタンを出すくらいならスクロールのがマシ」）。
+   ⚠ 詳細設定（札）は今までどおり巻物にしない。 */
+body.ui-v2 #options-menu-panel.is-basic-scroll {
+  overflow-y: auto;
+  display: block;
+}
