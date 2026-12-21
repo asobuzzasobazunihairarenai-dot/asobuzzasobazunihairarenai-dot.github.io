@@ -177,6 +177,114 @@ function buildSectionTitle(text) {
 //     この関数が失敗しても applyOptionsRailV2（左の列）に戻るだけで設定は消えない。
 //   ⚠ 管理者向けの行は**元から isAdminUser() の時しか作られない**（管理者へ寄せる 参照）
 //     ので、ここで隠す必要は無い＝一般の人の札には最初から出ない。
+// 🔴🔴【続き1137・ユーザー報告「通常の設定画面も項目を広げるとスクロールなしなので、
+//   下側が見れなくなります」】基本設定（1画面目）にも**同じページ送り**を付ける。
+//   ⚠ **並びは1つも変えない**（札にもしない）——ここは「開いた直後にそのまま触れる」
+//     のが取り柄の画面（続き299）。やるのは「入らない分を次のページへ送る」だけ。
+//   ⚠ 中の箱を**包まない**。`#options-menu-panel.is-basic-view > .options-menu-details` のように
+//     **直下を指す規則**（#318）が たくさん在るので、包むと見た目が丸ごと崩れる。
+//   ⚠ 折りたたみを開け閉めすると高さが変わるので、**その都度数え直し、
+//     いま触った箱が居るページへ移る**（勝手に別のページへ飛ばされないため）。
+function applyBasicPagerV3(panel) {
+  try {
+    if (!panel || !document.body.classList.contains("ui-v2")) return false;
+    const 戻る = panel.querySelector("#options-menu-back");
+    const 題 = [...panel.children].find((el) => el.classList?.contains("options-menu-section-title")) || null;
+    const 送り = document.createElement("div");
+    送り.className = "options-v3-pager";
+    送り.hidden = true;
+    let 総頁 = 1, 今の頁 = 0;
+    // 🔴🔴【実測で判明】**「同じ物か」で外してはいけない。「種類」で外す。**
+    //   画面は何度も描き直され、そのたびに新しいページ送りができる。
+    //   古い回の見張りが残っていると、そちらは**新しいページ送りを「自分のではない」と
+    //   見なして隠してしまう**（実際に、送りが display:none になって押せなくなった）。
+    const 対象 = () => [...panel.children].filter((el) => el !== 戻る && el !== 題
+      && !el.classList.contains("options-v3-pager") && !el.classList.contains("options-menu-section-title"));
+    const 頁を見せる = (p) => {
+      今の頁 = Math.max(0, Math.min(総頁 - 1, p));
+      for (const el of 対象()) el.classList.toggle("is-v3-hidden", Number(el.dataset.v3Page || 0) !== 今の頁);
+      送り.querySelector(".options-v3-pager-now").textContent = (今の頁 + 1) + " / " + 総頁;
+      送り.querySelector(".options-v3-pager-prev").disabled = 今の頁 === 0;
+      送り.querySelector(".options-v3-pager-next").disabled = 今の頁 >= 総頁 - 1;
+    };
+    const 頁を組む = (居たい) => {
+      const 子 = 対象();
+      for (const el of 子) { el.classList.remove("is-v3-hidden"); delete el.dataset.v3Page; }
+      panel.classList.remove("is-v3-overflow");
+      送り.hidden = true;
+      const cs = getComputedStyle(panel);
+      // ⚠ 入る高さ＝パネルの中身の高さ から、上の2つと送りと余白を引く。
+      //   （getBoundingClientRect は画面の倍率が掛かるので使わない＝続き1122 の罠）
+      const 入る = panel.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0)
+        - (戻る ? 戻る.offsetHeight : 0) - (題 ? 題.offsetHeight : 0) - 48;
+      if (入る <= 0 || !子.length) return;
+      let 頁 = 0, 積 = 0, 最大 = 0;
+      for (const el of 子) {
+        const h = el.offsetHeight + 10;
+        最大 = Math.max(最大, h);
+        if (積 > 0 && 積 + h > 入る) { 頁++; 積 = 0; }
+        el.dataset.v3Page = String(頁);
+        積 += h;
+      }
+      総頁 = 頁 + 1;
+      if (最大 > 入る) panel.classList.add("is-v3-overflow"); // 1つで画面を超える時だけ巻物を許す
+      if (総頁 > 1) 送り.hidden = false;
+      const 行き先 = 居たい && 居たい.dataset.v3Page != null ? Number(居たい.dataset.v3Page) : 今の頁;
+      頁を見せる(行き先);
+      // 🔴🔴【実測で足した】**見積もりが足りないことがある**（ページ送りの高さ・行の余白・
+      //   折り返しの増減）。実測で 23px あふれた。⇒ **出してから実際のあふれを測り、
+      //   その分だけ入る高さを削って数え直す**（多くても3回で止める＝無限に回らない）。
+      let 余り = panel.scrollHeight - panel.clientHeight;
+      let 回 = 0;
+      while (余り > 0 && 回 < 3) {
+        const 詰める = 余り + 6;
+        let p = 0, 積2 = 0;
+        for (const el of 子) {
+          const h = el.offsetHeight + 10;
+          if (積2 > 0 && 積2 + h > 入る - 詰める * (回 + 1)) { p++; 積2 = 0; }
+          el.dataset.v3Page = String(p);
+          積2 += h;
+        }
+        総頁 = p + 1;
+        if (総頁 > 1) 送り.hidden = false;
+        頁を見せる(Math.min(今の頁, 総頁 - 1));
+        余り = panel.scrollHeight - panel.clientHeight;
+        回++;
+      }
+    };
+    for (const [名, 役] of [["options-v3-pager-prev", -1], ["options-v3-pager-next", 1]]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = 名;
+      b.textContent = 役 < 0 ? "＜" : "＞";
+      b.addEventListener("click", () => 頁を見せる(今の頁 + 役));
+      送り.appendChild(b);
+    }
+    {
+      const now = document.createElement("span");
+      now.className = "options-v3-pager-now";
+      送り.insertBefore(now, 送り.lastChild);
+    }
+    panel.appendChild(送り);
+    panel.classList.add("is-v3");
+    // 折りたたみの開け閉め（toggle は上へ伝わらないので**捕まえる段**で受ける）。
+    // 🔴 **見張りは1つだけ**（描き直すたびに足すと、古い回の分まで走る）。
+    //   いちばん新しい「数え直す係」をパネルに預けておき、見張りはそれを呼ぶ。
+    panel.__v3Repage = 頁を組む;
+    if (!panel.dataset.v3PagerBound) {
+      panel.dataset.v3PagerBound = "1";
+      panel.addEventListener("toggle", (e) => {
+        const 箱 = e.target && e.target.closest ? e.target.closest(".options-menu-details") : null;
+        panel.__v3Repage?.(箱 && 箱.parentElement === panel ? 箱 : null);
+      }, true); // toggle は上へ伝わらないので**捕まえる段**で受ける
+    }
+    頁を組む(null);
+    return true;
+  } catch (err) {
+    console.error("applyBasicPagerV3 failed", err); // 失敗したら今までどおり（下の巻物）
+    return false;
+  }
+}
 function applyOptionsTilesV3(panel) {
   try {
     if (!panel || !document.body.classList.contains("ui-v2")) return false;
@@ -304,15 +412,20 @@ function applyOptionsTilesV3(panel) {
     // 「← 戻る」は、群を開いている間は**札の入口へ戻る**。
     // ⚠ パネル側の**捕まえる段**で受ける——同じボタンに後から足した listener は
     //   先に付いている方より後に走るので、そこでは止められない。
-    panel.addEventListener("click", (e) => {
-      if (!panel.classList.contains("is-v3-group-open")) return;
-      const t2 = e.target;
-      if (t2 && t2.closest && t2.closest("#options-menu-back")) {
-        e.preventDefault();
-        e.stopPropagation();
-        閉じる();
-      }
-    }, true);
+    // 🔴 こちらも**見張りは1つだけ**（上と同じ理由）。
+    panel.__v3CloseGroup = 閉じる;
+    if (!panel.dataset.v3BackBound) {
+      panel.dataset.v3BackBound = "1";
+      panel.addEventListener("click", (e) => {
+        if (!panel.classList.contains("is-v3-group-open")) return;
+        const t2 = e.target;
+        if (t2 && t2.closest && t2.closest("#options-menu-back")) {
+          e.preventDefault();
+          e.stopPropagation();
+          panel.__v3CloseGroup?.();
+        }
+      }, true);
+    }
 
     群箱.appendChild(送り);
     送り.hidden = true;
@@ -1612,6 +1725,8 @@ export function initOptionsMenu() {
           window.location.reload();
         })
       );
+      // 🔴【続き1137】基本設定にもページ送りを付ける（下が見えなくなるのを直す）。
+      applyBasicPagerV3(panel);
       return;
     }
 

@@ -3401,7 +3401,9 @@ body.ui-v2 .options-v3-group > .options-menu-details {
 body.ui-v2 .options-v3-group.is-v3-overflow > .options-menu-details { overflow-y: auto; }
 /* ⚠ !important が要る——行の中には**コードに直接 display を書いている**ものがあり
    （時刻の行など）、class だけでは隠せない（続き1135 で同じ所に躓いた）。 */
-body.ui-v2 .options-v3-group .is-v3-hidden { display: none !important; }
+body.ui-v2 #options-menu-panel .is-v3-hidden { display: none !important; }
+/* 🔴【続き1137】1つで画面を超える箱がある時だけ、基本設定の巻物を許す（正直な逃げ道）。 */
+body.ui-v2 #options-menu-panel.is-v3-overflow { overflow-y: auto; }
 body.ui-v2 .options-v3-pager {
   display: flex;
   align-items: center;
@@ -3435,6 +3437,13 @@ body.is-phone-device.ui-v2 #options-menu-panel .options-v3-pager-now { font-size
 
 /* ⚠ パネルが縦の flex になったので、`margin: auto`（#options-menu-panel > *）が
    「← 戻る」を**真ん中へ寄せてしまう**。他の全画面と同じく左上へ戻す。 */
+/* 🔴🔴【続き1137・実測で判明】パネルは縦の flex なので、**あふれている間は中身が
+   押し潰される**（flex の既定は縮む）。実害2つ: ①ページ送りの高さが0になって押せない
+   ②**数える時の高さが潰れた値**になり、ページの分け方が狂う。⇒ 縮ませない。
+   ⚠ 伸び縮みしてよいのは、中で自分の高さを決める .options-v3-stage だけ。 */
+body.ui-v2 #options-menu-panel.is-v3 > * { flex: 0 0 auto; }
+body.ui-v2 #options-menu-panel.is-v3 > .options-v3-stage { flex: 1 1 auto; min-height: 0; }
+
 body.ui-v2 #options-menu-panel.is-v3 > #options-menu-back {
   margin-left: 0;
   margin-right: auto;
