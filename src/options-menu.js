@@ -1200,7 +1200,15 @@ export function initOptionsMenu() {
     // ように見えるバグがあった）。開くたびに最新の値で作り直せば、ログイン直後の読み込みが
     // 完了していればその値が、まだなら暫定のデフォルトが、常に正しく表示される。
     renderContent();
-    panel.style.display = "block";
+    // 🔴🔴【続き1135・ユーザー報告「右側の窓のスクロールが効かず、下が見えない」】
+    //   ここが **"block" と直接書かれていた**ので、CSS の `display: flex` が**一度も効いて
+    //   いなかった**（コードに直接書いた指定は、どの CSS よりも強い）。
+    //   ⇒ 続き1133 で作った「上は動かず、中の列だけが動く」2段の形が**丸ごと無効**で、
+    //     続き1134 で足した overflow:hidden だけが効いていたため、**あふれた分が
+    //     切り落とされて二度と見られない**状態になっていた（＝報告そのもの）。
+    //   ⚠ 他の所が `panel.style.display !== "none"` で開いているかを見ているので、
+    //     空文字にはせず、**いまの見た目に合う値を入れる**。
+    panel.style.display = document.body.classList.contains("ui-v2") ? "flex" : "block";
     backdrop.style.display = "block";
     document.body.classList.add("options-menu-open"); // 上端の装飾帯を前面に保つ（closeのコメント参照）
   }

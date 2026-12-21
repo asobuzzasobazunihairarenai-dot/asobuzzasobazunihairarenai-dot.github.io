@@ -2587,6 +2587,16 @@ body.ui-v2 #options-menu-panel {
 body.ui-v2 #options-menu-panel > .options-v2-wrap {
   flex: 1 1 auto;
   min-height: 0;
+  /* 🔴🔴【続き1135・ユーザー報告「右側の窓のスクロールが効かなくて下が見えない」】
+     この升目は上の規則で `align-items: start` になっている＝**中身の高さのまま伸びる**ので、
+     下の `max-height: 100%` が「中身の高さ」を指してしまい、**はみ出しが0＝スクロールが
+     生まれない**。しかもパネルは overflow:hidden なので、あふれた分は**切り落とされて
+     二度と見られない**（続き1134 で見出しの行を中へ移した分だけ背が伸びて表面化した）。
+     ⇒ **升目の高さを親で決め（minmax(0,1fr)）、中身をその高さまで伸ばす（stretch）**。
+     これで初めて「はみ出し＞0」になり、overflow-y: auto が働く。
+     ⚠ 3つセットで意味を持つ（どれか1つでも欠けると、また切り落としに戻る）。 */
+  align-items: stretch;
+  grid-template-rows: minmax(0, 1fr);
 }
 body.ui-v2 .options-v2-rail,
 body.ui-v2 .options-v2-body {
