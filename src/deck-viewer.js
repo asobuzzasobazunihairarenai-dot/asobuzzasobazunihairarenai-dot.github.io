@@ -547,6 +547,18 @@ export function initDeckViewer() {
       //   対局が始まっていない時は**すべてのカード**（図鑑は読み物なので）。
       中.appendChild(buildDeckSections({ showCount: 枚数, showAll: !枚数 }));
     }
+    // 🔴🔴【#1069・続き1140】**設定より必ず手前に出す。**
+    //   設定のパネルはふだん z-index 1002 だが、**ホーム等の全画面ページが開いている間だけ
+    //   2701 まで上がる**（style.css の body.full-screen-page-active）。この一覧は 2001 なので、
+    //   ホームから設定を開いて一覧を出すと**設定の後ろに隠れ**、うっすら透けて見えていた。
+    //   ⚠ 数字を書き換えるのではなく**その時の設定より上**にする（名簿にしない＝また別の
+    //     画面が上がった時に同じことが起きないように）。設定が閉じていれば今までどおり 2001。
+    const 設定 = document.getElementById("options-menu-panel");
+    const 設定のz = 設定 && getComputedStyle(設定).display !== "none"
+      ? parseInt(getComputedStyle(設定).zIndex, 10) || 0
+      : 0;
+    panel.style.zIndex = String(Math.max(2001, 設定のz + 2));
+    backdrop.style.zIndex = String(Math.max(2000, 設定のz + 1));
     panel.style.display = "block";
     backdrop.style.display = "block";
   }
