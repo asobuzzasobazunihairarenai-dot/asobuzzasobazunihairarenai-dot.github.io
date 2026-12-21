@@ -2579,6 +2579,10 @@ body.ui-v2 .self-status-hand-count {
 body.ui-v2 #options-menu-panel {
   display: flex;
   flex-direction: column;
+  /* ⚠ ここを hidden にできるのは、下の段（.options-v2-wrap）の中で
+     左の見出し列と右の中身がそれぞれ自分でスクロールするから。
+     どちらかの overflow を外すと**中身に手が届かなくなる**ので、必ず3つセットで。 */
+  overflow: hidden;
 }
 body.ui-v2 #options-menu-panel > .options-v2-wrap {
   flex: 1 1 auto;

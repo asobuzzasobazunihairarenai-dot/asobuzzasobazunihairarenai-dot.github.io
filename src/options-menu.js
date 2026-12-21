@@ -175,7 +175,15 @@ function applyOptionsRailV2(panel) {
     if (箱.length < 2) return;
     const 先頭 = panel.firstChild;
     const 見出し行 = [...panel.children].filter((el) => el.classList?.contains("options-menu-section-title"));
-    const 残り = [...panel.children].filter((el) => el !== 先頭 && !見出し行.includes(el));
+    // 🔴🔴【#1047・続き1134・ユーザーの絵で判明】**見出しの行を全部パネル直下に残していた。**
+    //   「アクションログ」「管理者モード」「カード開発モード」などは折りたたみの箱ではなく
+    //   見出しなので、ここで取り除かれて**中の列の外（＝右の中身の下）に居残っていた**。
+    //   そのぶんパネルが画面より高くなり、**画面ぜんぶが巻物**になっていた
+    //   （続き1133 で「下の段だけ動く」形にしたのに直らなかったのはこれが理由。
+    //    台はログインしていないのでこれらの見出しが出ず、はみ出しを再現できていなかった）。
+    //   ⇒ **いちばん上の見出し（「詳細設定」）だけを残し、残りは順番を保ったまま中の列へ**。
+    const 題 = 見出し行[0] || null;
+    const 残り = [...panel.children].filter((el) => el !== 先頭 && el !== 題);
     const wrap = document.createElement("div");
     wrap.className = "options-v2-wrap";
     const rail = document.createElement("div");
@@ -293,7 +301,9 @@ function buildAdvancedSection() {
     t("opt.sec.group.advanced"),
     (content) => {
       const pseudoCpuNote = document.createElement("div");
-      pseudoCpuNote.style.cssText = "font-size: 0.75rem; color: #94a3b8; margin: 0 0 0.3rem; line-height: 1.5;";
+      pseudoCpuNote.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+      pseudoCpuNote.style.cssText = "color: #94a3b8; margin: 0 0 0.3rem; line-height: 1.5;";
+      pseudoCpuNote.style.setProperty("--note-size", "0.75rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
       pseudoCpuNote.textContent =
         "疑似CPUモード（自動選択のテスト用）: オンライン対戦では部屋作成時の" +
         "チェックボックスが対局全体で優先される（下の「有効化」はローカルモード用）。" +
@@ -327,7 +337,9 @@ function buildAdvancedSection() {
       // できるよう0.2〜10秒で調整可能（admin.jsのgetPseudoCpuDeadlineMs、localStorage保存）。
       const pseudoCpuTimeRow = document.createElement("label");
       pseudoCpuTimeRow.style.cssText =
-        "display: flex; align-items: center; gap: 0.5rem; margin: 0.4rem 0 0.2rem; font-size: 0.85rem;";
+        "display: flex; align-items: center; gap: 0.5rem; margin: 0.4rem 0 0.2rem;";
+      pseudoCpuTimeRow.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+      pseudoCpuTimeRow.style.setProperty("--note-size", "0.85rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
       const pseudoCpuTimeLabel = document.createElement("span");
       pseudoCpuTimeLabel.textContent = "疑似CPUの基本時間";
       pseudoCpuTimeLabel.style.cssText = "flex: 1;";
@@ -360,7 +372,9 @@ function buildAdvancedSection() {
       // ここは設定値の編集だけ。
       if (isAdminUser()) {
         const afkTitle = document.createElement("div");
-        afkTitle.style.cssText = "font-size: 0.78rem; color: #fbbf24; margin: 0.9rem 0 0.3rem; font-weight: bold;";
+        afkTitle.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+        afkTitle.style.cssText = "color: #fbbf24; margin: 0.9rem 0 0.3rem; font-weight: bold;";
+        afkTitle.style.setProperty("--note-size", "0.78rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
         afkTitle.textContent = "AFK時のCPU代行（管理者のみ）";
         content.appendChild(afkTitle);
 
@@ -371,7 +385,9 @@ function buildAdvancedSection() {
         );
 
         const afkThRow = document.createElement("label");
-        afkThRow.style.cssText = "display:flex; align-items:center; gap:0.5rem; margin:0.4rem 0 0.2rem; font-size:0.85rem;";
+        afkThRow.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+        afkThRow.style.cssText = "display:flex; align-items:center; gap:0.5rem; margin:0.4rem 0 0.2rem;";
+        afkThRow.style.setProperty("--note-size", "0.85rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
         const afkThLabel = document.createElement("span");
         afkThLabel.textContent = "CPU代行へ切り替える連続タイムアップ回数";
         afkThLabel.style.cssText = "flex:1;";
@@ -393,7 +409,9 @@ function buildAdvancedSection() {
         content.appendChild(afkThRow);
 
         const afkDiffRow = document.createElement("label");
-        afkDiffRow.style.cssText = "display:flex; align-items:center; gap:0.5rem; margin:0.2rem 0; font-size:0.85rem;";
+        afkDiffRow.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+        afkDiffRow.style.cssText = "display:flex; align-items:center; gap:0.5rem; margin:0.2rem 0;";
+        afkDiffRow.style.setProperty("--note-size", "0.85rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
         const afkDiffLabel = document.createElement("span");
         afkDiffLabel.textContent = "代行CPUの強さ";
         afkDiffLabel.style.cssText = "flex:1;";
@@ -915,7 +933,9 @@ function buildLanguageRow() {
   wrap.appendChild(row);
   const note = document.createElement("div");
   note.className = "options-menu-lang-note";
-  note.style.cssText = "font-size: 0.72rem; color: #94a3b8; margin: 0.1rem 0 0.5rem; line-height: 1.5;";
+  note.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+  note.style.cssText = "color: #94a3b8; margin: 0.1rem 0 0.5rem; line-height: 1.5;";
+  note.style.setProperty("--note-size", "0.72rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
   note.textContent = t("opt.langNote");
   wrap.appendChild(note);
   refresh();
@@ -967,7 +987,9 @@ function buildStatsPlayerLinkRow() {
     const done = document.createElement("div");
     done.textContent = t("opt.statsLinkDone");
     // 薄い黄緑だと（既定の）ライトテーマで視認性が悪かったので、濃い緑＋太字に（ユーザー報告）。
-    done.style.cssText = "font-size: 0.85rem; color: #15803d; font-weight: 700;";
+    done.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+    done.style.cssText = "color: #15803d; font-weight: 700;";
+    done.style.setProperty("--note-size", "0.85rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
     actionArea.appendChild(done);
   }
 
@@ -975,7 +997,9 @@ function buildStatsPlayerLinkRow() {
     actionArea.innerHTML = "";
     const note = document.createElement("div");
     note.textContent = t("opt.statsLinkGoogleOnly");
-    note.style.cssText = "font-size: 0.7rem; color: #fca5a5; line-height: 1.4;";
+    note.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+    note.style.cssText = "color: #fca5a5; line-height: 1.4;";
+    note.style.setProperty("--note-size", "0.7rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
     const reloginBtn = document.createElement("button");
     reloginBtn.type = "button";
     reloginBtn.textContent = t("opt.statsLinkReloginGoogle");
@@ -1715,7 +1739,9 @@ export function initOptionsMenu() {
         (content) => {
           content.appendChild(buildCpuDifficultyRow());
           const diffNote = document.createElement("div");
-          diffNote.style.cssText = "font-size: 0.72rem; color: #94a3b8; margin: 0.1rem 0 0.5rem; line-height: 1.5;";
+          diffNote.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+          diffNote.style.cssText = "color: #94a3b8; margin: 0.1rem 0 0.5rem; line-height: 1.5;";
+          diffNote.style.setProperty("--note-size", "0.72rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
           diffNote.textContent =
             t("opt.cpuDifficultyNote");
           content.appendChild(diffNote);
@@ -1749,7 +1775,9 @@ export function initOptionsMenu() {
         t("opt.sec.group.auto"),
         (content) => {
           const note = document.createElement("div");
-          note.style.cssText = "font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.5rem; line-height: 1.5;";
+          note.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+          note.style.cssText = "color: #94a3b8; margin-bottom: 0.5rem; line-height: 1.5;";
+          note.style.setProperty("--note-size", "0.75rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
           // 🔴【続き963】切り替えのスイッチは「🔐 管理者用」へ寄せたので、一般ユーザーには
           //   「ONにすると」で始まらない方を出す（無いスイッチの説明を残さない）。
           note.textContent = isAdminUser() ? t("opt.autoProcessNote") : t("opt.autoProcessNotePlain");
@@ -1805,7 +1833,9 @@ export function initOptionsMenu() {
             }
             autoProcessingCheckboxRow.style.opacity = "0.75";
             const rankedNote = document.createElement("div");
-            rankedNote.style.cssText = "font-size: 0.72rem; color: #fbbf24; margin: 0.2rem 0 0.5rem 0;";
+            rankedNote.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+            rankedNote.style.cssText = "color: #fbbf24; margin: 0.2rem 0 0.5rem 0;";
+            rankedNote.style.setProperty("--note-size", "0.72rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
             rankedNote.textContent = t("opt.rankedAutoFixed");
             管理者へ寄せる(autoProcessingCheckboxRow);
             管理者へ寄せる(rankedNote);
@@ -1857,7 +1887,9 @@ export function initOptionsMenu() {
         t("opt.sec.rankedNotify"),
         (content) => {
           const note = document.createElement("div");
-          note.style.cssText = "font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.5rem; line-height: 1.5;";
+          note.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+          note.style.cssText = "color: #94a3b8; margin-bottom: 0.5rem; line-height: 1.5;";
+          note.style.setProperty("--note-size", "0.75rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
           note.textContent =
             t("opt.rankedNotifyNote");
           content.appendChild(note);
@@ -1873,7 +1905,9 @@ export function initOptionsMenu() {
           let curEnd = win.end;
           const timeRow = document.createElement("div");
           timeRow.style.cssText =
-            "display:flex; align-items:center; gap:0.4rem; margin:0.5rem 0 0.2rem; font-size:0.85rem; flex-wrap:wrap;";
+            "display:flex; align-items:center; gap:0.4rem; margin:0.5rem 0 0.2rem; flex-wrap:wrap;";
+      timeRow.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+      timeRow.style.setProperty("--note-size", "0.85rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
           const timeLabel = document.createElement("span");
           timeLabel.textContent = t("opt.notify.timeLabel");
           const mkHourSelect = (value, onChange) => {
@@ -1904,7 +1938,9 @@ export function initOptionsMenu() {
           content.appendChild(timeRow);
 
           const winNote = document.createElement("div");
-          winNote.style.cssText = "font-size:0.72rem; color:#94a3b8; margin-top:0.3rem; line-height:1.5;";
+          winNote.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
+          winNote.style.cssText = "color:#94a3b8; margin-top:0.3rem; line-height:1.5;";
+          winNote.style.setProperty("--note-size", "0.72rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
           winNote.textContent = t("opt.notify.hint");
           content.appendChild(winNote);
         },

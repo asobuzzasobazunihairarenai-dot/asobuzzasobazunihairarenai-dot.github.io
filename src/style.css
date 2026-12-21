@@ -20996,6 +20996,73 @@ body.is-phone-device .options-menu-sub-label {
   font-size: 1.5rem;
 }
 
+/* 🔴🔴【#1047の続き・続き1134・ユーザー報告「詳細設定の文字がスマホだと所々小さい」】
+   上の 2026-09-06 の手当ては**クラス名の名簿**で、名簿に書いた分だけ大きくなる形だった。
+   その後に足した部品（見た目の重さ・ショートカット・初期化・左の見出し列）は**名簿に
+   入っていない**ので、スマホで実画面 4.3〜5.9px のままだった（実測・7つの見出しを全部開いて数えた）。
+   ⇒ ①**パネルそのものに土台の大きさを置く**（クラスを持たない div / span / option も
+      これを継ぐので、**次に部品を足した人が名簿に書き忘れても小さくならない**）
+     ②漏れていた10種類に、役目に合わせた大きさを明示する。
+   ⚠ 既にある上の規則は**そのまま**（あちらが勝つ＝今までの見た目は1ミリも変わらない）。 */
+body.is-phone-device #options-menu-panel {
+  font-size: 1.5rem;
+}
+/* 左の見出し列は「押して切り替えるもの」なので、本文より大きく。 */
+body.is-phone-device .options-v2-rail-btn {
+  font-size: 1.7rem;
+  min-height: 4.4rem;
+}
+body.is-phone-device .options-gfx-title,
+body.is-phone-device .options-gfx-btn-name,
+body.is-phone-device .options-menu-reset-btn {
+  font-size: 1.6rem;
+}
+body.is-phone-device .options-menu-reset-btn {
+  min-height: 4rem;
+}
+/* 添え書き（説明の小さい文字）。本文より一段小さいまま、読める大きさへ。 */
+body.is-phone-device .options-gfx-btn-desc,
+body.is-phone-device .options-gfx-note,
+body.is-phone-device .options-menu-reset-hint {
+  font-size: 1.5rem;
+}
+body.is-phone-device .options-menu-shortcut-key,
+body.is-phone-device .options-menu-shortcut-preset,
+body.is-phone-device .options-menu-shortcut-clear {
+  font-size: 1.5rem;
+}
+
+/* 🔴【続き1134】**コードの中に直接書かれていた大きさ（inline style）は CSS から直せない。**
+   options-menu.js に 14 か所あり、スマホの打ち消しがまったく効いていなかった。
+   ⇒ 大きさだけを変数（--note-size）へ出し、ここで決める形にした。
+   ⚠ **PCの見た目は1ミリも変えない**（変数にもとの値がそのまま入っている）。
+   ⚠ スマホは 1.9 倍（上の行たちが 1rem → 1.9rem にしているのと同じ割合）。 */
+.options-menu-inline-note {
+  font-size: var(--note-size, 0.75rem);
+}
+body.is-phone-device .options-menu-inline-note {
+  /* ⚠ 2.1 倍。1.9 倍だと実画面 9.5px で、まだ読みづらかった（実測）。 */
+  font-size: calc(var(--note-size, 0.75rem) * 2.1);
+}
+/* 左の見出し列と、時刻などの選ぶ欄。
+   ⚠ `#options-menu-panel` を付けて強さを上げている——ui-v2.css の方が後に読まれるので、
+     クラスだけで書くと**あちらに負けて効かない**（実測で 13.6px のままだった）。 */
+body.is-phone-device #options-menu-panel .options-v2-rail-btn {
+  font-size: 1.7rem;
+  min-height: 4.4rem;
+}
+
+/* ⚠ 字を大きくすると見出しが3行に折り返すので、左の列の幅も広げる
+   （舞台は 1600 幅あるので、右の中身は狭くならない）。 */
+body.is-phone-device #options-menu-panel .options-v2-wrap {
+  grid-template-columns: 19rem minmax(0, 1fr);
+}
+body.is-phone-device #options-menu-panel select,
+body.is-phone-device #options-menu-panel option,
+body.is-phone-device #options-menu-panel input[type="time"] {
+  font-size: 1.5rem;
+}
+
 body.is-phone-device #options-menu-panel {
   transform-origin: top right;
   transform: scale(var(--options-menu-scale-phone, 1));
