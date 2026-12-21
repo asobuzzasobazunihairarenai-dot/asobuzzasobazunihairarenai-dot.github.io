@@ -3356,6 +3356,7 @@ body.ui-v2 #options-menu-panel > .options-v3-stage {
   width: 100%;
   max-width: none;
 }
+/* ── 窓の飾り（四隅のかぎ）の話はここまで。これより下は別の画面の規則。 ── */
 body.ui-v2 .options-v3-tiles {
   flex: 1 1 auto;
   min-height: 0;

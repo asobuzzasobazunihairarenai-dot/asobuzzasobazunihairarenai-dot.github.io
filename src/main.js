@@ -4534,7 +4534,14 @@ function declareColorsForEffect(requirement, cardId, player) {
     // 宣言を代わりに済ませられるようにする。盤面のクリック判定（pointerdownリスナー）は
     // このtypeを素通りさせる（下のガード参照）——このモーダル自身のボタンclickで完結する。
     // cardIdも持たせる（賢いCPUの色宣言が、ザ・ギャンブル=避ける/試練=当てる を区別するため）。
-    activeEffectPicker = { type: "colors", requirement, cardId, resolve: finish };
+    // 🔴🔴【#1062・続き1145】**持ち主を書く。**報告「勝手に試練の儀式の色が選ばれた」。
+    //   持ち主が書いていないと、CPU戦で自分の持ち時間が尽きた時に
+    //   performPriorityTimeoutAutoAction が**代わりに色を決めてしまう**（#1030 と同じ家族）。
+    //   持ち主を書けば、続き1112 の仕組みがそのまま効く＝**人しか答えられない選択の間は
+    //   自分の持ち時間を止め、代行もしない**。
+    //   ⚠ オンラインでは今までどおり代行する（isHumanOnlyPickerPending がオンラインでは
+    //     必ず false＝放置された宣言で対局が止まらないようにするため。#95 の趣旨）。
+    activeEffectPicker = { type: "colors", requirement, cardId, owner: player, resolve: finish };
     // ユーザー要望「作業を促すモーダルには『盤面を見る』ボタンをつけてほしい」
     // （showHandEffectOptionPickerと同じ仕組み）。createBackdrop()はinlineスタイルで
     // 背景色を付けているため、CSSクラスの切り替えではなく直接styleを書き換える。
@@ -12073,6 +12080,14 @@ export function debugShikijaBeats(shikija) {
 //   ⚠ アプリ側からは呼ばない。⚠ オンラインではないので中継は走らない。
 export function debugShikijaNotice(cardId, text, shikija) {
   return announceEffectNoticeForEffect(cardId, text, shikija);
+}
+// 実測の台から色宣言の窓を出す口（遊びには使わない）。
+export function debugDeclareColors(requirement, cardId, player) {
+  return declareColorsForEffect(requirement, cardId, player);
+}
+// 実測の台から「時間切れの自動代行」をその場で走らせる口（遊びには使わない）。
+export function debugRunPriorityTimeoutAutoAction() {
+  return performPriorityTimeoutAutoAction();
 }
 export function debugActivePickerType() {
   return activeEffectPicker ? activeEffectPicker.type : null;

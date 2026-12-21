@@ -34897,7 +34897,7 @@ body.is-phone-device .shop-item-gift {
   width: 100%;
   height: 0.28rem;
   border-radius: 0.14rem;
-  background: currentColor;
+  background-color: currentColor;
   opacity: 0.75;
   transform-origin: left center;
   animation: anytime-interrupt-countdown-kf var(--anytime-ms, 6000ms) linear forwards;
