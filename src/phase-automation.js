@@ -1879,6 +1879,15 @@ let highlightedMoveCellEls = [];
 // ⚠ 壁は pointer-events: none なので、当たり判定（main.js の elementsFromPoint 方式）には
 //   1つも入らない。ゲートマスの台座（buildGatePedestal）と同じ作法。
 const MOVE_GLOW_SIDES = ["n", "s", "w", "e"];
+// 🔴【続き1130】**作った・消したことを知らせる。**
+//   立体ペットが居る時は board-3d がこの光も描く（DOMのままだとペットを貫通するため）。
+//   ところが光は render() の**後**に足すので、誰も作り直しを頼まない。しかも render() は
+//   マスごと作り直すので、**同じ枚数のまま中身が別物に入れ替わる**（実測: 1.2秒で12枚とも別物）。
+//   ⚠ board-3d を import しない（あちらは three.js を抱えている）。合図だけ投げる。
+//   ⚠ 受け手が居なければ何も起きない＝立体ペットを使わない人には1ミリも影響しない。
+function 床の光が変わった() {
+  try { document.dispatchEvent(new CustomEvent("so7-floor-glow-changed")); } catch (err) {}
+}
 function addMovableGlow(el) {
   removeMovableGlow(el);
   for (const side of MOVE_GLOW_SIDES) {
@@ -1891,9 +1900,12 @@ function addMovableGlow(el) {
     ring.className = `so7-move-glow-ring so7-move-glow-ring-${n}`;
     el.appendChild(ring);
   }
+  床の光が変わった();
 }
 function removeMovableGlow(el) {
-  for (const g of el.querySelectorAll(":scope > .so7-move-glow-flame, :scope > .so7-move-glow-ring")) g.remove();
+  const 消した = el.querySelectorAll(":scope > .so7-move-glow-flame, :scope > .so7-move-glow-ring");
+  for (const g of 消した) g.remove();
+  if (消した.length) 床の光が変わった();
 }
 
 // 🔴【続き1106】カード効果でマスを選ばせる時（ジャンプ台・ゴメンナサイッ！の移動先など）も、
