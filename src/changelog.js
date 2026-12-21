@@ -57,10 +57,16 @@ export const CHANGELOG = [
   {
     date: "2026-12-21",
     summary: [
+      "「大盗賊　リトルマウス」は、自分より進んでいる人からしか奪えなくなりました",
+      "「不思議な果実」が「気まぐれな果実」になりました",
       "ロックエリアから選ぶ時は、そこへ寄るようになりました","割り込みの窓に「あと何秒」が出ます", "小さなお知らせのカードも長押しで詳細が見られます", "設定の「詳細設定」が、大きな札を選ぶ形になりました", "設定の最初の画面は、今までどおりの並びのままです"],
     summaryEn: [
+      "“Little Mouse the Thief” now only robs players ahead of you",
+      "“Mysterious Fruit” is now “Whimsical Fruit”",
       "The camera now moves to the lock area when you pick from it","The interrupt window now shows how long you have", "Long-press a card in the small notices to open its details", "The detailed settings are now a board of large cards", "The first settings screen keeps its familiar layout"],
     items: [
+      "「大盗賊　リトルマウスの手癖」が「大盗賊　リトルマウスの義賊術」になり、奪える相手が変わりました。今までは「１番多くロックしているプレイヤー」でしたが、これからは「あなたより多くロックしているプレイヤー」だけを狙えます。勝っている人からしか奪えない＝追いかける側のカードになりました（あなたが１番のときは、使っても何も起きません）。",
+      "「不思議な果実」が「気まぐれな果実」になりました。効果は変わっていません（手札が偶数枚なら１枚ドロー）。紙のカードとは効果がちがうので、名前も分けました。",
       "相手のロックエリアからカードを選ぶ場面で、画面がそのロックエリアへ寄るようになりました。案内の帯と重なって見づらかったのが解消します。選び終わると元の眺めに戻ります。演出を切っている方・動きを控える設定の端末では寄りません。",
       "「いつでも使える」カードの割り込みの窓に、自動で消えるまでの残り秒と、減っていく帯を出しました。待っていいのか急ぐのかが分かります。",
       "「〜が捨てました」などの小さなお知らせに出るカードの絵を、長押し（マウスは押しっぱなし）するとカードの詳細が開くようにしました。",
@@ -68,6 +74,8 @@ export const CHANGELOG = [
       "設定の最初の画面は、札にせず今までどおりの並びのままにしました（一度札にしてみましたが、こちらのほうが見やすいというご意見をいただいたので戻しました）。入りきらない時は、下のページ送りでめくれます。",
     ],
     itemsEn: [
+      "“Little Mouse the Thief -Sticky Fingers-” is now “Little Mouse the Thief -Noble Thievery-”, and it robs a different player. It used to target “the player who has locked the most”; now it can only target “a player who has locked more cards than you”. You can only rob someone ahead of you, so it has become a card for catching up (if you are in the lead, nothing happens).",
+      "“Mysterious Fruit” is now “Whimsical Fruit”. The effect is unchanged (draw 1 if you hold an even number of cards). Its effect differs from the printed card, so it now has its own name.",
       "When you pick a card from a lock area, the view now moves in close to it, so the prompt banner no longer covers it. The view returns to normal once you have chosen. It stays put if you have turned effects off or your device prefers reduced motion.",
       "The interrupt window for anytime-usable cards now shows the seconds left before it closes, with a shrinking bar, so you can tell whether to wait or hurry.",
       "Long-pressing (or press-and-holding with a mouse) a card shown in the small notices such as “… discarded” now opens that card's details.",
@@ -75,6 +83,7 @@ export const CHANGELOG = [
       "The first settings screen keeps its familiar layout (we tried tiles there, then went back after feedback that the old layout was easier to read). When it does not all fit, flip pages at the bottom.",
     ],
         fixes: [
+      "オレンジバスで、自分のいるマスにもカードを置けてしまったのを直しました。",
       "「誰かの白きカゲ」の十字が、プレイヤーのいるマスにもカードを置いていたのを直しました（カードに書かれているとおり、そのマスは除きます）。",
       "CPUがセレナーデを使う時に、なないろの欠片をコストに捨ててしまうことがあったのを直しました。",
       "色者の演出がまだ盤面に出ているうちに、次のターンの告知が出てしまうことがあったのを直しました。",
@@ -100,6 +109,7 @@ export const CHANGELOG = [
       "CPUが「このターンは２マス移動」の札を使った直後に、自分でターンを終える札を使ってしまうことがあったのを直しました。",
     ],
     fixesEn: [
+      "Orange Bus could be placed on the space you are standing on. Fixed.",
       "Someone's White Shadow no longer places cards on spaces with a player on them (the card says to skip them).",
       "Fixed the CPU discarding a Rainbow Shard to pay for Serenade.",
       "Fixed the next turn being announced while the Color Bearer effect was still playing on the board.",

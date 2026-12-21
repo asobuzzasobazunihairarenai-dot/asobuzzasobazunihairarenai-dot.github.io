@@ -1059,7 +1059,9 @@ export const CARD_EFFECTS = {
     },
   },
 
-  // 不思議な果実（桃・4枚）
+  // 気まぐれな果実（桃・4枚）
+  // 🔴【#1049 の回・2026-12-21・ユーザー判断】題を「不思議な果実」から変えた。
+  //   印刷された札とは**効果が3か所ちがう**（下の #494）ので、別の名前にした。
   //   到達効果: 「あなたの手札が偶数枚なら１枚ドロー。」
   //   手札効果: 「あなたの隣の２マス以上にカードが置かれている時に使える。
   //     あなたの右隣の相手が、あなたを１マス移動させる。このフェイズを終了する。」
@@ -1155,7 +1157,7 @@ export const CARD_EFFECTS = {
           source: "self",
           faceUp: true,
           count: 1,
-          destination: { selection: TARGET_SELECTIONS.CHOOSE, excludeAdjacent: true },
+          destination: { selection: TARGET_SELECTIONS.CHOOSE, excludeAdjacent: true, excludeOwnCell: true },
         },
       ],
     },
@@ -1445,16 +1447,18 @@ export const CARD_EFFECTS = {
     },
   },
 
-  // 大盗賊　リトルマウスの手癖（黄・1枚・ONLY）
-  //   到達: 「１番多くロックしているプレイヤーを１人選ぶ。そのプレイヤーの手札から
+  // 大盗賊　リトルマウスの義賊術（黄・1枚・ONLY）
+  //   到達: 「あなたより多くロックしているプレイヤーを１人選ぶ。そのプレイヤーの手札から
   //         無作為に２枚、あなたの手札に加える。」
   //   手札: 「いつでも使える。上記の到達効果を得る。あなたのターンに使ったなら、
   //         このターンを終了する。」
-  // ⚠ 「プレイヤー」＝**自分も含む**（「相手」と書かれていない）。自分が単独で1番多い時は
-  //   自分しか選べず、自分から奪う＝何も起きない。これは literal な読み。
+  // 🔴【#1049・2026-12-21・ユーザー判断】印字は「１番多くロックしているプレイヤー」だったが、
+  //   **デジタル版だけ「あなたより多く」に変えた**（勝っている人しか狙えない＝追う側の札）。
+  //   題も「手癖」→「義賊術」に変えた。AD への報告控えに記載済み。
+  // ⚠ 自分は候補に入らない（自分より多い人だけ＝自分は絶対に当たらない）。
   "ex0-yellow-little-mouse": {
     arrival: {
-      actions: [{ verb: VERBS.STEAL_RANDOM_FROM_MOST_LOCKED, count: 2 }],
+      actions: [{ verb: VERBS.STEAL_RANDOM_FROM_MOST_LOCKED, count: 2, moreThanSelf: true }],
     },
     handEffect: {
       usableAnytime: true,

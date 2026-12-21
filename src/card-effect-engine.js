@@ -625,11 +625,13 @@ function hasKonohanasakuyaTarget(player) {
 //     ——別々に書くと「押せるのに何も起きない」「押せないのに起きるはず」が生える。
 //   ⚠ 自分は対象にならない（カードの文の literal な読み＝動詞側のコメント参照）。
 //   ⚠ 手札が1枚でも奪える（善処の原則・#478 でユーザー確認済み）。0枚の人しかいない時だけ false。
+// 🔴【#1049・2026-12-21】D案にしたので「**あなたより多くロックしている**人」に変わった。
+//   ⚠ この関数は requiresStealTargetUnlessOwnTurn（リトルマウスだけ）から呼ばれる。
+//     盗賊の技 -スティール- は到達だけの札なのでここを通らない。
 function hasStealableMostLockedTarget(player) {
   const players = getState().activePlayers;
-  let 最大 = -1;
-  for (const p of players) 最大 = Math.max(最大, countLockedCardsFor(p));
-  return players.some((p) => p !== player && countLockedCardsFor(p) === 最大 && getHandTokens(p).length > 0);
+  const 私の数 = countLockedCardsFor(player);
+  return players.some((p) => p !== player && countLockedCardsFor(p) > 私の数 && getHandTokens(p).length > 0);
 }
 
 // 🔴【#599・2026-11-12】報告「場にカード埋まってるのでそもそも使えないはずだけど
@@ -1521,6 +1523,10 @@ function getAnyCellWithFaceDownCardCandidates() {
 //   ・excludePieceCells  … 「プレイヤーのいないマス」（迷いの森・厳重警戒）
 //   ・excludeAdjacent    … 「あなたの隣以外」（迷いの森）。「隣」＝前後左右の4マス
 //                           （用語集。斜めも含む「周囲」とは別の概念）
+//   ・excludeOwnCell     … 「（あなたのいるマスを除く）」（オレンジバスの手札効果）。
+//                           🔴 excludePieceCells（プレイヤーのいないマス）とは**別物**——
+//                           あちらは**全員**の駒を避けるが、こちらは**自分の駒だけ**避ける
+//                           （ほかの人の足元には置ける）。
 function getPlaceCardCellCandidates(destination, pieceLocation) {
   let cells = getAllCellCandidates();
   if (destination?.excludeGates) {
@@ -1555,6 +1561,12 @@ function getPlaceCardCellCandidates(destination, pieceLocation) {
       enumerateSurroundingOffsets().map(({ dr, dc }) => pieceLocation.row + dr + "," + (pieceLocation.col + dc))
     );
     cells = cells.filter((c) => 周囲.has(c.row + "," + c.col));
+  }
+  if (destination?.excludeOwnCell) {
+    // 🔴【#1061 の家族】駒の位置が分からない時は**安全側（候補なし）に倒す**
+    //   （絞らずに出すと「自分の足元に置けてしまう」＝ルール違反になる）。
+    if (!pieceLocation || typeof pieceLocation.row !== "number") return [];
+    cells = cells.filter((c) => !(c.row === pieceLocation.row && c.col === pieceLocation.col));
   }
   if (destination?.excludeAdjacent) {
     // 駒の位置が分からない時は絞れない。**安全側（候補なし）に倒す**——
@@ -4321,10 +4333,26 @@ async function runAction(action, ctx, helpers) {
       // ⚠ 「プレイヤー」＝**自分も含む**（「相手」と書かれていない）。自分が単独で1番多い時は
       //   自分しか選べず、自分から奪う＝何も起きない。literal な読み。
       const players = getState().activePlayers;
-      let 最大 = -1;
-      for (const p of players) 最大 = Math.max(最大, countLockedCardsFor(p));
-      const 全候補 = players.filter((p) => countLockedCardsFor(p) === 最大);
-      if (全候補.length === 0) return false;
+      // 🔴【#1049・2026-12-21・ユーザー判断「D案で行こう」】リトルマウス（義賊術）だけは
+      //   「**あなたより多くロックしているプレイヤー**を1人選ぶ」。勝っている人しか狙えない
+      //   ＝追う側の札になる。フレーバー「私はいつか世界から〝不平等〟を頂戴する」に沿う。
+      //   ⚠ 盗賊の技 -スティール-（旧0th）は**今までどおり「1番多く」**なので、
+      //     動詞そのものは変えず、action の印（moreThanSelf）で分ける。
+      const 私の数 = countLockedCardsFor(ctx.player);
+      let 全候補;
+      if (action.moreThanSelf) {
+        全候補 = players.filter((p) => p !== ctx.player && countLockedCardsFor(p) > 私の数);
+        if (全候補.length === 0) {
+          // 誰も自分より多くロックしていない＝不発。**黙らずに理由を見せる**（#639 の趣旨）。
+          await helpers.announceEffectReason?.(ctx.cardId, t("ce.ex0NoOneMoreLocked"));
+          return false;
+        }
+      } else {
+        let 最大 = -1;
+        for (const p of players) 最大 = Math.max(最大, countLockedCardsFor(p));
+        全候補 = players.filter((p) => countLockedCardsFor(p) === 最大);
+        if (全候補.length === 0) return false;
+      }
       // 🔴【#752・続き797】報告「スティールで、手札が0枚の相手も選択肢に入っていた」。
       //   ユーザーの一般方針（#755）「**選んでも何も起きない選択肢は出さない**」。
       //   ⚠ ただし #639 では逆に「候補が1人でも必ず選ばせる（黙って決めない）」と決めている。
@@ -4344,7 +4372,7 @@ async function runAction(action, ctx, helpers) {
       //   ⚠ CPU・持ち時間切れの代行はモーダルを出さずに自動で解決する
       //     （requestPlayerChoiceForEffect が isCpuSelectingNow を見ている）ので、
       //     ここを「必ず聞く」にしても自動の席は止まらない。
-      const target = await helpers.pickPlayer(cands, t("ce.ex0PickMostLocked"));
+      const target = await helpers.pickPlayer(cands, t(action.moreThanSelf ? "ce.ex0PickMoreLocked" : "ce.ex0PickMostLocked"));
       if (!target) return false;
       if (target === ctx.player) {
         await helpers.announceEffectReason?.(ctx.cardId, t("ce.ex0SelfIsMostLocked"));

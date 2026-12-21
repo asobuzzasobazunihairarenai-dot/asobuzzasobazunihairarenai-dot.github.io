@@ -4422,7 +4422,7 @@ export const CASES = [
   // 🔴 候補の数（pickLocationCandidates）も検査する。49マスから何マス外したかで、
   //   「あなたの隣以外」「あなたの周囲以外」が効いているかが分かる。
   {
-    name: "オレンジバス(手札): これをあなたの隣以外のマスに表向きで置く（候補45マス）",
+    name: "オレンジバス(手札): これをあなたの隣以外・あなたのいるマス以外に表向きで置く（候補44マス）",
     kind: "hand",
     cardId: "ex0-orange-bus",
     state: {
@@ -4439,7 +4439,9 @@ export const CASES = [
       { kind: "tokenAtCell", id: "self", row: 0, col: 0 },
       { kind: "tokenFaceUp", id: "self" },
       { kind: "handCount", player: "A", n: 0 },
-      { kind: "called", name: "pickLocationCandidates", arg: "45" }, // 49 − 隣4
+      // 🔴【2026-12-21】印刷された札には「**（あなたのいるマスを除く）**」が在るのに、
+      //   効果文にも実装にも入っていなかった（#1061 と同じ家族）。49 − 隣4 − 自分の足元1 = 44。
+      { kind: "called", name: "pickLocationCandidates", arg: "44" },
     ],
   },
   {
@@ -4829,10 +4831,10 @@ export const CASES = [
       { kind: "called", name: "endTurn", arg: "A" },
     ],
   },
-  // リトルマウス（到達）。「１番多くロックしているプレイヤーを１人選ぶ。そのプレイヤーの
+  // リトルマウス（到達）。「あなたより多くロックしているプレイヤーを１人選ぶ。そのプレイヤーの
   // 手札から無作為に２枚、あなたの手札に加える。」
   {
-    name: "リトルマウス(到達): 1番多くロックしている相手から無作為に2枚奪う",
+    name: "リトルマウス(到達): 自分より多くロックしている相手から無作為に2枚奪う",
     kind: "arrival",
     state: {
       activePlayers: ["A", "B"], turnPlayer: "A", turnNumber: 5,
@@ -4884,7 +4886,7 @@ export const CASES = [
   //   「奪えません」しか出ず「カードが効かなかった」と見えた。**1人でも必ず選ばせる**。
   //   ⚠ 誰が1番多いかは公開情報（ロックエリアは全員に見えている）なので隠し事の漏れにならない。
   {
-    name: "リトルマウス(到達): 自分が単独で1番多い時も対象を1人選ばせる（1人でも必ず聞く）",
+    name: "リトルマウス(到達): 自分が1番多い時は候補が0人＝聞かずに不発（理由を見せる）",
     kind: "arrival",
     state: {
       activePlayers: ["A", "B"], turnPlayer: "A", turnNumber: 5,
@@ -4899,9 +4901,44 @@ export const CASES = [
     ctx: { player: "A", cardId: "ex0-yellow-little-mouse", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
     picks: { player: ["A"] },
     expect: [
-      { kind: "called", name: "pickPlayer", n: 1 }, // 候補が1人でも必ず聞く
-      { kind: "handCount", player: "B", n: 1 }, // 自分からは奪えない＝相手の手札は減らない
+      // 🔴【#1049・2026-12-21・ユーザー判断「D案で行こう」】「**あなたより多く**ロックして
+      //   いるプレイヤー」に変わったので、自分が1番多い時は**候補が0人**＝聞く相手がいない。
+      //   ⚠ 黙って終わらせない（#639 の訴え）——理由のお知らせは出す。
+      { kind: "called", name: "pickPlayer", n: 0 },
+      { kind: "handCount", player: "B", n: 1 }, // 相手の手札は減らない
       { kind: "handCount", player: "A", n: 1 }, // 到達した自分自身だけ
+    ],
+  },
+  // 🔴【#1049・2026-12-21・ユーザー判断「D案で行こう」】**同じ枚数の人は候補に入らない**。
+  //   ここが「1番多く」との分かれ目なので、対照として固定する。
+  //   A=1枚 / B=1枚（同じ＝入らない）/ C=2枚（自分より多い＝これだけ）。
+  {
+    name: "リトルマウス(到達): 自分と同じ枚数の人は候補に入らない（自分より多い人だけ）",
+    kind: "arrival",
+    state: {
+      activePlayers: ["A", "B", "C"], turnPlayer: "A", turnNumber: 5,
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "ex0-yellow-little-mouse", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+        { id: "lockA", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "lock", side: "bottom", index: 0 } },
+        { id: "lockB", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "lock", side: "left", index: 0 } },
+        { id: "lockC1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "lock", side: "top", index: 0 } },
+        // 🔴 ここは**色のある札**でないと数に入らない（白・黒は無色なのでロック枚数に数えない）。
+        { id: "lockC2", kind: "card", cardId: "red-counter-lock", faceUp: true, location: { zone: "lock", side: "top", index: 1 } },
+        { id: "bh1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "B" } },
+        { id: "bh2", kind: "card", cardId: "red-counter-lock", faceUp: true, location: { zone: "hand", player: "B" } },
+        { id: "ch1", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "C" } },
+        { id: "ch2", kind: "card", cardId: "white-radiance", faceUp: true, location: { zone: "hand", player: "C" } },
+      ],
+      piles: { deck: ["red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "ex0-yellow-little-mouse", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { player: ["C"] },
+    expect: [
+      { kind: "called", name: "pickPlayerCands", arg: "C" }, // B（同じ枚数）は入らない
+      { kind: "handCount", player: "C", n: 0 }, // 2枚とも奪われた
+      { kind: "handCount", player: "B", n: 2 }, // B は無傷
+      { kind: "handCount", player: "A", n: 3 }, // 奪った2枚＋到達した自分自身
     ],
   },
   // ピーターフッド（到達）。「あなたの隣に山札から３枚ずつ裏向きで置く。」
@@ -7576,6 +7613,9 @@ export const CASES = [
         { id: 'pieceC', kind: 'piece', player: 'C', location: { zone: 'cell', row: 0, col: 3 } },
         { id: 'self', kind: 'card', cardId: 'ex0-yellow-little-mouse', location: { zone: 'hand', player: 'A' } },
         { id: 'hC0', kind: 'card', cardId: 'red-jump-pad', location: { zone: 'hand', player: 'C' } },
+        // 🔴【#1049・2026-12-21】D案にしたので「**自分より多くロックしている**」が前提。
+        //   C に1枚ロックさせておく（A は0枚）。これが無いと誰も候補にならず使えない。
+        { id: 'lockC', kind: 'card', cardId: 'red-jump-pad', faceUp: true, location: { zone: 'lock', side: 'top', index: 0 } },
       ],
       piles: { deck: ['red-jump-pad'], eternal: [], first: [], discard: [] },
     },

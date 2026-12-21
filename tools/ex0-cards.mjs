@@ -39,7 +39,7 @@ export const EX0_CARDS = [
   { no: "10", id: "ex0-yellow-gate-charge", name: "ゲートチャージ",                     color: "yellow", frame: "通常カード_表_黄１", count: 4, folder: "【s1】黄　ゲートチャージ" },
   { no: "11", id: "ex0-green-creation",     name: "大地創造",                           color: "green",  frame: "通常カード_表_緑１", count: 4, folder: "【s1】緑　大地創造" },
   { no: "12", id: "ex0-blue-strict-watch",  name: "厳重警戒",                           color: "blue",   frame: "通常カード_表_青１", count: 4, folder: "【s1】青　厳重警戒" },
-  { no: "13", id: "ex0-pink-mystic-fruit",  name: "不思議な果実",                       color: "pink",   frame: "通常カード_表_桃１", count: 4, folder: "【s1】桃　不思議な果実" },
+  { no: "13", id: "ex0-pink-mystic-fruit",  name: "気まぐれな果実",                       color: "pink",   frame: "通常カード_表_桃１", count: 4, folder: "【s1】桃　不思議な果実" },
   { no: "14", id: "ex0-purple-redo-key",    name: "やり直しのカギ",                     color: "purple", frame: "通常カード_表_紫２", count: 4, folder: "【s1】紫　やり直しのカギ" },
 
   // 15〜21 色寄せの笛（7色ぶん。**絵は1枚を共用**し、枠の色だけ変える）
@@ -54,7 +54,7 @@ export const EX0_CARDS = [
   // 22〜28 各色のONLYカード（1枚ずつ）
   { no: "22", id: "ex0-red-joyner",        name: "走り人　ジョイナーの走術",             color: "red",    frame: "通常カード_表_赤１", count: 1, only: true, folder: "【s1】赤　走り人　ジョイナーの走術" },
   { no: "23", id: "ex0-orange-mccool",     name: "異能者　マックールのネオ・フォース",   color: "orange", frame: "通常カード_表_橙２", count: 1, only: true, folder: "【s1】橙　異能者　マックールのネオ・フォース" },
-  { no: "24", id: "ex0-yellow-little-mouse", name: "大盗賊　リトルマウスの手癖",         color: "yellow", frame: "通常カード_表_黄１", count: 1, only: true, folder: "【s1】黄　大盗賊　リトルマウスの手癖" },
+  { no: "24", id: "ex0-yellow-little-mouse", name: "大盗賊　リトルマウスの義賊術",         color: "yellow", frame: "通常カード_表_黄１", count: 1, only: true, folder: "【s1】黄　大盗賊　リトルマウスの義賊術" },
   { no: "25", id: "ex0-green-peterhood",   name: "森の民　ピーターフッドの日常",         color: "green",  frame: "通常カード_表_緑１", count: 1, only: true, folder: "【s1】緑　森の民　ピーターフッドの日常" },
   { no: "26", id: "ex0-blue-jake",         name: "歴史家　ジェイクの記憶術",             color: "blue",   frame: "通常カード_表_青１", count: 1, only: true, folder: "【s1】青　歴史家　ジェイクの記憶術" },
   { no: "27", id: "ex0-pink-yaeza",        name: "魅惑のヤエザ",                         color: "pink",   frame: "通常カード_表_桃１", count: 1, only: true, folder: "【s1】桃　魅惑のヤエザ" },
@@ -90,7 +90,7 @@ export const EX0_NAME_EN = {
   "ex0-yellow-gate-charge": "Gate Charge",
   "ex0-green-creation": "Creation of the Land",
   "ex0-blue-strict-watch": "High Alert",
-  "ex0-pink-mystic-fruit": "Mysterious Fruit",
+  "ex0-pink-mystic-fruit": "Whimsical Fruit",
   "ex0-purple-redo-key": "Key of Redo",
   "ex0-flute-red": "Color-Calling Flute",
   "ex0-flute-orange": "Color-Calling Flute",
@@ -101,7 +101,7 @@ export const EX0_NAME_EN = {
   "ex0-flute-purple": "Color-Calling Flute",
   "ex0-red-joyner": "Joyner the Runner -Dash Art-",
   "ex0-orange-mccool": "McCool the Esper -Neo Force-",
-  "ex0-yellow-little-mouse": "Little Mouse the Thief -Sticky Fingers-",
+  "ex0-yellow-little-mouse": "Little Mouse the Thief -Noble Thievery-",
   "ex0-green-peterhood": "Peterhood of the Forest -Daily Life-",
   "ex0-blue-jake": "Jake the Historian -Mnemonics-",
   "ex0-pink-yaeza": "Enchanting Yaeza",

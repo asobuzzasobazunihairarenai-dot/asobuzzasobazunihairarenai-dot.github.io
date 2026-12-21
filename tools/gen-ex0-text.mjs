@@ -64,7 +64,7 @@ const EX0_TITLE_RUBY = {
   "ex0-yellow-gate-charge": "",            // ゲートチャージ（漢字なし）
   "ex0-green-creation": "だいちそうぞう",
   "ex0-blue-strict-watch": "げんじゅうけいかい",
-  "ex0-pink-mystic-fruit": "ふしぎ　かじつ",
+  "ex0-pink-mystic-fruit": "き　かじつ",
   "ex0-purple-redo-key": "なお",
   "ex0-flute-red": "いろよ　ふえ",
   "ex0-flute-orange": "いろよ　ふえ",
@@ -75,7 +75,7 @@ const EX0_TITLE_RUBY = {
   "ex0-flute-purple": "いろよ　ふえ",
   "ex0-red-joyner": "はし　びと　そうじゅつ",
   "ex0-orange-mccool": "いのうしゃ",
-  "ex0-yellow-little-mouse": "だいとうぞく　てぐせ",
+  "ex0-yellow-little-mouse": "だいとうぞく　ぎぞくじゅつ",
   "ex0-green-peterhood": "もり　たみ　にちじょう",
   "ex0-blue-jake": "れきしか　きおくじゅつ",
   "ex0-pink-yaeza": "みわく",

@@ -13,7 +13,7 @@
   ],
   "ex0-orange-bus": {
     "arrival": "Move to the space with Bus Stop. Place this face-up adjacent to you. Add that Bus Stop to your hand.",
-    "hand": "Place this face-up on any space that is not adjacent to you.",
+    "hand": "Place this face-up on any space that is not adjacent to you (not the space you are on).",
     "flavor": "Those who board cannot choose where they go. They can only choose the courage to get off."
   },
   "ex0-yellow-reach-cancel": {
@@ -122,7 +122,7 @@
     "flavor": "I am special. And you? You are special too, of course. Do notice it soon. (McCool the Gifted)"
   },
   "ex0-yellow-little-mouse": {
-    "arrival": "Choose 1 player who has locked the most. Add 2 cards at random from that player's hand to your hand.",
+    "arrival": "Choose 1 player who has locked more cards than you. Add 2 cards at random from that player's hand to your hand.",
     "hand": "Usable at any time. Gain the Arrival Effect above. If you used it on your own turn, end this turn.",
     "flavor": "The weak, the strong. One day I will take unfairness itself from this world. (Little Mouse the Great Thief)"
   },
