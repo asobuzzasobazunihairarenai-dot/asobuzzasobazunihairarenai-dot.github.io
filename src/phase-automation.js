@@ -34,7 +34,7 @@ import { t } from "./ui-text.js"; // UI英語化フェーズ11
 import { onLangChange } from "./i18n.js"; // 【B-2】上端の1行を言語切替で貼り直す
 import { runGateInvasionsIfNeeded } from "./gate-invasion.js";
 import { onEffectDelegationChange, getWaitingOnPlayer } from "./effect-delegation.js"; // 続き626・830・831
-import { isGateInvasionQueueActive } from "./gate-invasion-modal.js";
+import { isGateInvasionQueueActive, registerOnGateInvasionQueueDrained } from "./gate-invasion-modal.js";
 import { playSound } from "./sound.js";
 import { announceHandPickups } from "./hand-announcer.js";
 import { getPlayerName } from "./player-identity.js";
@@ -883,10 +883,48 @@ function announcePhase(phase) {
     出す();
     return;
   }
-  Promise.resolve(waitForNoticeSlot())
+  // 🔴🔴【#1050・続き1152】**続き1143 の直しは足りていなかった。**
+  //   「ゲート侵攻のキューが動いているか」で**待つかどうか**は決めていたのに、
+  //   待つ相手が waitForNoticeSlot だけだった——あちらが見ているのは演出・返事待ちの窓・
+  //   中央を名乗る物で、**ゲート侵攻の幕はそのどれでもない**（class を持たない素の div）。
+  //   実測: 侵攻の列が動いている最中の **463ms** で案内が出ていた（＝報告のまま）。
+  //   ⇒ **列が空になるのを待ってから**、今までどおり順番待ちをする。上限つき。
+  ゲート侵攻が終わるのを待つ()
+    .then(() => waitForNoticeSlot())
     .then(出す)
     .catch(() => 出す());
 }
+// ゲート侵攻の列が空になるのを待つ（上限つき＝来なくても必ず先へ進む）。
+// 🔴 **上限は実測から決めた**: 侵攻1件で、門が割れる演出に 2.4 秒・そのあと幕が 14 秒
+//   ＝**空になるまで 16.5 秒**かかる（4人なら更に伸びる）。12 秒では足りず、
+//   **幕がまだ出ている最中に案内が出ていた**（実測 14.2 秒）。
+// ⚠ 長く待っても困らない: 出す時に「**今もそのフェイズか**」を見ているので、
+//   待っている間にフェイズが変わっていれば**古い案内は出さない**。
+const GATE_INVASION_WAIT_CAP_MS = 30000;
+function ゲート侵攻が終わるのを待つ() {
+  if (!isGateInvasionQueueActive()) return Promise.resolve();
+  return new Promise((resolve) => {
+    let 済んだ = false;
+    let やめる = null;
+    const 終わり = () => {
+      if (済んだ) return;
+      済んだ = true;
+      try { やめる?.(); } catch (err) { /* 外し損ねても進む */ }
+      clearTimeout(見張り);
+      resolve();
+    };
+    const 見張り = setTimeout(終わり, GATE_INVASION_WAIT_CAP_MS);
+    やめる = registerOnGateInvasionQueueDrained(終わり);
+  });
+}
+// 🔴【#1050・続き1152】**フェイズの案内が中央の見せ場を待つか**を実測するための覗き穴。
+//   ⚠ アプリ側からは呼ばない（main.js の debugShikijaBeats と同じ棚）。
+// ⓘ 使っていない: 実測の台から**本物の道**を動かすための覗き穴なので、
+//   アプリ側に呼ぶ所が無いのが正しい。export しているのは台が import するため。
+export function debugAnnouncePhase(phase) {
+  announcePhase(phase);
+}
+
 function announcePhaseNow(phase) {
   playSound("turnSwitch");
   const el = document.createElement("div");
