@@ -168,6 +168,163 @@ function buildSectionTitle(text) {
 //   ⚠ 畳む／開く仕掛け自体は残してある（左の列を押すと details.open を付け替えるだけ）。
 //     効かない時も「全部開いた長い列」に戻るだけで、設定が消えることはない。
 //   ⚠ 見出しの無い行（言語・よく使う設定・管理者用など）は**右の列の上にそのまま**残す。
+// 🔴🔴【続き1136・ユーザー判断「大きな札を並べた入口にする」「スクロールは無くしたい」】
+//   詳細設定を**2枚の画面**にする: ①大きな札を並べた入口 ②押した群だけが画面いっぱい。
+//   ⚠ **巻物（スクロール）を出さない**のが目的なので、群の中身が1画面に入らない時は
+//     **ページ送り（＜ 1/2 ＞）**で分ける。実測（スマホ横）で入らないのは
+//     「画面の見え方」だけ（1041 対 入る高さ 671）だが、文字を大きくすると増える。
+//   ⚠ 設定の中身（行の作り方）は**1行も触らない**。並べ替えているだけなので、
+//     この関数が失敗しても applyOptionsRailV2（左の列）に戻るだけで設定は消えない。
+//   ⚠ 管理者向けの行は**元から isAdminUser() の時しか作られない**（管理者へ寄せる 参照）
+//     ので、ここで隠す必要は無い＝一般の人の札には最初から出ない。
+function applyOptionsTilesV3(panel) {
+  try {
+    if (!panel || !document.body.classList.contains("ui-v2")) return false;
+    const 箱 = [...panel.children].filter((el) => el.tagName === "DETAILS" && el.classList.contains("options-menu-details"));
+    if (箱.length < 2) return false;
+    const 戻る = panel.querySelector("#options-menu-back");
+    const 題 = [...panel.children].find((el) => el.classList?.contains("options-menu-section-title")) || null;
+    const 残り = [...panel.children].filter((el) => el !== 戻る && el !== 題 && !箱.includes(el));
+
+    const 舞台 = document.createElement("div");
+    舞台.className = "options-v3-stage";
+    const 札板 = document.createElement("div");
+    札板.className = "options-v3-tiles";
+    const 群箱 = document.createElement("div");
+    群箱.className = "options-v3-group";
+    const 送り = document.createElement("div");
+    送り.className = "options-v3-pager";
+    const 控え = document.createElement("div");
+    控え.className = "options-v3-holder";
+    控え.hidden = true;
+
+    // 群の一覧（折りたたみの箱）＋ 見出しを持たない行をまとめた「その他」の1枚
+    const 群たち = 箱.map((d) => ({ 名: d.querySelector(".options-menu-details-title"), 中身: d }));
+    if (残り.length) {
+      const 他 = document.createElement("details");
+      他.className = "options-menu-details is-v3-leftovers";
+      const 頭 = document.createElement("summary");
+      const 名 = document.createElement("span");
+      名.className = "options-menu-details-title";
+      名.textContent = t("opt.v3.account");
+      頭.appendChild(名);
+      他.appendChild(頭);
+      const c = document.createElement("div");
+      c.className = "options-menu-details-content";
+      for (const el of 残り) c.appendChild(el);
+      他.appendChild(c);
+      群たち.push({ 名, 中身: 他 });
+    }
+    for (const g of 群たち) 控え.appendChild(g.中身);
+
+    // ── ページ送り ──────────────────────────────
+    let 総頁 = 1;
+    let 今の頁 = 0;
+    const 頁を見せる = (p) => {
+      今の頁 = Math.max(0, Math.min(総頁 - 1, p));
+      for (const el of 群箱.querySelectorAll("[data-v3-page]")) {
+        el.classList.toggle("is-v3-hidden", Number(el.dataset.v3Page) !== 今の頁);
+      }
+      送り.querySelector(".options-v3-pager-now").textContent = (今の頁 + 1) + " / " + 総頁;
+      送り.querySelector(".options-v3-pager-prev").disabled = 今の頁 === 0;
+      送り.querySelector(".options-v3-pager-next").disabled = 今の頁 >= 総頁 - 1;
+    };
+    const 頁を組む = () => {
+      const 中 = 群箱.querySelector(".options-menu-details-content");
+      総頁 = 1; 今の頁 = 0;
+      群箱.classList.remove("is-v3-overflow");
+      送り.hidden = true;
+      if (!中) return;
+      const 子 = [...中.children];
+      for (const el of 子) { el.classList.remove("is-v3-hidden"); delete el.dataset.v3Page; }
+      // 🔴🔴【実測で直した】**中身の高さを測ってはいけない**——まだ分けていないので
+      //   そこには全部が入っており、「入る高さ」ではなく「ぜんぶの高さ」が返る
+      //   （スマホで 267px あふれた）。⇒ **箱の方（親が決めた高さ）から、見出しの行を引く。**
+      //   ⚠ getBoundingClientRect は画面の倍率が掛かるので使わない（続き1122 の罠）。
+      const 箱el = 群箱.querySelector(".options-menu-details");
+      const 見出しel = 箱el ? 箱el.querySelector("summary") : null;
+      const 入る = (箱el ? 箱el.clientHeight : 群箱.clientHeight) - (見出しel ? 見出しel.offsetHeight : 0) - 10;
+      if (入る <= 0) return;
+      let 頁 = 0, 積 = 0, 最大 = 0;
+      for (const el of 子) {
+        const h = el.offsetHeight + 8; // 8 ＝ 行間のおおよそ
+        最大 = Math.max(最大, h);
+        if (積 > 0 && 積 + h > 入る) { 頁++; 積 = 0; }
+        el.dataset.v3Page = String(頁);
+        積 += h;
+      }
+      総頁 = 頁 + 1;
+      // ⚠ 1行だけで画面を超える行は**割れない**ので、その時だけ巻物を許す（正直な逃げ道）。
+      if (最大 > 入る) 群箱.classList.add("is-v3-overflow");
+      if (総頁 > 1) 送り.hidden = false;
+      頁を見せる(0);
+    };
+
+    for (const [名, 役] of [["options-v3-pager-prev", -1], ["options-v3-pager-next", 1]]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = 名;
+      b.textContent = 役 < 0 ? "＜" : "＞";
+      b.addEventListener("click", () => 頁を見せる(今の頁 + 役));
+      送り.appendChild(b);
+    }
+    {
+      const now = document.createElement("span");
+      now.className = "options-v3-pager-now";
+      送り.insertBefore(now, 送り.lastChild);
+    }
+
+    // ── 開く／閉じる ────────────────────────────
+    const 閉じる = () => {
+      for (const g of 群たち) 控え.appendChild(g.中身);
+      送り.hidden = true;
+      panel.classList.remove("is-v3-group-open");
+      if (戻る) 戻る.textContent = t("opt.backToBasic");
+    };
+    const 開く = (i) => {
+      const g = 群たち[i];
+      if (!g) return;
+      群箱.insertBefore(g.中身, 送り);
+      g.中身.open = true;
+      panel.classList.add("is-v3-group-open");
+      if (戻る) 戻る.textContent = t("opt.v3.backToTiles");
+      頁を組む();
+    };
+
+    群たち.forEach((g, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "options-v3-tile";
+      // ⚠ 名前の部品ごと写す（線画アイコンが付いているので、字だけだと絵が落ちる）。
+      b.appendChild(g.名 ? g.名.cloneNode(true) : document.createTextNode(""));
+      b.addEventListener("click", () => 開く(i));
+      札板.appendChild(b);
+    });
+
+    // 「← 戻る」は、群を開いている間は**札の入口へ戻る**。
+    // ⚠ パネル側の**捕まえる段**で受ける——同じボタンに後から足した listener は
+    //   先に付いている方より後に走るので、そこでは止められない。
+    panel.addEventListener("click", (e) => {
+      if (!panel.classList.contains("is-v3-group-open")) return;
+      const t2 = e.target;
+      if (t2 && t2.closest && t2.closest("#options-menu-back")) {
+        e.preventDefault();
+        e.stopPropagation();
+        閉じる();
+      }
+    }, true);
+
+    群箱.appendChild(送り);
+    送り.hidden = true;
+    舞台.append(札板, 群箱, 控え);
+    panel.appendChild(舞台);
+    panel.classList.add("is-v3"); // 見た目の当て先（「← 戻る」を左へ寄せる等）
+    return true;
+  } catch (err) {
+    console.error("applyOptionsTilesV3 failed", err); // 失敗したら左の列（v2）へ戻す
+    return false;
+  }
+}
 function applyOptionsRailV2(panel) {
   try {
     if (!panel || !document.body.classList.contains("ui-v2")) return;
@@ -2126,7 +2283,8 @@ export function initOptionsMenu() {
     //   基本設定の画面は上で return しているのでここへ来ない＝そのまま。
     //   ⓘ それで正しい: 1画面目は7つのボタンに絞ってある（2026-09-06 のユーザー要望）ので
     //     短く、長い列で困るのは**詳細設定の方**だけ。
-    applyOptionsRailV2(panel);
+    // 🔴【続き1136】**札を並べた入口**（V3）を先に試し、だめなら今までの左の列（V2）。
+    if (!applyOptionsTilesV3(panel)) applyOptionsRailV2(panel);
   }
 
   renderContent();

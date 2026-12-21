@@ -56,7 +56,15 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-21",
-    fixes: [
+    summary: ["設定の「詳細設定」が、大きな札を選ぶ形になりました"],
+    summaryEn: ["The detailed settings are now a board of large cards"],
+    items: [
+      "⚙オプションの「詳細設定」を作り直しました。まず大きな札を並べた一覧が出て、押した札の中身だけが画面いっぱいに出ます。画面ごとスクロールすることはもうありません。1画面に入りきらない時は、下の「＜ 1 / 2 ＞」でめくれます。",
+    ],
+    itemsEn: [
+      "Rebuilt the detailed settings. A board of large cards comes first, and tapping one fills the screen with just that group. The page no longer scrolls as a whole; when a group does not fit, flip it with “< 1 / 2 >” at the bottom.",
+    ],
+        fixes: [
       "色者の演出がまだ盤面に出ているうちに、次のターンの告知が出てしまうことがあったのを直しました。",
       "駒が移動し終わった時に、一瞬だけ駒が大きくなって見えたのを直しました。",
       "数を選ぶ画面で、選択肢が縦に長く並んでスクロールが要ったのを、横に並べて収まるようにしました。",

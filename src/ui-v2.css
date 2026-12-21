@@ -3343,3 +3343,101 @@ body.ui-v2 #friends-modal {
   background-size: var(--so7-dress-corner-size), 100% 100%;
   background-repeat: no-repeat;
 }
+
+/* ══ 設定の「札を並べた入口」（続き1136・ユーザー判断） ══════════════
+   ①大きな札を並べた入口 ②押した群だけが画面いっぱい ③入らない時はページ送り。
+   ⚠ **巻物を出さないのが目的**なので、どの箱にも overflow は付けない
+     （1行で画面を超える時だけ .is-v3-overflow が付く）。 */
+body.ui-v2 #options-menu-panel > .options-v3-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+}
+body.ui-v2 .options-v3-tiles {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  align-content: start;
+  gap: 0.7rem;
+  padding: 0.2rem 0;
+}
+body.ui-v2 #options-menu-panel.is-v3-group-open .options-v3-tiles { display: none; }
+body.ui-v2 .options-v3-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.5rem;
+  min-height: 7rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--v2-gold-deep, #8a6729);
+  border-radius: 0.2rem;
+  background: linear-gradient(180deg, rgba(255, 248, 230, 0.08), rgba(120, 90, 30, 0.14));
+  color: inherit;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", serif;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+body.ui-v2 .options-v3-tile:hover {
+  background: linear-gradient(180deg, rgba(255, 248, 230, 0.16), rgba(160, 120, 40, 0.22));
+}
+body.ui-v2 .options-v3-group {
+  display: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+body.ui-v2 #options-menu-panel.is-v3-group-open .options-v3-group { display: flex; }
+body.ui-v2 .options-v3-group > .options-menu-details {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* ⚠ 1行だけで画面を超える行は割れないので、その時だけ巻物を許す（正直な逃げ道）。 */
+body.ui-v2 .options-v3-group.is-v3-overflow > .options-menu-details { overflow-y: auto; }
+/* ⚠ !important が要る——行の中には**コードに直接 display を書いている**ものがあり
+   （時刻の行など）、class だけでは隠せない（続き1135 で同じ所に躓いた）。 */
+body.ui-v2 .options-v3-group .is-v3-hidden { display: none !important; }
+body.ui-v2 .options-v3-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  padding: 0.5rem 0 0.1rem;
+}
+body.ui-v2 .options-v3-pager[hidden] { display: none; }
+body.ui-v2 .options-v3-pager button {
+  min-width: 3.4rem;
+  min-height: 2.6rem;
+  border: 1px solid var(--v2-gold-deep, #8a6729);
+  border-radius: 0.2rem;
+  background: rgba(120, 90, 30, 0.16);
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+body.ui-v2 .options-v3-pager button:disabled { opacity: 0.35; cursor: default; }
+body.ui-v2 .options-v3-pager-now { font-size: 1.05rem; letter-spacing: 0.08em; }
+/* スマホは舞台ごと縮むので、札も字も大きくしておく（続き1134 と同じ理由）。 */
+body.is-phone-device.ui-v2 #options-menu-panel .options-v3-tile {
+  font-size: 1.7rem;
+  min-height: 7rem;
+}
+body.is-phone-device.ui-v2 #options-menu-panel .options-v3-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+}
+body.is-phone-device.ui-v2 #options-menu-panel .options-v3-pager button { font-size: 1.7rem; min-height: 4rem; }
+body.is-phone-device.ui-v2 #options-menu-panel .options-v3-pager-now { font-size: 1.6rem; }
+
+/* ⚠ パネルが縦の flex になったので、`margin: auto`（#options-menu-panel > *）が
+   「← 戻る」を**真ん中へ寄せてしまう**。他の全画面と同じく左上へ戻す。 */
+body.ui-v2 #options-menu-panel.is-v3 > #options-menu-back {
+  margin-left: 0;
+  margin-right: auto;
+}
+/* 札には開閉の三角を出さない（札は開く入口であって、折りたたみではない）。 */
+body.ui-v2 .options-v3-tile .options-menu-details-title::before { content: none; }
