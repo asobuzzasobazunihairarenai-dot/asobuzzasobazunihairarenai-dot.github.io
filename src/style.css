@@ -34915,3 +34915,63 @@ body.is-phone-device .shop-item-gift {
 @media (prefers-reduced-motion: reduce) {
   .anytime-interrupt-countdown-bar { animation: none; opacity: 0.35; }
 }
+
+
+/* ============================================================================
+   【2026-12-25・続き1155】盤を「暗い場所に置く」ための2枚（ユーザー要望・動画の雰囲気へ）
+   ============================================================================ */
+
+/* ① 四隅を落とす暗がり（ビネット）。
+   ⚠ **.scene の中**に置いてある（index.html）。.scene は perspective を持つので
+     スタッキング文脈がそこで閉じ、常設UI（z-index 60〜1001）には掛からない。
+   ⚠ キャンバス（z-index:0）と盤面 DOM（body.board-3d-on #game-table は z-index:1、
+     WebGL を切っている時は z-index 無し）のどちらより手前に出す必要があるので 5。
+   ⚠ 数値は全部変数にしてある＝濃さの調整は1か所。 */
+:root {
+  --scene-vignette-inner: 46%;   /* ここまでは完全に素通し */
+  --scene-vignette-mid: 78%;
+  --scene-vignette-mid-alpha: 0.26;
+  --scene-vignette-edge-alpha: 0.55;
+}
+.scene-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 64% 64% at 50% 50%,
+    rgba(0, 0, 0, 0) var(--scene-vignette-inner),
+    rgba(0, 0, 0, var(--scene-vignette-mid-alpha)) var(--scene-vignette-mid),
+    rgba(0, 0, 0, var(--scene-vignette-edge-alpha)) 100%
+  );
+}
+/* 暗がりを切る道（演出を切っている人・管理者モードの確認用・絵を撮る台）。 */
+body.scene-vignette-off .scene-vignette { display: none; }
+
+/* ② 盤の下の影。プレイマットと**同じ大きさ・同じ置き方**の「中身が無い」板を置き、
+   box-shadow だけを外へ広げる。板そのものは透明なので、影はマットの**外側**
+   （＝背景の絵の上）にだけ乗り、マットの絵は1ピクセルも暗くならない。
+   🔴 filter: drop-shadow は使わない——preserve-3d を平坦化する（教訓1）。
+   🔴 box-shadow は後から効いた方で丸ごと上書きされる（教訓10）ので、この板は
+     影のためだけに使い、他の用途を足さない。 */
+:root {
+  --playmat-shadow-blur: 5rem;
+  --playmat-shadow-spread: 0.8rem;
+  --playmat-shadow-alpha: 0.5;
+}
+.playmat-shadow {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: var(--board-size);
+  height: var(--board-size);
+  margin-top: calc(-1 * var(--board-size) / 2);
+  margin-left: calc(-1 * var(--board-size) / 2);
+  transform: translate(var(--playmat-pos-x), var(--playmat-pos-y)) scale(var(--playmat-scale));
+  transform-origin: center center;
+  pointer-events: none;
+  box-shadow: 0 0 var(--playmat-shadow-blur) var(--playmat-shadow-spread)
+    rgba(0, 0, 0, var(--playmat-shadow-alpha));
+}
+body.scene-vignette-off .playmat-shadow { display: none; }

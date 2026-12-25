@@ -19,10 +19,20 @@ export const BACKGROUND_OPTIONS = [
   // 承知の上でラインナップに追加）。
   { id: "1-hq", labelKey: "bg.nHq", labelParams: { n: 1 }, path: "assets/backgrounds/1-hq.png" },
   { id: "2", labelKey: "bg.n", labelParams: { n: 2 }, path: "assets/backgrounds/2.webp" },
-  { id: "3", labelKey: "bg.n", labelParams: { n: 3 }, path: "assets/backgrounds/3.webp" },
+  // 🔴【2026-12-25・続き1155】**この絵は gray.webp と1バイトも違わない**（SHA-256 が一致）。
+  //   それなのに gray は無料・こちらは100コインだったので、**既に持っている絵を買えてしまう**
+  //   状態だった。⇒ hidden を立てて**ピッカーとショップから外す**。
+  //   ⚠ **一覧からは消さない**——消すと、既にこれを選んでいる人の id が解決できなくなり、
+  //     既定（暗い方）へ勝手に変わってしまう。残しておけば今までどおり同じ絵が出る。
+  { id: "3", labelKey: "bg.n", labelParams: { n: 3 }, path: "assets/backgrounds/3.webp", hidden: true },
 ];
 
-let selectedBackgroundId = "gray";
+// 【2026-12-25・続き1155】**既定を暗い方（背景1）にした。** 明るい灰色の石畳だと盤と明るさが
+// ほぼ同じで、盤が浮かず色も負けていた（実測の絵で確認）。1-hq の方が綺麗だが **2.5MB ＝他の
+// 10〜15倍**あるので、既定には軽い方（167KB・ほぼ同じ構図）を置く。
+// ⚠ **既に自分で選んだ人の見た目は変わらない**（main.js の registerAppearanceApplier が
+//   `if (backgroundId)` で復元するため。変わるのは一度も選んでいない人だけ）。
+let selectedBackgroundId = "1";
 
 export function getSelectedBackgroundPath() {
   return BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId).path;
@@ -46,7 +56,7 @@ export function backgroundLabel(option) {
   return option?.labelKey ? t(option.labelKey, option.labelParams || {}) : option?.label || "";
 }
 export function getBackgroundShopItems() {
-  return BACKGROUND_OPTIONS.map((b) => ({
+  return BACKGROUND_OPTIONS.filter((b) => !b.hidden).map((b) => ({
     itemKey: `background:${b.id}`,
     label: backgroundLabel(b),
     cost: getBackgroundCost(b.id),
@@ -89,6 +99,7 @@ export function openBackgroundPicker() {
   const grid = document.createElement("div");
   grid.className = "piece-skin-modal-grid";
   for (const option of BACKGROUND_OPTIONS) {
+    if (option.hidden) continue; // 上記 id:"3"（gray と同じ絵）
     const swatch = document.createElement("button");
     swatch.className = "piece-skin-swatch";
     if (selectedBackgroundId === option.id) swatch.classList.add("is-selected");

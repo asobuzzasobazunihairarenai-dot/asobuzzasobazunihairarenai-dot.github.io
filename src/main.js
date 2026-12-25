@@ -770,6 +770,12 @@ function buildArena(steps = 0) {
   backgroundBg.className = "table-background-bg";
   backgroundBg.style.backgroundImage = `url("${getSelectedBackgroundPath()}")`;
   arena.appendChild(backgroundBg);
+  // 【2026-12-25・続き1155】盤の下の影。マットと同じ置き方の透明な板で、box-shadow を
+  // 外へ広げるだけ（詳しくは style.css の .playmat-shadow）。マットより**先に**足すので、
+  // WebGL を切っている時も DOM 順でマットの背面になる。
+  const playmatShadow = document.createElement("div");
+  playmatShadow.className = "playmat-shadow";
+  arena.appendChild(playmatShadow);
   const playmatBg = document.createElement("div");
   playmatBg.className = "playmat-bg";
   playmatBg.style.backgroundImage = `url("${getSelectedPlaymatPath()}")`;

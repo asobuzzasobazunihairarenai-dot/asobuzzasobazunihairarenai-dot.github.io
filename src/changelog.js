@@ -62,6 +62,7 @@ export const CHANGELOG = [
       "全部のカードの文の、細かな言い回しのゆれをそろえました",
       "図鑑／ルールブックの文字が大きくなりました",
       "サフランで何枚もめくる間、カメラが毎回戻らなくなりました",
+      "盤面の背景が暗くなり、盤が浮かび上がって見えます",
     ],
     summaryEn: [
       "Original 1st EDITION card text now matches the remake's wording",
@@ -69,6 +70,7 @@ export const CHANGELOG = [
       "Tidied small wording differences across every card",
       "Bigger text in the Codex / Rulebook",
       "The camera no longer resets between each flip with Saffron",
+      "A darker table background makes the board stand out",
     ],
     items: [
       "「元祖1st EDITION」のカードの効果文を、リメイク版と同じ言い回しにそろえました（32枚）。「このカード」が「これ」に、「上記の到達時の効果」が「上記の到達効果」に、「相手プレイヤー全員」が「相手全員」になる、といった書き方の統一です。エターナルカード・ファーストカードの上に書かれている共通の文も、リメイクと同じように1行にまとめました。**効果そのものは1枚も変わっていません。**",
@@ -76,6 +78,7 @@ export const CHANGELOG = [
       "全部のカード（129枚）の効果文を読み直して、言い回しのゆれをそろえました。「全て」は「すべて」に、「カードを２枚、あなたの手札に加える」は「カード２枚をあなたの手札に加える」に、「ロックしているカードを１枚」は「ロックしている１枚」に、といった細かな統一です。**どのカードも効果は変わっていません。**",
       "「図鑑／ルールブック」の中の文字を大きくしました。「動画で見る」「基本ルール」などの一覧が、これまでこの画面でいちばん小さい文字でしたが、画面の下半分はまるごと空いていたので、読みやすい大きさに直しました（一覧の項目は 13px から 16px へ）。",
       "「黄のキューブ　サフラン」で2マス以内のカードを続けてめくる時、1枚めくるたびにカメラが元の位置へ戻っていたのをやめました。次の1枚を選ぶ時は、カメラがあなたの駒を中心に寄ったままになります（候補のマスはすべて画面に入ったままです）。",
+      "盤面の背景を、明るい灰色の石畳から暗い方へ変えました。盤とカードの色が背景に負けずに浮かび上がります。あわせて、画面の四隅をそっと暗くし、プレイマットの下に影を落としました（マットが床に置かれているように見えます）。**背景を自分で選んだことがある方の見た目は変わりません**——左下の自分の欄からいつでも選び直せます。",
     ],
     itemsEn: [
       "Aligned the effect text of the Original 1st EDITION cards with the remake's wording (32 cards): “this card” became “this”, “the effect on arrival above” became “the Arrival Effect above”, and so on. The shared line at the top of Eternal and First cards is now a single line, as in the remake. **No card's actual effect changed.**",
@@ -83,6 +86,7 @@ export const CHANGELOG = [
       "Reread the effect text of all 129 cards and evened out small wording differences — for example, where a count comes before the noun, and how a locked card is referred to. **No card's effect changed.**",
       "Made the text inside the Codex / Rulebook bigger. The list of entries (“Watch a video”, “Basic rules” and so on) used to be the smallest text on that page even though the lower half of the screen was empty; list items went from 13px to 16px.",
       "With “Yellow Cube: Saffron”, flipping several cards in a row no longer sends the camera back to its default position after each one. While you pick the next card the camera stays in close, centred on your piece — every candidate square is still on screen.",
+      "The table background is now a darker one instead of the pale grey stone, so the board and its cards stand out instead of competing with it. The corners of the screen are gently darkened as well, and the playmat now casts a shadow, so it reads as lying on a floor. **If you have ever picked a background yourself, nothing changes for you** — you can still swap it any time from your own panel at the bottom left.",
     ],
     devItems: [
       "カード効果文の表記ゆれの総点検（129枚・効果欄268・文559／重複を除くと320）。読点の位置だけが違う組は0件、同じ字で語順が違う組も0件。色と数を伏せて80%以上一致する125組を全部読み、本物のゆれは6件だった。① 数量詞の受け「カードを２枚、…加える」(10) ⇔「カード２枚を…加える」(18) ② 「ロックしているカード」(7) ⇔「ロックしている１枚」(5) ③ 「周囲以外の任意のマス」(2) ⇔「周囲以外のマス」(1) ④ 「それらをすべて公開する」(2) ⇔「それらを公開する」(2) ⑤ 漢字の「全て」(5・リメイクのみ) ⇔「すべて」(24) ⑥ 「あなたは手札を」(1) ⇔「あなたの手札を」(16)。①③④⑤⑥は多数派・短い方へ統一。②はユーザー判断で「ロックしている１枚」へ（「ロックカード」という新しい用語を作る案も検討したが、縮むのは1字だけで、ファースト／エターナル／通常カードと同じ形のため4つ目のカード種別に誤読される危険が残るので採らなかった）。ブラックキャットの「任意の枚数」だけは数詞にできないので「ロックしているカード」のまま残し、「枚数が1枚と決まっている時は『ロックしている１枚』、決まっていない時だけ『ロックしているカード』」という使い分けとして扱う（「公開する／オープンする」が例外0件で成立しているのと同じ形）。揺れに見えて使い分けだったもの: 公開する(6)/オープンする(29)は例外0件、「あなたの」/「自分の」(49)は主語が全員・相手全員・その相手の時だけ自分の、裏向きで置く/裏向きにするは別の動作。",
@@ -95,6 +99,8 @@ export const CHANGELOG = [
       "#1074 跳ねのゴーストの 追従（続き1065）が `倍 = 先R.width / 基準幅` を出す時、基準に toRect.width（＝**駒**の幅）を入れていたのに、先R は findLocationElement(toLocation)（＝**マス**）だった。別の物どうしを割っていたので、カメラが1ミリも動いていなくても 倍＝50.5/30.9＝1.633 になり、盤面が描き直されて鍵が変わった瞬間（＝到達効果が始まる直前）にゴーストだけが1.63倍へ跳ねていた（実測 箱 43.6→71.2・中の駒 34.5→55.5／実物の駒は 34.9 のまま）。作る時に同じ findLocationElement で測った幅を基準にした。続き1131 で弱めた着地の潰れ（1.16→1.06）とは別物で、あちらだけでは残っていた。ジュエルの駒がゴーストへ落ちる道で toLocation に**画面の点**を渡していた（同名の const で覆っていた）のも直した。",
       "#1073 行動ログの窓は setInterval(refreshActionLogWindow, 1500) で中身を丸ごと作り直すので、押した is-open が引き継がれず最長1.5秒で閉じていた。開いた項目を Set（鍵＝時刻|席|文面）で覚えて作り直した後も開き直す＋中身が変わっていない時は作り直さない（読んでいる位置も戻す）。",
       "#1072 サフラン（FLIP_UP_TO_N_WITHIN_RANGE・範囲あり）を #619 と同じく holdCamera で抱える形に。ただし試練と違って寄ったままだと候補が画面の外へ出る（実測: めくったマスを中心に zoom 1.8 だと 2マス以内の候補25マス中 15〜20 しか残らない）。⇒ helpers.focusCameraOnLocation を足し、次の1枚を聞く前に**駒**へ寄り直す（駒を中心にすれば8通りの置き所すべてで 25/25 残ることを実測）。色寄せの笛（場の49マス）は対象外。test/effect-runner.mjs の holdCamera を空スタブから記録へ変え、サフランのケースに検査を5件足した（A/B: 抱えるのをやめると 315/316 で落ちる）。",
+      "【見た目・第1段】既定の背景を gray.webp（明るい灰色の石畳）から 1.webp（暗い方・167KB）へ。1-hq.png の方が綺麗だが 2.5MB ＝他の 10〜15倍あるので既定には置かない（構図はほぼ同じで、並べても見分けが付かないことをユーザーが確認）。⚠ 既に選んだ人は変わらない（main.js の registerAppearanceApplier が if (backgroundId) で復元する）。四隅の暗がりは #scene の中に z-index:5 の板を1枚（.scene は perspective を持つのでスタッキング文脈がそこで閉じ、常設UI＝z 60〜1001 には掛からない。実測で elementsFromPoint による「UIに暗がりが乗っていないか」を #option-area / #self-hand-status / .icon-action-button で確認＝0件）。盤の下の影は、プレイマットと同じ置き方の透明な板に box-shadow を外へ広げる形（filter: drop-shadow は preserve-3d を平坦化するので使わない＝教訓1。板の地は rgba(0,0,0,0) で、外側の影しか描かないのでマットの絵は1ピクセルも暗くならない＝実測）。濃さは全部 CSS 変数（--scene-vignette-* / --playmat-shadow-*）。body.scene-vignette-off で両方とも切れる（台の対照用）。実測 OK 28 / NG 0（PC 1280x800・スマホ横 844x390 をスマホとして認識させた台）。",
+      "🔴 assets/backgrounds/3.webp は gray.webp と**1バイトも違わない**（SHA-256 が一致＝563e5101…）。それなのに値段は gray が 0・背景3 が 100 だったので、**既に持っている絵を100コインで買えてしまう**状態だった。⇒ hidden: true を立ててピッカー（openBackgroundPicker）とショップ（getBackgroundShopItems）から外した。⚠ **BACKGROUND_OPTIONS からは消していない**——消すと setSelectedBackgroundId に「3」を渡しても解決できず、既にこれを選んでいる人の背景が黙って既定（暗い方）へ変わってしまう。残しておけば今までどおり同じ絵が出る。ⓘ 既に買った人がいるかは本番DBを見ないと分からない＝未確認。",
       "#1070 図鑑の文字。実測（スマホ横 844x390・スマホとして認識）で、ページの題 22.4px・戻る 27.2px・カード一覧のボタン 19.2px に対して一覧の項目が 13.12px＝ページで最小。中身の箱は画面の高さの4割しか使っておらず下に236px（PCは515px）空いていた。#codex-page の中だけ、見出し 16.8→20.8・折りたたみの見出し 15.2→18.4・項目 13.12→16.32 へ。ヘルプの窓（同じ一覧を使う）は箱の中なので触っていない。",
     ],
     devItemsEn: [
@@ -108,15 +114,19 @@ export const CHANGELOG = [
       "#1074 The hop ghost's camera-follow divided the destination cell's current width by the **piece's** width captured at creation, so the ratio came out 1.633 even with a still camera; the ghost jumped to 1.63x for the last frames, right before the arrival effect. The baseline is now measured from the same element.",
       "#1073 The action-log window rebuilds itself every 1.5s, so an opened “details” always closed. Open items are remembered by key and reopened, and the rebuild is skipped when nothing changed.",
       "#1072 Saffron now holds the camera across its repeated flips (as the Trial ritual does since #619), but re-frames on your piece before each pick — holding on the flipped cell left 15-20 of the 25 candidate squares off screen, while centring on the piece keeps all of them in view in all eight positions measured.",
+      "[Look, stage 1] The default table background moved from the pale grey stone to the darker one (167KB); the high-quality version is 2.5MB, 10-15x the others, and is indistinguishable from it side by side, so it stays an opt-in choice. Players who ever picked a background keep theirs. The vignette is a single z-index:5 layer inside #scene, whose perspective closes the stacking context so it cannot reach the persistent UI (verified with elementsFromPoint on three UI anchors: zero hits). The playmat shadow is a transparent plate positioned like the mat with an outward box-shadow only — no filter: drop-shadow, which would flatten preserve-3d. All strengths are CSS variables, and body.scene-vignette-off disables both. Measured OK 28 / NG 0 on desktop and phone-landscape.",
+      "assets/backgrounds/3.webp is byte-identical to gray.webp (same SHA-256), yet gray cost 0 and this one cost 100, so a player could buy an image they already had. It is now hidden from the picker and the shop but kept in BACKGROUND_OPTIONS, so anyone who already selected it still resolves to the same image instead of being silently moved to the new default.",
       "#1070 In the Codex the list text was 13.12px, the smallest on a page whose lower 60% was empty. Within #codex-page only: headings 16.8->20.8, section summaries 15.2->18.4, items 13.12->16.32.",
     ],
     fixes: [
+      "ショップに同じ絵の背景が2つ並んでいて、片方が有料だったのを直しました。",
       "山札からカードを引いた時、カードが上下に潰れて見えていたのを直しました。",
       "設定画面の「← 戻る」が真ん中に寄ってしまっていたのを直しました。",
       "駒が移動した直後、一瞬だけ駒が大きく見えていたのを直しました。",
       "行動ログの「詳細」を開いてもすぐ閉じてしまっていたのを直しました。",
     ],
     fixesEn: [
+      "Fixed two identical backgrounds appearing in the shop, one of them paid.",
       "Fixed a card looking squashed while it flew from the deck to your hand.",
       "Fixed the “← Back” button being centred on the settings screen.",
       "Fixed a piece briefly looking larger right after it moved.",
