@@ -11,8 +11,8 @@
 //   カメラが定位置なら見た目は変わらない）。
 import * as THREE from "../vendor/three.module.min.js";
 
-const IMAGE_URL = "assets/backgrounds/gray-world.webp";
-const MESH_URL = "assets/world/gray-world.json";
+const IMAGE_URL = "assets/backgrounds/gray-world2.webp";
+const MESH_URL = "assets/world/gray-world2.json"; // 🔴 絵と立体は同じ回に作った組でないとずれる。作り直したら**両方の名前を変える**（端末に古い片方が残るため）
 const UNIT_PX = 100; // 立体の 1.0 ＝ 盤面の 100px（make-gray-world.py と同じ）
 
 let mesh = null;
@@ -58,6 +58,8 @@ void main() {
     stone = mix(stone, hue * (0.25 + lum * 1.7), clamp(wave.w * (ring * 0.85 + wake * 0.45), 0.0, 1.0));
     stone += hue * wave.w * (ring * 0.16 + (ring + wake) * crack * 0.9);
   }
+  // 開幕の一周で地平線の方を向いた時、地面の端がギザギザの縁に見えないよう、遠くは闇へ溶かす。
+  stone = mix(stone, vec3(0.075, 0.078, 0.086), smoothstep(26.0, 45.0, length(vWorld.xy - vec2(0.0, 4.0))));
   gl_FragColor = vec4(stone, 1.0);
 }`;
 

@@ -34966,7 +34966,7 @@ body.table-bg-dark #turn-round-counter {
    立体と同じ見え方になる）。135% は tools/make-gray-world.py の OVER と同じ値。
    ⚠ 2D表示は真上から見るので、斜めに見下ろした絵は合わない＝暗い地だけにする。 */
 body.table-bg-world .scene {
-  background: #131416 url("../assets/backgrounds/gray-world.webp") center / 135% 135% no-repeat;
+  background: #131416 url("../assets/backgrounds/gray-world2.webp") center / 135% 135% no-repeat;
 }
 body.table-bg-world.gray-world-on .scene,
 body.table-bg-world.diagnostic-flatten-3d .scene {

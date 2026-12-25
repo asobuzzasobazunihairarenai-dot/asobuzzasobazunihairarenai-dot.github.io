@@ -14,7 +14,7 @@ export const BACKGROUND_OPTIONS = [
   // 【続き1157】色を失った異世界（このゲームの舞台）。1枚の床ではなく、盤のまわりに立つ立体。
   // world: true の背景は .table-background-bg を使わず、gray-world.js（WebGL）と
   // style.css の body.table-bg-world（WebGL が無い時）が描く。絵は tools/make-gray-world.py が作る。
-  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world.webp", dark: true, world: true },
+  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world2.webp", dark: true, world: true },
   // ユーザー指定の既定背景（assets/backgrounds/gray.webp、元は画像素材/背景/灰.webp）。
   // 選択保存の無い人はこれで開始する（下のselectedBackgroundId初期値＝"gray"）。
   { id: "gray", labelKey: "bg.gray", path: "assets/backgrounds/gray.webp" },

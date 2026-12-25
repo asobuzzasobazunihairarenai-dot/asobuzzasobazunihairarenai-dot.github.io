@@ -57,6 +57,8 @@ export const CHANGELOG = [
   {
     date: "2026-12-25",
     summary: [
+      "接触（体当たり）の瞬間が、とても派手になりました",
+      "背景の「色を失った世界」が、滅びた都を見下ろす景色に生まれ変わりました",
       "カードをマスに置いた瞬間が、とても派手になりました",
       "盤のまわりが「色を失った灰色の異世界」になりました",
       "「元祖1st EDITION」のカードの文が、リメイクと同じ言い回しになりました",
@@ -67,6 +69,8 @@ export const CHANGELOG = [
       "盤面の背景が暗くなり、盤が浮かび上がって見えます",
     ],
     summaryEn: [
+      "Contact (tackling another piece) now hits with a spectacular clash",
+      "The “Colorless World” background now overlooks a vast ruined city",
       "Cards now hit the board with a spectacular impact",
       "The board now sits in a grey world that has lost its colors",
       "Original 1st EDITION card text now matches the remake's wording",
@@ -77,6 +81,8 @@ export const CHANGELOG = [
       "A darker table background makes the board stand out",
     ],
     items: [
+      "接触が決まった時の見せ場を作り直しました。助走では光が駒に吸い込まれ、突進では光の尾を引き、ぶつかった瞬間に閃光と衝撃波が走って、火花と石の破片が相手の向こうへ飛び散ります。かかる時間は今までと同じです。カードを置いた瞬間にも、土煙や尾を引く火花が加わりました。",
+      "背景の「色を失った世界」を作り直しました。盤は巨大な塔の頂上にあり、はるか下には、7本の大通りが走る滅びた都が霧に沈んでいます。途中で崩れ落ちた大橋や、宙に止まったままの岩も見えます。",
       "カードがマスに落ちた瞬間、盤に亀裂が走り、カードの色の光の輪・稲妻・光の柱が広がって、石の破片が飛び散るようになりました。背景が「色を失った世界」の時は、灰色の世界にもカードの色が波になって広がります。続けて何枚も置く時は、2枚目から短い演出になるのでテンポはそのままです。オンラインの相手が置いたカードにも出ます。",
       "盤のまわりの背景に「色を失った世界」が加わりました。盤は高い石の台の上に載っていて、崩れた柱や橋、宙に浮いた岩を見下ろします。1枚の絵ではなく奥行きのある世界なので、カメラが動くと手前と奥がずれて見えます。まだ背景を選んだことがない方は、はじめからこの背景になります。すでに選んでいる方は今までどおりで、背景画像の選択からいつでも切り替えられます（無料）。",
       "「元祖1st EDITION」のカードの効果文を、リメイク版と同じ言い回しにそろえました（32枚）。「このカード」が「これ」に、「上記の到達時の効果」が「上記の到達効果」に、「相手プレイヤー全員」が「相手全員」になる、といった書き方の統一です。エターナルカード・ファーストカードの上に書かれている共通の文も、リメイクと同じように1行にまとめました。**効果そのものは1枚も変わっていません。**",
@@ -87,6 +93,8 @@ export const CHANGELOG = [
       "盤面の背景を、明るい灰色の石畳から暗い方へ変えました。盤とカードの色が背景に負けずに浮かび上がります。あわせて、画面の四隅をそっと暗くし、プレイマットの下に影を落としました（マットが床に置かれているように見えます）。**背景を自分で選んだことがある方の見た目は変わりません**——左下の自分の欄からいつでも選び直せます。",
     ],
     itemsEn: [
+      "The moment a contact lands has been rebuilt. Light is drawn into the piece as it winds up, a trail of light follows the charge, and on impact a flash and shockwave burst out while sparks and shards of stone fly past the opponent. It takes no longer than before. Placing a card also gained dust clouds and streaking sparks.",
+      "The “Colorless World” background has been rebuilt. The board now sits atop a colossal tower, and far below, a ruined city with seven great avenues lies sunken in mist. You can also see great bridges that collapsed midway, and rocks frozen in the air.",
       "When a card drops onto a space, cracks now split the board, rings of light, lightning and a pillar in the card's color burst out, and shards of stone fly. With the “Colorless World” background, the card's color also washes across the grey world as a wave. When several cards are placed in a row, the second one onward uses a short version, so the pace stays the same. It also plays for cards your online opponents place.",
       "Added a new table background, “Colorless World”. The board rests on a tall stone dais, looking down over broken pillars, crumbling bridges and floating rocks. It is a world with real depth rather than a flat picture, so near and far shift apart as the camera moves. If you have never chosen a background, this is now the default. If you have, nothing changes, and you can switch any time from the background picker (free).",
       "Aligned the effect text of the Original 1st EDITION cards with the remake's wording (32 cards): “this card” became “this”, “the effect on arrival above” became “the Arrival Effect above”, and so on. The shared line at the top of Eternal and First cards is now a single line, as in the remake. **No card's actual effect changed.**",
@@ -97,6 +105,7 @@ export const CHANGELOG = [
       "The table background is now a darker one instead of the pale grey stone, so the board and its cards stand out instead of competing with it. The corners of the screen are gently darkened as well, and the playmat now casts a shadow, so it reads as lying on a floor. **If you have ever picked a background yourself, nothing changes for you** — you can still swap it any time from your own panel at the bottom left.",
     ],
     devItems: [
+      "接触の光は card-impact.js の playContactCharge / Rush / Clash（main.js の playContactLight から）。もとの助走・突進・衝突の時間に重ねるだけで延ばしていない。衝突の canvas だけは毎コマ位置を測り直してカメラの戻りに追従する。背景は tools/make-gray-world.py を作り直し、絵と立体を gray-world2 の組へ（古い組は端末のキャッシュのために残す）。",
       "着地の演出 card-impact.js（canvas 1枚・約1秒）。飛び方は変えていない。揺らすのは WebGL の板だけ（DOM を揺らすと次の演出が揺れた位置を測ってしまう）。灰色の世界の波は so7-card-impact の合図で gray-world.js が受け、その間だけ描き続ける。着地は時計でなく落下の動きの終わりを待って出す（上限0.25秒）。",
       "背景「色を失った世界」（gray-world.js）。tools/make-gray-world.py が Blender で、アプリの視点から見た高品質の1枚と粗い立体を同時に書き出し、端末ではその絵を立体へ映写するだけ（光・影・霧・ぼけは計算しない）。board-3d の場面に相乗りするので WebGL の文脈は増えず、自分からは1コマも描かせない（#348）。絵の視点から写らない面には、焼いておいた頂点の色を使う。",
       "カード効果文の表記ゆれの総点検（129枚・効果欄268・文559／重複を除くと320）。読点の位置だけが違う組は0件、同じ字で語順が違う組も0件。色と数を伏せて80%以上一致する125組を全部読み、本物のゆれは6件だった。① 数量詞の受け「カードを２枚、…加える」(10) ⇔「カード２枚を…加える」(18) ② 「ロックしているカード」(7) ⇔「ロックしている１枚」(5) ③ 「周囲以外の任意のマス」(2) ⇔「周囲以外のマス」(1) ④ 「それらをすべて公開する」(2) ⇔「それらを公開する」(2) ⑤ 漢字の「全て」(5・リメイクのみ) ⇔「すべて」(24) ⑥ 「あなたは手札を」(1) ⇔「あなたの手札を」(16)。①③④⑤⑥は多数派・短い方へ統一。②はユーザー判断で「ロックしている１枚」へ（「ロックカード」という新しい用語を作る案も検討したが、縮むのは1字だけで、ファースト／エターナル／通常カードと同じ形のため4つ目のカード種別に誤読される危険が残るので採らなかった）。ブラックキャットの「任意の枚数」だけは数詞にできないので「ロックしているカード」のまま残し、「枚数が1枚と決まっている時は『ロックしている１枚』、決まっていない時だけ『ロックしているカード』」という使い分けとして扱う（「公開する／オープンする」が例外0件で成立しているのと同じ形）。揺れに見えて使い分けだったもの: 公開する(6)/オープンする(29)は例外0件、「あなたの」/「自分の」(49)は主語が全員・相手全員・その相手の時だけ自分の、裏向きで置く/裏向きにするは別の動作。",
@@ -114,6 +123,7 @@ export const CHANGELOG = [
       "#1070 図鑑の文字。実測（スマホ横 844x390・スマホとして認識）で、ページの題 22.4px・戻る 27.2px・カード一覧のボタン 19.2px に対して一覧の項目が 13.12px＝ページで最小。中身の箱は画面の高さの4割しか使っておらず下に236px（PCは515px）空いていた。#codex-page の中だけ、見出し 16.8→20.8・折りたたみの見出し 15.2→18.4・項目 13.12→16.32 へ。ヘルプの窓（同じ一覧を使う）は箱の中なので触っていない。",
     ],
     devItemsEn: [
+      "The contact lights are playContactCharge / Rush / Clash in card-impact.js, called from playContactLight in main.js. They sit on top of the existing wind-up, charge and hit timings without lengthening them. Only the clash canvas re-measures its position each frame so it follows the camera returning. The background comes from a rebuilt tools/make-gray-world.py; image and mesh moved to the gray-world2 pair, and the old pair stays for cached clients.",
       "Landing impact in card-impact.js (one canvas, about a second). The flight itself is unchanged. Only the WebGL canvas shakes, since shaking the DOM would make the next effect measure a moving position. The wave across the grey world is handled by gray-world.js via the so7-card-impact event, which keeps drawing only while it runs. The impact waits for the real end of the drop rather than a timer (capped at 0.25s).",
       "“Colorless World” background (gray-world.js). tools/make-gray-world.py uses Blender to write one high quality picture from the app's own viewpoint plus a coarse mesh; the device only projects the picture onto the mesh (no lighting, shadows, fog or blur at runtime). It shares board-3d's scene, so no extra WebGL context, and it never requests a frame by itself (#348). Faces the picture could not see use vertex shades baked in advance.",
       "Full audit of wording consistency across card effect text (129 cards, 268 effect fields, 559 sentences / 320 after removing duplicates). Zero pairs differing only in comma placement; zero pairs with the same characters in a different order. All 125 pairs matching 80%+ after masking colors and numbers were read; six were genuine inconsistencies, listed in the Japanese note. Five were unified toward the majority or shorter form; the locked-card one was settled by the user in favour of the counted form. A “lock card” coinage was considered and rejected: it saves one character and risks reading as a fourth card type alongside First, Eternal and normal cards. The Faded Cat's “any number” cannot take a counted form, so it keeps the noun, and the pair is now a documented distinction rather than an inconsistency. Three apparent inconsistencies turned out to be real distinctions with zero exceptions.",

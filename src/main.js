@@ -303,7 +303,7 @@ import { buildAvatarUploadSection } from "./avatar-upload.js";
 import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js";
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
-import { playCardImpact } from "./card-impact.js";
+import { playCardImpact, playContactCharge, playContactRush, playContactClash } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
 import { rectCenter, flyGhost } from "./ghost-flight.js";
 import { showCardArrivalModal, hideCardArrivalModalImmediately } from "./card-arrival.js";
@@ -8268,22 +8268,6 @@ function playInterruptDeclaration(cardId, declareText) {
   });
 }
 
-// 🔴【続き1062】**接触が成立した瞬間（決着）の見せ場。**
-//   それまでは到達の光の柱（spawnArrivalBurst）だけで、**2秒前の「気合を入れる」と
-//   まったく同じ絵**だった＝いちばん盛り上がる所が助走と見分けられない。
-//   ⇒ 防いだ側の一式（playBlockedEffect）と**同じ部品**で、決まった側にも輪を出す。
-//   ⚠ 新しいアニメは作らない（style.css には既に219個ある）。.block-shockwave を
-//     色だけ変えて使い回す＝見た目の作法も防いだ時とそろう。
-function spawnContactImpact(hostEl, color) {
-  if (!hostEl) return;
-  for (const extra of ["", " is-delayed"]) {
-    const wave = document.createElement("div");
-    wave.className = "block-shockwave" + extra;
-    wave.style.setProperty("--block-color", color || "#f6c945");
-    appendEffectHost(hostEl, wave, BLOCK_EFFECT_MS);
-  }
-}
-
 // 🔴【続き1062】**相手の駒をのけぞらせる（突進の向きへ）。**
 //   ⚠ WebGL が駒を描いている時（既定）、DOM の駒の絵は `background-image: none !important`
 //     で剥がされている（board-3d.js）。つまり **CSS で DOM の駒を動かしても、動くのは
@@ -11684,6 +11668,22 @@ function playCardImpactAt(cellEl, cellRect, token, faceUp) {
   const strong = now - 直前の叩きつけ > IMPACT_RUN_GAP_MS && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   直前の叩きつけ = now;
   const color = faceUp && token?.cardId ? getCardDefinition(token.cardId)?.color ?? null : null;
+  const colors = impactColors(color);
+  const c = stageClientToLocal(cellRect.left + cellRect.width / 2, cellRect.top + cellRect.height / 2);
+  playCardImpact({
+    x: c.x,
+    y: c.y,
+    cell: stageDelta(cellRect.width),
+    squash: impactSquash(cellRect),
+    colors,
+    strong,
+  });
+  if (!strong) return;
+  playPulseThump(0.6);
+  sendWorldWave(cellEl, colors);
+}
+// 色の名前（"red" 等。null は「色を出さない」）→ 光の色。
+function impactColors(color) {
   const css = getComputedStyle(document.documentElement);
   const 色 = (name) => css.getPropertyValue(`--color-${name}`).trim();
   let colors;
@@ -11692,23 +11692,55 @@ function playCardImpactAt(cellEl, cellRect, token, faceUp) {
   else if (color === "noir") colors = ["#a892ff"]; // 札の色のままだと暗くて光にならない
   else colors = [色(color)];
   colors = colors.filter((c) => /^#[0-9a-f]{6}$/i.test(c));
-  if (!colors.length) colors = ["#dfe6ff"];
-  const c = stageClientToLocal(cellRect.left + cellRect.width / 2, cellRect.top + cellRect.height / 2);
-  playCardImpact({
-    x: c.x,
-    y: c.y,
-    cell: stageDelta(cellRect.width),
-    squash: Math.min(1, Math.max(0.35, cellRect.height / cellRect.width)),
-    colors,
-    strong,
-  });
-  if (!strong) return;
-  playPulseThump(0.6);
-  // 盤のまわりの灰色の世界へ、札の色の波を走らせる（gray-world.js が受ける。出ていなければ何も起きない）。
+  return colors.length ? colors : ["#dfe6ff"];
+}
+const impactSquash = (rect) => Math.min(1, Math.max(0.35, rect.height / rect.width));
+// 盤のまわりの灰色の世界へ、色の波を走らせる（gray-world.js が受ける。出ていなければ何も起きない）。
+function sendWorldWave(cellEl, colors) {
   let x = cellEl.offsetWidth / 2;
   let y = cellEl.offsetHeight / 2;
   for (let n = cellEl; n && n.id !== "game-table"; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
   window.dispatchEvent(new CustomEvent("so7-card-impact", { detail: { x, y, colors } }));
+}
+// 【続き1159】接触の光（助走の溜め・突進の尾・衝突）。step: "charge" | "rush" | "clash"
+// 位置は**その場で測り直す**（気合の間にカメラが寄ることがあるので、最初に測った矩形は使えない）。
+// マスの要素も毎回引き直す（render() で作り直されると、掴んでいた方は画面から外れて大きさが0になる）。
+function playContactLight(step, fromLocation, toLocation, color, ms) {
+  const table = document.getElementById("game-table");
+  const toHost = table && findLocationElement(table, toLocation);
+  if (isArrivalEffectDisabled() || !toHost || document.body.classList.contains("diagnostic-flatten-3d")) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  try {
+    const mid = (r) => stageClientToLocal(r.left + r.width / 2, r.top + r.height / 2);
+    const measure = () => {
+      const a = findLocationElement(table, fromLocation)?.getBoundingClientRect();
+      const b = findLocationElement(table, toLocation)?.getBoundingClientRect();
+      if (!(a?.width > 4) || !(b?.width > 4)) return null;
+      const from = mid(a);
+      const to = mid(b);
+      const cell = stageDelta(b.width);
+      const dist = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+      const back = Math.min(0.32 * cell, dist / 2) / dist; // 相手の駒の手前の面でぶつかる
+      return { from, to, cell, squash: impactSquash(b), hit: { x: to.x + (from.x - to.x) * back, y: to.y + (from.y - to.y) * back } };
+    };
+    const 今 = measure();
+    if (!今) return;
+    const { from, to, cell, squash, hit } = 今;
+    const hex = impactColors(color)[0];
+    const track = () => {
+      const q = measure();
+      return q && { ...q.hit, cell: q.cell };
+    };
+    if (step === "charge") playContactCharge({ ...from, cell, squash, color: hex, ms });
+    else if (step === "rush") playContactRush({ from, to: hit, cell, squash, color: hex, ms });
+    else {
+      playContactClash({ ...hit, cell, squash, color: hex, track, dir: Math.atan2((to.y - from.y) / squash, to.x - from.x) });
+      playPulseThump(1);
+      sendWorldWave(toHost, [hex]);
+    }
+  } catch (err) {
+    console.warn("接触の光を出せなかった", err); // 飾りなので、失敗しても接触そのものは止めない
+  }
 }
 // 実測の台から着地を起こす口（アプリからは呼ばない）。飛翔から通しで走る。
 export function debugCardLanding(row, col, faceUp = true) {
@@ -15343,6 +15375,7 @@ async function playContactLunge__inner({ attackerEl, defenderFromRect, attackerR
   retarget();
   movingEl.style.transition = `transform ${runupMs}ms ease-in`;
   movingEl.style.transform = `translate(${-ux * RUNUP_PX}px, ${-uy * RUNUP_PX}px)`;
+  playContactLight("charge", attackerFromLocation, defenderFromLocation, attackerColor, runupMs);
   await lunge.waitStep(runupMs);
 
   // ④タックル（前へ突進、衝突エフェクト）。
@@ -15350,6 +15383,7 @@ async function playContactLunge__inner({ attackerEl, defenderFromRect, attackerR
   retarget();
   movingEl.style.transition = `transform ${tackleMs}ms cubic-bezier(0.3, 0, 0.7, 1)`;
   movingEl.style.transform = `translate(${ux * LUNGE_PX}px, ${uy * LUNGE_PX}px)`;
+  playContactLight("rush", attackerFromLocation, defenderFromLocation, attackerColor, tackleMs);
   await lunge.waitStep(tackleMs);
   playSound("arrivalEffect");
   const hostEl = table ? findLocationElement(table, defenderFromLocation) : null;
@@ -15360,7 +15394,7 @@ async function playContactLunge__inner({ attackerEl, defenderFromRect, attackerR
   await wait(110);
   if (hostEl) {
     spawnArrivalBurst(hostEl, attackerColor);
-    spawnContactImpact(hostEl, attackerColor);
+    playContactLight("clash", attackerFromLocation, defenderFromLocation, attackerColor); // 【続き1159】以前は防いだ時と同じ輪だけだった
   }
   // 🔴 相手の駒をのけぞらせる（突進の向きへ）。駒は hostEl の中に在る。
   spawnContactKnockback(hostEl ? hostEl.querySelector(".piece") : null, ux, uy, attackerRect.width || 0);
