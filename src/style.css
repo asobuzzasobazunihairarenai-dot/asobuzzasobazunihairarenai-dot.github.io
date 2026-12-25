@@ -35025,3 +35025,27 @@ body.table-bg-world.diagnostic-flatten-3d .scene {
 @keyframes deck-shuffle-dim {
   from { opacity: 0; }
 }
+
+/* 【続き1161】段位メダルの立体（rank-3d.js）。原画に動く光を当てた面と、その上に浮かぶ立方体。
+   ⚠ .rank-3d-medal に filter を付けない（奥行きが潰れて、立方体が面に貼り付く）。 */
+.rank-3d-medal {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.rank-3d-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rank-3d-cube {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) translateZ(0.35rem);
+}
+/* 光は面の側で計算しているので、上から斜めに走らせていた光は要らない */
+.rank-badge-fx.is-3d .rank-badge-gloss {
+  display: none;
+}

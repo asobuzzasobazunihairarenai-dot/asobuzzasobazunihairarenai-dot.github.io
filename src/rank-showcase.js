@@ -13,7 +13,8 @@ import { buildRankBadgeImage, rankGemPath, RANK_GAUGE_FRAME_U, RANK_GAUGE_BADGE_
 //    実測では画面で要る画素は枠 183px・魔法陣 143px・宝石 28px（スマホ dpr3・scale 0.4）。
 //    ⇒ 小さい版を貼る。**大きく出す所（管理者の調整モード）では自動で原寸へ上がる**ので、
 //      見た目は変わらない。⚠ image-thumbs.js は何も import しない葉モジュール＝循環しない。
-import { setThumbSrc } from "./image-thumbs.js";
+import { setThumbSrc, thumbImagePath } from "./image-thumbs.js";
+import { buildLivingGem, rank3dAllowed } from "./rank-3d.js"; // 【続き1161】大きく見せる時の、光が巡る宝石
 
 // ★製作者が焼き込む「バッジ背景＋U型ゲージ＋宝石＋バッジ」の配置（ユーザーが調整モードで調整）。
 // 枠は正方形1254×1254（U字は下側、バッジは中央）。badgeX/badgeY は枠中央からのオフセット（rem）。
@@ -100,13 +101,17 @@ export function buildRankShowcase(rank, gauge, legendPoints, { effects = false, 
 
   const lit = litCount(rank, gauge);
   const gems = [];
+  const living = effects && !editable && rank3dAllowed();
   for (let i = 0; i < 7; i++) {
-    const gem = document.createElement("img");
+    let gem = living ? buildLivingGem(i, thumbImagePath(rankGemPath(i))) : null;
+    if (!gem) {
+      gem = document.createElement("img");
+      setThumbSrc(gem, rankGemPath(i));
+      gem.alt = "";
+      gem.draggable = false;
+    }
     gem.className = "rank-showcase-gem";
     gem.dataset.gemIndex = String(i);
-    setThumbSrc(gem, rankGemPath(i));
-    gem.alt = "";
-    gem.draggable = false;
     gem.style.left = `${cfg.sockets[i].x}%`;
     gem.style.top = `${cfg.sockets[i].y}%`;
     if (i >= lit && !editable) gem.style.display = "none"; // 未点灯は非表示（編集時は全表示）

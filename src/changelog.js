@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-25",
     summary: [
+      "ランク戦の結果で、段位の宝石とメダルが立体になりました",
       "対戦の始まりに、山札を切る見せ場が加わりました",
       "接触（体当たり）の瞬間が、とても派手になりました",
       "背景の「色を失った世界」が、滅びた都を見下ろす景色に生まれ変わりました",
@@ -70,6 +71,7 @@ export const CHANGELOG = [
       "盤面の背景が暗くなり、盤が浮かび上がって見えます",
     ],
     summaryEn: [
+      "Rank gems and medals are now three-dimensional on the results screen",
       "Matches now open with a spectacular deck shuffle",
       "Contact (tackling another piece) now hits with a spectacular clash",
       "The “Colorless World” background now overlooks a vast ruined city",
@@ -83,6 +85,7 @@ export const CHANGELOG = [
       "A darker table background makes the board stand out",
     ],
     items: [
+      "ランク戦の結果とシーズン報酬の画面で、段位のメダルと七色の宝石が立体になりました。宝石の中を光が巡り、面がきらりと照り返します。メダルは動く光を受けて彫りが浮かび上がり、中央のキューブも本物の金属や宝石のように輝きます。指やマウスを動かすと、メダルがそちらへ傾きます。",
       "盤面にカードを配る前に、山札が盤の上へ舞い上がって切り混ぜられ、7色の光の中で渦を巻くようになりました。最後は1つの束に戻って盤の中央へ叩きつけられ、灰色の世界に7色が広がります。カードはそこから四方へ配られます。約2秒の演出で、画面を押せばいつでも飛ばせます。",
       "接触が決まった時の見せ場を作り直しました。助走では光が駒に吸い込まれ、突進では光の尾を引き、ぶつかった瞬間に閃光と衝撃波が走って、火花と石の破片が相手の向こうへ飛び散ります。かかる時間は今までと同じです。カードを置いた瞬間にも、土煙や尾を引く火花が加わりました。",
       "背景の「色を失った世界」を作り直しました。盤は巨大な塔の頂上にあり、はるか下には、7本の大通りが走る滅びた都が霧に沈んでいます。途中で崩れ落ちた大橋や、宙に止まったままの岩も見えます。",
@@ -96,6 +99,7 @@ export const CHANGELOG = [
       "盤面の背景を、明るい灰色の石畳から暗い方へ変えました。盤とカードの色が背景に負けずに浮かび上がります。あわせて、画面の四隅をそっと暗くし、プレイマットの下に影を落としました（マットが床に置かれているように見えます）。**背景を自分で選んだことがある方の見た目は変わりません**——左下の自分の欄からいつでも選び直せます。",
     ],
     itemsEn: [
+      "On the ranked results and season reward screens, your rank medal and the seven gems are now three-dimensional. Light travels through the gems and glints across their faces, a moving light brings out the medal's engraving, and the cube at its center shines like real metal or crystal. Move your finger or mouse and the medal tilts toward it.",
       "Before the cards are dealt, the deck now soars above the board, splits and riffles together, then whirls around in seven colors of light. It snaps back into a single stack and slams onto the center of the board, sending all seven colors across the grey world, and the cards are dealt outward from there. It takes about two seconds, and you can tap the screen to skip it at any time.",
       "The moment a contact lands has been rebuilt. Light is drawn into the piece as it winds up, a trail of light follows the charge, and on impact a flash and shockwave burst out while sparks and shards of stone fly past the opponent. It takes no longer than before. Placing a card also gained dust clouds and streaking sparks.",
       "The “Colorless World” background has been rebuilt. The board now sits atop a colossal tower, and far below, a ruined city with seven great avenues lies sunken in mist. You can also see great bridges that collapsed midway, and rocks frozen in the air.",
@@ -109,6 +113,7 @@ export const CHANGELOG = [
       "The table background is now a darker one instead of the pale grey stone, so the board and its cards stand out instead of competing with it. The corners of the screen are gently darkened as well, and the playmat now casts a shadow, so it reads as lying on a floor. **If you have ever picked a background yourself, nothing changes for you** — you can still swap it any time from your own panel at the bottom left.",
     ],
     devItems: [
+      "段位の立体は rank-3d.js。宝石は tools/make-rank-gem.py（Blender）で描いた白い立方体24コマに端末で色を掛ける（絵は無色の1組だけ）。立方体は輪郭が正六角形になる向きで止め、光だけを巡らせる。メダルは原画の明るさから凹凸を起こして、2Dの canvas で照らす。WebGL は増やしていない。ホームとマイページの小さい表示、「アニメーションを減らす」設定では今までの絵のまま。",
       "山札を切る見せ場は deck-shuffle.js（setup-animation.js の animateBoardFilled から。ローカル・CPU戦・オンラインの全部が通る）。札28枚は DOM の立体、光は card-impact.js の playShuffleAura。両面とも裏の絵なので中身は漏れない。演出オフ・動きを控える設定・平面表示では出さず、今までどおり隅の山から配る。裏のタブで描画が止まっても、タイマーで必ず先へ進む。",
       "接触の光は card-impact.js の playContactCharge / Rush / Clash（main.js の playContactLight から）。もとの助走・突進・衝突の時間に重ねるだけで延ばしていない。衝突の canvas だけは毎コマ位置を測り直してカメラの戻りに追従する。背景は tools/make-gray-world.py を作り直し、絵と立体を gray-world2 の組へ（古い組は端末のキャッシュのために残す）。",
       "着地の演出 card-impact.js（canvas 1枚・約1秒）。飛び方は変えていない。揺らすのは WebGL の板だけ（DOM を揺らすと次の演出が揺れた位置を測ってしまう）。灰色の世界の波は so7-card-impact の合図で gray-world.js が受け、その間だけ描き続ける。着地は時計でなく落下の動きの終わりを待って出す（上限0.25秒）。",
@@ -128,6 +133,7 @@ export const CHANGELOG = [
       "#1070 図鑑の文字。実測（スマホ横 844x390・スマホとして認識）で、ページの題 22.4px・戻る 27.2px・カード一覧のボタン 19.2px に対して一覧の項目が 13.12px＝ページで最小。中身の箱は画面の高さの4割しか使っておらず下に236px（PCは515px）空いていた。#codex-page の中だけ、見出し 16.8→20.8・折りたたみの見出し 15.2→18.4・項目 13.12→16.32 へ。ヘルプの窓（同じ一覧を使う）は箱の中なので触っていない。",
     ],
     devItemsEn: [
+      "The 3D rank art lives in rank-3d.js. Gems tint 24 frames of a white cube rendered by tools/make-rank-gem.py (Blender), so only one colorless set is shipped. The cube stays in the pose whose outline is a regular hexagon; only the light moves. Medals derive relief from the original art's brightness and are lit on a 2D canvas; no extra WebGL context is used. The small versions on Home and My Page, and the reduced-animation setting, keep the original art.",
       "The shuffle lives in deck-shuffle.js, called from animateBoardFilled in setup-animation.js, which local, CPU and online matches all go through. The 28 cards are 3D DOM elements and the light is playShuffleAura in card-impact.js. Both faces show the card back, so nothing leaks. It is skipped with effects off, reduced motion or flat view, and timers guarantee progress even when a background tab stops drawing.",
       "The contact lights are playContactCharge / Rush / Clash in card-impact.js, called from playContactLight in main.js. They sit on top of the existing wind-up, charge and hit timings without lengthening them. Only the clash canvas re-measures its position each frame so it follows the camera returning. The background comes from a rebuilt tools/make-gray-world.py; image and mesh moved to the gray-world2 pair, and the old pair stays for cached clients.",
       "Landing impact in card-impact.js (one canvas, about a second). The flight itself is unchanged. Only the WebGL canvas shakes, since shaking the DOM would make the next effect measure a moving position. The wave across the grey world is handled by gray-world.js via the so7-card-impact event, which keeps drawing only while it runs. The impact waits for the real end of the drop rather than a timer (capped at 0.25s).",
