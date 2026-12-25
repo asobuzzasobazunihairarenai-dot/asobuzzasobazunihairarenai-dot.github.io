@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-25",
     summary: [
+      "カードの角が、ほぼ直角のきりっとした形になりました",
       "駒の紋様が、本物の彫り込みになりました",
       "カード・山札・プレイマットに、本物のような質感が付きました",
       "ランク戦の結果とシーズン報酬が、枠の無い大きな見せ場になりました",
@@ -74,6 +75,7 @@ export const CHANGELOG = [
       "盤面の背景が暗くなり、盤が浮かび上がって見えます",
     ],
     summaryEn: [
+      "Cards now have crisp, almost square corners",
       "The emblems on your pieces are now truly engraved",
       "Cards, piles and the playmat now look like the real thing",
       "Ranked results and season rewards are now shown full-stage, without a box",
@@ -91,6 +93,7 @@ export const CHANGELOG = [
       "A darker table background makes the board stand out",
     ],
     items: [
+      "盤面・手札・拡大表示・図鑑など、どの画面のカードも、角の丸みをごくわずかだけにしました。実物のカードのように、きりっとした四角に見えます。",
       "盤面の駒が、角の丸い立体になりました。紋様は面に彫り込まれていて、溝の奥には影が落ち、縁には光が当たります。駒スキンの絵柄はそのままで、どのスキンでも彫りが付きます。",
       "盤面のカードに、紙の厚みと、机に落ちる影と、つやが付きました。裏向きのカードは模様が型押しになり、エターナルカードは光の当たる所が虹色に輝きます。プレイマットには布目が見えます。手札や拡大表示のカードにも、つやが付いています。",
       "ランク戦の結果・ランクアップ・シーズン報酬の画面から白い枠を無くしました。まわりが暗くなり、メダルと宝石が光って浮かび上がります。シーズン報酬のコインは画面いっぱいに降ります。エンブレムは、真ん中のキューブが輪の中心にぴったり来るようにそろえました（ホームとマイページの表示も同じです）。",
@@ -108,6 +111,7 @@ export const CHANGELOG = [
       "盤面の背景を、明るい灰色の石畳から暗い方へ変えました。盤とカードの色が背景に負けずに浮かび上がります。あわせて、画面の四隅をそっと暗くし、プレイマットの下に影を落としました（マットが床に置かれているように見えます）。**背景を自分で選んだことがある方の見た目は変わりません**——左下の自分の欄からいつでも選び直せます。",
     ],
     itemsEn: [
+      "Cards on every screen, including the board, your hand, the enlarged view and the codex, now have only the slightest rounding, so they look crisp and square like the real cards.",
       "Pieces on the board are now solid blocks with rounded corners. The emblem is carved into each face: shadows fall inside the grooves and light catches the edges. The skin artwork is unchanged, and every skin is engraved.",
       "Cards on the board now have paper thickness, a shadow on the table and a soft sheen. Face-down cards have an embossed pattern, Eternal cards shimmer with rainbow foil where the light hits, and the playmat shows its fabric weave. Cards in your hand and in the enlarged view have a sheen too.",
       "The white box is gone from the ranked results, rank-up and season reward screens. The surroundings dim, and the medal and gems glow in the dark. Season reward coins now rain across the whole screen. Each emblem is also placed so that the cube at its heart sits exactly at the center of the ring, on Home and My Page as well.",
@@ -125,6 +129,7 @@ export const CHANGELOG = [
       "The table background is now a darker one instead of the pale grey stone, so the board and its cards stand out instead of competing with it. The corners of the screen are gently darkened as well, and the playmat now casts a shadow, so it reads as lying on a floor. **If you have ever picked a background yourself, nothing changes for you** — you can still swap it any time from your own panel at the bottom left.",
     ],
     devItems: [
+      "【続き1164】カードの角は --card-corner（1.2%）の1か所で決める。盤面の3Dは card-finish.js の r（0.012）を同じ割合にする。",
       "【続き1163】駒は piece-solid.js（絵から深さを起こして彫る・1つの立体）、カード等は card-finish.js（既にある板の材質に計算を足すだけ）。板もテクスチャの枚数も増やしていない。動かない光だけなので、毎コマ描き直す必要は無い。",
       "ランク戦の結果・シーズン報酬から紙・罫・かぎ飾りを外し、覆いを so7-stage-backdrop（中心ほど濃い暗幕）に。エンブレムは rank-3d.js の MEDALS にある立方体の位置を --cube-x / --cube-y で渡し、絵の中心ではなく立方体を輪の中心へ合わせる。",
       "段位の立体は rank-3d.js。宝石は tools/make-rank-gem.py（Blender）で描いた白い立方体24コマに端末で色を掛ける（絵は無色の1組だけ）。立方体は輪郭が正六角形になる向きで止め、光だけを巡らせる。メダルは原画の明るさから凹凸を起こして、2Dの canvas で照らす。WebGL は増やしていない。ホームとマイページの小さい表示、「アニメーションを減らす」設定では今までの絵のまま。",
@@ -147,6 +152,7 @@ export const CHANGELOG = [
       "#1070 図鑑の文字。実測（スマホ横 844x390・スマホとして認識）で、ページの題 22.4px・戻る 27.2px・カード一覧のボタン 19.2px に対して一覧の項目が 13.12px＝ページで最小。中身の箱は画面の高さの4割しか使っておらず下に236px（PCは515px）空いていた。#codex-page の中だけ、見出し 16.8→20.8・折りたたみの見出し 15.2→18.4・項目 13.12→16.32 へ。ヘルプの窓（同じ一覧を使う）は箱の中なので触っていない。",
     ],
     devItemsEn: [
+      "[1164] Card corners now come from one value, --card-corner (1.2%). The 3D board uses the same ratio (r = 0.012 in card-finish.js).",
       "[1163] Pieces: piece-solid.js (depth derived from the art, one solid mesh). Cards, piles and mat: card-finish.js (extra maths on the existing quads). No extra quads or textures, and the light is static, so no per-frame redraw is needed.",
       "Removed the paper, rule and corner marks from the ranked result and season reward screens, and gave them the so7-stage-backdrop. Emblems pass the cube position from MEDALS in rank-3d.js as --cube-x / --cube-y, so the cube rather than the image center is aligned to the ring.",
       "The 3D rank art lives in rank-3d.js. Gems tint 24 frames of a white cube rendered by tools/make-rank-gem.py (Blender), so only one colorless set is shipped. The cube stays in the pose whose outline is a regular hexagon; only the light moves. Medals derive relief from the original art's brightness and are lit on a 2D canvas; no extra WebGL context is used. The small versions on Home and My Page, and the reduced-animation setting, keep the original art.",

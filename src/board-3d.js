@@ -697,7 +697,8 @@ function readShapeSpecsNow(table) {
       if (!bg && (!bc || bw <= 0) && !glow && !grad && !ol) continue; // 何も塗らない箱は板を作らない
       specs.set(el, {
         w, h, bg, bc, bw, rainbow, grad, ol,
-        r: parseFloat(cs.borderTopLeftRadius) || 0,
+        // 【続き1164】角丸は % でも来る（--card-corner）。幅に対する割合を px に直す
+        r: (parseFloat(cs.borderTopLeftRadius) || 0) * (cs.borderTopLeftRadius.endsWith("%") ? w / 100 : 1),
         glow,
         pad: Math.max(
           glow ? Math.ceil(glow.blur + glow.spread + 2) : 0,

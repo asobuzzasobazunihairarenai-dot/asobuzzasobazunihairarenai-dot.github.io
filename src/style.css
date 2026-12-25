@@ -1,4 +1,9 @@
 :root {
+  /* 【続き1164】カードの角。ユーザー指定（2026-12-25）「角丸ではない方がいい。極限まで抑えた感じに」。
+     カードの面・マス・ロック枠は全部この値を使う。新しくカードを出す画面でも、角丸を直に書かずこれを使う。 */
+  --card-corner: 1.2%;
+}
+:root {
   /* 🔴【#759・続き802】**iPhone の画面の下端は「ホームインジケータのスワイプ帯」。**
      報告「チュートリアルのモーダルが下すぎてモーダル内のボタン押そうとすると
      iPhoneだとアプリ切り替えが反応してしまいます」。あそこに置いたボタンは、押すと
@@ -617,7 +622,7 @@ body.theme-light .first-run-bgm-preview:hover {
   transform: translate(-50%, -50%);
   width: var(--card-preview-size);
   height: var(--card-preview-size);
-  border-radius: 0.5rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.6);
   background-size: cover;
@@ -997,7 +1002,7 @@ body.mini-lock-active .hand-reveal-bottom {
   position: relative;
   width: var(--hand-reveal-card-size, 2.9rem);
   height: var(--hand-reveal-card-size, 2.9rem);
-  border-radius: 0.3rem;
+  border-radius: var(--card-corner);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
 }
@@ -1201,7 +1206,7 @@ body.is-phone-device #mini-lock-area-top {
 .mini-discard-card {
   width: 2.2rem;
   height: 2.2rem;
-  border-radius: 0.25rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(148, 163, 184, 0.7);
   background-color: rgba(0, 0, 0, 0.4);
   background-size: cover;
@@ -1280,7 +1285,7 @@ body.is-phone-device #mini-lock-area-top {
 .mini-hand-reveal-card {
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 0.2rem;
+  border-radius: var(--card-corner);
   border: 1px solid rgba(226, 232, 240, 0.7);
   background-color: rgba(0, 0, 0, 0.4);
   background-size: cover;
@@ -1520,7 +1525,7 @@ body.diagnostic-flatten-3d.is-touch-device .zone-left .hand-area {
   height: var(--hand-card-opponent-size, 2.6rem);
   margin-top: calc(var(--hand-card-opponent-size, 2.6rem) / -2);
   margin-left: calc(var(--hand-card-opponent-size, 2.6rem) / -2);
-  border-radius: 0.3rem;
+  border-radius: var(--card-corner);
   background-image: linear-gradient(160deg, #334155, #1e293b);
   border: 1px solid rgba(226, 232, 240, 0.4);
   box-shadow: 0 6px 12px rgba(0, 0, 0, 0.55);
@@ -1851,7 +1856,7 @@ body.diagnostic-flatten-3d .hand-card.has-mystic-aura::after {
 .board-card {
   position: absolute;
   inset: 3%;
-  border-radius: 0.2rem;
+  border-radius: var(--card-corner);
   background-image: linear-gradient(160deg, #334155, #1e293b);
   border: 1px solid rgba(226, 232, 240, 0.4);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
@@ -2441,7 +2446,7 @@ body.reduce-glow .rainbow-lock-sweep {
   inset: 0;
   background-size: cover;
   background-position: center;
-  border-radius: 0.18rem;
+  border-radius: var(--card-corner);
   box-shadow: 0 0 0.5rem 0.05rem rgba(var(--discard-rgb, 226, 232, 240), 0.55);
 }
 /* 火（ワイナウエア）は下から炙られたように、光（白の意思）は白く飛ばす。 */
@@ -2666,7 +2671,7 @@ body.reduce-glow .board-discard-shard {
   position: fixed;
   width: var(--card-preview-size);
   height: var(--card-preview-size);
-  border-radius: 0.5rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.6);
   background-size: cover;
@@ -3092,7 +3097,7 @@ body.is-phone-device .update-banner-close {
   transform: translate(-50%, -50%);
   width: var(--card-preview-size);
   height: var(--card-preview-size);
-  border-radius: 0.5rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.6);
   background-size: cover;
@@ -3115,7 +3120,7 @@ body.is-phone-device .update-banner-close {
   right: calc(var(--card-arrival-modal-right) + 0.6rem);
   width: calc(var(--card-arrival-modal-size) - 1.2rem);
   height: calc(var(--card-arrival-modal-size) - 1.2rem);
-  border-radius: 0.6rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.8);
   box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.7);
   background-size: cover;
@@ -3206,7 +3211,7 @@ body.is-phone-device .update-banner-close {
   position: relative;
   width: 8rem;
   height: 8rem;
-  border-radius: 0.5rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.5);
   background-size: cover;
@@ -3432,7 +3437,7 @@ body.is-tablet-device #stack-modal.is-order-picker .stack-modal-card {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.4rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.5);
   box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.5);
   margin: 0 auto 1rem;
@@ -3541,7 +3546,7 @@ body.theme-light #contact-result-modal {
      効果文を足して右の列が高くなったら、カードの絵が 214x320 に**縦へ伸びた**（実測）。
      aspect-ratio より stretch の高さが勝つため。上端に揃えて正方形を守る。 */
   align-self: flex-start;
-  border-radius: 0.4rem;
+  border-radius: var(--card-corner);
   /* <img> から <div>（テキスト合成/画像）へ置換したため、正方形・クリップ・画像敷き設定を明示。 */
   aspect-ratio: 1 / 1;
   overflow: hidden;
@@ -5134,7 +5139,7 @@ body.is-phone-device .priority-transfer-label .phase-guide-tooltip {
   position: relative; /* 中に置かれた.board-cardをposition:absoluteで配置するための基準 */
   width: var(--cell);
   height: var(--cell);
-  border-radius: 0.2rem;
+  border-radius: var(--card-corner);
   border-width: var(--lock-slot-border-width);
   border-style: solid;
   border-color: rgba(226, 232, 240, 0.6);
@@ -5162,7 +5167,7 @@ body.is-phone-device .priority-transfer-label .phase-guide-tooltip {
 }
 
 .cell {
-  border-radius: 0.2rem;
+  border-radius: var(--card-corner);
   background: rgba(30, 41, 59, 0.15); /* プレイマット画像を透かして見せる薄いティント */
   border: 1px solid rgba(226, 232, 240, 0.15);
   transform-style: preserve-3d;
@@ -5550,7 +5555,7 @@ body.is-phone-device .priority-transfer-label .phase-guide-tooltip {
 .stack-top {
   position: absolute;
   inset: 0;
-  border-radius: 0.25rem;
+  border-radius: var(--card-corner);
   border: 1px solid rgba(226, 232, 240, 0.35);
   display: flex;
   flex-direction: column;
@@ -5683,7 +5688,7 @@ body.is-phone-device .priority-transfer-label .phase-guide-tooltip {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.25rem;
+  border-radius: var(--card-corner);
   backface-visibility: hidden;
   box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.5);
 }
@@ -10995,7 +11000,7 @@ body.is-phone-device:not(.phone-dressup-icons-visible) .self-status-icon-grid > 
   height: var(--self-status-icon-cardback-size, 1.5rem);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(148, 163, 184, 0.3);
-  border-radius: 0.4rem;
+  border-radius: var(--card-corner);
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
@@ -11011,7 +11016,7 @@ body.is-phone-device:not(.phone-dressup-icons-visible) .self-status-icon-grid > 
   height: 100%;
   object-fit: cover;
   display: block;
-  border-radius: 0.4rem;
+  border-radius: var(--card-corner);
 }
 /* プレイマットのサムネイル。カード裏面と同じ角丸正方形（プレイマットも正方形の画像）。 */
 .self-status-playmat-thumb {
@@ -11636,7 +11641,7 @@ body.lite-render .table-background-bg {
 .card-arrival-modal .card-box {
   width: 100%;
   display: block;
-  border-radius: 0.6rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.8);
   box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.7);
 }
@@ -11819,7 +11824,7 @@ body.is-phone-device .card-open-prompt button {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.3rem;
+  border-radius: var(--card-corner);
   display: block;
 }
 .hand-pickup-toast-name {
@@ -11861,7 +11866,7 @@ body.is-phone-device .card-open-prompt button {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.3rem;
+  border-radius: var(--card-corner);
   display: block;
 }
 .gate-invasion-modal-card-name {
@@ -11995,7 +12000,7 @@ body.reduce-glow #final-lock-approval-banner.is-visible {
   width: 2.4rem;
   height: 2.4rem;
   flex: 0 0 auto;
-  border-radius: 0.2rem;
+  border-radius: var(--card-corner);
   object-fit: cover;
   display: block;
   box-shadow: 0 0 0.4rem rgba(168, 85, 247, 0.75);
@@ -12231,7 +12236,7 @@ body.reduce-glow #final-lock-approval-banner.is-visible {
   background-position: center;
   background-repeat: no-repeat;
   margin: 0.7rem auto 0.2rem;
-  border-radius: 0.4rem;
+  border-radius: var(--card-corner);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
 }
 
@@ -12434,7 +12439,7 @@ body.reduce-glow #final-lock-approval-banner.is-visible {
   overflow: hidden;
   background-size: cover;
   background-position: center;
-  border-radius: 0.3rem;
+  border-radius: var(--card-corner);
   cursor: pointer;
   transition: transform 0.15s ease;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
@@ -13179,7 +13184,7 @@ body.phase-lock-picking .hand-card:not(.phase-lock-highlight):not(.card-effect-t
 .hand-effect-use-modal .card-box {
   width: 100%;
   display: block;
-  border-radius: 0.6rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.8);
   box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.7);
 }
@@ -13232,7 +13237,7 @@ body.phase-lock-picking .hand-card:not(.phase-lock-highlight):not(.card-effect-t
 .card-received-modal .card-box {
   width: 100%;
   display: block;
-  border-radius: 0.6rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.8);
   box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.7);
 }
@@ -13273,7 +13278,7 @@ body.phase-lock-picking .hand-card:not(.phase-lock-highlight):not(.card-effect-t
 }
 .card-received-modal-card .card-box {
   width: 100%;
-  border-radius: 0.4rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.7);
 }
 
@@ -14919,7 +14924,7 @@ body.victory-celebration-active #option-area {
 #victory-celebration .vic-card .card-box {
   width: 100%;
   height: 100%;
-  border-radius: 0.5rem;
+  border-radius: var(--card-corner);
   box-shadow: 0 0 0 0.18rem var(--vic-card-color), 0 0 1.2rem 0.25rem var(--vic-card-color),
     0 0.4rem 1.4rem rgba(0, 0, 0, 0.5);
 }
@@ -15674,7 +15679,7 @@ body.victory-celebration-active #option-area {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.25rem;
+  border-radius: var(--card-corner);
   border: 1px solid rgba(176, 141, 63, 0.5);
   box-shadow: 0 0.3rem 0.9rem rgba(0, 0, 0, 0.5);
 }
@@ -16137,7 +16142,7 @@ body.is-phone-device .center-reveal-next-btn {
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.5rem;
+  border-radius: var(--card-corner);
   box-shadow: 0 1rem 2.4rem rgba(0, 0, 0, 0.6);
 }
 .eternal-reveal-card.is-suspense::before {
@@ -16340,7 +16345,7 @@ body.cpu-battle-mode #quick-start-bar {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: 0.35rem;
+  border-radius: var(--card-corner);
   overflow: hidden; /* 金の線を札の形で切る */
   background-image: none;
   background-size: cover;
@@ -16578,7 +16583,7 @@ body.cpu-battle-mode #quick-start-bar {
   left: 0;
   top: 0;
   z-index: 9998;
-  border-radius: 0.3rem;
+  border-radius: var(--card-corner);
   /* カード画像は正方形。飛翔ゴーストのサイズは飛び元の要素（ロックスロット/マス等、
      必ずしも正方形でない）に合わせるため、cover だと縦長の時にカード上下が切れていた
      （ユーザー報告「手札に入る時などのアニメでカードの上下が切れる」）。contain にして
@@ -16668,7 +16673,7 @@ body.cpu-battle-mode #quick-start-bar {
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.6rem;
+  border-radius: var(--card-corner);
   transform-origin: center;
   animation: hand-effect-burn-card-kf calc(var(--hand-burn-duration, 2.6) * 1s) cubic-bezier(0.33, 0, 0.2, 1) forwards;
   will-change: transform, opacity, filter;
@@ -18726,7 +18731,7 @@ body.reduce-glow .cell.card-effect-placement-target {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  border-radius: 0.4rem;
+  border-radius: var(--card-corner);
 }
 .tutorial-card-example-name {
   font-weight: bold;
@@ -18791,7 +18796,7 @@ body.reduce-glow .cell.card-effect-placement-target {
   height: 80%;
   background-size: cover;
   background-position: center;
-  border-radius: 0.2rem;
+  border-radius: var(--card-corner);
 }
 .tutorial-move-diagram-piece {
   width: 1.4rem;
@@ -21225,7 +21230,7 @@ body.is-phone-device #options-menu-panel > * {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 0.45rem;
+  border-radius: var(--card-corner);
   overflow: hidden;
   background: rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(148, 163, 184, 0.22);
@@ -21359,7 +21364,7 @@ body.is-phone-device #options-menu-panel > * {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 0.35rem;
+  border-radius: var(--card-corner);
   overflow: hidden;
   border: 1px solid rgba(148, 163, 184, 0.3);
   background: rgba(0, 0, 0, 0.4);
@@ -23670,7 +23675,7 @@ body.reduce-glow .rank-showcase-gem.is-dimming {
 .card-face {
   position: relative; aspect-ratio: 1 / 1; container-type: size;
   background-size: cover; background-position: center;
-  border-radius: 4cqw; overflow: hidden; color: #2a2320;
+  border-radius: var(--card-corner); overflow: hidden; color: #2a2320;
   box-shadow: 0 0.6cqw 1.6cqw rgba(0, 0, 0, 0.35); user-select: none;
   /* 手札等の祖先コンテナが text-align:center を持つため、明示的に左寄せへ戻す
      （効果本文が中央寄せになる不具合の修正。フレーバー/サブタイトル/ファーストの
@@ -25614,7 +25619,7 @@ body.theme-light .victory-preview-row > span { color: #6b6152; }
   align-self: center;
   background-size: cover;
   background-position: center;
-  border-radius: 0.3rem;
+  border-radius: var(--card-corner);
   box-shadow: 0 0.2rem 0.5rem rgba(0, 0, 0, 0.45);
 }
 /* ⚠ 裏面の絵は JS で敷く（選んでいるカード裏スキンを反映するため＝getCardBackImagePath）。 */
@@ -26974,7 +26979,7 @@ body.reduce-glow .match-intro-portrait { animation: none; }
 .gomennasai-declare-card {
   width: 13rem;
   height: 13rem;
-  border-radius: 0.6rem;
+  border-radius: var(--card-corner);
   background-size: cover;
   background-position: center;
   box-shadow: 0 0 2.4rem rgba(216, 180, 254, 0.85), 0 0.6rem 1.6rem rgba(0, 0, 0, 0.55);
@@ -27630,7 +27635,7 @@ body.theme-light-ingame .ranking-choice-item {
 .lock-pick-card {
   position: absolute;
   inset: 0;
-  border-radius: 0.2rem;
+  border-radius: var(--card-corner);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -29316,7 +29321,7 @@ body.theme-light .my-stack-rail-btn.is-on {
   position: relative;
   width: 3.2rem;
   height: 3.2rem;
-  border-radius: 0.2rem;
+  border-radius: var(--card-corner);
   overflow: hidden;
 }
 /* 🔴【#853・続き879】ここも `>` で直の子だけに絞る。この箱は **showCardFace でカードの面を
@@ -29585,7 +29590,7 @@ body.theme-light .card-pack-sub-btn {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: 0.4rem;
+  border-radius: var(--card-corner);
   overflow: hidden;
   background-size: cover;
   background-position: center;
@@ -29783,7 +29788,7 @@ body.is-tablet-device .card-pack-new {
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-  border-radius: 0.25rem;
+  border-radius: var(--card-corner);
   overflow: hidden;
   flex: 0 0 auto;
 }
@@ -30270,7 +30275,7 @@ body.is-tablet-device .daily-ring-showall {
   aspect-ratio: 1 / 1;
   background-size: cover;
   background-position: center;
-  border-radius: 0.3rem;
+  border-radius: var(--card-corner);
   border: 1px solid rgba(255, 255, 255, 0.75);
   box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.6);
   overflow: hidden;
@@ -34272,7 +34277,7 @@ body.theme-light #card-note-modal {
 /* カードは紙から出して、暗闇に浮かせる（影＋ほのかな金の光）。 */
 #card-note-modal .card-note-image {
   width: min(calc(30rem / var(--stage-scale, 1)), 52%);
-  border-radius: 0.55rem;
+  border-radius: var(--card-corner);
   box-shadow: 0 1.4rem 3.2rem -0.9rem rgba(0, 0, 0, 0.9), 0 0 2.2rem rgba(176, 141, 63, 0.22);
 }
 /* ── 文は「浮かぶ吹き出し」に入れる（MTGA の用語チップと同じ作り）── */
@@ -34988,7 +34993,7 @@ body.table-bg-world.diagnostic-flatten-3d .scene {
 .deck-shuffle i {
   position: absolute;
   background-size: cover;
-  border-radius: 6%;
+  border-radius: var(--card-corner);
   outline: 1px solid rgba(20, 22, 30, 0.75);
   outline-offset: -1px;
   will-change: transform;

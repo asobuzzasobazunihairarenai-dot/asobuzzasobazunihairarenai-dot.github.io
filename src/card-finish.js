@@ -62,7 +62,7 @@ uniform vec2 finDown;
 varying vec2 vFin;
 varying vec2 vScreen;
 float finBox(vec2 p) {
-  const float r = 0.055;
+  const float r = 0.012; // 角はほぼ直角（CSS の --card-corner と同じ割合）
   vec2 q = abs(p - 0.5) - (0.5 - r);
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }`
