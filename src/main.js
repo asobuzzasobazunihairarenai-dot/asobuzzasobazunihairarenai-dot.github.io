@@ -592,6 +592,7 @@ import "./ui-v2.js";
 import "./pointer-kind-mark.js";
 import { t } from "./ui-text.js";
 import { isTargetableToken } from "./untargetable-cards.js";
+import { placeOpponentStands, reactOpponentStand, standsWanted, syncOpponentStands } from "./opponent-stands.js";
 import {
   COLORS,
   GATE_POSITIONS,
@@ -978,6 +979,11 @@ function isHandFaceVisibleForSeat(seat) {
   return getSelfSeat() === seat;
 }
 
+let 立たせる人 = []; // 描き直しのたびに集め直す（render → buildPlayerZone → syncOpponentStands）
+function 駒の色(player) {
+  const c = getState().tokens.find((t) => t.kind === "piece" && t.player === player)?.color;
+  return c ? `var(--color-${c})` : null;
+}
 function buildPlayerZone(side, player, isSelf) {
   const zone = document.createElement("div");
   zone.className = `zone zone-${side} player-zone`;
@@ -1263,7 +1269,19 @@ function buildPlayerZone(side, player, isSelf) {
   if (!isSelf || isSelfNameLabelVisible()) zone.appendChild(nameEl);
   // 自分(A)の盤面アバターは、左下の大きい背面アバターと重複して冗長との要望により
   // デフォルト非表示にした（管理者モードでオンオフ可能）。B/C/Dは常時表示のまま。
-  if (!isSelf || isSelfBoardAvatarVisible()) zone.appendChild(avatarEl);
+  // 【続き1172】相手は、3D表示なら盤の外に立たせる（opponent-stands.js）。ここには置かない。
+  if (side !== "bottom" && standsWanted()) {
+    立たせる人.push({
+      player,
+      side,
+      avatar: avatarSrc,
+      tier: lockedCount >= 6 ? 2 : lockedCount >= 4 ? 1 : 0,
+      color: 駒の色(player),
+      isTurn: player === getState().turnPlayer,
+      turnKnown: !!getState().turnPlayer,
+      name: nameEl.innerHTML,
+    });
+  } else if (!isSelf || isSelfBoardAvatarVisible()) zone.appendChild(avatarEl);
   zone.appendChild(handEl);
   zone.appendChild(handRevealEl);
   return zone;
@@ -11835,6 +11853,12 @@ function sendWorldWave(cellEl, colors) {
 function playContactLight(step, fromLocation, toLocation, color, ms) {
   const table = document.getElementById("game-table");
   const toHost = table && findLocationElement(table, toLocation);
+  // 【続き1172】立っている本人も反応する（突進する側は身を乗り出し、受ける側はのけぞる）
+  if (step !== "charge") {
+    const 場所 = step === "clash" ? toLocation : fromLocation;
+    const 駒 = getState().tokens.find((t) => t.kind === "piece" && t.location?.zone === "cell" && t.location.row === 場所?.row && t.location.col === 場所?.col);
+    if (駒) reactOpponentStand(駒.player, step === "clash" ? "hit" : "attack");
+  }
   if (isArrivalEffectDisabled() || !toHost || document.body.classList.contains("diagnostic-flatten-3d")) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   try {
@@ -12351,6 +12375,10 @@ export function getStallDiagnostics() {
 // 「候補ぜんぶがモーダルに並ぶか・自分の席を選べるか」を確かめられなかった。
 // ⚠ 読むだけの口ではないが、**呼ばれない限り何も起きない**（board-3d.js の
 //   debugImageTextures と同じ「検証用」の棚）。アプリ側のどこからも呼んでいない。
+// 台のための覗き穴（角度を直に決める。スマホの台では2本指のひねりを毎回作らなくて済む）
+export function debugSetViewAngle(spin, tilt) {
+  setManualAngle(spin, tilt);
+}
 export function debugOpenPlayerPick(candidates, hint, options) {
   // 【続き814・870】options も渡す（駒タップ／モーダルの切り分けを実測するため）。
   return requestPlayerChoiceForEffect(candidates, hint, options);
@@ -17708,6 +17736,7 @@ function render() {
     if (isCpuBattleActive()) return player === "A" || player === "C";
     return true;
   };
+  立たせる人 = [];
   for (const seat of SEAT_ORDER) {
     if (!isActive(seat)) continue;
     const displaySide = rotateSide(SEAT_TO_SIDE[seat], steps);
@@ -17725,6 +17754,7 @@ function render() {
   // DOM要素ではなく論理的な位置で覚えているので、作り直した直後にそれをこの新しい
   // 要素へ再度貼り付け直してもらう。
   reapplyActiveHighlights(table);
+  syncOpponentStands(立たせる人); // 相手選びの光を貼り直す前に（この中で一度外すため）
   reapplyEffectPickerHighlights(table);
   // ユーザー要望「収穫と種まきの置き直し先を忘れないようにハイライトしてほしい」＋
   // 「増殖する樹々の手札効果で、マスを選択するとき、どのマスが選択済みかがわかりづらい」。
@@ -18183,6 +18213,7 @@ function writeTableTransform(override) {
   // 【2026-12-12・続き1065】飛んでいる駒のゴーストも**同じ理由で**カメラの外に居る。
   // 追従していない間は中で何もしないので、普段のカメラ操作に費用は掛からない。
   syncPieceGhostsToCamera();
+  placeOpponentStands(); // 【続き1172】相手の立ち絵も、書いたその場で付いて動く
   updateBoardPins(); // 【#1080】画面に重ねた演出（ひび割れ等）も、書いたその場でマスに付いて動く
   // 【2026-10-06】カメラが原点へ**戻り切った瞬間**に、画面に合わせる計算をやり直す。
   // 寄っている間は手札の寄せとミニロックエリアを止めてあるので（#370・#373）、戻った時に
@@ -25303,6 +25334,16 @@ boardZoomRegisterButtonEl = buildBoardZoomRegisterButton();
 viewAnglePadEl = buildViewAnglePad();
 // 【#1082】ズームしたまま平面表示へ切り替えた時に、角度のつまみだけ残さない
 onFlatten2dModeChange(() => updateBoardZoomRegisterButtonPosition());
+// 【続き1172】3D表示が始まった・終わった時は描き直す（相手の立ち絵と、盤の上のアバターを入れ替えるため）
+{
+  let 前 = standsWanted();
+  new MutationObserver(() => {
+    const 今 = standsWanted();
+    if (今 === 前) return;
+    前 = 今;
+    render();
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+}
 handShuffleButtonEl = buildHandShuffleButton();
 applyViewportStage();
 render();

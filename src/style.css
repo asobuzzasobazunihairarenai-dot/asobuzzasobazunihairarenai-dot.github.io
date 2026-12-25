@@ -35250,3 +35250,87 @@ body :is(.hand-effect-option-picker-btn.is-unusable, .declare-colors-modal-confi
   background: rgba(148, 163, 184, 0.12) !important; border-color: rgba(148, 163, 184, 0.35) !important; color: rgba(246, 239, 220, 0.5) !important;
 }
 body .declare-colors-modal-swatch:not(.is-selected) { border-color: rgba(255, 255, 255, 0.3) !important; }
+
+/* ═══════════ 【続き1172】相手のアバターを、盤の向こうに立つ人として見せる（src/opponent-stands.js）═══════════
+   位置・大きさ・切り抜きは JS が盤の変形から計算する。ここは見た目だけ。色は駒の色（--stand-color）。
+   ⚠ 息づかいは transform だけを動かす（filter を動かすと毎コマ描き直しになって重い）。 */
+#opp-stand-layer { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.player-avatar.opp-stand {
+  position: absolute; top: 0; left: 0; width: 390px; height: 390px; z-index: 1;
+  transform-origin: 0 0; filter: none; animation: none; outline: none; line-height: 1;
+}
+.player-avatar.opp-stand.is-far { z-index: 0; }
+.opp-stand > .opp-stand-fig, .opp-stand-move, .opp-stand-halo, .opp-stand-ghost, .opp-stand-art, .opp-stand-flare { position: absolute; inset: 0; }
+/* ⚠ 大きさを変えるのは内側（move）。外側の fig には切り抜きが掛かっていて、一緒に拡大すると盤にはみ出す */
+.opp-stand-move { transition: scale 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2); transform-origin: 50% var(--foot, 90%); }
+.opp-stand.is-waiting .opp-stand-move { scale: 0.93; }
+.opp-stand.is-turn-player .opp-stand-move { scale: 1.06; }
+.opp-stand-halo, .opp-stand-flare {
+  inset: -14% -18%;
+  background: radial-gradient(50% 50% at 50% 55%, var(--stand-color), transparent 72%);
+  opacity: 0.34; transition: opacity 0.6s;
+}
+.opp-stand.is-waiting .opp-stand-halo { opacity: 0.16; }
+.opp-stand.is-turn-player .opp-stand-halo { opacity: 0.95; animation: opp-stand-glow 2.6s ease-in-out infinite; }
+.opp-stand-flare { background: radial-gradient(50% 50% at 50% 50%, #fff, var(--stand-color) 34%, transparent 70%); }
+.opp-stand .avatar-image { width: 100%; height: 100%; border-radius: 0; box-shadow: none !important; object-fit: contain; }
+/* 絵の下と左右の端を溶かす（端で切れた肩が、まっすぐな線に見えないように） */
+.opp-stand-ghost, .opp-stand-art {
+  --fade: 64%;
+  -webkit-mask-image: linear-gradient(#000 var(--fade), transparent 97%), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(#000 var(--fade), transparent 97%), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; transform-origin: 50% 90%;
+}
+.opp-stand.is-far :is(.opp-stand-ghost, .opp-stand-art) { --fade: 72%; }
+/* 後ろの影: 同じ絵を暗くぼかして少し大きく。盤を回すと体とずれる */
+.opp-stand-ghost { transform: translateX(var(--shift, 0px)) scale(1.09); opacity: 0.55; }
+.opp-stand-ghost .avatar-image { filter: brightness(0.25) blur(7px); }
+.opp-stand-art { transform: perspective(900px) rotateY(var(--turn, 0deg)); }
+.opp-stand-art .avatar-image {
+  filter: drop-shadow(0 0 1.5px var(--stand-color)) drop-shadow(0 0 10px var(--stand-color)) contrast(1.06);
+  transition: filter 0.6s; transform-origin: 50% 95%; animation: opp-stand-breath 5.2s ease-in-out infinite;
+}
+.opp-stand.is-waiting .opp-stand-art .avatar-image { filter: drop-shadow(0 0 1.5px var(--stand-color)) brightness(0.72) saturate(0.85); }
+.opp-stand.is-turn-player .opp-stand-art .avatar-image { filter: drop-shadow(0 0 2px var(--stand-color)) drop-shadow(0 0 16px var(--stand-color)) contrast(1.08) brightness(1.08); }
+@keyframes opp-stand-breath { 50% { transform: translateY(-3px) scale(1.013, 1.02); } }
+@keyframes opp-stand-glow { 50% { opacity: 0.5; } }
+.opp-stand-mist {
+  position: absolute; left: -12%; right: -12%; bottom: -5%; height: 34%;
+  background: radial-gradient(50% 50% at 50% 55%, rgba(196, 202, 214, 0.3), transparent 75%);
+}
+.opp-stand.is-far .opp-stand-mist { display: none; }
+/* 写真・絵文字のアバターは丸く浮かべる */
+.opp-stand.is-round :is(.opp-stand-art, .opp-stand-ghost) { -webkit-mask-image: none; mask-image: none; }
+.opp-stand.is-round .opp-stand-art { inset: 14%; bottom: auto; height: 62%; width: 62%; left: 19%; font-size: 200px; text-align: center; }
+.opp-stand.is-round .avatar-image { border-radius: 50%; object-fit: cover; }
+.opp-stand.is-round.is-far .opp-stand-art { inset: 8% auto auto 25%; width: 50%; height: 50%; font-size: 170px; }
+.opp-stand-plate {
+  position: absolute; left: 50%; top: 95%; transform: translateX(-50%); white-space: nowrap;
+  font: 700 27px/1.25 "Shippori Mincho", "Noto Serif JP", serif; letter-spacing: 0.07em; color: #f6efdc;
+  padding: 0 1.6em 3px; text-shadow: 0 0 7px #000, 0 1px 3px #000, 0 0 2px #000;
+  background: linear-gradient(90deg, transparent, var(--stand-color) 50%, transparent) 50% 100% / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent, rgba(8, 9, 15, 0.7) 25%, rgba(8, 9, 15, 0.7) 75%, transparent);
+}
+.opp-stand.is-turn-player .opp-stand-plate { color: #fde68a; }
+.opp-stand.is-far .opp-stand-plate { left: auto; right: 78%; top: calc(var(--foot) - 40px); transform: none; font-size: 24px; }
+/* 盤の上の名前は、立ち絵の名札が代わりをする（文字は残す: 開幕の見せ場が見ている） */
+body.opp-stands-on :is(.zone-left, .zone-top, .zone-right) > .label { visibility: hidden; }
+/* 奥の人の手札は、顔の前ではなく横へ */
+body.opp-stands-on .zone-top .hand-area { margin-left: 6rem; }
+/* 相手を選ぶ時 */
+.player-avatar.opp-stand.card-effect-target-avatar { outline: none; border-radius: 0; animation: none; pointer-events: auto; cursor: pointer; }
+.opp-stand.card-effect-target-avatar .opp-stand-art .avatar-image { filter: drop-shadow(0 0 3px #facc15) drop-shadow(0 0 18px #facc15) brightness(1.12); }
+.opp-stand.card-effect-target-avatar .opp-stand-halo { opacity: 0.7; background: radial-gradient(50% 50% at 50% 55%, #facc15, transparent 72%); animation: opp-stand-glow 1.4s ease-in-out infinite; }
+.opp-stand.is-match-open-spot .opp-stand-move { animation: opp-stand-spot 620ms ease-out; }
+@keyframes opp-stand-spot { 30% { transform: scale(1.1); filter: brightness(1.7); } }
+/* 吹き出し: 横の席は頭の上（少し盤寄り＝右上のボタンを避ける）、奥の席は左隣（右には手札と上のボタンが在る） */
+.opp-stand[data-side="left"] .emote-speech-bubble { left: 66%; }
+.opp-stand[data-side="right"] .emote-speech-bubble { left: 34%; }
+.opp-stand .emote-speech-bubble { font-size: 26px; bottom: 98%; top: auto; margin: 0; }
+.opp-stand.is-far .emote-speech-bubble { bottom: auto; top: 24%; left: auto; right: 80%; transform: none; font-size: 28px; animation: none; }
+.opp-stand.is-far .emote-speech-bubble::after { display: none; }
+body.is-phone-device .opp-stand.is-far .emote-speech-bubble { top: 42%; } /* 上のボタンの帯を避ける */
+body.reduce-glow .opp-stand :is(.opp-stand-halo, .avatar-image) { animation: none !important; }
+/* スマホは電池と熱のため、息づかいは手番の人だけ */
+body.is-phone-device .opp-stand:not(.is-turn-player) .avatar-image { animation: none; }
+@media (prefers-reduced-motion: reduce) { .opp-stand :is(.opp-stand-halo, .avatar-image) { animation: none !important; } }

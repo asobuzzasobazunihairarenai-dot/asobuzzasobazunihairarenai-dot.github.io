@@ -80,7 +80,7 @@ function 席の居る辺() {
 // ⚠ **毎回探し直す**（render() が走ると要素は作り直されるので、控えた参照は死ぬ）。
 function 光らせる(side) {
   消す();
-  for (const el of document.querySelectorAll(`.zone-${side}.player-zone, .lock-area.lock-${side}`)) {
+  for (const el of document.querySelectorAll(`.zone-${side}.player-zone, .lock-area.lock-${side}, .opp-stand[data-side="${side}"]`)) {
     el.classList.add("is-match-open-spot");
   }
 }

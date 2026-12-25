@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "対戦相手が、盤の向こうに大きく立つようになりました",
       "画面の上の案内も、枠のない暗い帯になりました",
       "スマホで、色者の見せ場が大きく見やすくなりました",
       "盤を見る角度を、自由に変えられるようになりました",
@@ -64,6 +65,7 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "Your opponents now stand tall around the board",
       "The prompts at the top of the screen are now frameless dark bands too",
       "The Shikija scene is now much larger on phones",
       "You can now freely change the angle you view the board from",
@@ -71,6 +73,7 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "相手のアバターが、盤の左右と奥に大きく立ちます。駒の色の光を背負い、手番の人は明るく、待っている人は少し暗くなります。接触されるとのけぞり、覚醒や激昂の瞬間には光が噴き上がります。盤と重なる所は盤の陰に隠れるので、ロックエリアやカードは隠れません。平面表示では今までどおりです。",
       "「マスを選択してください」など、画面の上に出る案内から茶色の箱をなくし、左右がすっと消える暗い帯にしました。右に大きなカードが出ている時は、重ならない長さに縮みます。",
       "ターンの終わりに色者が動く場面で、円盤・捨て色のカード・色者のカードを、どの端末でも画面の縦の約半分の大きさで見せるようにしました（以前のスマホでは2割ほどでした）。",
       "盤を左右に回したり、真上から見たり、低い角度から見たりできます。パソコンは右クリックを押したままドラッグ、スマホは2本指でひねります。ズームや移動をすると「盤面拡大」の隣に丸いつまみも出て、押したまま動かすと左右・上下とも変えられます。元に戻す時は「盤面拡大」を1回押すだけです。「拡大率登録」には角度も一緒に入ります。",
@@ -78,6 +81,7 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "Opponents' avatars now stand large at the sides and far end of the board, lit by the color of their piece. The player whose turn it is glows brighter while the others dim slightly. They recoil when contacted, and light bursts out when they awaken or become enraged. Any part behind the board stays hidden, so lock areas and cards are never covered. The flat view is unchanged.",
       "Prompts such as “Choose a square” no longer sit in a brown box. They appear on a dark band that fades out at both ends, and it shortens itself so it never covers the large card on the right.",
       "When a Shikija moves at the end of a turn, the dial, the discarded card and the Shikija card now fill about half the height of the screen on every device (on phones it used to be about a fifth).",
       "Turn the board left and right, look straight down, or view it from a low angle. On a computer, hold the right mouse button and drag; on a phone, twist with two fingers. After zooming or panning, a round handle also appears next to “Zoom board” — hold and drag it to change both directions. Press “Zoom board” once to return to normal. Registered views now remember the angle too.",
