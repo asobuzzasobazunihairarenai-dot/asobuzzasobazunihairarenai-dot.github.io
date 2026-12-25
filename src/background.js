@@ -14,10 +14,10 @@ export const BACKGROUND_OPTIONS = [
   // ユーザー指定の既定背景（assets/backgrounds/gray.webp、元は画像素材/背景/灰.webp）。
   // 選択保存の無い人はこれで開始する（下のselectedBackgroundId初期値＝"gray"）。
   { id: "gray", labelKey: "bg.gray", path: "assets/backgrounds/gray.webp" },
-  { id: "1", labelKey: "bg.n", labelParams: { n: 1 }, path: "assets/backgrounds/1.webp" },
+  { id: "1", labelKey: "bg.n", labelParams: { n: 1 }, path: "assets/backgrounds/1.webp", dark: true },
   // ユーザーが追加した高画質版（元画像はpng、2.5MB超のため読み込みがやや重い点は
   // 承知の上でラインナップに追加）。
-  { id: "1-hq", labelKey: "bg.nHq", labelParams: { n: 1 }, path: "assets/backgrounds/1-hq.png" },
+  { id: "1-hq", labelKey: "bg.nHq", labelParams: { n: 1 }, path: "assets/backgrounds/1-hq.png", dark: true },
   { id: "2", labelKey: "bg.n", labelParams: { n: 2 }, path: "assets/backgrounds/2.webp" },
   // 🔴【2026-12-25・続き1155】**この絵は gray.webp と1バイトも違わない**（SHA-256 が一致）。
   //   それなのに gray は無料・こちらは100コインだったので、**既に持っている絵を買えてしまう**
@@ -33,6 +33,16 @@ export const BACKGROUND_OPTIONS = [
 // ⚠ **既に自分で選んだ人の見た目は変わらない**（main.js の registerAppearanceApplier が
 //   `if (backgroundId)` で復元するため。変わるのは一度も選んでいない人だけ）。
 let selectedBackgroundId = "1";
+
+// 【続き1156】背景が暗いかどうかを body に伝える。盤面のライト配色（theme-light-ingame）は
+// 「盤面のまわりは明るい」前提で文字を焦げ茶にしているので、暗い背景では**文字が沈んで読めない**
+// （続き1155 で既定を暗くした時に実際に起きた）。背景に直接書く文字だけを明るくするための印。
+// ⚠ 背景を足す時は、暗い絵なら BACKGROUND_OPTIONS に dark: true を付ける。
+function applyBackgroundTone() {
+  const dark = !!BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId)?.dark;
+  document.body?.classList.toggle("table-bg-dark", dark);
+}
+applyBackgroundTone();
 
 export function getSelectedBackgroundPath() {
   return BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId).path;
@@ -69,6 +79,7 @@ export function getBackgroundShopItems() {
 export function setSelectedBackgroundId(id) {
   if (!BACKGROUND_OPTIONS.some((b) => b.id === id)) return;
   selectedBackgroundId = id;
+  applyBackgroundTone();
   helpers?.render();
   window.dispatchEvent(new CustomEvent("admin:change")); // マイページ着せ替えのサムネ即時更新用
 }

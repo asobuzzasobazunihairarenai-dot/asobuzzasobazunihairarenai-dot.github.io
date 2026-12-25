@@ -34975,3 +34975,16 @@ body.scene-vignette-off .scene-vignette { display: none; }
     rgba(0, 0, 0, var(--playmat-shadow-alpha));
 }
 body.scene-vignette-off .playmat-shadow { display: none; }
+
+
+/* 【続き1156】暗い背景（background.js の dark: true）の上に**直接**書かれる文字は明るくする。
+   ライト配色は「まわりは明るい」前提の焦げ茶なので、暗い背景だと沈んで読めない。
+   ⚠ 自分の地を持つ部品（窓・ピル・ボタン）はここに入れない。 */
+body.table-bg-dark #turn-hint-bar {
+  color: #f1e9d6;
+  text-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.9), 0 0 0.2rem rgba(0, 0, 0, 0.7);
+}
+body.table-bg-dark #turn-round-counter {
+  color: #d8cfba;
+  text-shadow: 0 0 0.25rem rgba(0, 0, 0, 0.85);
+}

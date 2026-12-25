@@ -119,6 +119,7 @@ export const CHANGELOG = [
       "#1070 In the Codex the list text was 13.12px, the smallest on a page whose lower 60% was empty. Within #codex-page only: headings 16.8->20.8, section summaries 15.2->18.4, items 13.12->16.32.",
     ],
     fixes: [
+      "暗い背景の時、「ムーブフェイズ：…」の案内やターン数の文字が読みにくかったのを直しました。",
       "ショップに同じ絵の背景が2つ並んでいて、片方が有料だったのを直しました。",
       "山札からカードを引いた時、カードが上下に潰れて見えていたのを直しました。",
       "設定画面の「← 戻る」が真ん中に寄ってしまっていたのを直しました。",
@@ -126,6 +127,7 @@ export const CHANGELOG = [
       "行動ログの「詳細」を開いてもすぐ閉じてしまっていたのを直しました。",
     ],
     fixesEn: [
+      "Fixed the phase hint and turn counter being hard to read on dark backgrounds.",
       "Fixed two identical backgrounds appearing in the shop, one of them paid.",
       "Fixed a card looking squashed while it flew from the deck to your hand.",
       "Fixed the “← Back” button being centred on the settings screen.",
