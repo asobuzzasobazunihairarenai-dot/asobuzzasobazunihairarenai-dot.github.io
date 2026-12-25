@@ -428,7 +428,14 @@ export async function runOneCase(spec) {
     playAdditionalColorUse: () => {}, recordMoveVisited: (cell) => { if (cell && typeof cell.row === "number") visitedCells.set(cell.row + "," + cell.col, (visitedCells.get(cell.row + "," + cell.col) || 0) + 1); }, startSuspenseSound: () => {},
     stopSuspenseSound: () => {},
     // 【#619】本物は main.js の beginCameraHold/endCameraHold。見た目だけなので何もしない。
-    holdCamera: () => {},
+    //   🔴【#1072・続き1154】**呼ばれたことは記録する**——サフランが「繰り返している間は
+    //     カメラを定位置へ戻さない」ようになったので、抱えた／解いたを検査できるようにする
+    //     （空スタブのままだと、抱え忘れてもテストが通る＝#333 の教訓）。
+    holdCamera: (on) => { callLog.push(["holdCamera", !!on]); },
+    // 🔴【#1072・続き1154】抱えたまま別の場所へ寄り直す（本物は main.js の focusCameraOnElement）。
+    focusCameraOnLocation: (location) => {
+      callLog.push(["focusCameraOnLocation", location && typeof location.row === "number" ? location.row + "," + location.col : null]);
+    },
     // 【#333】「そのマスの到達効果を、この人に起こす」の呼び出しを記録する。空スタブのままだと
     // 到達を起こし忘れてもテストが通ってしまう（コノハナサクヤで実際に起きた）。
     // 🔴 既定はログだけ（今までどおり）。spec.realArrivalChain を立てた時だけ、本物と同じく

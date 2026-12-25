@@ -7618,7 +7618,23 @@ function playPieceHopGhost(fromRect, toRect, token, durationMs, opts = {}) {
   const w0 = w;
   const h0 = h;
   const sizeFix0 = sizeFix;
-  const 基準幅 = toRect.width;
+  // 🔴🔴【#1074・続き1154】**基準は「行き先のマスを、作った時に測った幅」。**
+  //   報告「移動したあと到達エフェクトが起こる直前、一瞬駒が大きくなります」。
+  //   下の 追従 は `倍 = 先R.width / 基準幅` で「作った時からカメラでどれだけ大きくなったか」を
+  //   出すつもりだったが、**基準に `toRect.width`（＝駒の幅）を入れていた**のに対し、
+  //   `先R` は `findLocationElement(toLocation)`（＝**マス**）だった。**別の物を割っていた。**
+  //   実測（`scratchpad/_p1154piece.mjs`・カメラは1ミリも動いていない＝台の倍率 1.205 のまま）:
+  //   マス 50.5 ÷ 駒 30.9 ＝ **倍 1.633**。盤面が描き直されて鍵が変わった瞬間に効くので、
+  //   **飛んでいる駒だけが 1.6倍になって、その数コマ後に消える**（箱 43.6 → 71.2・
+  //   中の駒 34.5 → 55.5 に対して、実物の駒は 34.9 のまま）。
+  //   ⇒ **同じ物どうしを割る**。作った時にも `先` を測って基準にする。
+  //   ⚠ 測れなければ 追従 ごとやめる（下の `基準幅 > 1` の番で落ちる）＝続き1065 より前と同じ動き。
+  const 基準幅 = (() => {
+    const t0 = document.getElementById("game-table");
+    const 先0 = opts.toLocation && t0 ? findLocationElement(t0, opts.toLocation) : null;
+    const r0 = 先0 ? 先0.getBoundingClientRect() : null;
+    return r0 && r0.width > 1 ? r0.width : 0;
+  })();
   const 影W0 = w * 0.72 * sizeFix;
   const 影H0 = h * 0.3 * sizeFix;
   const 跳高0 = Math.round(h * style.height);
@@ -8839,9 +8855,13 @@ async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {
     }
     if (ジュエル) {
       // 盤面の中で本物の駒を動かす。尾（trail）はゴースト版と同じものを出す。
-      const from = stageClientToLocal(fromRect.left + fromRect.width / 2, fromRect.top + fromRect.height / 2);
-      const to = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
-      spawnPieceMoveTrail(from, to, stageDelta(fromRect.height), token.color, durationMs, chained);
+      // 🔴【#1074・続き1154】名前を分けた。ここの `to` は**画面の点**で、
+      //   その下の `toLocation:` が求めているのは**マスの場所**（外側の `to`）。
+      //   同じ名前で覆っていたので、**ジュエルの駒が落ちた時だけ、点を場所として渡していた**
+      //   ＝`findLocationElement` が何も返さず、カメラ追従が丸ごと効かなかった。
+      const 尾の始点 = stageClientToLocal(fromRect.left + fromRect.width / 2, fromRect.top + fromRect.height / 2);
+      const 尾の終点 = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
+      spawnPieceMoveTrail(尾の始点, 尾の終点, stageDelta(fromRect.height), token.color, durationMs, chained);
       const 動いた = await playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName);
       if (!動いた) {
         // 動かせなかった時はゴーストに落とす（WebGLが止まっている端末など）。
@@ -10782,6 +10802,21 @@ let cellPickAutoResolved = false;
 //   入っていないことがある）。
 //   ⚠ 「盤面を見る」ボタンからは **respectHold=false** で呼ぶ——あちらは
 //     プレイヤーが自分で「全体を見せて」と押した時なので、抱えていても必ず戻す。
+// 🔴【#1072・続き1154】**定位置へ戻すかわりに、別の場所へ寄り直す。**
+//   サフラン（2マス以内を最大4枚オープン）は、1枚めくるたびに ①そのマスへ寄り ②次を聞く前に
+//   定位置へ戻る、を繰り返していた（報告「毎回カメラを定位置に戻さなくていいと思う！」）。
+//   抱えている間は  が戻さないので、そのままだと**めくったマスに
+//   寄りついたまま**になり、候補が画面の外へ出る（実測 25マス中 15〜20マスしか残らない）。
+//   ⇒ **駒へ寄り直す**（同じ倍率なら候補25マスが全部残ることを実測した）。
+//   ⚠ 演出を切っている人・動きを控える端末では何もしない（今までどおり）。
+async function focusCameraOnLocationForEffect(location) {
+  if (!location || !cinematicAllows("highlight")) return;
+  const table = document.getElementById("game-table");
+  const el = table ? findLocationElement(table, location) : null;
+  if (!el) return;
+  const tu = getCinematicTuning();
+  await focusCameraOnElement(el, { zoom: tu.openZoom, ms: 380, yaw: tu.openYaw, tilt: tu.openTilt });
+}
 async function cameraHomeForPicking({ respectHold = true } = {}) {
   if (isCinematicCameraHome()) return;
   if (respectHold && cameraHoldDepth > 0) return;
@@ -11471,8 +11506,18 @@ async function flyDrawnCardToHand(player, cardId) {
   const 表に返す = !!cardId && isHandFaceVisibleForSeat(player);
   const from = stageClientToLocal(fromRect.left + fromRect.width / 2, fromRect.top + fromRect.height / 2);
   const to = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
+  // 🔴🔴【#1075・続き1154】**引く演出の箱も正方形にする。**（#1044 → #1057 #1066 の家族・4回目）
+  //   報告「ドローした時にカードが上下に潰れる」。飛び元の山札（`.stack[data-pile="deck"]`）は
+  //   盤面の傾きで**縦が潰れた投影の矩形**で、実測 **46.9 x 30.6（比 1.53）**。その比を
+  //   そのままゴーストの箱に使っていたので、`.card-draw-face` の `background-size: cover` が
+  //   **絵の上下を切り落としていた**（実測で箱 58.7 x 38.3 ＝比 1.532）。
+  //   ⚠ このゴーストは **rotateX を持たない（寝かせていない）**ので、正しい姿は素直に正方形。
+  //   ⚠ **裏向きの時も正方形にする**——裏面の絵も同じ `cover` で切られるため（片方だけ直すと
+  //     「相手が引く時だけ潰れる」が残る＝#477 の家族）。
+  //   ⚠ 幅は今までどおり山札の幅（＝札の実寸の幅。高さの方は山の厚みが混ざっていて当てにならない）。
+  const 正方形3 = true;
   const w = stageDelta(fromRect.width);
-  const h = stageDelta(fromRect.height);
+  const h = 正方形3 ? w : stageDelta(fromRect.height);
   // 🔴【続き1066】**着く大きさは「手札エリア」ではなく「手札1枚」に合わせる。**
   //   それまでは手札エリアの幅で割っていたので、実測で **山47px → 218px** まで大きくなり、
   //   **手札1枚（135px）より 1.6倍大きいまま着地**して、実カードが描かれた瞬間に
@@ -12103,6 +12148,11 @@ export function debugLiftCardToHand(sourceSelector, player = "A", cardId = null)
   if (!el) return false;
   playCardLiftToHand(el.getBoundingClientRect(), player, null, null, { cardId });
   return true;
+}
+// 🔴【#1075・続き1154】山札から引く演出を実測から起こすための口（遊びには使わない）。
+//   本物の `flyDrawnCardToHand` をそのまま呼ぶ（状態は1つも変えない＝絵だけ出る）。
+export function debugDrawFlight(player = "A", cardId = null) {
+  return flyDrawnCardToHand(player, cardId);
 }
 export function debugShowCardNote(cardId) {
   return showCardNoteModal(cardId);
@@ -13187,6 +13237,9 @@ async function runAutoHandEffect(cardId, cardTokenId, player) {
         // 【#619】繰り返す効果（試練の儀式）の間、カメラを元の視点へ戻さずに抱えておく。
         // 呼ぶのは効果エンジン側（回数で区切れるのはあちらだけ）。必ず finally で解く。
         holdCamera: (on) => (on ? beginCameraHold() : endCameraHold()),
+        // 🔴【#1072・続き1154】カメラを抱えたまま、別の場所へ寄り直す（サフラン）。
+        //   ⚠ **到達側と手札側の両方に足す**（#619 の教訓＝片方だけだと「ある時だけ効かない」）。
+        focusCameraOnLocation: (location) => focusCameraOnLocationForEffect(location),
         startSuspenseSound: startHeartbeat,
         stopSuspenseSound: stopHeartbeat,
         delay: (ms) => wait(ms),
@@ -13369,6 +13422,9 @@ function buildArrivalEffectHelpers(player) {
       // 【#619】繰り返す効果（試練の儀式）の間、カメラを元の視点へ戻さずに抱えておく。
       // 呼ぶのは効果エンジン側（回数で区切れるのはあちらだけ）。必ず finally で解く。
       holdCamera: (on) => (on ? beginCameraHold() : endCameraHold()),
+      // 🔴【#1072・続き1154】カメラを抱えたまま、別の場所へ寄り直す（サフラン）。
+      //   ⚠ **到達側と手札側の両方に足す**（#619 の教訓＝片方だけだと「ある時だけ効かない」）。
+      focusCameraOnLocation: (location) => focusCameraOnLocationForEffect(location),
       startSuspenseSound: startHeartbeat,
       stopSuspenseSound: stopHeartbeat,
       delay: (ms) => wait(ms),
@@ -22724,6 +22780,12 @@ function buildActionLogTurnHeader(item) {
   header.appendChild(label);
   return header;
 }
+// 🔴【#1073・続き1154】行動ログで「詳細」を開いた項目を覚えておく入れ物。
+//   窓を閉じても残す（開き直した時に前の形で出た方が、探し直さずに済む）。
+const actionLogOpenedDetails = new Set();
+function actionLogDetailKey(item) {
+  return `${item.t}|${item.player ?? ""}|${item.msg}`;
+}
 function buildActionLogEventRow(item) {
   const row = document.createElement("div");
   row.className = "action-log-event";
@@ -22752,7 +22814,21 @@ function buildActionLogEventRow(item) {
       d.textContent = line;
       subs.appendChild(d);
     }
-    btn.addEventListener("click", () => subs.classList.toggle("is-open"));
+    // 🔴🔴【#1073・続き1154】**開いたことを覚えておく。**
+    //   報告「行動ログの詳細を押すとすぐ閉じてしまう」。原因は、この窓が
+    //   **1.5秒ごとに中身を丸ごと作り直している**こと（`setInterval(refreshActionLogWindow, 1500)`）。
+    //   押した `is-open` は作り直された新しい要素には引き継がれないので、
+    //   **読み終える前に必ず閉じる**（最長でも1.5秒）。
+    //   ⇒ 開いた項目を控えておき、作り直した後も開いたままにする。
+    //   ⚠ 鍵は**時刻と文面**（並び替えや新しい行が増えても、同じ出来事を指し続ける）。
+    const 鍵 = actionLogDetailKey(item);
+    if (actionLogOpenedDetails.has(鍵)) subs.classList.add("is-open");
+    btn.addEventListener("click", () => {
+      const 開く = !subs.classList.contains("is-open");
+      subs.classList.toggle("is-open", 開く);
+      if (開く) actionLogOpenedDetails.add(鍵);
+      else actionLogOpenedDetails.delete(鍵);
+    });
     row.appendChild(btn);
     row.appendChild(time);
     // 行の下に畳んだ詳細を置くため、まとめた箱を返す（.action-log-event は横並びなので中に入れない）。
@@ -22767,8 +22843,15 @@ function buildActionLogEventRow(item) {
 // ユーザー要望「行動ログをターン/フェイズ/ラウンドで区切ると分かりやすい。誰のターンかを
 // 色分けやアバターで」。新しい順（上が最新）に並べ、ターン番号が変わるたびに見出しを挟む。
 function renderActionLogInto(body) {
-  body.innerHTML = "";
   const items = buildFriendlyLogItems();
+  // 🔴【#1073・続き1154】**中身が同じなら作り直さない。**（上の「詳細」の件と同じ家族）
+  //   1.5秒ごとの作り直しは、開いた詳細を閉じるだけでなく、**読んでいる位置も先頭へ戻す**。
+  //   ⚠ 署名は「何件・最後の出来事・畳んだ中身の数」だけ見る（全文を繋ぐと毎回重い）。
+  const 署名 = `${items.length}|${items[items.length - 1]?.t ?? ""}|${items[items.length - 1]?.msg ?? ""}|${items.reduce((n, it) => n + (it.subs?.length ?? 0), 0)}`;
+  if (body.dataset.so7LogSig === 署名 && body.childElementCount > 0) return;
+  const 読んでいた位置 = body.scrollTop;
+  body.dataset.so7LogSig = 署名;
+  body.innerHTML = "";
   if (items.length === 0) {
     body.textContent = t("game.log.empty");
     return;
@@ -22782,6 +22865,8 @@ function renderActionLogInto(body) {
     }
     body.appendChild(buildActionLogEventRow(it));
   }
+  // 読んでいた位置へ戻す（新しい行が上に増えると、何もしなければ先頭へ飛ぶ）。
+  if (読んでいた位置 > 0) body.scrollTop = Math.min(読んでいた位置, body.scrollHeight);
 }
 function refreshActionLogWindow() {
   if (!actionLogWindowEl) return;
@@ -27215,3 +27300,14 @@ document.addEventListener("mouseover", (e) => {
   positionMyDeckOwnerTooltip(e.clientX, e.clientY);
   el.classList.add("is-visible");
 });
+
+// 🔴【#1072・続き1154】カメラの寄りを台から測るための口（遊びには使わない）。
+//   本物の `focusCameraOnElement` と本物のつまみ（openZoom）をそのまま使う。
+export async function debugFocusCameraOnCell(row, col, zoom = null) {
+  const table = document.getElementById("game-table");
+  const el = table?.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+  if (!el) return false;
+  const tu = getCinematicTuning();
+  await focusCameraOnElement(el, { zoom: zoom ?? tu.openZoom, ms: 300, yaw: tu.openYaw, tilt: tu.openTilt });
+  return true;
+}

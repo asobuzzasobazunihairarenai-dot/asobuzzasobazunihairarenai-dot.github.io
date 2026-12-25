@@ -2809,6 +2809,14 @@ export const CASES = [
       { kind: "tokenGone", id: "cost" },
       { kind: "tokenFaceUp", id: "d1" }, // オープン
       { kind: "tokenFaceUp", id: "d2" },
+      // 🔴【#1072・続き1154】**繰り返している間はカメラを定位置へ戻さない。**
+      //   抱えて（true）→ 2枚目を聞く前に駒（3,3）へ寄り直して → 最後に解く（false）。
+      //   ⚠ 1枚目の前には寄り直さない（まだ寄っていないので）＝だから 1回だけ。
+      { kind: "called", name: "holdCamera", arg: true, n: 1 },
+      { kind: "called", name: "focusCameraOnLocation", arg: "3,3", n: 1 },
+      { kind: "called", name: "holdCamera", arg: false, n: 1 },
+      { kind: "callOrder", first: { name: "holdCamera", arg: true }, then: { name: "focusCameraOnLocation" } },
+      { kind: "callOrder", first: { name: "focusCameraOnLocation" }, then: { name: "holdCamera", arg: false } },
     ],
   },
   {

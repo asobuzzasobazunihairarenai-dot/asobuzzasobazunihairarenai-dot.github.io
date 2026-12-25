@@ -3445,7 +3445,15 @@ body.is-phone-device.ui-v2 #options-menu-panel .options-v3-pager-now { font-size
 body.ui-v2 #options-menu-panel.is-v3 > * { flex: 0 0 auto; }
 body.ui-v2 #options-menu-panel.is-v3 > .options-v3-stage { flex: 1 1 auto; min-height: 0; }
 
-body.ui-v2 #options-menu-panel.is-v3 > #options-menu-back {
+/* 🔴【#1071・続き1154】**「← 戻る」は、パネルがどの姿の時でも左上。**
+   報告（絵つき）「基本設定の戻るボタンが真ん中に寄っている」。続き1136 でこの規則を足した時、
+   当て先を **`.is-v3`（＝札の詳細設定）だけ**にしていたので、続き1139 で札をやめた基本設定は
+   **外れていた**（実測: 戻るの中 640px ＝ 画面の中 640px ＝ ぴったり真ん中）。
+   ⚠ 寄ってしまう理由は `#options-menu-panel > * { margin-left: auto; margin-right: auto }` と
+     **パネルが縦の flex** であること（続き1135 でコードが `display:flex` を直に書いている）の
+     組み合わせ。block なら inline-block の auto マージンは効かないので表に出なかった。
+   ⇒ **状態の名前で当てない**（また別の姿を足した時に同じ報告が来る＝名簿方式の罠）。 */
+body.ui-v2 #options-menu-panel > #options-menu-back {
   margin-left: 0;
   margin-right: auto;
 }
@@ -3458,4 +3466,30 @@ body.ui-v2 .options-v3-tile .options-menu-details-title::before { content: none;
 body.ui-v2 #options-menu-panel.is-basic-scroll {
   overflow-y: auto;
   display: block;
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+   【#1070・続き1154】図鑑／ルールブックの文字を大きくする
+   ユーザーの問い（絵つき）「もう少しここの文字大きくした方がいいと思うけどどう思う？」
+   ⇒ **賛成**。数えた事実（スマホ横 844x390・スマホとして認識させた実測）:
+     ページの題 22.4px ／「← 戻る」27.2px ／カード一覧のボタン 19.2px に対して、
+     **本文にあたる一覧の項目は 13.12px**（このページでいちばん小さい）。
+     しかも中身の箱は**画面の高さの4割**しか使っておらず、**下に 236px 空いている**
+     （PC は 515px）。読ませたい物がいちばん小さく、余白はいちばん広い状態だった。
+   ⚠ **このページだけ**（`#codex-page` の中）。同じ一覧を使うヘルプの窓は、
+     画面を覆う箱の中なので今までどおり（大きくすると、あちらは溢れる）。
+   ⚠ 大小の順は保つ（題 > 見出し > 折りたたみの見出し > 項目）。
+   ──────────────────────────────────────────────────────────────────────── */
+body.ui-v2 #codex-page .codex-section-heading {
+  font-size: 1.3rem;
+}
+body.ui-v2 #codex-page .help-index-section > summary {
+  font-size: 1.15rem;
+}
+body.ui-v2 #codex-page .help-index-subsection > summary {
+  font-size: 1rem;
+}
+body.ui-v2 #codex-page .help-index-item,
+body.ui-v2 #codex-page .help-video-text {
+  font-size: 1.02rem;
 }

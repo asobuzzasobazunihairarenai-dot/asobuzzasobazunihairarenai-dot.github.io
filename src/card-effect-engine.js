@@ -2538,11 +2538,28 @@ async function runAction(action, ctx, helpers) {
       //   **1回だけ数える**（ループの中で数えると、オープンのたびに手札が増えて上限が動く）。
       const 上限 = await amountOf(action, ctx, helpers, "maxCount");
       let flippedCount = 0;
+      // 🔴【#1072・続き1154】ユーザー要望「サフランの効果の時、毎回カメラを定位置に戻さなくて
+      //   いいと思う！」。1枚めくるたびに ①そのマスへ寄る（openZoom 1.8）→ ②次の1枚を聞く前に
+      //   **定位置まで戻る**、を繰り返していた（戻すのは `cameraHomeForPicking`）。
+      //   ⇒ #619（試練の儀式）と同じく**繰り返している間だけ戻りを抱える**。
+      //   🔴 ただし試練と違って、ここは**寄ったままにすると候補が画面の外へ出る**。
+      //     実測（`scratchpad/_p1154cam.mjs`・1280x800）: めくったマスを中心に zoom 1.8 で
+      //     寄ったままだと、2マス以内の候補25マスのうち**15〜20マスしか画面に残らない**
+      //     （＝#384「寄ったせいで画面の外の札に手が届かない」の再来）。
+      //     **駒を中心に同じ倍率で寄り直すと、8通りの置き所すべてで 100% 残る**ので、
+      //     定位置まで戻すかわりに**駒へ寄り直す**。
+      //   ⚠ **範囲のある時（サフラン）だけ。** 色寄せの笛は場の49マスすべてが候補なので、
+      //     寄ったままにすると必ず候補が外れる＝今までどおり定位置へ戻す。
+      //   ⚠ 1枚目は今までどおり（まだ寄っていないので、いきなり寄せない）。
+      const カメラを抱える = !範囲なし && 上限 > 1;
+      if (カメラを抱える) helpers.holdCamera?.(true);
+      try {
       for (let i = 0; i < 上限; i++) {
         const candidates = 範囲なし
           ? getAnyCellWithFaceDownCardCandidates()
           : getCellsWithFaceDownCardWithinRange(ctx.pieceLocation, action.withinCells);
         if (candidates.length === 0) break;
+        if (カメラを抱える && i > 0) await helpers.focusCameraOnLocation?.(ctx.pieceLocation);
         const chosen = await helpers.pickLocation(
           candidates,
           してもよい ? t("ce.pickOpenCells", { n: 上限 - i }) : t("ce.pickOpenCellRequired"),
@@ -2591,6 +2608,9 @@ async function runAction(action, ctx, helpers) {
           // #93: 内側の到達チェーンを最後まで待ってから次の1枚へ（fire-and-forgetにしない）。
           await helpers.maybeTriggerArrivalForPlacedCard?.({ zone: "cell", row: chosen.row, col: chosen.col }, revealedCardId);
         }
+      }
+      } finally {
+        if (カメラを抱える) helpers.holdCamera?.(false); // 抱えていたカメラを解く（ここで1回だけ戻る）
       }
       // お知らせ（ユーザー要望）: 何枚オープンしたか（優先度低だが一応）。
       if (flippedCount > 0) await helpers.announceEffectReason?.(ctx.cardId, t("ce.flipped", { n: flippedCount }));
