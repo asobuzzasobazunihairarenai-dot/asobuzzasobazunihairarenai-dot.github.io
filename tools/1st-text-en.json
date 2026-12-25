@@ -6,7 +6,8 @@
     "  【状況】=【Situation】 / 【色者】=【Shikija】 / 追色N=Color Cost N",
     "  ロックエリア=Lock Area / ゲート=Gate / オープンする=flip face-up / 公開する=reveal",
     "⚠ 隣・周囲はどちらも adjacent（リメイクの英語がそう訳してある）。",
-    "⚠ エターナル・ファーストの能力名は subtitle に入れる（1st の面は subtitle を使う）。"
+    "⚠ エターナル・ファーストの能力名は subtitle に入れる（1st の面は subtitle を使う）。",
+    "🔴🔴 **このファイルは「印刷された札に何と刷られているか」の記録で、アプリの文ではない。**（2026-12-25 に書き換え）デジタル版はここからわざと離れている所があるので（元祖1st は 2026-12-25 に体裁をリメイクへ合わせた＝62欄）、**node tools/gen-1st-text.mjs を走らせてはいけない**——走らせると src/card-text-1st.ja.js / .en.js が印刷どおりに巻き戻る。**アプリの文の正は src/card-text-1st.ja.js / .en.js の方**で、直す時はそちらを手で直す。照合（印刷と見比べる）にはこのファイルを使う。"
   ],
   "eternal-1st-red": {
     "subtitle": "Basic Stride",

@@ -55,6 +55,43 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-25",
+    summary: [
+      "「元祖1st EDITION」のカードの文が、リメイクと同じ言い回しになりました",
+      "元祖1stの「青の宝玉　ラピスティア」が、手札２枚以上の相手を狙えます",
+      "全部のカードの文の、細かな言い回しのゆれをそろえました",
+    ],
+    summaryEn: [
+      "Original 1st EDITION card text now matches the remake's wording",
+      "Original 1st's “Blue Jewel: Lapistia” can now target hands of 2 or more",
+      "Tidied small wording differences across every card",
+    ],
+    items: [
+      "「元祖1st EDITION」のカードの効果文を、リメイク版と同じ言い回しにそろえました（32枚）。「このカード」が「これ」に、「上記の到達時の効果」が「上記の到達効果」に、「相手プレイヤー全員」が「相手全員」になる、といった書き方の統一です。エターナルカード・ファーストカードの上に書かれている共通の文も、リメイクと同じように1行にまとめました。**効果そのものは1枚も変わっていません。**",
+      "元祖1st EDITION の「青の宝玉　ラピスティア」の手札効果が、**手札が２枚以上**ある相手を狙えるようになりました（これまでは３枚以上）。リメイク版の「青のキューブ　セレスティア」と同じ条件にそろえたものです。",
+      "全部のカード（129枚）の効果文を読み直して、言い回しのゆれをそろえました。「全て」は「すべて」に、「カードを２枚、あなたの手札に加える」は「カード２枚をあなたの手札に加える」に、「ロックしているカードを１枚」は「ロックしている１枚」に、といった細かな統一です。**どのカードも効果は変わっていません。**",
+    ],
+    itemsEn: [
+      "Aligned the effect text of the Original 1st EDITION cards with the remake's wording (32 cards): “this card” became “this”, “the effect on arrival above” became “the Arrival Effect above”, and so on. The shared line at the top of Eternal and First cards is now a single line, as in the remake. **No card's actual effect changed.**",
+      "The Hand Effect of the Original 1st EDITION “Blue Jewel: Lapistia” can now target opponents holding **2 or more cards** (previously 3 or more), matching the remake's “Blue Cube: Celestia”.",
+      "Reread the effect text of all 129 cards and evened out small wording differences — for example, where a count comes before the noun, and how a locked card is referred to. **No card's effect changed.**",
+    ],
+    devItems: [
+      "カード効果文の表記ゆれの総点検（129枚・効果欄268・文559／重複を除くと320）。読点の位置だけが違う組は0件、同じ字で語順が違う組も0件。色と数を伏せて80%以上一致する125組を全部読み、本物のゆれは6件だった。① 数量詞の受け「カードを２枚、…加える」(10) ⇔「カード２枚を…加える」(18) ② 「ロックしているカード」(7) ⇔「ロックしている１枚」(5) ③ 「周囲以外の任意のマス」(2) ⇔「周囲以外のマス」(1) ④ 「それらをすべて公開する」(2) ⇔「それらを公開する」(2) ⑤ 漢字の「全て」(5・リメイクのみ) ⇔「すべて」(24) ⑥ 「あなたは手札を」(1) ⇔「あなたの手札を」(16)。①③④⑤⑥は多数派・短い方へ統一。②はユーザー判断で「ロックしている１枚」へ（「ロックカード」という新しい用語を作る案も検討したが、縮むのは1字だけで、ファースト／エターナル／通常カードと同じ形のため4つ目のカード種別に誤読される危険が残るので採らなかった）。ブラックキャットの「任意の枚数」だけは数詞にできないので「ロックしているカード」のまま残し、「枚数が1枚と決まっている時は『ロックしている１枚』、決まっていない時だけ『ロックしているカード』」という使い分けとして扱う（「公開する／オープンする」が例外0件で成立しているのと同じ形）。揺れに見えて使い分けだったもの: 公開する(6)/オープンする(29)は例外0件、「あなたの」/「自分の」(49)は主語が全員・相手全員・その相手の時だけ自分の、裏向きで置く/裏向きにするは別の動作。",
+      "元祖1st の32枚（59欄）は、アーティファクト（claude.ai/artifact/C9AN6x1BQJJVRkUbEsrEkU）でユーザーに1枚ずつ承認をもらってから適用した。適用前に59欄すべてが現物と一致することを機械で照合（不一致0）。1st-red-poor-march は「捨ててから発動＝捨てた後の財力が判定基準」というユーザーの訂正を受けたが、文面は結果的に既存と同じだった。エターナル7枚の常時は、定型文2行を1行にまとめ、そのカード固有の常時能力（財力を1多く計算）は独立した行のまま残した（リメイクも固有能力は別の欄に置いているため）。ファースト7枚は定型文だけなので1行。日英の行数を全71欄で照合し、ちがい0。",
+      "英語側にも同じゆれが3種類あった。(a) 定型文「This card cannot be targeted by other cards' effects.」がリメイク7（ブーストの白紙ファースト）・0th拡張1（我忘れの白き龍）・新3種1（惑う白龍の幼体）・元祖1st 14 に残っていた（日本語は全部「これは」）。(b) 「This card's hand effect can be used even while it is locked in a Lock Area.」(元祖1st 14) を「Its Hand Effect can be used even while this is locked.」へ（リメイクの「, and doing so does not discard it」は元祖1stの印字に無いので足さない）。(c) 「and reveal them all.」(2) を「and reveal them.」へ。英語で既に揃っていたもの: 「the Arrival Effect above」は全セット共通、「1 of your/their locked cards」も全セット共通、「opponent player」「all players」は0件。",
+      "⚠ untargetable-cards.js の守りは日本語のカード文を /他のカードの効果の対象にならない/ で判定している（getCardTextJa）。今回の書き換えはこの部分文字列を壊していないので守りは1枚も変わらない（check-untargetable.mjs も通過）。英語の書き換えは判定に一切影響しない。",
+      "🔴 tools/1st-text-source.json と tools/1st-text-en.json は「印刷された札に何と刷られているか」の記録なので中身は書き換えていない（照合に使うため）。代わりに、頭に書かれていた「作り直すには node tools/gen-1st-text.mjs。**生成先は手で直さない**」という案内が逆で危険になったので差し替えた（走らせると62欄が印刷どおりに巻き戻る）。記憶 ex0-text-generator-is-stale と同じ家族で、0th拡張に続き元祖1stもこうなった。",
+    ],
+    devItemsEn: [
+      "Full audit of wording consistency across card effect text (129 cards, 268 effect fields, 559 sentences / 320 after removing duplicates). Zero pairs differing only in comma placement; zero pairs with the same characters in a different order. All 125 pairs matching 80%+ after masking colors and numbers were read; six were genuine inconsistencies, listed in the Japanese note. Five were unified toward the majority or shorter form; the locked-card one was settled by the user in favour of the counted form. A “lock card” coinage was considered and rejected: it saves one character and risks reading as a fourth card type alongside First, Eternal and normal cards. The Faded Cat's “any number” cannot take a counted form, so it keeps the noun, and the pair is now a documented distinction rather than an inconsistency. Three apparent inconsistencies turned out to be real distinctions with zero exceptions.",
+      "The 32 Original 1st cards (59 fields) were approved card by card by the user in an artifact before being applied; all 59 were machine-checked against the live file first (zero mismatches). For the 7 Eternal cards the two boilerplate lines became one, while each card's own always-on ability stayed on its own line. Japanese and English line counts were compared across all 71 fields (zero differences).",
+      "The English text carried three of the same inconsistencies, all fixed; details in the Japanese note. Several others were already consistent across every set.",
+      "Note: the untargetable-card protection reads the Japanese card text for the substring “cannot be targeted by other cards' effects”. These rewrites leave that substring intact, so no card's protection changed, and the English rewrites do not affect the check at all.",
+      "tools/1st-text-source.json and tools/1st-text-en.json record what is printed on the physical cards, so their contents were left alone for future comparison. Their header told readers to regenerate from them and never hand-edit the output, which is now backwards and dangerous (regenerating would revert 62 fields), so that line was replaced.",
+    ],
+  },
+  {
     date: "2026-12-21",
     summary: [
       "「大盗賊　リトルマウス」は、自分より進んでいる人からしか奪えなくなりました",
