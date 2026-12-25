@@ -19,6 +19,9 @@ let mesh = null;
 let loading = null;
 let failed = false;
 let onReady = null;
+let drawBoard = null; // 盤をもう1コマ描いてもらう（板の作り直しはしない）
+let centerX = 0; // 盤の中心（#game-table の中の座標）
+let centerY = 0;
 
 const VERT = `
 attribute float shade; varying vec3 vWorld; varying float vShade;
@@ -27,6 +30,7 @@ void main() { vWorld = position; vShade = shade; gl_Position = projectionMatrix 
 const FRAG = `
 precision highp float;
 uniform sampler2D map; uniform vec3 eye; uniform vec2 pitch; uniform vec4 lens;
+uniform vec4 wave; uniform vec4 tint; // wave = 中心x, 中心y, 広がり, 強さ / tint = 色, 虹か
 varying vec3 vWorld; varying float vShade;
 void main() {
   vec3 v = vWorld - eye;
@@ -41,7 +45,20 @@ void main() {
   // 絵の視点から見えなかった面（対戦開始の一周で裏へ回った時の台の裏側など）には、映すものが無い。
   // そのまま映すと絵が縞に伸びるので、面の向きを見て頂点の色にする。
   float facing = dot(normalize(cross(dFdx(vWorld), dFdy(vWorld))), normalize(eye - vWorld));
-  gl_FragColor = vec4(mix(baked, seen, smoothstep(0.02, 0.16, facing)), 1.0);
+  vec3 stone = mix(baked, seen, smoothstep(0.02, 0.16, facing));
+  // 札が叩きつけられた時の色の波。石のひび（絵の暗い線）ほど強く光る＝世界に一瞬だけ色が戻る。
+  if (wave.w > 0.0) {
+    float d = length(vWorld.xy - wave.xy) + max(-vWorld.z, 0.0) * 0.45;
+    float ring = exp(-pow((d - wave.z) / 1.1, 2.0));
+    float wake = smoothstep(wave.z, wave.z - 7.0, d) * 0.5 * step(d, wave.z);
+    float lum = dot(stone, vec3(0.333));
+    float crack = smoothstep(0.20, 0.07, lum);
+    vec3 hue = mix(tint.rgb, 0.55 + 0.45 * cos(6.2832 * (atan(vWorld.y - wave.y, vWorld.x - wave.x) / 6.2832 + vec3(0.0, 0.33, 0.67))), tint.w);
+    hue *= hue; // 淡い色（桃など）は、明るい石の上で白く飛ばないよう濃くしてから使う
+    stone = mix(stone, hue * (0.25 + lum * 1.7), clamp(wave.w * (ring * 0.85 + wake * 0.45), 0.0, 1.0));
+    stone += hue * wave.w * (ring * 0.16 + (ring + wake) * crack * 0.9);
+  }
+  gl_FragColor = vec4(stone, 1.0);
 }`;
 
 async function build() {
@@ -65,6 +82,8 @@ async function build() {
     side: THREE.DoubleSide,
     uniforms: {
       map: { value: texture },
+      wave: { value: new THREE.Vector4(0, 0, 0, 0) },
+      tint: { value: new THREE.Vector4(1, 1, 1, 0) },
       eye: { value: new THREE.Vector3(...d.cam) },
       pitch: { value: new THREE.Vector2(Math.sin(a), Math.cos(a)) },
       lens: { value: new THREE.Vector4(d.persp / (sw * d.over), d.persp / (sh * d.over), (sh / 2 - d.axisY) / (sh * d.over), 0) },
@@ -81,8 +100,9 @@ async function build() {
 }
 
 /** 盤面を組み直すたびに board-3d から呼ばれる。wanted=false なら外す。 */
-export function syncGrayWorld(rootGroup, table, wanted, requestDraw) {
-  onReady = requestDraw;
+export function syncGrayWorld(rootGroup, table, wanted, requestRebuild, requestDraw) {
+  onReady = requestRebuild;
+  drawBoard = requestDraw;
   const mat = wanted && table ? table.querySelector(".playmat-bg") : null;
   if (!wanted || failed || !mat) {
     if (!wanted) releaseGrayWorld();
@@ -110,11 +130,44 @@ export function syncGrayWorld(rootGroup, table, wanted, requestDraw) {
   let x = mat.offsetWidth / 2;
   let y = mat.offsetHeight / 2;
   for (let n = mat; n && n !== table; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+  centerX = x;
+  centerY = y;
   // 立体は Y が奥・盤面の CSS 座標は Y が手前なので、Y だけ裏返す。
   mesh.matrix.set(UNIT_PX, 0, 0, x, 0, -UNIT_PX, 0, y, 0, 0, UNIT_PX, 0, 0, 0, 0, 1);
   mesh.matrixWorldNeedsUpdate = true;
   if (mesh.parent !== rootGroup) rootGroup.add(mesh);
   document.body.classList.add("gray-world-on"); // CSS 側の同じ絵を下げる
+}
+
+// 札が着地した時の色の波（card-impact.js の強い版と同時）。detail: { x, y, colors }
+// x, y は #game-table の中の座標。🔴 この1秒足らずの間だけ盤を描き続ける（終われば止まる）。
+const WAVE_MS = 950;
+let waveStart = 0;
+window.addEventListener("so7-card-impact", (e) => {
+  if (!mesh || !mesh.parent) return;
+  const { x, y, colors } = e.detail || {};
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !colors?.length) return;
+  const { wave, tint } = mesh.material.uniforms;
+  const c = new THREE.Color().setStyle(colors[0], THREE.LinearSRGBColorSpace); // 色を変換せず、そのままの値で使う
+  tint.value.set(c.r, c.g, c.b, colors.length > 1 ? 1 : 0);
+  wave.value.set((x - centerX) / UNIT_PX, (centerY - y) / UNIT_PX, 0, 0);
+  const running = waveStart > 0;
+  waveStart = performance.now();
+  if (!running) requestAnimationFrame(stepWave);
+});
+function stepWave(now) {
+  const p = Math.max(0, now - waveStart) / WAVE_MS;
+  const wave = mesh?.material.uniforms.wave.value;
+  if (!wave) { waveStart = 0; return; }
+  if (p >= 1) {
+    wave.w = 0;
+    waveStart = 0;
+  } else {
+    wave.z = 0.4 + 17 * (1 - (1 - p) ** 1.8);
+    wave.w = 1 - p * p;
+    requestAnimationFrame(stepWave);
+  }
+  drawBoard?.();
 }
 
 function dispose(m) {

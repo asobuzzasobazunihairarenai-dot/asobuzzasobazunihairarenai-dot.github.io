@@ -303,6 +303,11 @@ async function flyAndReveal(item, fromRect, table, blinkDestination, blinkOnly =
       const { done } = flyGhost(fromRect, toRect, getGhostImagePath(item.token), "setup-fly-card", FLIGHT_MS,
         { cardId: item.token.kind === "card" && item.token.faceUp ? item.token.cardId : null });
       await done;
+      // 【続き1158】相手が置いた札にも、自分の時と同じ叩きつけの演出を出す。
+      if (item.token.kind === "card" && item.token.location?.zone === "cell") {
+        const cellEl = helpers.findLocationElement?.(table, item.token.location);
+        if (cellEl) helpers.playCardImpactAt?.(cellEl, cellEl.getBoundingClientRect(), item.token, !!item.token.faceUp);
+      }
     }
   }
   el.classList.remove("is-setup-pending");

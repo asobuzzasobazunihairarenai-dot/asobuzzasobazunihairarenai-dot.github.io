@@ -1268,7 +1268,7 @@ function rebuild() {
   // 【続き1157】盤のまわりの世界（背景に「色を失った世界」を選んでいる時だけ）。
   // 読み終わったらもう一度ここを通す（その時に置かれる）。
   try {
-    syncGrayWorld(rootGroup, table, document.body.classList.contains("table-bg-world"), () => { needsRebuild = true; });
+    syncGrayWorld(rootGroup, table, document.body.classList.contains("table-bg-world"), () => { needsRebuild = true; }, scheduleRender);
   } catch (err) {
     /* 世界が描けなくても盤面は描き続ける */
   }

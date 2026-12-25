@@ -303,6 +303,7 @@ import { buildAvatarUploadSection } from "./avatar-upload.js";
 import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js";
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
+import { playCardImpact } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
 import { rectCenter, flyGhost } from "./ghost-flight.js";
 import { showCardArrivalModal, hideCardArrivalModalImmediately } from "./card-arrival.js";
@@ -8777,26 +8778,6 @@ async function playDeckRefillEffect() {
   }
 }
 
-// 【演出③-1】ばらまく。着地したマスから、そのカードの色の粒が四方へ弾ける。
-// 粒は6個・角度を散らして飛ばす（マスの子として置くので、盤面と一緒に傾く＝盤面に沿って
-// 弾けて見える）。虹（なないろの欠片）と色不明は金色にする（他の演出と同じ扱い）。
-function spawnScatterSpark(hostEl, cardId) {
-  if (!hostEl || isArrivalEffectDisabled()) return;
-  const color = cardId ? getCardDefinition(cardId)?.color ?? null : null;
-  const css = color && color !== "rainbow" ? `var(--color-${color})` : "#f6c945";
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
-    const dist = 16 + Math.random() * 14;
-    const spark = document.createElement("div");
-    spark.className = "scatter-spark";
-    spark.style.setProperty("--scatter-color", css);
-    spark.style.setProperty("--scatter-dx", `${Math.cos(angle) * dist}px`);
-    spark.style.setProperty("--scatter-dy", `${Math.sin(angle) * dist}px`);
-    spark.style.animationDelay = `${i * 22}ms`;
-    appendEffectHost(hostEl, spark, 760);
-  }
-}
-
 function spawnPieceLandingRing(hostEl, color) {
   if (!hostEl || isArrivalEffectDisabled()) return;
   const ring = document.createElement("div");
@@ -11690,6 +11671,52 @@ function cardLandingLiftPx(refRect) {
   const pieceH = pieceEl ? pieceEl.getBoundingClientRect().height : refRect.height * 0.5;
   return pieceH * cardLandingTimings().liftScale;
 }
+// 【続き1158】マスに札が叩きつけられた瞬間の演出（card-impact.js）。
+// 自分・CPU（playCardCellLanding）と、オンラインの相手（remote-move-animator.js）の両方がここを通る。
+// 🔴 **裏向きの札は必ず銀白。** 通常カードの裏は全色共通なので、札の色で光らせると伏せた色がばれる
+//   （それまでの色の粒 spawnScatterSpark は、裏向きでも札の色で光っていた）。
+// 続けて何枚も置く時は、2枚目から軽い版（#1010 のテンポを崩さない）。
+const IMPACT_RUN_GAP_MS = 1200;
+let 直前の叩きつけ = -Infinity;
+function playCardImpactAt(cellEl, cellRect, token, faceUp) {
+  if (isArrivalEffectDisabled() || !cellEl || !(cellRect?.width > 4)) return;
+  const now = performance.now();
+  const strong = now - 直前の叩きつけ > IMPACT_RUN_GAP_MS && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  直前の叩きつけ = now;
+  const color = faceUp && token?.cardId ? getCardDefinition(token.cardId)?.color ?? null : null;
+  const css = getComputedStyle(document.documentElement);
+  const 色 = (name) => css.getPropertyValue(`--color-${name}`).trim();
+  let colors;
+  if (color === "rainbow") colors = ["red", "orange", "yellow", "green", "blue", "pink", "purple"].map(色);
+  else if (!color || color === "white" || color === "black") colors = ["#dfe6ff"];
+  else if (color === "noir") colors = ["#a892ff"]; // 札の色のままだと暗くて光にならない
+  else colors = [色(color)];
+  colors = colors.filter((c) => /^#[0-9a-f]{6}$/i.test(c));
+  if (!colors.length) colors = ["#dfe6ff"];
+  const c = stageClientToLocal(cellRect.left + cellRect.width / 2, cellRect.top + cellRect.height / 2);
+  playCardImpact({
+    x: c.x,
+    y: c.y,
+    cell: stageDelta(cellRect.width),
+    squash: Math.min(1, Math.max(0.35, cellRect.height / cellRect.width)),
+    colors,
+    strong,
+  });
+  if (!strong) return;
+  playPulseThump(0.6);
+  // 盤のまわりの灰色の世界へ、札の色の波を走らせる（gray-world.js が受ける。出ていなければ何も起きない）。
+  let x = cellEl.offsetWidth / 2;
+  let y = cellEl.offsetHeight / 2;
+  for (let n = cellEl; n && n.id !== "game-table"; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+  window.dispatchEvent(new CustomEvent("so7-card-impact", { detail: { x, y, colors } }));
+}
+// 実測の台から着地を起こす口（アプリからは呼ばない）。飛翔から通しで走る。
+export function debugCardLanding(row, col, faceUp = true) {
+  const location = { zone: "cell", row, col };
+  const token = findTopCardAt(location);
+  if (!token) return null;
+  return playCardCellLanding(deckStackRect() || document.getElementById("turn-round-counter").getBoundingClientRect(), location, token.id, faceUp);
+}
 function spawnCardLandingPuff(cellRect) {
   const c = stageClientToLocal(cellRect.left + cellRect.width / 2, cellRect.top + cellRect.height / 2);
   const size = stageDelta(cellRect.width) * 1.7;
@@ -11799,12 +11826,27 @@ function playCardCellLanding(sourceRect, cellLocation, tokenId, landFaceUp = fal
       ghost.style.transition = `transform ${t.drop}ms cubic-bezier(0.6, 0, 0.9, 0.2)`;
       ghost.style.transform = `translate(${cellC.x}px, ${cellC.y}px) translate(-50%, -50%) ${boardTilt} scale(1)`;
     }, t.glide + t.hold);
-    setTimeout(() => {
+    setTimeout(async () => {
+      // 【続き1158】時計だけで「着いた」と決めない。描画が遅れている端末では、まだ上空に居るのに
+      // 衝撃だけ先に出る（録画のコマで確認）。落ちる動きが本当に終わるのを、最長0.25秒まで待つ。
+      try {
+        const 動き = ghost.getAnimations?.() ?? [];
+        if (動き.length) {
+          await Promise.race([
+            Promise.allSettled(動き.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 250)),
+          ]);
+        }
+      } catch (err) {
+        /* 見られない端末では今までどおり時計で決める */
+      }
       spawnCardLandingPuff(cellRect); // 着地の風/ホコリ
-      // 【演出③-1・ばらまく】着地したマスから、そのカードの色の粒が四方へ弾ける。1枚ごとに
-      // 出るので、増殖する樹々・合同建設・白の意思のように何枚も配る効果では、そのまま
-      // 「順番に光が飛ぶ」流れになる（配置は1枚ずつ await されるため）。
-      spawnScatterSpark(cellEl, getState().tokens.find((tk) => tk.id === tokenId)?.cardId ?? null);
+      // 【続き1158】以前はここで色の粒（spawnScatterSpark）を6個散らしていた。火の粉は card-impact.js が出す。
+      // マスだけ（ロックには専用の焼き付く演出が在るので重ねない）。
+      if (cellLocation.zone === "cell") {
+        const 着いた札 = getState().tokens.find((tk) => tk.id === tokenId);
+        playCardImpactAt(cellEl, cellRect, 着いた札, landFaceUp || !!着いた札?.faceUp);
+      }
       landingFlightTokenIds.delete(tokenId);
       cardEl.style.visibility = ""; // 実カードを見せる
       // 🔴【#511】飛んでいる間に作り直されていたら、**いま在る要素**の方を見せる
@@ -25910,6 +25952,7 @@ registerRemoteMoveAnimatorHelpers({
   // （以前はここだけ古い平たいゴーストのままだった）。隠す/戻すの管理はあちら側が持っている
   // ので skipPendingHide を渡す。
   playPieceMove: (pieceId, fromLocation) => playPieceMoveAnimation(pieceId, fromLocation, { skipPendingHide: true }),
+  playCardImpactAt, // 【続き1158】相手が置いた札の叩きつけ
   // CPU戦で「CPU（自分以外の手番）の盤面操作」だけ、オンラインと同じ点滅＋矢印を出すための判定
   // （ユーザー要望2026-08-13）。remote-move-animator.jsのhandleHydrateが参照する。自分の手番中は
   // 差分検知しない＝自分の操作は点滅させない。
