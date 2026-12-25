@@ -333,7 +333,7 @@
       // 🔴【続き1078】どこまで進んだか。
       //   **分母は推測しない**——main.js から静的な import をたどって数えた実数で、
       //   ずれたら tools/check-boot-modules.mjs が落ちて正しい数を教えてくれる。
-      var BOOT_MODULE_TOTAL = 251;
+      var BOOT_MODULE_TOTAL = 252;
       //   🔴 資源の記録は**既定で250件まで**しか残らない（起動で297件読むので取りこぼす）。
       //     ⇒ ①枠を広げる ②数えるのは見張り（PerformanceObserver）で、届いた端から足す。
       try { performance.setResourceTimingBufferSize(2000); } catch (e) {}

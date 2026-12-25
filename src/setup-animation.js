@@ -12,6 +12,7 @@ import { playSound } from "./sound.js";
 import { getCardImagePath, getCardBackImagePath } from "./cards-data.js";
 import { flyGhost } from "./ghost-flight.js";
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
+import { playDeckShuffle } from "./deck-shuffle.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 let helpers = null; // { render }
@@ -188,8 +189,6 @@ export async function animateBoardFilled() {
     }
   }
 
-  playSound("deckShuffle");
-
   let skipped = false;
   const ghosts = [];
   const overlay = showSkipOverlay();
@@ -204,9 +203,29 @@ export async function animateBoardFilled() {
   const STAGGER_MS = 70;
   const FLIGHT_MS = 180;
 
+  // 【続き1160】山札を切る見せ場。出せた時は、盤の中央に落ちた束から渦を巻くように外へ配る。
+  // 出せない場面（演出オフ・動きを控える設定・平面表示）は今までどおり、音だけ鳴らして隅の山から。
+  const centerEl = helpers.findLocationElement?.(table, { zone: "cell", row: 3, col: 3 });
+  const deck = await playDeckShuffle({
+    pileEl: deckPileEl,
+    centerEl,
+    backImage: getCardBackImagePath(cellTokens[0].cardId),
+    colors: helpers.impactColors?.("rainbow") ?? ["#dfe6ff"],
+    isSkipped: () => skipped,
+    onSlam: helpers.sendWorldWave,
+  }).catch(() => null);
+  if (deck) {
+    await new Promise((r) => setTimeout(r, 200)); // 衝撃を見せてから配り始める
+    const ring = ({ row, col }) => Math.max(Math.abs(row - 3), Math.abs(col - 3));
+    const turn = ({ row, col }) => Math.atan2(row - 3, col - 3);
+    entries.sort((a, b) => ring(a.token.location) - ring(b.token.location) || turn(a.token.location) - turn(b.token.location));
+  } else if (!skipped) playSound("deckShuffle");
+
+  let dealt = 0;
   for (const { token, el } of entries) {
     if (skipped) break;
-    const fromRect = deckPileEl.getBoundingClientRect();
+    deck?.deal(1 - ++dealt / entries.length);
+    const fromRect = deck?.rect() ?? deckPileEl.getBoundingClientRect();
     const toRect = el.getBoundingClientRect();
     const { ghost, done } = flyCard(fromRect, toRect, getCardBackImagePath(token.cardId), true, FLIGHT_MS);
     ghosts.push(ghost);
@@ -224,7 +243,8 @@ export async function animateBoardFilled() {
 
   // 49マスが並び終わった直後に間髪入れず駒が出ると忙しなく見えるため、駒の登場前に
   // 一呼吸だけ間を置く（スキップ時は「今すぐ次へ進みたい」という意図なので待たない）。
-  if (!skipped) await new Promise((r) => setTimeout(r, 600));
+  if (skipped) deck?.remove();
+  else await Promise.all([deck?.finish(), new Promise((r) => setTimeout(r, 600))]);
 
   // 盤面49マスが埋め終わったところで、上で隠しておいた駒をまとめて登場させる。
   // フェードイン（.pieceの既存transition）に、到達演出の光の柱（spawnArrivalBurst）＋

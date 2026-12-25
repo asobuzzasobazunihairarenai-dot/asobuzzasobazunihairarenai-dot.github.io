@@ -34981,3 +34981,47 @@ body.table-bg-world.diagnostic-flatten-3d .scene {
   z-index: 9997;
   pointer-events: none;
 }
+
+/* 【続き1160】対戦開始の「山札を切る」見せ場（deck-shuffle.js）。札は両面とも裏の絵。
+   ⚠ ここに filter を付けない（奥行きが潰れる）。影のかわりに下の光と、まわりを暗くする板で浮かせる。 */
+.deck-shuffle,
+.deck-shuffle > div,
+.deck-shuffle i {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.deck-shuffle {
+  z-index: 9998;
+  width: 0;
+  height: 0;
+}
+.deck-shuffle > div {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.deck-shuffle i {
+  position: absolute;
+  background-size: cover;
+  border-radius: 6%;
+  outline: 1px solid rgba(20, 22, 30, 0.75);
+  outline-offset: -1px;
+  will-change: transform;
+}
+.deck-shuffle-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 9996;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 46%, rgba(4, 5, 10, 0.24), rgba(4, 5, 10, 0.62));
+  animation: deck-shuffle-dim 0.45s ease-out both;
+}
+.deck-shuffle-dim.is-off {
+  opacity: 0;
+  animation: none;
+  transition: opacity 0.35s ease-out;
+}
+@keyframes deck-shuffle-dim {
+  from { opacity: 0; }
+}

@@ -25858,7 +25858,7 @@ if (typeof Notification !== "undefined" && Notification.permission === "granted"
   void subscribeToPush();
 }
 registerRecommendedViewHelper(applyRecommendedMobileZoom); // タブレット2D警告の「おすすめ表示（2D＋拡大）」で盤面拡大
-registerRenderHelpers({ render, triggerLockEffect, spawnArrivalBurst, findLocationElement, setSetupPendingTokenIds });
+registerRenderHelpers({ render, triggerLockEffect, spawnArrivalBurst, findLocationElement, setSetupPendingTokenIds, sendWorldWave, impactColors });
 registerPieceSkinHelpers({ render });
 registerCardBackSkinHelpers({ render, savePreference: saveMyPreference, isItemUnlocked, openShop });
 // マイデッキ戦（マイデッキ.txt）: デッキビルダーの保存をアカウント(so7_user_profiles.my_deck)へ

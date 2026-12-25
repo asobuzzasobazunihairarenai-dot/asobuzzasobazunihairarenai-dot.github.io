@@ -375,6 +375,7 @@ const makeSmoke = (n, angle, reach, size, alpha, life, pick) =>
 export function playCardImpact({ x, y, cell, squash = 0.74, colors, strong = true }) {
   if (!(cell > 4) || !colors?.length) return;
   const pick = (i) => colors[i % colors.length];
+  const core = colors.length > 1 ? "#fff3dc" : pick(0); // 虹は1色に寄せず、白い光から7色が飛び散る
   const any = () => rnd(0, TAU);
   const reach = strong ? 3.8 : 1.9; // 中心から端まで（マス何個ぶん）
   const life = strong ? 1150 : 480;
@@ -401,7 +402,7 @@ export function playCardImpact({ x, y, cell, squash = 0.74, colors, strong = tru
     const flash = clamp01(1 - ms / (strong ? 420 : 190));
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = flash ** 2.2 * 0.95;
-    put(ctx, glow(pick(0)), 0, 0, strong ? 6.4 : 3);
+    put(ctx, glow(core), 0, 0, strong ? 6.4 : 3);
     if (strong && ms < 380) {
       ctx.globalAlpha = (1 - ms / 380) * (Math.random() < 0.25 ? 0.3 : 1);
       drawBolts(ctx, 5, 0.5, 1.4, 3, pick);
@@ -413,7 +414,7 @@ export function playCardImpact({ x, y, cell, squash = 0.74, colors, strong = tru
       ctx.globalCompositeOperation = "lighter";
       for (const [w, a] of [[2.1, 0.45], [1, 0.75], [0.42, 0.8]]) {
         ctx.globalAlpha = beam ** 1.5 * a;
-        put(ctx, glow(pick(0)), 0, -1.5, w * (0.5 + beam * 0.5), 6);
+        put(ctx, glow(core), 0, -1.5, w * (0.5 + beam * 0.5), 6);
       }
     }
     drawSmoke(ctx, dust, ms, squash);
@@ -556,6 +557,75 @@ export function playContactClash({ x, y, cell, squash = 0.74, color, dir, track 
       ctx.globalAlpha = star;
       put(ctx, glow(color), 0, -0.2, 9 * (0.5 + star * 0.5), 0.55 * star);
       put(ctx, glow(color), 0, -0.2, 2.6 * (0.6 + star * 0.4));
+    }
+  });
+}
+
+/**
+ * 山札を切る見せ場の光（deck-shuffle.js から）。盤に光の輪が灯り、7色の光の帯が札の渦と一緒に回って、
+ * 最後に中心へ吸い込まれる。from / whirl / gather / ms: 灯る・回り出す・吸い込む・終わる時刻（ミリ秒）
+ */
+export function playShuffleAura({ x, y, cell, squash = 0.74, colors, from, whirl, gather, ms: life, isSkipped }) {
+  if (!(cell > 4) || !colors?.length) return;
+  const motes = Array.from({ length: 110 }, (_, i) => ({
+    a: rnd(0, TAU), r: rnd(0.7, 4.1), up: rnd(0.4, 3.8), s: rnd(0.02, 0.055), v: rnd(1.6, 3.4), wait: rnd(0, 500), color: colors[i % colors.length],
+  }));
+  stage({ x, y, cell, squash, box: [4.8, 5.4, 4.8 * squash], life }, (ctx, ms, onBoard, upright) => {
+    if (isSkipped?.()) return;
+    const lit = clamp01((ms - from) / 400);
+    if (lit <= 0) return;
+    const spin = clamp01((ms - whirl) / 300);
+    const pull = clamp01((ms - gather) / (life - gather)) ** 1.6; // 0→1 で中心へ吸い込む
+    const turn = (Math.max(0, ms - whirl) / 1000) * 5.2;
+    onBoard();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = lit * (0.4 + spin * 0.2 + pull * 0.4);
+    put(ctx, glow("#dfe6ff"), 0, 0, 6.6 - pull * 3.6);
+    // 光の帯: 1本ずつ色が違い、しっぽへ向かって細く薄くなる
+    colors.forEach((color, i) => {
+      const head = turn * (i % 2 ? -0.8 : 1) + (TAU * i) / colors.length;
+      const radius = (2.1 + (i % 4) * 0.52) * (1 - pull * 0.9);
+      const way = i % 2 ? 1 : -1;
+      ctx.strokeStyle = color;
+      for (let k = 0; k < 14; k++) {
+        const a = head + way * k * 0.13;
+        const f = 1 - k / 14;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, Math.min(a, a + way * 0.14), Math.max(a, a + way * 0.14));
+        ctx.globalAlpha = spin * f * f * 0.3;
+        ctx.lineWidth = 0.6 * f;
+        ctx.stroke();
+        ctx.globalAlpha = spin * f * f * 0.9;
+        ctx.lineWidth = 0.15 * f;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = spin * 0.95;
+      put(ctx, glow(color), Math.cos(head) * radius, Math.sin(head) * radius, 1.3);
+    });
+    // 吸い込まれる光の筋
+    if (pull > 0) {
+      ctx.lineWidth = 0.05;
+      for (const m of motes.slice(0, 40)) {
+        const r = m.r * 1.25 * (1 - pull) + 0.3;
+        ctx.globalAlpha = Math.sin(pull * Math.PI) * 0.9;
+        ctx.strokeStyle = m.color;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(m.a) * r, Math.sin(m.a) * r);
+        ctx.lineTo(Math.cos(m.a) * (r + 1.3), Math.sin(m.a) * (r + 1.3));
+        ctx.stroke();
+      }
+    }
+    // 舞い上がる光の粒
+    upright();
+    ctx.globalCompositeOperation = "lighter";
+    for (const m of thin(motes)) {
+      const t = clamp01((ms - from - m.wait) / 700);
+      if (t <= 0) continue;
+      const a = m.a + turn * 0.35 * m.v * 0.4;
+      const r = m.r * (1 - pull);
+      const size = m.s * (5 + 2 * Math.sin(ms / 60 + m.a * 9));
+      ctx.globalAlpha = t * 0.85;
+      put(ctx, glow(m.color), Math.cos(a) * r, Math.sin(a) * r * squash - m.up * t * (1 - pull * 0.8), size);
     }
   });
 }
