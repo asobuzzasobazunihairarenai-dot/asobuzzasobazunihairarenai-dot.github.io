@@ -1074,7 +1074,7 @@ body.ui-v2 #opening-screen.is-v2 .opening-no-account-btn { order: 2; }
      こちらで塗ると**片方のテーマで文字が読めなくなる**（教訓15）。 */
 
 /* ⚠【続き1108】#card-note-modal を外す（紙そのものが無いので、角・枠の色・影の指定先がない）。 */
-body.ui-v2 [id$="-modal"]:not(#victory-modal):not(#sleight-ritual-modal):not(#card-note-modal),
+body.ui-v2 [id$="-modal"]:not(#victory-modal):not(#sleight-ritual-modal):not(#card-note-modal):not(#season-reward-modal),
 /* 🔴【2026-11-15・続き718】ユーザー指示「**対局画面を含めた全ページ、全モーダルについて
    試作デザインを適用しておいてください**」。続き707 で当てたのは **-modal で終わるもの**だけで、
    **パネル（-panel）がまるごと残っていた**（オンライン対戦・ショップ・ヘルプ・基本設定・
@@ -2847,8 +2847,7 @@ body.ui-v2 #arena {
      ので、ここでも触らない（同じ物を2か所が持たない）。
    ═══════════════════════════════════════════════════════════════════════════════════ */
 body.ui-v2.theme-light #currency-award-modal,
-body.ui-v2.theme-light #rank-up-modal,
-body.ui-v2.theme-light #season-reward-modal {
+body.ui-v2.theme-light #rank-up-modal {
   background-image:
     url("../assets/ui-v2/corner-a.svg"),
     radial-gradient(900px 620px at 14% -16%, rgba(255, 255, 255, 0.95), transparent 58%),
@@ -3100,7 +3099,7 @@ body.ui-v2.theme-light-ingame {
    ⚠ 外す4枚（実測で決めた）:
      ・#victory-modal / #sleight-ritual-modal … **演出そのもの**（続き707 と同じ）
      ・🔴 #online-lobby-modal / #ranked-result-modal … **地を1つも持たない透明な入れ物**で、
-       紙はその中の子（.online-lobby-card ／ .ranked-result-inner）の方。入れ物に罫を描くと
+       紙はその中の子（.online-lobby-card）の方（結果の画面は続き1162 で紙そのものを無くした）。入れ物に罫を描くと
        **宙に浮く**。⇒ 入れ物は外し、**中の紙の方を当て先に足した**（窓の装丁は保つ）。
        「地を持たないモーダル」は実測でこの2枚だけ（65枚を数えた）。
    🔴 **:not(.is-peeking) も要る**（実測で1件落ちた）。盤面を覗くために箱を透明・半透明に
@@ -3109,10 +3108,10 @@ body.ui-v2.theme-light-ingame {
 /* 🔴【続き1108】#card-note-modal を外す ── カードの詳細は「暗幕に浮かぶカード」へ変えた
    （ユーザー要望 2026-12-19「背景を暗くして、モーダル形式ではない感じ」）。紙そのものを
    無くしたので、金の罫を引くと**何も囲んでいない線だけが暗闇に浮く**。かぎ飾りの方も
-   ②の一覧から外してある（検査 tools/check-dress-corners.mjs の 飾らない に理由つきで登録）。 */
-body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(#card-note-modal):not(.is-peeking),
+   ②の一覧から外してある（検査 tools/check-dress-corners.mjs の 飾らない に理由つきで登録）。
+   🔴【続き1162】同じ理由で #season-reward-modal と、結果の画面の中身（.ranked-result-inner）も外した。 */
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(#season-reward-modal):not(#card-note-modal):not(.is-peeking),
 body.ui-v2 .online-lobby-card,
-body.ui-v2 .ranked-result-inner,
 body.ui-v2 .hand-effect-option-picker:not(.is-peeking),
 body.ui-v2 #emote-picker,
 body.ui-v2 #ranking-choice-menu {
@@ -3275,9 +3274,8 @@ body.ui-v2 {
 }
 
 /* ① 流れない窓 ── ::after で描く（content の上に乗るので、文字より手前） */
-body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(#season-reward-modal):not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
 body.ui-v2 .online-lobby-card:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
-body.ui-v2 .ranked-result-inner:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
 body.ui-v2 .hand-effect-option-picker:not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
 body.ui-v2 #emote-picker:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
 body.ui-v2 #ranking-choice-menu:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after

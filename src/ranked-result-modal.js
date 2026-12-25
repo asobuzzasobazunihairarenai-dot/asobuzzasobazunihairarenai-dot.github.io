@@ -46,6 +46,7 @@ export function showRankedResultModal({ won, rank, gauge, legendPoints, note, pr
       resolve();
     };
     backdrop = createBackdrop(close, { dim: true, zIndex: 20100 });
+    backdrop.classList.add("so7-stage-backdrop"); // 【続き1162】枠の無い見せ場。まわりを暗くして主役を浮かべる
     document.body.appendChild(backdrop);
 
     modal = document.createElement("div");

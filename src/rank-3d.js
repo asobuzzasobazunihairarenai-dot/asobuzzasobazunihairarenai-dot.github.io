@@ -32,6 +32,12 @@ const MEDALS = {
   legend: { x: 128, y: 121, half: 30, kind: "body", color: null }, // null: 7色を巡る
 };
 
+/** 原画の中で、中央の立方体の中心が在る所（%）。エンブレムは絵の真ん中ではなく**ここ**を中心として置く */
+export function emblemCenter(key) {
+  const m = MEDALS[key];
+  return m ? { x: (m.x / 256) * 100, y: (m.y / 256) * 100 } : { x: 50, y: 50 };
+}
+
 // ---- 絵の読み込み（1回だけ。使い終わったら手放す）----
 const sheets = new Map();
 function sheet(kind) {
@@ -255,6 +261,7 @@ export function liftMedal(fx, img, key) {
       relief = reliefOf(img, medal);
       tilt = document.createElement("div");
       tilt.className = "rank-3d-medal";
+      tilt.style.transformOrigin = `${(medal.x / 256) * 100}% ${(medal.y / 256) * 100}%`; // 立方体を軸に傾ける＝中心がずれない
       relief.ctx.canvas.className = "rank-3d-face";
       cube = canvasOf(CELL);
       cube.className = "rank-3d-cube";

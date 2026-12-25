@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-25",
     summary: [
+      "ランク戦の結果とシーズン報酬が、枠の無い大きな見せ場になりました",
       "ランク戦の結果で、段位の宝石とメダルが立体になりました",
       "対戦の始まりに、山札を切る見せ場が加わりました",
       "接触（体当たり）の瞬間が、とても派手になりました",
@@ -71,6 +72,7 @@ export const CHANGELOG = [
       "盤面の背景が暗くなり、盤が浮かび上がって見えます",
     ],
     summaryEn: [
+      "Ranked results and season rewards are now shown full-stage, without a box",
       "Rank gems and medals are now three-dimensional on the results screen",
       "Matches now open with a spectacular deck shuffle",
       "Contact (tackling another piece) now hits with a spectacular clash",
@@ -85,6 +87,7 @@ export const CHANGELOG = [
       "A darker table background makes the board stand out",
     ],
     items: [
+      "ランク戦の結果・ランクアップ・シーズン報酬の画面から白い枠を無くしました。まわりが暗くなり、メダルと宝石が光って浮かび上がります。シーズン報酬のコインは画面いっぱいに降ります。エンブレムは、真ん中のキューブが輪の中心にぴったり来るようにそろえました（ホームとマイページの表示も同じです）。",
       "ランク戦の結果とシーズン報酬の画面で、段位のメダルと七色の宝石が立体になりました。宝石の中を光が巡り、面がきらりと照り返します。メダルは動く光を受けて彫りが浮かび上がり、中央のキューブも本物の金属や宝石のように輝きます。指やマウスを動かすと、メダルがそちらへ傾きます。",
       "盤面にカードを配る前に、山札が盤の上へ舞い上がって切り混ぜられ、7色の光の中で渦を巻くようになりました。最後は1つの束に戻って盤の中央へ叩きつけられ、灰色の世界に7色が広がります。カードはそこから四方へ配られます。約2秒の演出で、画面を押せばいつでも飛ばせます。",
       "接触が決まった時の見せ場を作り直しました。助走では光が駒に吸い込まれ、突進では光の尾を引き、ぶつかった瞬間に閃光と衝撃波が走って、火花と石の破片が相手の向こうへ飛び散ります。かかる時間は今までと同じです。カードを置いた瞬間にも、土煙や尾を引く火花が加わりました。",
@@ -99,6 +102,7 @@ export const CHANGELOG = [
       "盤面の背景を、明るい灰色の石畳から暗い方へ変えました。盤とカードの色が背景に負けずに浮かび上がります。あわせて、画面の四隅をそっと暗くし、プレイマットの下に影を落としました（マットが床に置かれているように見えます）。**背景を自分で選んだことがある方の見た目は変わりません**——左下の自分の欄からいつでも選び直せます。",
     ],
     itemsEn: [
+      "The white box is gone from the ranked results, rank-up and season reward screens. The surroundings dim, and the medal and gems glow in the dark. Season reward coins now rain across the whole screen. Each emblem is also placed so that the cube at its heart sits exactly at the center of the ring, on Home and My Page as well.",
       "On the ranked results and season reward screens, your rank medal and the seven gems are now three-dimensional. Light travels through the gems and glints across their faces, a moving light brings out the medal's engraving, and the cube at its center shines like real metal or crystal. Move your finger or mouse and the medal tilts toward it.",
       "Before the cards are dealt, the deck now soars above the board, splits and riffles together, then whirls around in seven colors of light. It snaps back into a single stack and slams onto the center of the board, sending all seven colors across the grey world, and the cards are dealt outward from there. It takes about two seconds, and you can tap the screen to skip it at any time.",
       "The moment a contact lands has been rebuilt. Light is drawn into the piece as it winds up, a trail of light follows the charge, and on impact a flash and shockwave burst out while sparks and shards of stone fly past the opponent. It takes no longer than before. Placing a card also gained dust clouds and streaking sparks.",
@@ -113,6 +117,7 @@ export const CHANGELOG = [
       "The table background is now a darker one instead of the pale grey stone, so the board and its cards stand out instead of competing with it. The corners of the screen are gently darkened as well, and the playmat now casts a shadow, so it reads as lying on a floor. **If you have ever picked a background yourself, nothing changes for you** — you can still swap it any time from your own panel at the bottom left.",
     ],
     devItems: [
+      "ランク戦の結果・シーズン報酬から紙・罫・かぎ飾りを外し、覆いを so7-stage-backdrop（中心ほど濃い暗幕）に。エンブレムは rank-3d.js の MEDALS にある立方体の位置を --cube-x / --cube-y で渡し、絵の中心ではなく立方体を輪の中心へ合わせる。",
       "段位の立体は rank-3d.js。宝石は tools/make-rank-gem.py（Blender）で描いた白い立方体24コマに端末で色を掛ける（絵は無色の1組だけ）。立方体は輪郭が正六角形になる向きで止め、光だけを巡らせる。メダルは原画の明るさから凹凸を起こして、2Dの canvas で照らす。WebGL は増やしていない。ホームとマイページの小さい表示、「アニメーションを減らす」設定では今までの絵のまま。",
       "山札を切る見せ場は deck-shuffle.js（setup-animation.js の animateBoardFilled から。ローカル・CPU戦・オンラインの全部が通る）。札28枚は DOM の立体、光は card-impact.js の playShuffleAura。両面とも裏の絵なので中身は漏れない。演出オフ・動きを控える設定・平面表示では出さず、今までどおり隅の山から配る。裏のタブで描画が止まっても、タイマーで必ず先へ進む。",
       "接触の光は card-impact.js の playContactCharge / Rush / Clash（main.js の playContactLight から）。もとの助走・突進・衝突の時間に重ねるだけで延ばしていない。衝突の canvas だけは毎コマ位置を測り直してカメラの戻りに追従する。背景は tools/make-gray-world.py を作り直し、絵と立体を gray-world2 の組へ（古い組は端末のキャッシュのために残す）。",
@@ -133,6 +138,7 @@ export const CHANGELOG = [
       "#1070 図鑑の文字。実測（スマホ横 844x390・スマホとして認識）で、ページの題 22.4px・戻る 27.2px・カード一覧のボタン 19.2px に対して一覧の項目が 13.12px＝ページで最小。中身の箱は画面の高さの4割しか使っておらず下に236px（PCは515px）空いていた。#codex-page の中だけ、見出し 16.8→20.8・折りたたみの見出し 15.2→18.4・項目 13.12→16.32 へ。ヘルプの窓（同じ一覧を使う）は箱の中なので触っていない。",
     ],
     devItemsEn: [
+      "Removed the paper, rule and corner marks from the ranked result and season reward screens, and gave them the so7-stage-backdrop. Emblems pass the cube position from MEDALS in rank-3d.js as --cube-x / --cube-y, so the cube rather than the image center is aligned to the ring.",
       "The 3D rank art lives in rank-3d.js. Gems tint 24 frames of a white cube rendered by tools/make-rank-gem.py (Blender), so only one colorless set is shipped. The cube stays in the pose whose outline is a regular hexagon; only the light moves. Medals derive relief from the original art's brightness and are lit on a 2D canvas; no extra WebGL context is used. The small versions on Home and My Page, and the reduced-animation setting, keep the original art.",
       "The shuffle lives in deck-shuffle.js, called from animateBoardFilled in setup-animation.js, which local, CPU and online matches all go through. The 28 cards are 3D DOM elements and the light is playShuffleAura in card-impact.js. Both faces show the card back, so nothing leaks. It is skipped with effects off, reduced motion or flat view, and timers guarantee progress even when a background tab stops drawing.",
       "The contact lights are playContactCharge / Rush / Clash in card-impact.js, called from playContactLight in main.js. They sit on top of the existing wind-up, charge and hit timings without lengthening them. Only the clash canvas re-measures its position each frame so it follows the camera returning. The background comes from a rebuilt tools/make-gray-world.py; image and mesh moved to the gray-world2 pair, and the old pair stays for cached clients.",

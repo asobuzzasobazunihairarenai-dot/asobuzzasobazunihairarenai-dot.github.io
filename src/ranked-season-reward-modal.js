@@ -38,6 +38,7 @@ export function showSeasonRewardModal({ season, rank, amount }) {
       resolve();
     };
     backdrop = createBackdrop(close, { dim: true, zIndex: 20100 });
+    backdrop.classList.add("so7-stage-backdrop"); // 【続き1162】枠の無い見せ場。まわりを暗くして主役を浮かべる
     document.body.appendChild(backdrop);
 
     modal = document.createElement("div");
@@ -57,11 +58,10 @@ export function showSeasonRewardModal({ season, rank, amount }) {
     // 背後に回る金色の放射バースト（祝賀感）。reduce-glow時は静止。
     const burst = document.createElement("div");
     burst.className = "season-reward-burst";
-    modal.appendChild(burst);
-
     const badgeWrap = document.createElement("div");
     badgeWrap.className = "season-reward-badge";
-    badgeWrap.appendChild(buildRankBadgeImage(rank, { effects: true, size: "8rem" }));
+    badgeWrap.appendChild(burst);
+    badgeWrap.appendChild(buildRankBadgeImage(rank, { effects: true, size: "10rem" }));
     modal.appendChild(badgeWrap);
 
     const rname = document.createElement("div");
@@ -104,7 +104,7 @@ export function showSeasonRewardModal({ season, rank, amount }) {
       setTimeout(() => {
         if (!modal?.isConnected) return;
         playSound("victoryColor");
-        rainCoins(modal, { count: 18 }); // 月に1度の報酬なので少し多め
+        rainCoins(backdrop, { count: 36 }); // 月に1度の報酬なので多め。枠が無いので画面いっぱいに降らせる
         数えを止める = countUpNumber({
           to: amount ?? 0,
           render: (n) => (amt.textContent = `+${n}`),

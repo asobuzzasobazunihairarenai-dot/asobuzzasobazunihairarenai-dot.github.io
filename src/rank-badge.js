@@ -8,7 +8,7 @@
 // rank>=6（レジェンド）はゲージの代わりにレジェンドポイント(LP)を積み上げる。
 
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
-import { liftMedal, rank3dAllowed } from "./rank-3d.js";
+import { emblemCenter, liftMedal, rank3dAllowed } from "./rank-3d.js";
 
 export const RANK_KEYS = ["bronze", "silver", "gold", "platinum", "diamond", "master", "legend"];
 export const RANK_NAMES = ["ブロンズ", "シルバー", "ゴールド", "プラチナ", "ダイヤモンド", "マスター", "レジェンド"]; // 原文（英語化はrankNames()）
@@ -44,10 +44,17 @@ export function buildRankBadgeImage(rank, { size = "6rem", effects = false } = {
   img.src = rankBadgeStaticPath(rank);
   img.alt = t("rb.alt", { name: rankName(rank) });
   img.draggable = false;
+  // 【続き1162】エンブレムの中心＝真ん中のキューブ（段位ごとに絵の中での位置が違う）。置く側がこれを使って合わせる
+  const center = emblemCenter(rankKey(rank));
+  const mark = (el) => {
+    el.style.setProperty("--cube-x", `${center.x}%`);
+    el.style.setProperty("--cube-y", `${center.y}%`);
+    return el;
+  };
   if (!effects) {
     img.style.width = size;
     img.style.height = size;
-    return img;
+    return mark(img);
   }
   const fx = document.createElement("div");
   fx.className = "rank-badge-fx";
@@ -61,7 +68,7 @@ export function buildRankBadgeImage(rank, { size = "6rem", effects = false } = {
   fx.appendChild(img); // 中央: 静止バッジ
   fx.appendChild(gloss); // 前面: 表面の光沢（pointer-events:none）
   if (rank3dAllowed()) liftMedal(fx, img, rankKey(rank)); // 【続き1161】絵が読めたら、凹凸のある立体に置き換わる
-  return fx;
+  return mark(fx);
 }
 
 // 七色ゲージ（7ドット、gauge個点灯、色は --color-* を使用）。レジェンド(rank>=6)は
