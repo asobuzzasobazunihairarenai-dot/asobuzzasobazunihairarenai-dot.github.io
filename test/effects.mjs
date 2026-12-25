@@ -69,7 +69,9 @@ async function main() {
 
   // SO7_TEST_PART=2/6 … 6つに分けた2つ目だけを回す（メモリの少ない端末で Target crashed を避ける）。無ければ全部
   const [part, parts] = (process.env.SO7_TEST_PART || "1/1").split("/").map(Number);
-  const cases = CASES.filter((_, i) => i % parts === part - 1);
+  // SO7_TEST_ONLY=#1077 … 名前にこの文字を含む物だけを回す（直している最中の確かめ用）
+  const only = process.env.SO7_TEST_ONLY || "";
+  const cases = CASES.filter((c, i) => (only ? c.name.includes(only) : i % parts === part - 1));
   let pass = 0, fail = 0;
   for (const c of cases) {
     const res = await page.evaluate(async (spec) => {

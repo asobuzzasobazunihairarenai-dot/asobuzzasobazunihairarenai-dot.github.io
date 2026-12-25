@@ -304,6 +304,7 @@ import { buildAvatarUploadSection } from "./avatar-upload.js";
 import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js";
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
+import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
 import { playCardImpact, playContactCharge, playContactRush, playContactClash } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
 import { rectCenter, flyGhost } from "./ghost-flight.js";
@@ -1742,15 +1743,15 @@ function playCardFlipOpenGhost(rect, item) {
   const c = stageClientToLocal(rect.left + rect.width / 2, rect.top + rect.height / 2);
   const w = stageDelta(rect.width);
   const h = stageDelta(rect.height);
-  const tiltDeg = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--table-tilt")) || 42;
+  const 角度 = 盤の角度();
   const outer = document.createElement("div");
   outer.className = "card-flip-ghost";
-  outer.style.width = `${w}px`;
-  outer.style.height = `${h}px`;
+  outer.style.width = `${w / 角度.k}px`;
+  outer.style.height = `${h / 角度.k}px`;
   outer.style.transform = `translate(${c.x}px, ${c.y}px) translate(-50%, -50%)`;
   const inner = document.createElement("div");
   inner.className = "card-flip-inner";
-  inner.style.transform = `rotateX(${tiltDeg}deg)`;
+  inner.style.transform = `rotateX(${角度.tilt}deg)${角度.spin}`;
   const flipper = document.createElement("div");
   flipper.className = "card-flip-flipper";
   flipper.style.animationDuration = `${CARD_FLIP_OPEN_MS}ms`;
@@ -1764,6 +1765,7 @@ function playCardFlipOpenGhost(rect, item) {
   inner.appendChild(flipper);
   outer.appendChild(inner);
   document.body.appendChild(outer);
+  pinToCell(outer, getState().tokens.find((tk) => tk.id === item.tokenId)?.location);
   // 【#287】めくれている間は「盤面の演出中」として扱う。ユーザー報告「試練の儀式で移動する
   // とき、（中央の）モーダルで何のカードだったか分かった**後に**盤面のカードがオープン
   // された」——順番が逆で、盤面でめくれてから中央のお知らせが出るべき。#266 の
@@ -2478,7 +2480,7 @@ async function placeFromDeckRevealForEffect(location) {
 // マスチェンジの入れ替え演出（ユーザー要望2026-08-08「お互いの駒が発光し、不安定な電撃の
 // ような光で結ばれて入れ替わる」）。2駒の中心を、ジグザグの稲妻（一定間隔で形を作り直して
 // “不安定”に見せる）で結ぶSVGを、ステージ座標に重ねる。呼び出し側が.remove()で消す。
-function createSwapArc(rectA, rectB) {
+function createSwapArc(rectA, rectB, anchorLocation) {
   const la = stageClientToLocal(rectA.left + rectA.width / 2, rectA.top + rectA.height / 2);
   const lb = stageClientToLocal(rectB.left + rectB.width / 2, rectB.top + rectB.height / 2);
   const NS = "http://www.w3.org/2000/svg";
@@ -2497,6 +2499,7 @@ function createSwapArc(rectA, rectB) {
   svg.appendChild(glow);
   svg.appendChild(bolt);
   document.body.appendChild(svg);
+  pinToCell(svg, anchorLocation);
   const dx = lb.x - la.x;
   const dy = lb.y - la.y;
   const len = Math.hypot(dx, dy) || 1;
@@ -2547,7 +2550,7 @@ async function playMassChangeSwapAnimation__inner(pieceAId, pieceBId) {
   // ①発光＋②電撃アーク。
   elA.classList.add("piece-swap-glow");
   elB.classList.add("piece-swap-glow");
-  const arc = createSwapArc(rectA, rectB);
+  const arc = createSwapArc(rectA, rectB, tokA.location);
   playSound("swap");
   await wait(getContactAnimSeconds("--swap-anim-charge-duration", 0.8) * 1000);
   // ③入れ替え飛翔（お互いの位置へ）。
@@ -2581,7 +2584,7 @@ async function playMassChangeArcForRemote(pieceAId, pieceBId) {
   const rectB = elB.getBoundingClientRect();
   elA.classList.add("piece-swap-glow");
   elB.classList.add("piece-swap-glow");
-  const arc = createSwapArc(rectA, rectB);
+  const arc = createSwapArc(rectA, rectB, getState().tokens.find((tk) => tk.id === pieceAId)?.location);
   playSound("swap");
   // チャージ＋飛翔ぶんの時間、アークと発光を見せる（実駒の入れ替えはこの間に状態同期で届き、
   // remote-move-animatorが飛翔させる）。
@@ -3412,6 +3415,7 @@ function spawnBeamBetween(fromEl, toEl, colorCss) {
   beam.style.transform = `rotate(${(Math.atan2(dy, dx) * 180) / Math.PI}deg)`;
   if (colorCss) beam.style.setProperty("--steal-beam-color", colorCss);
   document.body.appendChild(beam);
+  pinToCell(beam, locationOfCellEl(fromEl));
   setTimeout(() => beam.remove(), 900);
 }
 
@@ -3493,6 +3497,20 @@ function cellCenterLocal(location) {
   if (r.width < 2) return null;
   return stageClientToLocal(r.left + r.width / 2, r.top + r.height / 2);
 }
+// 【#1080・続き1167】マス（ロックの枠も可）の、いまの中心と幅（ステージ座標）。board-pin.js に渡す。
+function boardSpot(location) {
+  const table = document.getElementById("game-table");
+  const r = location && table && findLocationElement(table, location)?.getBoundingClientRect();
+  if (!(r?.width > 2)) return null;
+  return { ...stageClientToLocal(r.left + r.width / 2, r.top + r.height / 2), cell: stageDelta(r.width) };
+}
+const pinToCell = (el, location) => (location ? pinToBoard(el, () => boardSpot(location)) : el);
+// マスの要素 → 場所。要素は render() で作り直されるので、覚えるのは場所の方。
+function locationOfCellEl(el) {
+  if (el?.dataset?.row !== undefined) return { zone: "cell", row: Number(el.dataset.row), col: Number(el.dataset.col) };
+  if (el?.dataset?.side && el.dataset.index !== undefined) return { zone: "lock", side: el.dataset.side, index: Number(el.dataset.index) };
+  return null;
+}
 function playKonohanaPull(fromLocation, toLocation) {
   if (isArrivalEffectDisabled() || isFlightAnimationDisabled()) return;
   // 実画面座標のままだとステージ変形が二重にかかる（#197/#198の教訓）。必ずローカルへ直す。
@@ -3530,12 +3548,14 @@ function playKonohanaPull(fromLocation, toLocation) {
     layer.appendChild(p);
   }
   document.body.appendChild(layer);
+  pinToCell(layer, toLocation);
   // 引き寄せ先で花びらが渦を巻く（着地点の目印にもなる）
   const swirl = document.createElement("div");
   swirl.className = "konohana-swirl";
   swirl.style.left = anchor.x + "px";
   swirl.style.top = anchor.y + "px";
   document.body.appendChild(swirl);
+  pinToCell(swirl, toLocation);
   try { playSound("swap"); } catch (e) {}
   setTimeout(() => { layer.remove(); swirl.remove(); }, 1500);
 }
@@ -4106,11 +4126,16 @@ function playShikijaBoardBeats(shikija) {
       const 矩形 = (c) => {
         const el = c && findLocationElement(table, { zone: "cell", row: c.row, col: c.col });
         const r = el && el.getBoundingClientRect();
-        return r && r.width > 0 ? r : null;
+        if (!r || !(r.width > 0)) return null;
+        // 【続き1167】置く先（body）は拡大縮小されているので、必ずステージ座標へ直す（#197/#198 の教訓）。
+        //   直していなかったので、画面の倍率が1でない時は輪も光も別の所に出ていた。
+        const { x, y } = stageClientToLocal(r.left, r.top);
+        return { left: x, top: y, width: stageDelta(r.width), height: stageDelta(r.height) };
       };
       const 中心 = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-      const 置く = (el, ms) => {
+      const 置く = (el, ms, 場所) => {
         document.body.appendChild(el);
+        pinToCell(el, 場所 && { zone: "cell", row: 場所.row, col: 場所.col });
         if (ms > 盤面の最長) 盤面の最長 = ms;
         setTimeout(() => el.remove(), ms);
       };
@@ -4170,7 +4195,7 @@ function playShikijaBoardBeats(shikija) {
           尾.style.height = 長さ + "px";
           尾.style.setProperty("--shikija-trail-angle", 角 + "deg");
           尾.style.setProperty("--shikija-color", shikija.color || "#fff");
-          置く(尾, 950);
+          置く(尾, 950, shikija.to);
         }
       }
       // 第4拍: 色者の札から**ちょうど3マスぶん**の輪＋範囲に入った駒が光る。
@@ -4186,7 +4211,7 @@ function playShikijaBoardBeats(shikija) {
           輪.style.width = 径 + "px";
           輪.style.height = 径 + "px";
           輪.style.setProperty("--shikija-color", shikija.color || "#fff");
-          置く(輪, 1600);
+          置く(輪, 1600, shikija.ring);
         }
         for (const p of shikija.touched || []) {
           const piece = getState().tokens.find((tk) => tk.kind === "piece" && tk.player === p);
@@ -4200,7 +4225,7 @@ function playShikijaBoardBeats(shikija) {
           光.style.width = r1.width * 1.2 + "px";
           光.style.height = r1.height * 1.2 + "px";
           光.style.setProperty("--shikija-color", shikija.color || "#fff");
-          置く(光, 1100);
+          置く(光, 1100, piece.location);
         }
       }
     } catch (err) {
@@ -7541,8 +7566,10 @@ function playPieceHopGhost(fromRect, toRect, token, durationMs, opts = {}) {
   let to = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
   let w = stageDelta(fromRect.width);
   let h = stageDelta(fromRect.height);
-  const tiltRaw = getComputedStyle(document.documentElement).getPropertyValue("--table-tilt").trim();
-  const tiltDeg = parseFloat(tiltRaw) || 42;
+  const 角度 = 盤の角度();
+  const tiltDeg = 角度.tilt;
+  w /= 角度.k;
+  h /= 角度.k;
 
   spawnPieceMoveTrail(from, to, h, token.color, durationMs, !!opts.trail);
 
@@ -7593,7 +7620,7 @@ function playPieceHopGhost(fromRect, toRect, token, durationMs, opts = {}) {
   }
   const unyaw = document.createElement("div");
   unyaw.className = "piece-hop-yaw";
-  unyaw.style.transform = `rotateZ(${-yawDeg}deg)`;
+  unyaw.style.transform = `rotateZ(${-yawDeg}deg)${角度.spin}`;
   const ghostCube = markOutsideBoardPiece(buildCubePiece(token.color, token.player)); // 【#545/#549】
   unyaw.appendChild(ghostCube);
   pitch.appendChild(unyaw);
@@ -10035,6 +10062,42 @@ function 効果の上の段() {
   return 効果の上の段El;
 }
 
+// 🔴【#1076 #1079】案内を、**いま空いている横幅の中**に置く。
+//   画面の真ん中に固定していたので、スマホでは左の丸いボタンが文の頭に、右に出る
+//   カードの大きな表示が文の終わりに重なっていた。
+//   ⇒ 左右の「そこにある物」を測って、その間に収まる幅と位置にする。
+// ⚠ 右の表示は後から出たり消えたりするので、案内が出ている間だけ 0.2 秒ごとに見直す。
+const 案内をよける物 = "#ranked-practice-banner, .card-arrival-modal, .hand-effect-use-modal, .discard-reveal-modal";
+let 効果の段の見直し = null;
+function 効果の段を置く() {
+  const el = 効果の上の段El;
+  if (!el || !el.querySelector(":scope > .show")) {
+    clearInterval(効果の段の見直し);
+    効果の段の見直し = null;
+    return;
+  }
+  if (!効果の段の見直し) 効果の段の見直し = setInterval(効果の段を置く, 200);
+  const 自分 = toStageLocalRect(el.getBoundingClientRect());
+  const s = el.offsetWidth ? (自分.right - 自分.left) / el.offsetWidth : 1;
+  let 左 = 16;
+  let 右 = STAGE_WIDTH - 16;
+  for (const o of document.querySelectorAll(案内をよける物)) {
+    const 生 = o.getBoundingClientRect();
+    if (生.width <= 0 || getComputedStyle(o).visibility === "hidden") continue;
+    const r = toStageLocalRect(生);
+    if (r.bottom < 自分.top || r.top > 自分.bottom + 40) continue;
+    if ((r.left + r.right) / 2 < STAGE_WIDTH / 2) 左 = Math.max(左, r.right + 12);
+    else 右 = Math.min(右, r.left - 12, r.right - o.offsetWidth - 12); // 開く途中は小さいので、開き切った幅で見る
+  }
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  // 1rem の見た目は s 倍。狭すぎる時（窓がとても小さい時）は 14rem までで止める。
+  const 幅 = Math.max(14 * rem, Math.min(s > 1.05 ? 31 * rem : 44 * rem, (右 - 左) / s));
+  el.style.setProperty("--effect-hint-max", `${Math.floor(幅)}px`);
+  const 半分 = (el.offsetWidth * s) / 2;
+  const 中心 = Math.max(左 + 半分, Math.min(STAGE_WIDTH / 2, 右 - 半分));
+  el.style.left = `${Math.round(中心)}px`;
+}
+
 let effectPickerHintEl = null;
 // CPU戦で、今まさにCPU(疑似CPU)が優先権を持って選択中か（＝その選択は自動で解決される）。
 // この間は「○○を選択してください」等の案内・候補ハイライトを人間に見せない（人間が自分で
@@ -10059,6 +10122,57 @@ function isCpuSelectingNow(owner) {
   const seat = owner ?? effectChoiceSeatOverride ?? getState().priorityPlayer;
   return isPseudoCpuTarget(seat);
 }
+// 【続き1169・ユーザー発案】案内の終わりの「（…）」を ⓘ に畳む。押すと開く／閉じる。
+//   ⚠ **数字の入った部分は畳まない**（「1枚目／全4枚」「あと2枚まで」＝いまの進み具合）。
+//   ⚠ 使うのは上の案内だけ。「はい／いいえ」の確認には使わない（結果に関わる注意が隠れる）。
+let 案内の詳しくを開いた = false;
+function 案内を分ける(text) {
+  const m = /^([\s\S]*?[^\s（(])\s*[（(]([^（）()]*)[）)]\s*$/.exec(text || "");
+  if (!m) return { 本文: text, 進み: "", 詳しく: "" };
+  const 部分 = m[2].split(/・| — /);
+  const 数字あり = (x) => /[0-9０-９]/.test(x);
+  return { 本文: m[1], 進み: 部分.filter(数字あり).join("・"), 詳しく: 部分.filter((x) => !数字あり(x)).join("・") };
+}
+function 案内を書く(el, text) {
+  const { 本文, 進み, 詳しく } = 案内を分ける(text);
+  if (el.dataset.more !== 詳しく) 案内の詳しくを開いた = false; // 別の説明になったら畳み直す
+  el.dataset.more = 詳しく;
+  el.replaceChildren();
+  const 足す = (親, tag, cls, 文) => {
+    const x = document.createElement(tag);
+    x.className = cls;
+    x.textContent = 文;
+    親.appendChild(x);
+    return x;
+  };
+  const 行 = 足す(el, "div", "effect-hint-line", "");
+  足す(行, "span", "effect-hint-text", 本文);
+  if (進み) 足す(行, "span", "effect-hint-count", 進み);
+  el.classList.toggle("has-more", !!詳しく);
+  el.classList.toggle("is-open", !!詳しく && 案内の詳しくを開いた);
+  if (!詳しく) return;
+  const 印 = 足す(行, "button", "effect-hint-more", "i");
+  印.type = "button";
+  印.setAttribute("aria-label", t("game.pick.more"));
+  印.setAttribute("aria-expanded", String(案内の詳しくを開いた));
+  足す(el, "div", "effect-hint-detail", 詳しく);
+}
+// 🔴 選んでいる最中は、盤の当たり判定（document の capture）が押した所を全部受け取る。
+//   それより先に window で受けて止めないと、ⓘ が効かず、下のマスを選んでしまう。
+window.addEventListener(
+  "pointerdown",
+  (e) => {
+    const 印 = e.target instanceof Element ? e.target.closest(".effect-hint-more") : null;
+    if (!印 || !effectPickerHintEl?.contains(印)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    案内の詳しくを開いた = !案内の詳しくを開いた;
+    effectPickerHintEl.classList.toggle("is-open", 案内の詳しくを開いた);
+    印.setAttribute("aria-expanded", String(案内の詳しくを開いた));
+    効果の段を置く();
+  },
+  true
+);
 function showEffectPickerHint(text, owner) {
   // CPUが選択中の「○○を選択してください」案内は出さない（結果通知は別途出す）。
   // 🔴【続き814】**選ぶ主体を見る。** 引数が無いと「今のターンの席」で見てしまい、
@@ -10071,8 +10185,9 @@ function showEffectPickerHint(text, owner) {
     effectPickerHintEl.id = "card-effect-picker-hint";
     効果の上の段().appendChild(effectPickerHintEl);
   }
-  effectPickerHintEl.textContent = text;
+  案内を書く(effectPickerHintEl, text);
   effectPickerHintEl.classList.add("show");
+  効果の段を置く();
 }
 function hideEffectPickerHint() {
   effectPickerHintEl?.classList.remove("show");
@@ -10099,6 +10214,7 @@ function showEffectSkipButton(label, options = {}) {
   // 呼び出し側（confirmOrder）。ここは見た目だけ。
   effectSkipButtonEl.disabled = !!options.disabled;
   effectSkipButtonEl.classList.add("show");
+  効果の段を置く();
 }
 function hideEffectSkipButton() {
   effectSkipButtonEl?.classList.remove("show");
@@ -11674,7 +11790,9 @@ function playCardImpactAt(cellEl, cellRect, token, faceUp) {
   const color = faceUp && token?.cardId ? getCardDefinition(token.cardId)?.color ?? null : null;
   const colors = impactColors(color);
   const c = stageClientToLocal(cellRect.left + cellRect.width / 2, cellRect.top + cellRect.height / 2);
+  const 場所 = token?.location?.zone === "cell" ? token.location : locationOfCellEl(cellEl);
   playCardImpact({
+    track: 場所 && (() => boardSpot({ ...場所 })), // 【#1080】続けて動いてカメラが寄っても、ひび割れはこのマスに残る
     x: c.x,
     y: c.y,
     cell: stageDelta(cellRect.width),
@@ -11731,12 +11849,13 @@ function playContactLight(step, fromLocation, toLocation, color, ms) {
     if (!今) return;
     const { from, to, cell, squash, hit } = 今;
     const hex = impactColors(color)[0];
-    const track = () => {
+    const trackAt = (key) => () => {
       const q = measure();
-      return q && { ...q.hit, cell: q.cell };
+      return q && { ...q[key], cell: q.cell };
     };
-    if (step === "charge") playContactCharge({ ...from, cell, squash, color: hex, ms });
-    else if (step === "rush") playContactRush({ from, to: hit, cell, squash, color: hex, ms });
+    const track = trackAt("hit");
+    if (step === "charge") playContactCharge({ ...from, cell, squash, color: hex, ms, track: trackAt("from") });
+    else if (step === "rush") playContactRush({ from, to: hit, cell, squash, color: hex, ms, track: trackAt("from") });
     else {
       playContactClash({ ...hit, cell, squash, color: hex, track, dir: Math.atan2((to.y - from.y) / squash, to.x - from.x) });
       playPulseThump(1);
@@ -11753,7 +11872,7 @@ export function debugCardLanding(row, col, faceUp = true) {
   if (!token) return null;
   return playCardCellLanding(deckStackRect() || document.getElementById("turn-round-counter").getBoundingClientRect(), location, token.id, faceUp);
 }
-function spawnCardLandingPuff(cellRect) {
+function spawnCardLandingPuff(cellRect, location = null) {
   const c = stageClientToLocal(cellRect.left + cellRect.width / 2, cellRect.top + cellRect.height / 2);
   const size = stageDelta(cellRect.width) * 1.7;
   const puff = document.createElement("div");
@@ -11765,6 +11884,7 @@ function spawnCardLandingPuff(cellRect) {
   inner.className = "card-landing-puff-inner";
   puff.appendChild(inner);
   document.body.appendChild(puff);
+  pinToCell(puff, location);
   inner.addEventListener("animationend", () => puff.remove(), { once: true });
   setTimeout(() => puff.remove(), 900); // animationendが来ない環境用の保険
 }
@@ -11829,12 +11949,13 @@ function playCardCellLanding(sourceRect, cellLocation, tokenId, landFaceUp = fal
   // 見えていた。ゴーストの基準サイズを「着地先の実カード(cardRect)」に合わせ、rotateXの縦潰し分を
   // 逆算(/cosT)して基準を縦に伸ばしておくことで、scale(1)+rotateX で cardRect と寸分同じに見せる。
   const flat2d = document.body.classList.contains("diagnostic-flatten-3d");
-  const tiltDeg = flat2d ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--table-tilt")) || 42;
+  const 角度 = flat2d ? { tilt: 0, spin: "", k: 1 } : 盤の角度();
+  const tiltDeg = 角度.tilt;
   const cosT = Math.max(0.35, Math.cos((tiltDeg * Math.PI) / 180));
   // 🔴【#1057 #1066・続き1141】文字を描く時は箱を正方形に（理由は playCardLiftToHand の方に
   //   詳しく書いた。実測でマスは比 1.032＝上下が3%切れる。手札ほどではないが同じ家族）。
-  const 生W2 = cardRect.width;
-  const 生H2 = cardRect.height / cosT; // rotateXで縦がcosT倍に潰れる分を逆算して基準を伸ばす
+  const 生W2 = cardRect.width / 角度.k;
+  const 生H2 = cardRect.height / cosT / 角度.k; // rotateXで縦がcosT倍に潰れる分を逆算して基準を伸ばす
   const 正方形2 = !!(landFaceUp && token実?.cardId);
   const baseW = 正方形2 ? Math.min(生W2, 生H2) : 生W2;
   const baseH = 正方形2 ? Math.min(生W2, 生H2) : 生H2;
@@ -11846,9 +11967,11 @@ function playCardCellLanding(sourceRect, cellLocation, tokenId, landFaceUp = fal
   const liftLocal = stageDelta(cardLandingLiftPx(cellRect)); // 「上空」＝ほぼ駒の高さ
   // 続き215: 上空で止まる／マスに置かれる時のカードの角度を、盤面のカードと同じ角度(--table-tilt)に。
   // ゴーストは3D空間の外(document.body直下)なのでrotateXで寝かせる。2D表示中は盤面も平らなので傾けない。
-  const boardTilt = flat2d ? "rotateX(0deg)" : `rotateX(${tiltDeg}deg)`;
+  const boardTilt = flat2d ? "rotateX(0deg)" : `rotateX(${tiltDeg}deg)${角度.spin}`;
   ghost.style.transform = `translate(${from.x}px, ${from.y}px) translate(-50%, -50%) rotateX(0deg) scale(${startScale})`;
   document.body.appendChild(ghost);
+  pinToCell(ghost, cellLocation); // 【#1080】飛んでいる間にカメラが動いても、着く先はこのマス
+  const cellElNow = () => findLocationElement(document.getElementById("game-table"), cellLocation);
   const t = cardLandingTimingsForRun(); // 🔴【#1010・続き1056】続けて置いている時は2枚目から速い
   return new Promise((resolve) => {
     requestAnimationFrame(() => {
@@ -11876,12 +11999,13 @@ function playCardCellLanding(sourceRect, cellLocation, tokenId, landFaceUp = fal
       } catch (err) {
         /* 見られない端末では今までどおり時計で決める */
       }
-      spawnCardLandingPuff(cellRect); // 着地の風/ホコリ
+      spawnCardLandingPuff(cellElNow()?.getBoundingClientRect() ?? cellRect, cellLocation); // 着地の風/ホコリ
       // 【続き1158】以前はここで色の粒（spawnScatterSpark）を6個散らしていた。火の粉は card-impact.js が出す。
       // マスだけ（ロックには専用の焼き付く演出が在るので重ねない）。
       if (cellLocation.zone === "cell") {
         const 着いた札 = getState().tokens.find((tk) => tk.id === tokenId);
-        playCardImpactAt(cellEl, cellRect, 着いた札, landFaceUp || !!着いた札?.faceUp);
+        const 今のマス = cellElNow() ?? cellEl;
+        playCardImpactAt(今のマス, 今のマス.getBoundingClientRect(), 着いた札, landFaceUp || !!着いた札?.faceUp);
       }
       landingFlightTokenIds.delete(tokenId);
       cardEl.style.visibility = ""; // 実カードを見せる
@@ -11924,7 +12048,13 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
     (cardEl ? paintedBackgroundImage(cardEl) : getCardBackImagePath(null) && `url("${getCardBackImagePath(null)}")`);
   if (cardEl) cardEl.style.visibility = "hidden";
   flushBoard3d();
-  spawnCardLandingPuff(sourceRect); // 持ち上がりのホコリ（マス側）
+  // 持ち上がりのホコリ（マス側）。【#1080】どのマスから上がったかを位置から引いて、そこへ貼り付ける
+  const 元の中 = { x: sourceRect.left + sourceRect.width / 2, y: sourceRect.top + sourceRect.height / 2 };
+  const 元のマス = Array.from(document.querySelectorAll("#game-table .cell, #game-table .lock-slot")).find((el) => {
+    const r = el.getBoundingClientRect();
+    return Math.hypot(r.left + r.width / 2 - 元の中.x, r.top + r.height / 2 - 元の中.y) < r.width * 0.3;
+  });
+  spawnCardLandingPuff(sourceRect, 元のマス ? locationOfCellEl(元のマス) : null);
   const ghost = document.createElement("div");
   ghost.className = "setup-fly-card card-landing-ghost";
   if (cardId) showCardFace(ghost, cardId, getCardImagePath(cardId)); // 【#894】手札と同じ描き方
@@ -11933,7 +12063,8 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
   // rotateXを重ねると上空で二重に潰れて小さく見える。基準を /cosT で縦に伸ばし、scale(1)+rotateXで
   // 元の盤面カードと同サイズに見せる（手札へ着く時は平ら＝scaleで手札サイズへ）。
   const flat2d = document.body.classList.contains("diagnostic-flatten-3d");
-  const tiltDeg = flat2d ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--table-tilt")) || 42;
+  const 角度 = flat2d ? { tilt: 0, spin: "", k: 1 } : 盤の角度();
+  const tiltDeg = 角度.tilt;
   const cosT = Math.max(0.35, Math.cos((tiltDeg * Math.PI) / 180));
   // 🔴🔴【#1044 → #1057 #1066・続き1141】**文字を描く時は箱を正方形にする。**
   //   報告は3回目（#1044 を続き1118 で直したが、あれは flyGhost の方だけで、
@@ -11944,8 +12075,8 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
   //   絵の長い方がはみ出して切れる**＝「カードの両端が見切れる」。
   //   ⇒ 文字を描く時だけ min(幅, 高さ) の正方形にする（contain と同じ結果）。
   //   ⚠ 絵を敷くだけの道（cardId が無い時）は今までどおり（CSS の contain が効く）。
-  const 生W = sourceRect.width;
-  const 生H = sourceRect.height / cosT;
+  const 生W = sourceRect.width / 角度.k;
+  const 生H = sourceRect.height / cosT / 角度.k;
   const 正方形 = !!cardId;
   const baseW = 正方形 ? Math.min(生W, 生H) : 生W;
   const baseH = 正方形 ? Math.min(生W, 生H) : 生H;
@@ -11957,7 +12088,7 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
   const liftLocal = stageDelta(cardLandingLiftPx(sourceRect)); // 上空＝ほぼ駒の高さ
   // 続き215: 盤面のカード（＝盤面の傾き）から持ち上がるので、上空の間は盤面と同じ角度で寝かせ、
   // 手札へ着く時に平らに戻す。2D表示中は盤面カードも平らなので傾けない。
-  const boardTilt = flat2d ? "rotateX(0deg)" : `rotateX(${tiltDeg}deg)`;
+  const boardTilt = flat2d ? "rotateX(0deg)" : `rotateX(${tiltDeg}deg)${角度.spin}`;
   // 🔴【続き1067】ユーザー発案「盤面のカードが手札に加わる時、少し弧を描くように
   //   回転しながら加わるとカッコいいのでは」。それまでは**上空→手札が一直線・回転ゼロ**だった。
   //   ⚠ **回すのは Z軸（画面の中でくるりと回る向き）だけ**。Y軸で回すと**裏面が一瞬見えて**
@@ -11998,14 +12129,15 @@ function playCardLiftToHand(sourceRect, player, tokenId, sourceImg = null, { car
       //    （#1066 の引く演出と同じ作法）。管理者モードの長さ（t.glide）はそのまま効く。
       const 形 = (p, tilt, z, sc) =>
         `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) rotateX(${tilt}deg) rotate(${z}deg) scale(${sc})`;
+      const 盤回り = flat2d ? 0 : manualSpin; // 【#1082】回して見ている時は、その向きから飛び始める
       const 盤角 = flat2d ? 0 : tiltDeg;
       ghost.style.transition = "none";
       const 終形 = 形(to, 0, 0, scale);
       try {
         ghost.animate(
           [
-            { transform: 形(上空, 盤角, 回し, 1), offset: 0 },
-            { transform: 形(中, 盤角 * 0.38, 回し * 0.42, (1 + scale) / 2), offset: 0.5 },
+            { transform: 形(上空, 盤角, 回し + 盤回り, 1), offset: 0 },
+            { transform: 形(中, 盤角 * 0.38, (回し + 盤回り) * 0.42, (1 + scale) / 2), offset: 0.5 },
             { transform: 終形, offset: 1 },
           ],
           { duration: t.glide, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }
@@ -12444,6 +12576,19 @@ function getAnytimeUsableHandTokensFor(player) {
       //   ⚠ 1つの選択肢しか持たない札（やり直しのカギ等）は今までと同じ（その選択肢が
       //     usableAnytime なので、この判定を通る）。
       canUseAnytimeHandEffectOption(t.cardId, t.id, player)
+  );
+}
+
+// 到達効果を止める札（リーチキャンセル）。使う窓は offerArrivalCancelInterrupt。
+// 🔴【#1078】**切り替えボタンの出し分けと、窓を出すかどうかは、必ずこの同じ関数で決める。**
+//   以前は別々に書いてあり、この札を持っていても「割り込み ON/OFF」が出なかった。
+function getArrivalCancelHandTokensFor(player) {
+  return getState().tokens.filter(
+    (tk) =>
+      tk.kind === "card" &&
+      tk.location.zone === "hand" &&
+      tk.location.player === player &&
+      tk.cardId === "ex0-yellow-reach-cancel"
   );
 }
 
@@ -14035,18 +14180,10 @@ function autoArrivalKey(cardId, location) {
 async function offerArrivalCancelInterrupt(cardId, location, arrivedPlayer) {
   const color = getCardDefinition(cardId)?.color;
   if (!color || color === "white" || color === "black") return false;
-  const 持っている人 = (p) =>
-    getState().tokens.filter(
-      (tk) =>
-        tk.kind === "card" &&
-        tk.location.zone === "hand" &&
-        tk.location.player === p &&
-        tk.cardId === "ex0-yellow-reach-cancel"
-    );
   const order = isOnlineMode() ? [getSelfSeat()] : rotatedActivePlayersFrom(arrivedPlayer ?? getState().turnPlayer);
   for (const p of order) {
     if (!p) continue;
-    const tokens = 持っている人(p);
+    const tokens = getArrivalCancelHandTokensFor(p);
     if (tokens.length === 0) continue;
     // 🔴 【#486】「今後このモーダルを出さない」を選んだ人には出さない。
     //   報告「リーチキャンセルの割り込みモーダルの非表示は実装されてないね！」。
@@ -18011,7 +18148,7 @@ function writeTableTransform(override) {
   const { tilt, flatOffsetX, flatOffsetY, flat, scale, origin = "", extraX = "", extraY = "" } = lastCameraFit;
   const c = override || getCinematicCamera();
   // 傾きは元の値（例 "42deg"）に足す。文字列のまま足せないので数値に直してから組み直す。
-  const tiltDeg = (parseFloat(tilt) || 0) + (c.tilt || 0);
+  const tiltDeg = (parseFloat(tilt) || 0) + (c.tilt || 0) + (flat ? 0 : manualTilt);
   // 🔴【#943・続き1005】**基準点もここで書く。** 持たせていなかったので、盤面拡大の最中に
   //   カメラが動くと拡大そのものが消えていた（applyBoardZoomFit の説明を参照）。
   table.style.transformOrigin = origin;
@@ -18025,7 +18162,7 @@ function writeTableTransform(override) {
       scale * c.zoom * k,
       flat,
       c.yaw || 0,
-      c.spin || 0,
+      (c.spin || 0) + manualSpin,
     );
   };
   書く(1);
@@ -18041,6 +18178,7 @@ function writeTableTransform(override) {
   // 【2026-12-12・続き1065】飛んでいる駒のゴーストも**同じ理由で**カメラの外に居る。
   // 追従していない間は中で何もしないので、普段のカメラ操作に費用は掛からない。
   syncPieceGhostsToCamera();
+  updateBoardPins(); // 【#1080】画面に重ねた演出（ひび割れ等）も、書いたその場でマスに付いて動く
   // 【2026-10-06】カメラが原点へ**戻り切った瞬間**に、画面に合わせる計算をやり直す。
   // 寄っている間は手札の寄せとミニロックエリアを止めてあるので（#370・#373）、戻った時に
   // 1回だけ正しい画角で測り直す必要がある。**ここが全てのカメラ変更が通る1か所**なので、
@@ -18778,7 +18916,31 @@ let currentTableScale = 1;
 let manualZoom = 1;
 let manualPanX = 0; // rem
 let manualPanY = 0; // rem
+// 【#1082】左右の角度（盤を真上から見て回す）と、上下の角度（傾きへの足し算）。
+// ⚠ 上限あり: 回しすぎると手札が画面の外へ出る。寝かせすぎると札が線になって読めない。
+let manualSpin = 0; // 度
+let manualTilt = 0; // 度
+const MANUAL_SPIN_MAX = 50;
+const MANUAL_TILT_RANGE = [-28, 18]; // もとの傾き42度 → 14〜60度
 let hasManualView = false;
+function setManualAngle(spin, tilt) {
+  manualSpin = Math.max(-MANUAL_SPIN_MAX, Math.min(MANUAL_SPIN_MAX, spin));
+  manualTilt = Math.max(MANUAL_TILT_RANGE[0], Math.min(MANUAL_TILT_RANGE[1], tilt));
+  hasManualView = true;
+  fitTableToViewport();
+  updateBoardZoomButtonLabel();
+}
+// 盤の外に置くゴースト（飛ぶ札・跳ねる駒・ドラッグ）を、いまの盤と同じ角度にするための値。
+// k = 回した分だけ「画面上の四角い枠」が広がる率。枠から札の大きさを出す時に割る。
+function 盤の角度() {
+  const 元 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--table-tilt")) || 42;
+  const a = (manualSpin * Math.PI) / 180;
+  return {
+    tilt: 元 + manualTilt,
+    spin: manualSpin ? ` rotateZ(${manualSpin}deg)` : "",
+    k: Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)),
+  };
+}
 
 function cycleBoardZoom() {
   boardZoomLevel = (boardZoomLevel + 1) % 3;
@@ -18798,6 +18960,8 @@ function resetManualView() {
   manualZoom = 1;
   manualPanX = 0;
   manualPanY = 0;
+  manualSpin = 0;
+  manualTilt = 0;
   hasManualView = false;
 }
 
@@ -20993,8 +21157,8 @@ function createGhost(kind, tokenId) {
     outer.className = "drag-ghost drag-ghost-piece-outer";
     const inner = document.createElement("div");
     inner.className = "drag-ghost-piece-inner";
-    const tilt = getComputedStyle(document.documentElement).getPropertyValue("--table-tilt").trim();
-    inner.style.transform = `rotateX(${tilt})`;
+    const 角度 = 盤の角度();
+    inner.style.transform = `rotateX(${角度.tilt}deg)${角度.spin}`;
     inner.appendChild(markOutsideBoardPiece(buildCubePiece(token.color, token.player))); // 【#545/#549】
     outer.appendChild(inner);
     document.body.appendChild(outer);
@@ -23776,6 +23940,9 @@ function refreshActionButtonLabels() {
 // getBoundingClientRect()から位置を計算し直す（そのすぐ上に浮かべる）。
 function updateBoardZoomRegisterButtonPosition() {
   if (!boardZoomRegisterButtonEl || !boardZoomButtonEl) return;
+  // 平面表示では盤が傾いていないので、角度のつまみは出さない
+  const 角度を出す = hasManualView && !getFlatTableAdjustments().flat;
+  if (viewAnglePadEl) viewAnglePadEl.style.display = 角度を出す ? "flex" : "none";
   if (!hasManualView) {
     boardZoomRegisterButtonEl.style.display = "none";
     return;
@@ -23786,6 +23953,11 @@ function updateBoardZoomRegisterButtonPosition() {
   const rect = toStageLocalRect(boardZoomButtonEl.getBoundingClientRect());
   boardZoomRegisterButtonEl.style.left = `${rect.left + (rect.right - rect.left) / 2}px`;
   boardZoomRegisterButtonEl.style.top = `${rect.top - 10}px`;
+  if (viewAnglePadEl) {
+    // ボタンの左隣（上に積むと、スマホで盤のマスに被る）
+    viewAnglePadEl.style.left = `${rect.left - 10}px`;
+    viewAnglePadEl.style.top = `${(rect.top + rect.bottom) / 2}px`;
+  }
 }
 
 function buildBoardZoomButton() {
@@ -23814,6 +23986,8 @@ function buildBoardZoomButton() {
         manualZoom = registeredBoardZoomView.zoom;
         manualPanX = registeredBoardZoomView.panX;
         manualPanY = registeredBoardZoomView.panY;
+        manualSpin = registeredBoardZoomView.spin || 0; // 【#1082】前に登録した物には無い
+        manualTilt = registeredBoardZoomView.tilt || 0;
         hasManualView = true;
         fitTableToViewport();
         updateBoardZoomButtonLabel();
@@ -23843,10 +24017,59 @@ function buildBoardZoomRegisterButton() {
   // 仕組み）は無し。ホバーの簡易説明だけで十分と判断した。
   btn.querySelector(".icon-action-button-caption")?.remove();
   btn.addEventListener("click", () => {
-    saveRegisteredBoardZoomView({ zoom: manualZoom, panX: manualPanX, panY: manualPanY });
+    saveRegisteredBoardZoomView({ zoom: manualZoom, panX: manualPanX, panY: manualPanY, spin: manualSpin, tilt: manualTilt });
     btn.classList.add("is-just-registered");
     setTimeout(() => btn.classList.remove("is-just-registered"), 600);
   });
+  document.body.appendChild(btn);
+  return btn;
+}
+
+// 【#1082】視点の角度のつまみ。ズームや移動をした時だけ「盤面拡大」の上に出る。
+// 押したまま動かす: 横＝左右に回す／縦＝真上から見る・低く見る。
+// 元に戻すのは「盤面拡大」ボタン（元の画角に戻る）を1回押すだけ。
+const DUMMY_ICON_VIEW_ANGLE = dummyIconDataUri(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7l5 2.7v5.2L12 17.700l-5-2.800V9.700z"/><path d="M7 9.700l5 2.600 5-2.600M12 12.300v5.400"/><path d="M2.500 9.500 1 12l1.500 2.500M21.500 9.500 23 12l-1.500 2.500M9.500 2.500 12 1l2.500 1.500M9.500 21.500 12 23l2.500-1.500"/></svg>'
+);
+let viewAnglePadEl = null;
+const ANGLE_PER_PX = 0.3; // 画面の1pxで何度回すか
+function buildViewAnglePad() {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "view-angle-pad";
+  btn.style.display = "none";
+  btn.title = t("btn.viewAngle.title");
+  btn.setAttribute("aria-label", t("btn.viewAngle.title"));
+  const img = document.createElement("img");
+  img.src = DUMMY_ICON_VIEW_ANGLE;
+  img.alt = "";
+  img.draggable = false;
+  btn.appendChild(img);
+  let 掴み = null;
+  // 🔴 window の capture で受けて、ここで止める。盤の当たり判定（document 側）は下のマスまで
+  //   見通すので、止めないと「つまみを触ったのに、下のマスを選んだ」になる。
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.button !== 0 || !btn.contains(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      掴み = { id: e.pointerId, x: e.clientX, y: e.clientY, spin: manualSpin, tilt: manualTilt };
+      btn.classList.add("is-active");
+    },
+    true
+  );
+  window.addEventListener("pointermove", (e) => {
+    if (!掴み || e.pointerId !== 掴み.id) return;
+    setManualAngle(掴み.spin - (e.clientX - 掴み.x) * ANGLE_PER_PX, 掴み.tilt - (e.clientY - 掴み.y) * ANGLE_PER_PX);
+  });
+  const 離す = (e) => {
+    if (!掴み || e.pointerId !== 掴み.id) return;
+    掴み = null;
+    btn.classList.remove("is-active");
+  };
+  window.addEventListener("pointerup", 離す);
+  window.addEventListener("pointercancel", 離す);
   document.body.appendChild(btn);
   return btn;
 }
@@ -23910,6 +24133,37 @@ function initCameraControls() {
     if (e.button === 1) panning = false;
   });
 
+  // 【#1082】右ボタンを押したまま動かすと、視点の角度が変わる（つまみと同じ動き）。
+  // ⚠ 動かさずに離した時は、今までどおり右クリックのメニューが出る。
+  let 回し = null;
+  scene.addEventListener("pointerdown", (e) => {
+    if (e.button !== 2 || e.pointerType !== "mouse" || getFlatTableAdjustments().flat) return;
+    回し = { x: e.clientX, y: e.clientY, spin: manualSpin, tilt: manualTilt, 動いた: false };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!回し) return;
+    if (!(e.buttons & 2)) {
+      回し = null;
+      return;
+    }
+    const dx = e.clientX - 回し.x;
+    const dy = e.clientY - 回し.y;
+    if (!回し.動いた && Math.hypot(dx, dy) < 6) return;
+    回し.動いた = true;
+    setManualAngle(回し.spin - dx * ANGLE_PER_PX, 回し.tilt - dy * ANGLE_PER_PX);
+  });
+  window.addEventListener(
+    "contextmenu",
+    (e) => {
+      const 動いた = 回し?.動いた;
+      回し = null;
+      if (!動いた) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true
+  );
+
   // タブレット等でのピンチズーム（2本指）。ブラウザ標準のピンチズーム（ページ全体が拡縮され、
   // 固定配置のアイコン類まで一緒に動いてしまう）はindex.htmlのviewport meta
   // （maximum-scale=1.0, user-scalable=no）＋.sceneのtouch-action:noneで無効化済みのため、
@@ -23925,6 +24179,16 @@ function initCameraControls() {
   let pinchStartCentroid = null; // {x, y} 実画面ピクセル
   let pinchStartPanX = 0;
   let pinchStartPanY = 0;
+  // 【#1082】2本指をひねると左右に回る。⚠ 広げる・ずらすだけのつもりの小さなひねりでは
+  //   回らないよう、10度を超えてから回り始める。
+  let pinchAngle = 0;
+  let pinchTwist = 0;
+  let pinchTwisting = false;
+  let pinchStartSpin = 0;
+  const 指の角度 = () => {
+    const [a, b] = Array.from(activeTouches.values());
+    return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  };
 
   function touchDistance() {
     const pts = Array.from(activeTouches.values());
@@ -23963,6 +24227,10 @@ function initCameraControls() {
       pinchStartCentroid = centroid;
       pinchStartPanX = manualPanX;
       pinchStartPanY = manualPanY;
+      pinchAngle = 指の角度();
+      pinchTwist = 0;
+      pinchTwisting = false;
+      pinchStartSpin = manualSpin;
       return;
     }
     manualZoom = Math.min(4, Math.max(0.3, pinchStartZoom * (dist / pinchStartDist)));
@@ -23971,6 +24239,19 @@ function initCameraControls() {
     const rootFontSizePx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     manualPanX = pinchStartPanX + stageDelta(centroid.x - pinchStartCentroid.x) / rootFontSizePx;
     manualPanY = pinchStartPanY + stageDelta(centroid.y - pinchStartCentroid.y) / rootFontSizePx;
+    const 今の角度 = 指の角度();
+    let 差 = 今の角度 - pinchAngle;
+    if (差 > 180) 差 -= 360;
+    if (差 < -180) 差 += 360;
+    pinchAngle = 今の角度;
+    pinchTwist += 差;
+    if (!pinchTwisting && Math.abs(pinchTwist) > 10) {
+      pinchTwisting = true;
+      pinchTwist = 0; // 越えた所から滑らかに回し始める（10度ぶん飛ばない）
+    }
+    if (pinchTwisting && !getFlatTableAdjustments().flat) {
+      manualSpin = Math.max(-MANUAL_SPIN_MAX, Math.min(MANUAL_SPIN_MAX, pinchStartSpin + pinchTwist));
+    }
     hasManualView = true;
     fitTableToViewport();
     updateBoardZoomButtonLabel();
@@ -25014,6 +25295,7 @@ window.addEventListener("self-title-changed", () => void refreshSelfTitle());
 void refreshSelfTitle();
 boardZoomButtonEl = buildBoardZoomButton();
 boardZoomRegisterButtonEl = buildBoardZoomRegisterButton();
+viewAnglePadEl = buildViewAnglePad();
 handShuffleButtonEl = buildHandShuffleButton();
 applyViewportStage();
 render();
@@ -25996,6 +26278,7 @@ registerRemoteMoveAnimatorHelpers({
   // （以前はここだけ古い平たいゴーストのままだった）。隠す/戻すの管理はあちら側が持っている
   // ので skipPendingHide を渡す。
   playPieceMove: (pieceId, fromLocation) => playPieceMoveAnimation(pieceId, fromLocation, { skipPendingHide: true }),
+  pinToCell, // 【#1080】
   playCardImpactAt, // 【続き1158】相手が置いた札の叩きつけ
   // CPU戦で「CPU（自分以外の手番）の盤面操作」だけ、オンラインと同じ点滅＋矢印を出すための判定
   // （ユーザー要望2026-08-13）。remote-move-animator.jsのhandleHydrateが参照する。自分の手番中は
@@ -26880,7 +27163,7 @@ subscribe(() => {
     //   リーチキャンセル（最後のロックの承認待ち）で使う札＝ゴメンナサイッ！等は
     //   **その数え方に入らない**ので、いちばん割り込みたい場面で切り替えが消えていた。
     const リーチ待ち = !!getState().pendingFinalLock?.queue?.length;
-    setAnytimeInterruptToggleAvailable(!!seat && (リーチ待ち || getAnytimeUsableHandTokensFor(seat).length > 0));
+    setAnytimeInterruptToggleAvailable(!!seat && (リーチ待ち || getAnytimeUsableHandTokensFor(seat).length > 0 || getArrivalCancelHandTokensFor(seat).length > 0));
   } catch (err) {
     console.error("setAnytimeInterruptToggleAvailable failed", err);
   }

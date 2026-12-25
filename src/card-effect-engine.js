@@ -654,6 +654,30 @@ function placeOnlyEffectHasNoCell(actions) {
   );
 }
 
+// ロックから手札へ戻せる自分の札（ファースト／エターナルは効果の対象外）。実行と判定で同じ物を使う。
+function getOwnLockedPickupTargets(player) {
+  const side = SEAT_TO_SIDE[player];
+  return getState().tokens.filter(
+    (tk) => tk.kind === "card" && tk.location.zone === "lock" && tk.location.side === side && isTargetableToken(tk)
+  );
+}
+// 🔴【#1077・続き1166】ロックチェンジ: 「ロックしている1枚を手札に加える。**そうしたなら**…」。
+//   戻す札が1枚も無ければ何も起きないので、発動宣言そのものができない（善処の原則）。
+//   ⚠ 印ではなく動詞から導く。到達効果を引き継ぐ手札効果は、引き継いだ中身まで開いて見る。
+//   ⚠ 続きが全部「そうしたなら」の時だけ止める（ほかに起きることがあるなら止めない）。
+function lockedPickupEffectHasNoTarget(option, cardId, player) {
+  const 実のある = (option?.actions ?? [])
+    .flatMap((a) =>
+      a?.verb === VERBS.INHERIT_ARRIVAL_ACTIONS
+        ? (CARD_EFFECTS[cardId]?.arrival?.actions ?? []).filter((x) => !x.arrivalOnly)
+        : [a]
+    )
+    .filter((a) => a && a.verb !== VERBS.DISCARD_SELF);
+  if (実のある[0]?.verb !== VERBS.PICKUP_OWN_LOCKED_TO_HAND) return false;
+  if (!実のある.slice(1).every((a) => a.stopIfPreviousFailed)) return false;
+  return getOwnLockedPickupTargets(player).length === 0;
+}
+
 export function isHandEffectOptionUsable(cardId, cardTokenId, player, option) {
   if (!autoProcessingEnabled) return false;
   if (isHandEffectDisabledThisTurn(cardTokenId)) return false;
@@ -699,6 +723,7 @@ export function isHandEffectOptionUsable(cardId, cardTokenId, player, option) {
   }
   // 【#599】置き先のマスが1つも無く、それ以外に起きることが無いなら使えない。
   if (placeOnlyEffectHasNoCell(option.actions)) return false;
+  if (lockedPickupEffectHasNoTarget(option, cardId, player)) return false; // 【#1077】
   // 🔴【#566 / #562】リトルマウス（0th拡張）専用。
   //   この札は「上記の到達効果を得る（奪う）。**あなたのターンに使ったなら**このターンを終了する。」
   //   ⇒ 相手のターンに割り込んだ時は**この札の2文目が条件で外れる**ので、奪えなければ何も起きない。
@@ -951,6 +976,7 @@ function explainHandEffectOptionUnusable(cardId, cardTokenId, player, option) {
   }
   // 【#599】ここに書かないと「押せないのに理由が出ない」になる（続き651 の教訓）。
   if (placeOnlyEffectHasNoCell(option.actions)) return t("ce.needPlaceableCell");
+  if (lockedPickupEffectHasNoTarget(option, cardId, player)) return t("ce.needOwnLockedCard"); // 【#1077】
   // 【#566 / #562】ここに書かないと「押せないのに理由が出ない」になる（続き651 の教訓）。
   if (option.requiresStealTargetUnlessOwnTurn) {
     if (getState().turnPlayer !== player && !hasStealableMostLockedTarget(player)) return t("ce.ex0NoStealTarget");
@@ -6448,10 +6474,7 @@ async function runAction(action, ctx, helpers) {
     case VERBS.PICKUP_OWN_LOCKED_TO_HAND: {
       // ロックチェンジ（1st）「あなたのロックしているカードを１枚、あなたの手札に加える。」
       // ⚠ ファースト／エターナルは他のカードの効果の対象外（DISCARD_ONE_LOCKED_CARD と同じ絞り込み）。
-      const side = SEAT_TO_SIDE[ctx.player];
-      const locked = getState().tokens.filter(
-        (tk) => tk.kind === "card" && tk.location.zone === "lock" && tk.location.side === side && isTargetableToken(tk)
-      );
+      const locked = getOwnLockedPickupTargets(ctx.player);
       if (locked.length === 0) return false;
       const cands = locked.map((tk) => tk.location);
       const dest = cands.length === 1 && !ctx.forcePrompt ? cands[0] : await helpers.pickLocation(cands, t("ce.fePickOwnLocked"));
@@ -6988,6 +7011,8 @@ async function runAction(action, ctx, helpers) {
       const arrivalDef = CARD_EFFECTS[ctx.cardId]?.arrival;
       if (!arrivalDef?.actions?.length) return false;
       let hadEffect = false;
+      let 直前が成功 = true;
+      let ここまで全部成功 = true;
       for (const a of arrivalDef.actions) {
         // 🔴【続き785】`arrivalOnly: true` の行は**引き継がない**。
         //   ユーザー判断（2026-11-21）「手札効果の時は引かないようにしよう！」。
@@ -6997,7 +7022,15 @@ async function runAction(action, ctx, helpers) {
         //   ⚠ 印は**足した行そのもの**に付ける（手札効果の側に「draw を除く」と書くと、
         //     到達効果を直した時にここだけ古くなる＝2か所に同じ事実を書くことになる）。
         if (a?.arrivalOnly) continue;
-        if (await runActionSafely(a, ctx, helpers)) hadEffect = true;
+        // 🔴【#1077・続き1166】「そうしたなら」等のつながりを、到達効果の本体（runArrivalEffect）と
+        //   同じに見る。ここだけ見ていなかったので、ロックチェンジの手札効果が
+        //   「1枚戻す＝失敗」の後もロックに進み、ロック0枚から1枚増やせていた。
+        if (a.stopIfPreviousFailed && !直前が成功) break;
+        if (a.stopIfAnyPreviousFailed && !ここまで全部成功) break;
+        if (a.onlyIfPreviousFailed && 直前が成功) continue;
+        直前が成功 = await runActionSafely(a, ctx, helpers);
+        if (!直前が成功) ここまで全部成功 = false;
+        if (直前が成功) hadEffect = true;
       }
       return hadEffect;
     }

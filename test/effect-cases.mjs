@@ -6511,6 +6511,69 @@ export const CASES = [
     ],
   },
   {
+    name: "【#1077】ロックチェンジ(手札): ロックが０枚なら使えない・無理に走らせてもロックは増えない",
+    kind: "hand",
+    cardId: "1st-yellow-lock-change",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 6, col: 3 } },
+        { id: "self", kind: "card", cardId: "1st-yellow-lock-change", location: { zone: "hand", player: "A" } },
+        { id: "hA0", kind: "card", cardId: "green-growing-trees", location: { zone: "hand", player: "A" } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "1st-yellow-lock-change", cardTokenId: "self" },
+    picks: {},
+    expect: [
+      { kind: "handUsable", value: false },
+      { kind: "tokenZone", id: "hA0", zone: "hand" }, // 「そうしたなら」なのでロックしない
+    ],
+  },
+  {
+    name: "【#1077】ロックチェンジ(手札): 効果の対象にならないファーストカードしか無い時も使えない",
+    kind: "hand",
+    cardId: "1st-yellow-lock-change",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 6, col: 3 } },
+        { id: "self", kind: "card", cardId: "1st-yellow-lock-change", location: { zone: "hand", player: "A" } },
+        { id: "hA0", kind: "card", cardId: "green-growing-trees", location: { zone: "hand", player: "A" } },
+        { id: "ff", kind: "card", cardId: "first-red", faceUp: true, location: { zone: "lock", side: "bottom", index: 0 } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "1st-yellow-lock-change", cardTokenId: "self" },
+    picks: {},
+    expect: [
+      { kind: "handUsable", value: false },
+      { kind: "tokenZone", id: "ff", zone: "lock" },
+      { kind: "tokenZone", id: "hA0", zone: "hand" },
+    ],
+  },
+  {
+    name: "【#1077】ロックチェンジ(手札): ロックが１枚あれば今までどおり入れ替えられる",
+    kind: "hand",
+    cardId: "1st-yellow-lock-change",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 6, col: 3 } },
+        { id: "self", kind: "card", cardId: "1st-yellow-lock-change", location: { zone: "hand", player: "A" } },
+        { id: "hA0", kind: "card", cardId: "green-growing-trees", location: { zone: "hand", player: "A" } },
+        { id: "lk0", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "lock", side: "bottom", index: 0 } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "1st-yellow-lock-change", cardTokenId: "self" },
+    picks: { handCard: ["hA0"] },
+    expect: [
+      { kind: "tokenZone", id: "lk0", zone: "hand" },
+      { kind: "tokenZone", id: "hA0", zone: "lock" },
+    ],
+  },
+  {
     name: "建設バブル(状況): カードの置かれていない２マスへ山札から１枚ずつ置く",
     kind: "situation",
     cardId: "1st-green-bubble",

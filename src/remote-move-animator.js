@@ -300,8 +300,11 @@ async function flyAndReveal(item, fromRect, table, blinkDestination, blinkOnly =
       }
     } else {
       // 🔴【#884・続き902】表向きのカードなら cardId も渡す（文字はアプリが描く札のため）。
-      const { done } = flyGhost(fromRect, toRect, getGhostImagePath(item.token), "setup-fly-card", FLIGHT_MS,
+      const { ghost, done } = flyGhost(fromRect, toRect, getGhostImagePath(item.token), "setup-fly-card", FLIGHT_MS,
         { cardId: item.token.kind === "card" && item.token.faceUp ? item.token.cardId : null });
+      // 【#1080】飛んでいる間にカメラが動いても、着く先はそのマス
+      const 着く先 = item.token.location;
+      if (着く先?.zone === "cell" || 着く先?.zone === "lock") helpers.pinToCell?.(ghost, 着く先);
       await done;
       // 【続き1158】相手が置いた札にも、自分の時と同じ叩きつけの演出を出す。
       if (item.token.kind === "card" && item.token.location?.zone === "cell") {

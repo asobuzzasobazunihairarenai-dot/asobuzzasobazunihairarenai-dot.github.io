@@ -122,9 +122,9 @@ export function openShikijaShow(rot = 0) {
     },
     /**
      * 拍4「色者カードがアップになって移動する」。
-     * @param {{作る:Function, from:DOMRect|null, to:DOMRect|null}} 引数
+     * @param {{作る:Function, from:{left,top,width,height}|null, to:{left,top,width,height}|null}} 引数
      *   作る() … 札の面を作って返す関数（main.js が渡す。こちらはカードの中身を知らない）
-     *   from/to … 移動元・移動先のマスの**画面上の矩形**（3D変形込みの実際の見え方）
+     *   from/to … 移動元・移動先のマスの矩形（3D変形込みの見え方を**ステージ座標**に直した物）
      */
     async flyCard({ 作る, from, to } = {}) {
       if (閉じた || typeof 作る !== "function") return;
@@ -139,7 +139,9 @@ export function openShikijaShow(rot = 0) {
       const 大きさ = Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.42);
       札.style.width = 大きさ + "px";
       札.style.height = 大きさ + "px";
-      const 中央 = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      // 【続き1167】幕は拡大縮小される body の中に在るので、真ん中は画面ではなく幕から測る。
+      //   from / to も、渡す側（main.js）でステージ座標に直してある。
+      const 中央 = { x: 幕.clientWidth / 2, y: 幕.clientHeight / 2 };
       const 置く = (x, y, s) => {
         札.style.transform =
           "translate(" + (x - 大きさ / 2) + "px," + (y - 大きさ / 2) + "px) scale(" + s + ")";

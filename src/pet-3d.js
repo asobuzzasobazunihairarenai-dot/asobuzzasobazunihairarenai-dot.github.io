@@ -8,6 +8,13 @@
 //   #990 #1003 #1005 #1013 #1018）は WebGL の文脈作り直しに関わっている疑いがあるので、
 //   文脈をもう1つ増やさない。board-3d が動いていない時は、今までどおりスプライトのまま。
 //
+// 🔴🔴【#1081・続き1168】**盤面の絵の中には置かない。平面のペットと同じ層（#piece-pet-layer）に出す。**
+//   盤面のキャンバスは DOM より奥にあるので、中に置くと、駒の光・マスの枠・ハイライトなど
+//   **DOM で描いている物が全部ペットを貫通して見える**（報告4回 #1052 と #1081。1つずつ
+//   WebGL へ移す直し方では、光を足すたびに再発した）。
+//   ⇒ 盤面のキャンバスに**ペットだけを描いて**、その周りだけを1匹に1枚の小さな canvas へ写す。
+//     WebGL は増えない。増えるのは1匹あたり1辺200〜400ピクセルの canvas だけ。
+//
 // 🔴 GLTFLoader（110KB）は入れない。このモデルは mesh 1・材質 1・JPEG 1枚と単純なので、
 //   下の parseGlb() で直接読む（jewel-piece-shape.js が形をコードで組むのと同じ流儀）。
 // ------------------------------------------------------------------------------------
@@ -44,7 +51,8 @@ try {
   /* matchMedia が無い端末では今までどおり動かす */
 }
 let group = null; // 場面に置く入れ物（中に1匹ずつの立体が入る）
-const slots = []; // { root, mesh, el } ＝ .piece-pet 1つぶん
+const petScene = new THREE.Scene(); // ペットだけの場面（盤面の場面とは分ける。上の【#1081】）
+const slots = []; // { root, mesh, el, canvas } ＝ .piece-pet 1つぶん
 const loaded = new Map(); // name -> { geometry, material, height } / Promise / null(失敗)
 
 export function isPet3dEnabled() {
@@ -259,6 +267,7 @@ function 全部しまう() {
   for (const s of slots) {
     if (s.root.parent) s.root.parent.remove(s.root);
     if (s.el) s.el.style.visibility = "";
+    s.canvas?.remove();
   }
   slots.length = 0;
   if (group && group.parent) group.parent.remove(group);
@@ -267,11 +276,10 @@ function 全部しまう() {
 
 /**
  * board-3d の毎コマから呼ぶ。立体ペットを置き直して、描き直しが要るなら true を返す。
- * @param {THREE.Scene} scene 相乗りする場面
  * @param {HTMLElement} sceneEl .scene の要素（画面座標 → 場面座標の変換に使う）
  */
-export function syncPet3d(scene, sceneEl) {
-  if (!enabled || !scene || !sceneEl) {
+export function syncPet3d(sceneEl) {
+  if (!enabled || !sceneEl) {
     if (slots.length) 全部しまう();
     return false;
   }
@@ -280,13 +288,11 @@ export function syncPet3d(scene, sceneEl) {
     if (slots.length) 全部しまう();
     return false;
   }
-  if (!group || group.parent !== scene) {
-    // 場面が作り直された時（renderer の作り直し・#616）は、入れ物も作り直す。
-    slots.length = 0;
+  if (!group) {
     group = new THREE.Group();
     group.renderOrder = 100000; // 盤面の板より後に描く＝一番手前
     group.userData.pet3d = true; // 診断（board-3d の debugPet3dProbe が探す目印）
-    scene.add(group);
+    petScene.add(group);
   }
 
   const sceneRect = sceneEl.getBoundingClientRect();
@@ -352,6 +358,7 @@ export function syncPet3d(scene, sceneEl) {
     const cy = (r.top + r.height / 2 - sceneRect.top) / stageScale;
     const h = r.height / stageScale;
     const scale = h / model.height;
+    slot.h = h;
 
     const src = img.getAttribute("src") || "";
     // 【続き1115】向きは**ぱっと切り替えず回して向き直らせる**（平面の絵は差し替えしか
@@ -390,9 +397,59 @@ export function syncPet3d(scene, sceneEl) {
     const s = slots.pop();
     if (s.root.parent) s.root.parent.remove(s.root);
     if (s.el) s.el.style.visibility = "";
+    s.canvas?.remove();
     changed = true;
   }
   return changed;
+}
+
+// ペットだけを盤面のキャンバスに描き、1匹ずつ小さな canvas へ写す（頭の【#1081】）。
+// 🔴 キャンバスの中身は上書きされる＝**呼んだ側は、このあと必ず盤面を描き直すこと**。
+// ⚠ 描いた直後（同じ処理の中）に写す。コマが終わるとキャンバスの中身は消える。
+let 写した幅 = 0;
+// 画面の大きさが変わってキャンバスの細かさが変わった＝じっとしていても写し直す。
+export function petsNeedRedraw(renderer) {
+  return slots.length > 0 && renderer.domElement.width !== 写した幅;
+}
+export function drawPets3d(renderer, camera, sceneEl) {
+  写した幅 = renderer.domElement.width;
+  const layer = document.getElementById("piece-pet-layer");
+  if (!slots.length || !layer) return true; // しまった直後など。盤面だけ描き直せばよい
+  renderer.render(petScene, camera);
+  const src = renderer.domElement;
+  const W = sceneEl.clientWidth;
+  const k = src.width / W; // 場面の1pxが、キャンバスの何ピクセルか
+  const sceneRect = sceneEl.getBoundingClientRect();
+  const layerRect = layer.getBoundingClientRect();
+  const stageScale = sceneRect.width / W;
+  const ox = (sceneRect.left - layerRect.left) / stageScale;
+  const oy = (sceneRect.top - layerRect.top) / stageScale;
+  for (const s of slots) {
+    if (!s.canvas) {
+      s.canvas = document.createElement("canvas");
+      s.canvas.className = "piece-pet-3d";
+      layer.appendChild(s.canvas);
+    }
+    // 跳ねる・伸びる・傾くぶんの余白を込みで、体の高さの2倍の正方形を写す。
+    // ⚠ 大きさは32刻み（呼吸で1ピクセル変わるたびに canvas を作り直さないため）。
+    const n = Math.max(32, Math.ceil((s.h * 2 * k) / 32) * 32);
+    const sx = Math.round(s.last.x * k - n / 2);
+    const sy = Math.round(-s.last.y * k - n / 2);
+    if (s.canvas.width !== n) {
+      s.canvas.width = n;
+      s.canvas.height = n;
+      s.canvas.style.width = s.canvas.style.height = n / k + "px";
+    }
+    const g = s.canvas.getContext("2d");
+    g.clearRect(0, 0, n, n);
+    g.drawImage(src, sx, sy, n, n, 0, 0, n, n);
+    s.canvas.style.transform = `translate(${ox + sx / k}px, ${oy + sy / k}px)`;
+  }
+  return true;
+}
+
+export function getPet3dGroup() {
+  return group;
 }
 
 // 骨の入っていないモデルに、**体ごとの動き**を付ける（上下・傾き・伸び縮み）。

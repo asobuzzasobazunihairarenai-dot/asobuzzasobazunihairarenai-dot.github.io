@@ -57,33 +57,51 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "盤を見る角度を、自由に変えられるようになりました",
+      "「マスを選んでください」などの案内が短くなり、カードに重ならなくなりました",
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "You can now freely change the angle you view the board from",
+      "Prompts like “Choose a square” are now shorter and no longer overlap cards",
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "盤を左右に回したり、真上から見たり、低い角度から見たりできます。パソコンは右クリックを押したままドラッグ、スマホは2本指でひねります。ズームや移動をすると「盤面拡大」の隣に丸いつまみも出て、押したまま動かすと左右・上下とも変えられます。元に戻す時は「盤面拡大」を1回押すだけです。「拡大率登録」には角度も一緒に入ります。",
+      "画面の上に出る案内の、括弧の中の説明を ⓘ に畳みました。押すと開きます。「1枚目／全4枚」のような進み具合は今までどおり見えています。右に大きなカードが出ている時は、案内が左へよけます。",
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "Turn the board left and right, look straight down, or view it from a low angle. On a computer, hold the right mouse button and drag; on a phone, twist with two fingers. After zooming or panning, a round handle also appears next to “Zoom board” — hold and drag it to change both directions. Press “Zoom board” once to return to normal. Registered views now remember the angle too.",
+      "Notes in brackets in the prompts at the top of the screen are now folded behind an ⓘ — tap it to open them. Progress such as “1 of 4” stays visible. When a large card is shown on the right, the prompt moves left to make room.",
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "ロックしたカードが無いのに「ロックチェンジ」の手札効果を使えてしまうのを直しました",
+      "ひび割れなどの演出が、カメラが動くと隣のマスへずれるのを直しました",
+      "リーチキャンセルを持っていても「割り込み」の入／切ボタンが出ないのを直しました",
+      "立体のペットに、駒やマスの光が重なって見えるのを直しました",
       "接触の確認で、×の真ん中を押しても閉じないことがあるのを直しました",
       "降参の「降参する」ボタンの文字が、明るいテーマで読みにくいのを直しました",
       "スマホで、降参の確認と割り込みの窓の文字が小さすぎるのを直しました",
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed Lock Change’s hand effect being usable with no locked cards",
+      "Fixed cracks and other effects sliding to the next square when the camera moved",
+      "Fixed the Interrupt on/off button not appearing while holding Reach Cancel",
+      "Fixed the glow of pieces and squares showing through 3D pets",
       "Fixed the × on the contact confirmation sometimes not responding when pressed in the middle",
       "Fixed the hard-to-read Resign button text in the light theme",
       "Fixed very small text in the resign and interrupt prompts on phones",
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "【続き1167】画面に重ねた演出は board-pin.js の pinToBoard でマスに貼り付ける。【続き1168】立体ペットは #piece-pet-layer の小さな canvas へ写す（盤面のキャンバスの中には置かない）。",
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "[1167] Screen-space effects are pinned to cells with pinToBoard (board-pin.js). [1168] 3D pets are copied to small canvases in #piece-pet-layer instead of living inside the board canvas.",
       "[1165] The band is drawn with border-image outset (--so7-band at the end of style.css). Dialog size, position and hit areas are unchanged.",
     ],
   },

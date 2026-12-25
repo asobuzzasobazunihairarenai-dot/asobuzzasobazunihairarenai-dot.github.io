@@ -9,8 +9,9 @@
 //   伏せた札の色がばれる（続き1158 まで色の粒がそうなっていた）。色を決めるのは呼ぶ側。
 // 🔴 揺らすのは **WebGL の板だけ**。盤の DOM を揺らすと、直後に始まる次の演出が
 //   揺れている最中の位置を測ってしまい、駒や札がずれた所へ飛ぶ。
-// ⚠ 葉（crash-blackbox だけに依存）。座標はすべてステージ座標、長さの単位はマスの幅＝1.0。
+// ⚠ 葉（crash-blackbox と board-pin だけに依存）。座標はすべてステージ座標、長さの単位はマスの幅＝1.0。
 import { effectCanvasDpr } from "./crash-blackbox.js";
+import { pinToBoard } from "./board-pin.js";
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -167,11 +168,11 @@ function stage({ x, y, cell, squash, box: [side, up, down], life, track }, draw)
   canvas.style.width = `${w}px`;
   canvas.style.height = `${h}px`;
   canvas.style.transformOrigin = "0 0";
-  const place = (px, py, s) => (canvas.style.transform = `translate(${px - (w / 2) * s}px, ${py - cell * up * s}px) scale(${s})`);
-  place(x, y, 1);
+  canvas.style.transform = `translate(${x - w / 2}px, ${y - cell * up}px)`;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   document.body.appendChild(canvas);
+  if (track) pinToBoard(canvas, track);
   const ox = (w / 2) * dpr;
   const oy = cell * up * dpr;
   const k = cell * dpr;
@@ -190,8 +191,6 @@ function stage({ x, y, cell, squash, box: [side, up, down], life, track }, draw)
       canvas.remove();
       return;
     }
-    const now2 = track?.();
-    if (now2) place(now2.x, now2.y, now2.cell / cell);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
@@ -371,8 +370,9 @@ const makeSmoke = (n, angle, reach, size, alpha, life, pick) =>
 /**
  * 札の着地。x, y: 中心（ステージ座標） / cell: マスの幅（ステージ座標） / squash: 盤の傾きによる縦の潰れ
  * colors: 光の色（"#rrggbb" を1つ以上。虹は7つ） / strong: 強い版か
+ * track: いまのマスの {x, y, cell} を返す関数（続けて駒が動くと、消える前にカメラが動く＝#1080）
  */
-export function playCardImpact({ x, y, cell, squash = 0.74, colors, strong = true }) {
+export function playCardImpact({ x, y, cell, squash = 0.74, colors, strong = true, track }) {
   if (!(cell > 4) || !colors?.length) return;
   const pick = (i) => colors[i % colors.length];
   const core = colors.length > 1 ? "#fff3dc" : pick(0); // 虹は1色に寄せず、白い光から7色が飛び散る
@@ -391,7 +391,7 @@ export function playCardImpact({ x, y, cell, squash = 0.74, colors, strong = tru
     : makeSmoke(7, (i) => (TAU * i) / 7, [0.3, 0.8], [0.6, 1], 0.32, [280, 440], pick);
   if (strong) shakeBoard(cell * 0.11);
 
-  stage({ x, y, cell, squash, box: [reach, strong ? 4.2 : 2, reach * squash], life }, (ctx, ms, onBoard, upright) => {
+  stage({ x, y, cell, squash, box: [reach, strong ? 4.2 : 2, reach * squash], life, track }, (ctx, ms, onBoard, upright) => {
     onBoard();
     drawCracks(ctx, cracks, ms, life, strong ? 0.085 : 0.055, strong ? 110 : 70);
     for (let k = 0; k < (strong ? 2 : 1); k++) {
@@ -424,10 +424,10 @@ export function playCardImpact({ x, y, cell, squash = 0.74, colors, strong = tru
 }
 
 /** 助走: まわりの光と砂が駒へ吸い込まれる。ms＝助走の長さ（呼ぶ側の時間に合わせる） */
-export function playContactCharge({ x, y, cell, squash = 0.74, color, ms: life }) {
+export function playContactCharge({ x, y, cell, squash = 0.74, color, ms: life, track }) {
   if (!(cell > 4) || !(life > 80)) return;
   const bits = Array.from({ length: 34 }, () => ({ a: rnd(0, TAU), r: rnd(1, 2.5), wait: rnd(0, 0.5), s: rnd(0.014, 0.034), up: rnd(-0.1, 0.9) }));
-  stage({ x, y, cell, squash, box: [2.7, 2.7, 2.2], life }, (ctx, ms, onBoard, upright) => {
+  stage({ x, y, cell, squash, box: [2.7, 2.7, 2.2], life, track }, (ctx, ms, onBoard, upright) => {
     const t = ms / life;
     onBoard();
     const p = 1 - t;
@@ -460,7 +460,7 @@ export function playContactCharge({ x, y, cell, squash = 0.74, color, ms: life }
 }
 
 /** 突進: 駒の後ろに光の尾と土煙を引く。from → to（ステージ座標）を ms で走る */
-export function playContactRush({ from, to, cell, squash = 0.74, color, ms: run }) {
+export function playContactRush({ from, to, cell, squash = 0.74, color, ms: run, track }) {
   if (!(cell > 4) || !(run > 80)) return;
   const dx = (to.x - from.x) / cell;
   const dy = (to.y - from.y) / cell;
@@ -470,7 +470,7 @@ export function playContactRush({ from, to, cell, squash = 0.74, color, ms: run 
   const dust = Array.from({ length: 12 }, (_, i) => ({ at: i / 12, off: rnd(-0.22, 0.22), s: rnd(0.5, 0.95), i: i % 3 }));
   const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
   const side = Math.abs(dx) + 1.4;
-  stage({ x: from.x, y: from.y, cell, squash, box: [side, Math.max(0, -dy) + 1.4, Math.max(0, dy) + 1.4], life: run + 260 }, (ctx, ms, onBoard, upright) => {
+  stage({ x: from.x, y: from.y, cell, squash, box: [side, Math.max(0, -dy) + 1.4, Math.max(0, dy) + 1.4], life: run + 260, track }, (ctx, ms, onBoard, upright) => {
     upright();
     const head = ease(clamp01(ms / run));
     const tail = ease(clamp01((ms - 150) / run));

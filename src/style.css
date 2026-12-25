@@ -4411,6 +4411,28 @@ body.self-status-rearrange-mode #self-status-online.is-rearranging {
     transform: scale(1.12);
   }
 }
+/* 【#1082】視点の角度のつまみ。指で押すので、スマホではステージの縮小を打ち消して大きくする。 */
+#view-angle-pad {
+  position: fixed;
+  width: calc(3.2rem * min(2.4, max(1, calc(1 / var(--stage-scale, 1)))));
+  height: calc(3.2rem * min(2.4, max(1, calc(1 / var(--stage-scale, 1)))));
+  transform: translate(-100%, -50%);
+  z-index: 1001;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(253, 230, 138, 0.55);
+  border-radius: 50%;
+  background: rgba(12, 14, 20, 0.78);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#view-angle-pad img { width: 72%; height: 72%; pointer-events: none; }
+#view-angle-pad.is-active { cursor: grabbing; background: rgba(60, 48, 16, 0.92); }
 /* 登録した瞬間だけ、点滅の代わりに緑色でしっかり止める（「保存できた」というフィード
    バック）。0.6秒後にmain.js側でクラスを外し、通常の点滅表示に戻る。 */
 #board-zoom-register-button.is-just-registered .icon-action-button-icon-wrap {
@@ -6729,6 +6751,13 @@ body.spotlight-mode #spotlight-overlay {
   object-fit: contain;
   filter: drop-shadow(0 0.05em 0.08em rgba(0, 0, 0, 0.4));
   will-change: transform;
+  pointer-events: none;
+}
+/* 立体ペットの写し先（pet-3d.js の drawPets3d）。置き場所と大きさは JS が毎コマ書く。 */
+.piece-pet-3d {
+  position: absolute;
+  left: 0;
+  top: 0;
   pointer-events: none;
 }
 /* ペット選択ピッカーでのスプライトプレビュー（正面静止画）。 */
@@ -18459,10 +18488,53 @@ body.reduce-glow .cell.card-effect-target-cell .board-card {
   font-family: sans-serif;
   font-weight: bold;
   font-size: 0.9rem;
-  white-space: nowrap;
+  /* 【#1076 #1079】幅は main.js の「効果の段を置く」が、左右の空きを測って決める */
+  width: max-content;
+  max-width: var(--effect-hint-max, 44rem);
+  box-sizing: border-box;
+  text-align: center;
+  text-wrap: balance;
+  word-break: auto-phrase; /* 「カ／ード」のような語の途中での改行を避ける（効かない端末では今までどおり） */
   box-shadow: 0 0 1.5rem rgba(250, 204, 21, 0.4), 0 10px 25px rgba(0, 0, 0, 0.5);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
+/* 【続き1169】案内の「（…）」を ⓘ に畳む（main.js の「案内を書く」）。色は案内の文字色を継ぐ。 */
+.effect-hint-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.effect-hint-count {
+  flex: none;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+.effect-hint-more {
+  position: relative;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: italic bold 0.95rem/1 Georgia, serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.effect-hint-more::after { /* 指で押せる広さ */
+  content: "";
+  position: absolute;
+  inset: -0.7rem;
+}
+#card-effect-picker-hint.is-open .effect-hint-more { background: rgba(250, 204, 21, 0.45); }
+.effect-hint-detail { display: none; margin-top: 0.25rem; font-size: 0.88em; opacity: 0.85; }
+#card-effect-picker-hint.is-open .effect-hint-detail { display: block; }
 #card-effect-picker-hint.show {
   opacity: 1;
   transform: none;
@@ -26166,8 +26238,6 @@ body.theme-light #update-progress {
 body.is-phone-device #card-effect-picker-hint,
 body.is-tablet-device #card-effect-picker-hint {
   transform: translateY(-0.6rem);
-  white-space: normal;
-  max-width: 46rem;
   text-align: center;
 }
 body.is-phone-device #card-effect-picker-hint.show,

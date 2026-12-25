@@ -49,8 +49,7 @@ import { getJewelGeometry, getJewelFacetCount, JEWEL_TOP_Z } from "./jewel-piece
 // 1つも持たない葉なので循環しない）。
 import { registerBlackboxProbe } from "./crash-blackbox.js";
 // 【続き1114】立体ペット。board-3d の WebGL に相乗りして描く（新しい文脈は作らない）。
-import { syncPet3d, releasePet3d } from "./pet-3d.js";
-import { isPet3dEnabledSetting } from "./pet-3d-setting.js";
+import { syncPet3d, drawPets3d, petsNeedRedraw, releasePet3d, getPet3dGroup } from "./pet-3d.js";
 import { syncGrayWorld, releaseGrayWorld } from "./gray-world.js";
 // 【続き1163】カード・山・マットの質感（厚み・つや・空押し・箔・布目）。何も import しない葉。
 import { applyFinish, prepareFinish } from "./card-finish.js";
@@ -191,22 +190,6 @@ const PAINT_SELECTOR = [".board-card", ".piece-face", ".stack-top", ".lock-area-
 // box-shadow（ロックスロットのグロー）は剥がさない——箱の内側/外側に描かれるもので、
 // WebGLの板（枠だけ・中は透明）に隠されないため、今までどおりDOMのまま動く。
 const SHAPE_SELECTOR = ".cell, .lock-slot, .board-card";
-// 🔴🔴【続き1130】**立体ペットが居る時だけ、床の飾りもこちらで描く。**
-//   ユーザー報告（実機の絵つき）「マスのハイライトがペットに貫通している」
-//   「ジュエルの丸い影の枠がペットより手前に来ている」。
-//   【なぜ起きるか】このキャンバスは**盤面のDOMより奥**（上の 1414 行目の注）。
-//     立体ペットはキャンバスの中に居るので、**DOMで描いている物は何でもペットより手前**になる。
-//     緑のハイライト（壁と輪）もジュエルの光の輪も DOM なので、必ず貫通して見える。
-//   【直し方】立体の中に居る物の重なりは**立体の中で決める**のが筋（ユーザー判断「Aで行こう」）。
-//     ⇒ これらも板にして同じ絵の中へ入れる。床の飾りは床の高さに在るので、
-//       その上に立つペットが自然に手前になる。
-//   ⚠ **立体ペットが切れている時は今までどおり**（＝遊んでいる人の見た目も負荷も1ミリも変わらない）。
-//     立体ペットは既定OFFの試作で、しかも居る間は毎コマ描き直している（frame の syncPet3d）ので、
-//     この追加で新しく増える描き直しは無い。
-const PET_FLOOR_SELECTOR = ".so7-move-glow-flame, .so7-move-glow-ring, .piece-glow, .piece";
-function shapeSelector() {
-  return isPet3dEnabledSetting() ? SHAPE_SELECTOR + ", " + PET_FLOOR_SELECTOR : SHAPE_SELECTOR;
-}
 
 // 【続き677】宝石の立体で描く駒。.piece に付く目印（main.js の buildCubePiece）。
 // この駒の .piece-face は板にしない（代わりに立体を1つ描く）。
@@ -237,19 +220,6 @@ function ensureStripSheet() {
     "background-color: transparent !important; border-color: transparent !important; }" +
     // ロックスロットのグロー（枠の外側にぼんやり広がる色）もWebGL側で描くので剥がす。
     "body.board-3d-on #game-table .lock-slot { box-shadow: none !important; }" +
-    // 🔴【続き1130】立体ペットが居る時だけ、床の飾りも WebGL 側で描く（上の shapeSelector）。
-    //   ⚠ **アニメーションも止める**。板の位置と絵は作り直しの時にしか読み直さないので、
-    //     DOM だけが動くと**動いているのに板は止まっている**という食い違いになる。
-    //     ⇒ 立体ペットを出している間は、光は**揺れず・昇らず、立ったまま**になる。
-    //   ⚠ !important が要る（光はアニメーションで値を書くので、ふつうの宣言では勝てない）。
-    "body.board-3d-on.pet-3d-on #game-table .so7-move-glow-flame {" +
-    "background-image: none !important; animation: none !important; }" +
-    "body.board-3d-on.pet-3d-on #game-table .so7-move-glow-ring {" +
-    "border-color: transparent !important; animation: none !important; }" +
-    "body.board-3d-on.pet-3d-on #game-table .piece-glow {" +
-    "box-shadow: none !important; animation: none !important; }" +
-    "body.board-3d-on.pet-3d-on #game-table .piece { box-shadow: none !important; }" +
-    "body.board-3d-on.pet-3d-on #game-table .cell { outline-color: transparent !important; }";
   document.head.appendChild(el);
   stripSheet = el.sheet;
   return stripSheet;
@@ -396,17 +366,6 @@ function shapeTexture(key, spec) {
     g.stroke();
     g.restore();
   }
-  // 【続き1130】縦のグラデーション（ハイライトの壁）。CSS の「上へ」はキャンバスでは下から上。
-  //   ⚠ テクスチャは flipY:false で貼る（CSSと同じYが下向き）ので、ここも CSS と同じ向きで描く。
-  if (spec.grad && spec.grad.stops.length >= 2) {
-    path(0);
-    const y0 = spec.grad.toTop ? ch - padY : padY;
-    const y1 = spec.grad.toTop ? padY : ch - padY;
-    const lg = g.createLinearGradient(0, y0, 0, y1);
-    for (const [c, p] of spec.grad.stops) lg.addColorStop(p, c);
-    g.fillStyle = lg;
-    g.fill();
-  }
   if (spec.bg && spec.bg !== "transparent") {
     path(0);
     g.fillStyle = spec.bg;
@@ -423,17 +382,6 @@ function shapeTexture(key, spec) {
     } else {
       g.strokeStyle = spec.bc;
     }
-    g.stroke();
-  }
-  // 【続き1130】outline は箱の**外側**に描かれるので、最後に、はみ出した所へ描く。
-  if (spec.ol) {
-    const sc = Math.min(sx, sy);
-    const ow = spec.ol.w * sc;
-    // CSS の outline は「箱の縁から offset だけ外、そこから width ぶん外へ」。
-    const inset = -(spec.ol.off * sc + ow / 2);
-    path(inset);
-    g.lineWidth = Math.max(1, ow);
-    g.strokeStyle = spec.ol.color;
     g.stroke();
   }
   tex = new THREE.CanvasTexture(cv);
@@ -571,42 +519,6 @@ function isVisibleColor(c) {
 
 // computed の box-shadow から、外側へ広がるグロー1つ分を取り出す（inset・複数指定は扱わない）。
 // 例: "rgb(199, 0, 37) 0px 0px 2.4px 0.8px"
-// 🔴【続き1130】**縦1方向の linear-gradient だけ**を読む（ハイライトの壁＝so7-move-glow-flame）。
-//   ⚠ 斜め・円・繰り返しは読まない（読めない物を半端に描くと、元の見た目と食い違う）。
-//   ⚠ 色は粗い刻みへ丸める（#330 と同じ理由。炎のゆらぎで毎コマ新しい鍵ができるのを防ぐ）。
-function parseVerticalGradient(v) {
-  if (!v || v === "none" || !v.startsWith("linear-gradient(")) return null;
-  const inner = v.slice("linear-gradient(".length, v.lastIndexOf(")"));
-  // 🔴【実測】**ブラウザは既定の向き（to bottom）を省いて返す。**
-  //   北・西・東の壁（to top）は板ができたのに、**南の壁だけ 3枚とも板ができなかった**のがこれ。
-  //   ⇒ 向きが書かれていなければ「下へ」。斜め・角度・その他の向きは今までどおり読まない。
-  const m = inner.match(/^to (top|bottom)\s*,\s*([\s\S]+)$/);
-  let toTop, rest;
-  if (m) { toTop = m[1] === "top"; rest = m[2]; }
-  else if (/^(to\s|-?[\d.]+(deg|rad|grad|turn))/.test(inner)) return null; // 横・斜めは読まない
-  else { toTop = false; rest = inner; }
-  // 「rgba(...) 12%」の並び。カッコの中のカンマで切らないよう、深さを見ながら切る。
-  const parts = [];
-  let depth = 0, cur = "";
-  for (const ch of rest) {
-    if (ch === "(") depth++;
-    else if (ch === ")") depth--;
-    if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch;
-  }
-  if (cur.trim()) parts.push(cur);
-  const stops = [];
-  for (let i = 0; i < parts.length; i++) {
-    const t = parts[i].trim();
-    const pm = t.match(/\s([\d.]+)%$/);
-    const color = pm ? t.slice(0, t.length - pm[0].length).trim() : t;
-    if (!color) return null;
-    const pos = pm ? parseFloat(pm[1]) / 100 : (parts.length === 1 ? 0 : i / (parts.length - 1));
-    stops.push([quantColor(color), Math.max(0, Math.min(1, pos))]);
-  }
-  if (stops.length < 2) return null;
-  return { toTop, stops };
-}
-
 function parseBoxShadow(v) {
   if (!v || v === "none" || v.includes("inset")) return null;
   // 色の部分（先頭）と、そのあとの px 値だけを取り出す。色の書き方は問わない。
@@ -641,7 +553,7 @@ let lastShapeSeen = new Set();
 // 剥がすルールを一瞬だけ無効化して、CSSが本来意図している値を読む。
 function readShapeSpecs(table, force) {
   const now = performance.now();
-  const els = table.querySelectorAll(shapeSelector());
+  const els = table.querySelectorAll(SHAPE_SELECTOR);
   // 前回見ていない要素が1つでもあれば、DOMが作り直された＝キャッシュはもう使えない。
   // 間隔を待たずに読み直す（待つと上記のとおり枠が消える）。
   let replaced = false;
@@ -663,11 +575,10 @@ function readShapeSpecs(table, force) {
 function readShapeSpecsNow(table) {
   const sheet = ensureStripSheet();
   const specs = new Map();
-  const 床も描くか = isPet3dEnabledSetting();
   const wasDisabled = sheet ? sheet.disabled : true;
   if (sheet) sheet.disabled = true;
   try {
-    for (const el of table.querySelectorAll(shapeSelector())) {
+    for (const el of table.querySelectorAll(SHAPE_SELECTOR)) {
       const w = el.offsetWidth;
       const h = el.offsetHeight;
       if (w <= 0 || h <= 0) continue;
@@ -680,30 +591,13 @@ function readShapeSpecsNow(table) {
       const rainbow = cs.getPropertyValue("--so7-ring-rainbow").trim() === "1";
       // 外側へ広がるグロー（inset は箱の内側なので対象外＝DOMのまま）。
       const glow = parseBoxShadow(cs.boxShadow);
-      // 【続き1130】縦のグラデーション（ハイライトの壁）。他の形は読まない＝読めない物は
-      //   今までどおり DOM のまま（板にしてから「塗れませんでした」になるのが一番まずい）。
-      const grad = parseVerticalGradient(cs.backgroundImage);
-      // 🔴【続き1130】**outline（候補のマスの緑の枠）も読む。**
-      //   今までは「箱の外に描かれるので板に隠されない」という理由で DOM のままだったが、
-      //   立体ペットが床に立つと**その枠がペットを貫通して見える**（ユーザー報告の絵）。
-      //   ⚠ 立体ペットが居る時だけ読む（居ない時は今までどおり DOM＝見た目も負荷も変えない）。
-      const ol = 床も描くか
-        ? (() => {
-            const ow = parseFloat(cs.outlineWidth) || 0;
-            if (ow <= 0 || cs.outlineStyle === "none" || !isVisibleColor(cs.outlineColor)) return null;
-            return { color: quantColor(cs.outlineColor), w: ow, off: parseFloat(cs.outlineOffset) || 0 };
-          })()
-        : null;
-      if (!bg && (!bc || bw <= 0) && !glow && !grad && !ol) continue; // 何も塗らない箱は板を作らない
+      if (!bg && (!bc || bw <= 0) && !glow) continue; // 何も塗らない箱は板を作らない
       specs.set(el, {
-        w, h, bg, bc, bw, rainbow, grad, ol,
+        w, h, bg, bc, bw, rainbow,
         // 【続き1164】角丸は % でも来る（--card-corner）。幅に対する割合を px に直す
         r: (parseFloat(cs.borderTopLeftRadius) || 0) * (cs.borderTopLeftRadius.endsWith("%") ? w / 100 : 1),
         glow,
-        pad: Math.max(
-          glow ? Math.ceil(glow.blur + glow.spread + 2) : 0,
-          ol ? Math.ceil(ol.off + ol.w + 2) : 0
-        ),
+        pad: glow ? Math.ceil(glow.blur + glow.spread + 2) : 0,
       });
     }
   } finally {
@@ -1091,9 +985,7 @@ function ensureShapeMesh(el, spec) {
     : { ...spec, bc, bg };
   const key =
     spec.w + "x" + spec.h + "|" + spec.r + "|" + spec.bw + "|" + (spec.rainbow ? "rainbow" : bc) + "|" + bg +
-    "|" + (spec.glow ? glowColor + spec.glow.blur + "/" + spec.glow.spread : "") +
-    "|" + (spec.grad ? (spec.grad.toTop ? "t" : "b") + spec.grad.stops.map((x) => x[0] + "@" + x[1].toFixed(2)).join(",") : "") +
-    "|" + (spec.ol ? spec.ol.color + spec.ol.w + "/" + spec.ol.off : "");
+    "|" + (spec.glow ? glowColor + spec.glow.blur + "/" + spec.glow.spread : "");
   let mesh = shapeMeshByElement.get(el);
   if (!mesh) {
     const mat = makeQuadMaterial();
@@ -1339,7 +1231,7 @@ function rebuild() {
   // マス・ロックスロットの「形」は先に読む（この中だけ剥がすルールを外すため、
   // 後段の走査とは分けてある）。
   const shapeSpecs = readShapeSpecs(table);
-  const els = table.querySelectorAll(PAINT_SELECTOR + "," + shapeSelector());
+  const els = table.querySelectorAll(PAINT_SELECTOR + "," + SHAPE_SELECTOR);
   // DOMの並び順＝重なり順。手前のものを少しだけカメラ側へ寄せて、同じ平面上の
   // カードと駒がZファイティング（ちらつき）を起こさないようにする。
   const orderRef = { n: 0 };
@@ -1843,34 +1735,9 @@ function watchForBlankBoard(now) {
   } catch (err) {}
 }
 
-// 🔴【続き1130】ハイライトの光が作り直された合図（phase-automation から）。
-//   200ms ごとの見回りだけだと、作り直しのたびに最大200msぶん板が遅れる＝光がちらつく。
-try {
-  document.addEventListener("so7-floor-glow-changed", () => {
-    if (isPet3dEnabledSetting()) needsRebuild = true;
-  });
-} catch (err) {}
-let lastFloorCountAt = 0;
-let lastFloorCount = -1;
 function frame() {
   if (!active) return;
   rafId = requestAnimationFrame(frame);
-  // 🔴【続き1130】床の飾りを WebGL 側で描いている印（剥がすルールの当て先）。
-  //   ⚠ **ここ（コマの頭）で付ける。** 下の方に置いたら、変化が無いコマは
-  //     syncCamera の早期 return で素通りして**一度も付かなかった**（実測）。
-  const 立体ペット = isPet3dEnabledSetting();
-  document.body.classList.toggle("pet-3d-on", 立体ペット);
-  // 🔴【続き1130】**床の飾りが増えた・減ったら作り直す。**
-  //   ハイライトの光は render() の後に phase-automation が足すので、
-  //   誰も作り直しを頼まない＝**DOMには在るのに板が1枚もできない**（実測で 0/12 だった）。
-  //   ⚠ 数えるのは 200ms に1回だけ（毎コマ全部を数えるのは高い）。
-  const 今 = performance.now(); // ⚠ 下の t0 はまだ宣言されていない（使うと frame が丸ごと死ぬ＝実測）
-  if (立体ペット && 今 - lastFloorCountAt > 200) {
-    lastFloorCountAt = 今;
-    const tb = getTable();
-    const n = tb ? tb.querySelectorAll(PET_FLOOR_SELECTOR).length : 0;
-    if (n !== lastFloorCount) { lastFloorCount = n; needsRebuild = true; }
-  }
   const t0 = performance.now();
   maybeLogStats();
   frameSeq++;
@@ -1916,7 +1783,9 @@ function frame() {
   if (needsSort) needsDraw = true; // 盤面の変形が変わった（syncCamera）か作り直した（rebuild）
   // 【続き1114】立体ペットを置き直す。動いていればこのコマは描き直す。
   try {
-    if (syncPet3d(scene, getScene())) needsDraw = true;
+    // 🔴【#1081】ペットは**盤面とは別の小さな板**に写して、盤面より手前に置く（pet-3d.js の頭）。
+    //   写すために一度このキャンバスへ描くので、動いたコマは盤面も描き直す。
+    if ((syncPet3d(getScene()) || petsNeedRedraw(renderer)) && drawPets3d(renderer, camera, getScene())) needsDraw = true;
   } catch (err) {
     /* 立体ペットで落ちても盤面は描き続ける */
   }
@@ -2591,7 +2460,7 @@ export function debugProjectElement(el) {
 // 【続き1114】立体ペットが本当に描かれる所に居るか測る（見えない時の切り分け用）。
 export function debugPet3dProbe() {
   if (!scene || !camera) return { scene: false };
-  const g = scene.children.find((c) => c.userData && c.userData.pet3d);
+  const g = getPet3dGroup();
   if (!g) return { scene: true, group: false, sceneChildren: scene.children.length };
   const mesh = g.children[0] && g.children[0].children[0];
   if (!mesh) return { scene: true, group: true, mesh: false };
@@ -2624,7 +2493,7 @@ export function debugPet3dProbe() {
 // 【続き1115】立体ペットの材質を取り出す（画素で不透明かを測るため）。
 export function debugPet3dMaterial() {
   if (!scene) return null;
-  const g = scene.children.find((c) => c.userData && c.userData.pet3d);
+  const g = getPet3dGroup();
   const mesh = g && g.children[0] && g.children[0].children[0];
   return mesh ? mesh.material : null;
 }
@@ -2632,8 +2501,7 @@ export function debugPet3dMaterial() {
 // 【#1052・続き1127】立体ペットの入れ物を取り出す（台で**止めてから**、居る時と
 //   居ない時の絵を比べるため。「透けているか」は面積や矩形では測れない＝続き1126 の教訓）。
 export function debugPet3dGroup() {
-  if (!scene) return null;
-  return scene.children.find((c) => c.userData && c.userData.pet3d) || null;
+  return getPet3dGroup();
 }
 
 export function debugShapeKeys() {
