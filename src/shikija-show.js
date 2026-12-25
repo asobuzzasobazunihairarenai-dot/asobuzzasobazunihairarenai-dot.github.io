@@ -136,7 +136,7 @@ export function openShikijaShow(rot = 0) {
       幕.appendChild(札);
       // 🔴 置き場所は**マスの矩形から測る**（rem の決め打ちにしない＝どの端末でも合う）。
       //   矩形が無い（盤面が見えていない）時は、画面の真ん中でアップにするだけにする。
-      const 大きさ = Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.42);
+      const 大きさ = Math.round(Math.min(幕.clientWidth, 幕.clientHeight) * 0.5);
       札.style.width = 大きさ + "px";
       札.style.height = 大きさ + "px";
       // 【続き1167】幕は拡大縮小される body の中に在るので、真ん中は画面ではなく幕から測る。

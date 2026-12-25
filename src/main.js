@@ -10097,6 +10097,10 @@ function 効果の段を置く() {
   const 半分 = (el.offsetWidth * s) / 2;
   const 中心 = Math.max(左 + 半分, Math.min(STAGE_WIDTH / 2, 右 - 半分));
   el.style.left = `${Math.round(中心)}px`;
+  // 【続き1171】帯が左右へはみ出す長さ。空いている所まで（左右で短い方にそろえる）。
+  const 帯半分 = ((el.querySelector("#card-effect-picker-hint")?.offsetWidth ?? 0) * s) / 2;
+  const 空き = Math.min(中心 - 帯半分 - 左, 右 - 中心 - 帯半分) / s;
+  el.style.setProperty("--effect-hint-out", `${Math.round(Math.max(0.6 * rem, Math.min(9 * rem, 空き)))}px`);
 }
 
 let effectPickerHintEl = null;

@@ -57,21 +57,29 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "画面の上の案内も、枠のない暗い帯になりました",
+      "スマホで、色者の見せ場が大きく見やすくなりました",
       "盤を見る角度を、自由に変えられるようになりました",
       "「マスを選んでください」などの案内が短くなり、カードに重ならなくなりました",
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "The prompts at the top of the screen are now frameless dark bands too",
+      "The Shikija scene is now much larger on phones",
       "You can now freely change the angle you view the board from",
       "Prompts like “Choose a square” are now shorter and no longer overlap cards",
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "「マスを選択してください」など、画面の上に出る案内から茶色の箱をなくし、左右がすっと消える暗い帯にしました。右に大きなカードが出ている時は、重ならない長さに縮みます。",
+      "ターンの終わりに色者が動く場面で、円盤・捨て色のカード・色者のカードを、どの端末でも画面の縦の約半分の大きさで見せるようにしました（以前のスマホでは2割ほどでした）。",
       "盤を左右に回したり、真上から見たり、低い角度から見たりできます。パソコンは右クリックを押したままドラッグ、スマホは2本指でひねります。ズームや移動をすると「盤面拡大」の隣に丸いつまみも出て、押したまま動かすと左右・上下とも変えられます。元に戻す時は「盤面拡大」を1回押すだけです。「拡大率登録」には角度も一緒に入ります。",
       "画面の上に出る案内の、括弧の中の説明を ⓘ に畳みました。押すと開きます。「1枚目／全4枚」のような進み具合は今までどおり見えています。右に大きなカードが出ている時は、案内が左へよけます。",
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "Prompts such as “Choose a square” no longer sit in a brown box. They appear on a dark band that fades out at both ends, and it shortens itself so it never covers the large card on the right.",
+      "When a Shikija moves at the end of a turn, the dial, the discarded card and the Shikija card now fill about half the height of the screen on every device (on phones it used to be about a fifth).",
       "Turn the board left and right, look straight down, or view it from a low angle. On a computer, hold the right mouse button and drag; on a phone, twist with two fingers. After zooming or panning, a round handle also appears next to “Zoom board” — hold and drag it to change both directions. Press “Zoom board” once to return to normal. Registered views now remember the angle too.",
       "Notes in brackets in the prompts at the top of the screen are now folded behind an ⓘ — tap it to open them. Progress such as “1 of 4” stays visible. When a large card is shown on the right, the prompt moves left to make room.",
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",

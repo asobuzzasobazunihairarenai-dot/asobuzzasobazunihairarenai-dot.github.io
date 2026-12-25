@@ -33123,17 +33123,20 @@ body.is-tablet-device .home-match-choice-edition-now {
   opacity: 0;
   transition: opacity 220ms ease;
   background: radial-gradient(circle at 50% 50%, rgba(8, 12, 18, 0.55), rgba(8, 12, 18, 0.8));
+  container-type: size;
 }
 .shikija-show.is-on {
   opacity: 1;
 }
 /* 拍1「円盤が大きく出る」。大きさは**画面の短い辺に対する割合**で決める
    ——このアプリは台ごと縮むので、rem の決め打ちだと端末ごとに別物になる
-   （#453・#569・#721 の家族）。ここは body 直下なので vmin がそのまま実画面に効く。 */
+   （#453・#569・#721 の家族）。
+   🔴【続き1171】単位は vmin ではなく cqmin（この幕に対する割合）。body ごと縮むので、vmin だと縮みが
+   二重に効き、スマホ横では画面の短い辺の2割も無かった。今はどの端末でも短い辺の半分。 */
 .shikija-show-dial-wrap {
   position: relative;
-  width: 42vmin;
-  height: 42vmin;
+  width: 50cqmin;
+  height: 50cqmin;
   /* 🔴【続き897】その札の向き（90度ずつ）に**円盤ごと**回す。色のくさびは色の上に残り、
      矢だけが実際の向きを指す＝本物の札を回して置いたのと同じになる。 */
   transform: scale(0.65) rotate(var(--shikija-show-rot, 0deg));
@@ -33150,7 +33153,7 @@ body.is-tablet-device .home-match-choice-edition-now {
   display: block;
   /* 円盤の線は**白**なので、明るい地に素で置くと消える（続き768）。
      この幕は自分で暗い地を持っているので、ここでは地を足さない。 */
-  filter: drop-shadow(0 0 1.2vmin rgba(0, 0, 0, 0.7));
+  filter: drop-shadow(0 0 1.2cqmin rgba(0, 0, 0, 0.7));
 }
 /* 拍3 の印（くさび・矢・無色・虹）は、お知らせと同じクラスをそのまま使う。
    あちらは包みの大きさに追従する作りなので、ここでは位置だけ合わせる。 */
@@ -33159,21 +33162,21 @@ body.is-tablet-device .home-match-choice-edition-now {
   inset: 0;
 }
 /* 拍2「捨て色カードを確認」。円盤の下に出して、少し見せてから引く。
-   ⚠ 大きさは**画面の短い辺**に対する割合（台の縮みに左右されない＝body 直下だから）。 */
+   ⚠ 大きさは幕の短い辺に対する割合（cqmin）。 */
 .shikija-show-discard {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 26vmin;
-  height: 26vmin;
-  margin-left: -13vmin;
-  margin-top: 10vmin;
+  width: 32cqmin;
+  height: 32cqmin;
+  margin-left: -16cqmin;
+  margin-top: 13cqmin;
   opacity: 0;
   transform: scale(0.7) rotateY(70deg);
   transform-origin: center center;
   transition: transform 320ms cubic-bezier(0.2, 1.1, 0.4, 1), opacity 320ms ease;
   pointer-events: none;
-  filter: drop-shadow(0 1vmin 2vmin rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 1cqmin 2cqmin rgba(0, 0, 0, 0.6));
 }
 .shikija-show-discard.is-on {
   opacity: 1;
@@ -33192,7 +33195,7 @@ body.is-tablet-device .home-match-choice-edition-now {
   top: 0;
   transform-origin: center center;
   pointer-events: none;
-  filter: drop-shadow(0 1.2vmin 2.4vmin rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 1.2cqmin 2.4cqmin rgba(0, 0, 0, 0.6));
 }
 .shikija-show-card.is-zooming {
   transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -35189,7 +35192,7 @@ body {
 }
 body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
   #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, #cell-confirm-modal,
-  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal) {
+  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, #card-effect-picker-hint) {
   background: none !important;
   border-color: transparent !important;
   border-image: var(--so7-band) 1 0 fill / 1px 0 / 0 var(--so7-band-out) !important;
@@ -35204,6 +35207,11 @@ body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-
   .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal)::after {
   display: none !important; /* 四隅のかぎ（囲う箱が無い） */
 }
+/* 【続き1171】上の案内（「マスを選択してください」）も同じ帯に。はみ出す長さは、右のカードや左の丸いボタンに
+   掛からないよう main.js の「効果の段を置く」が空きから決める。枠の点滅（ユーザー要望）は、帯の金の光で続ける。 */
+body #card-effect-picker-hint { --so7-band: var(--so7-band-short); --so7-band-out: var(--effect-hint-out, 3rem); padding: 0.55rem 1rem; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+body #card-effect-picker-hint.show { animation-name: so7-band-blink; }
+@keyframes so7-band-blink { 50% { filter: brightness(1.2) drop-shadow(0 0 0.45rem rgba(250, 204, 21, 0.75)); } }
 /* マスの隣に出る確認は、盤面を隠さないよう短い帯に */
 body #cell-confirm-modal { --so7-band: var(--so7-band-short); --so7-band-out: 2.6rem; }
 /* 「盤面を見る」で左へ寄っている間。帯も短く */
