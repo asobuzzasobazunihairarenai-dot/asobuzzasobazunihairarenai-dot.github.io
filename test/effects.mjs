@@ -67,8 +67,11 @@ async function main() {
   await page.goto(`http://localhost:${PORT}/index.html`, { waitUntil: "load" });
   await page.waitForTimeout(2500);
 
+  // SO7_TEST_PART=2/6 … 6つに分けた2つ目だけを回す（メモリの少ない端末で Target crashed を避ける）。無ければ全部
+  const [part, parts] = (process.env.SO7_TEST_PART || "1/1").split("/").map(Number);
+  const cases = CASES.filter((_, i) => i % parts === part - 1);
   let pass = 0, fail = 0;
-  for (const c of CASES) {
+  for (const c of cases) {
     const res = await page.evaluate(async (spec) => {
       const r = await import("/test/effect-runner.mjs");
       return await r.runOneCase(spec);

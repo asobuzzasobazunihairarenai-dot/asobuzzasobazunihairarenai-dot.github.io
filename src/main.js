@@ -1,6 +1,7 @@
 // Phase 1: 盤面・手札・山札等を描画し、駒とカードをドラッグ操作で自由に動かせるようにする。
 // ルール処理は行わない（ユドナリウムコネクトのような手動サンドボックス）。
 
+import { paintPieceFaces } from "./piece-solid.js"; // 【続き1163】駒の彫り込み
 import {
   initAdminMode,
   getUsableLockedEffect,
@@ -1545,7 +1546,8 @@ function buildCubePiece(color, seat) {
     piece.classList.add("is-jewel-piece");
     piece.dataset.jewelColor = color;
   }
-  const skinUrl = `url("${getSkinImagePath(color, seat)}")`;
+  const skinPath = getSkinImagePath(color, seat);
+  const skinUrl = `url("${skinPath}")`;
 
   const top = document.createElement("div");
   top.className = "piece-face piece-top";
@@ -1558,6 +1560,8 @@ function buildCubePiece(color, seat) {
     wall.style.backgroundImage = skinUrl;
     piece.appendChild(wall);
   }
+  // 【続き1163】紋様を彫り込んだ見た目にする（盤面は board-3d.js が立体で、それ以外はここで貼る絵で）
+  if (!isJewelPieceSeat(seat)) paintPieceFaces(piece, skinPath);
 
   // 🔴【#587・2026-11-12】ジュエルの駒だけに足す「光の受け皿」。
   //   報告「自ターンにジュエルの周りに透明な立方体の枠が見える」の正体は**光**だった。

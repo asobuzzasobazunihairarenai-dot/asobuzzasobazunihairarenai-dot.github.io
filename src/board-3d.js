@@ -52,6 +52,10 @@ import { registerBlackboxProbe } from "./crash-blackbox.js";
 import { syncPet3d, releasePet3d } from "./pet-3d.js";
 import { isPet3dEnabledSetting } from "./pet-3d-setting.js";
 import { syncGrayWorld, releaseGrayWorld } from "./gray-world.js";
+// 【続き1163】カード・山・マットの質感（厚み・つや・空押し・箔・布目）。何も import しない葉。
+import { applyFinish, prepareFinish } from "./card-finish.js";
+// 【続き1163】駒の立体と質感（彫り込み・つや）。three.js 以外を import しない葉。
+import { createPieceSolid, dressPieceSolid, getPieceSolidInfo, isPieceSolidReady, releasePieceTextures } from "./piece-solid.js";
 
 let renderer = null;
 let scene = null;
@@ -109,6 +113,8 @@ const shapeMeshByElement = new Map();
 // 【続き677】.piece.is-jewel-piece → 宝石の立体（1つの .piece につき1つ）。
 // こちらは板（PlaneGeometry）ではないので上の2つとは別に持つ。
 const jewelMeshByElement = new Map();
+// 【続き1163】.piece → 角の丸い立体（ジュエル以外の駒。1つの .piece につき1つ）。
+const solidMeshByElement = new Map();
 // 画像URL → テクスチャ。同じカード裏面などを何度も読み込まない。
 // 🔴🔴【続き752・墜落11件（#377 #446 #454 #459 #505 #516 #543 #579 #629 #634 #663）】
 //   **この棚には長いあいだ掃除が1つも無かった**（`textureCache.delete` はこのファイルに
@@ -207,6 +213,18 @@ function shapeSelector() {
 const JEWEL_SELECTOR = ".piece.is-jewel-piece";
 function isJewelFace(el) {
   return el.classList.contains("piece-face") && !!el.parentElement?.classList.contains("is-jewel-piece");
+}
+// 【続き1163】ふつうの駒も、絵の用意ができ次第、板5枚ではなく立体1つで描く。
+// ⚠ 用意ができるまで・絵が読めない時は、今までどおり板で描く。
+const SOLID_SELECTOR = ".piece[data-piece-art]:not(.is-jewel-piece)";
+const onPieceArtReady = () => {
+  needsRebuild = true;
+  scheduleRender();
+};
+function isSolidFace(el) {
+  if (!el.classList.contains("piece-face")) return false;
+  const piece = el.parentElement;
+  return !!piece?.matches(SOLID_SELECTOR) && isPieceSolidReady(piece.dataset.pieceArt, onPieceArtReady);
 }
 let stripSheet = null;
 function ensureStripSheet() {
@@ -1047,6 +1065,7 @@ function ensureMesh(el, url) {
   let mesh = meshByElement.get(el);
   if (!mesh) {
     const mat = makeQuadMaterial();
+    prepareFinish(mat);
     mesh = new THREE.Mesh(QUAD, mat);
     meshByElement.set(el, mesh);
     rootGroup.add(mesh);
@@ -1057,6 +1076,7 @@ function ensureMesh(el, url) {
     mesh.material.map = tex;
     mesh.material.needsUpdate = true;
   }
+  applyFinish(mesh, el, url);
   return mesh;
 }
 
@@ -1109,7 +1129,7 @@ function paintOne(el, table, shapeSpecs, orderRef) {
     // 他の用途のために残してある。
     if (el.classList.contains("board3d-skip")) return out;
     // 【続き677】宝石の駒の面は板にしない（1つの立体として別に描く）。
-    if (isJewelFace(el)) return out;
+    if (isJewelFace(el) || isSolidFace(el)) return out;
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden") return out;
     const vis = effectiveVisual(el, table);
@@ -1262,6 +1282,47 @@ function placeJewel(pieceEl, table) {
   return true;
 }
 
+// --- ふつうの駒の立体（続き1163。形と質感は piece-solid.js）------------------------------
+// 置き方は宝石の駒と同じ考え方（凸な立体・外向きの面だけ・深度バッファなし）。
+function placeSolid(pieceEl, table) {
+  const hide = () => {
+    const m = solidMeshByElement.get(pieceEl);
+    if (m) m.visible = false;
+    return false;
+  };
+  const url = pieceEl.dataset.pieceArt;
+  const top = pieceEl.querySelector(".piece-top");
+  if (!top || !isPieceSolidReady(url, onPieceArtReady)) return hide();
+  // 濃さは天面から読む（駒を薄くする演出は .piece ではなく面に掛けている）
+  const cs = getComputedStyle(top);
+  if (cs.display === "none" || cs.visibility === "hidden") return hide();
+  const vis = effectiveVisual(top, table);
+  const w = pieceEl.offsetWidth;
+  const h = pieceEl.offsetHeight;
+  if (vis.hidden || w <= 0 || h <= 0) return hide();
+  const m = localMatrixTo(pieceEl, table);
+  const base = m.elements[14];
+  const lifted = localMatrixTo(top, table);
+  // 天面の中心の高さ − 底の中心の高さ ＝ 駒の高さ（--piece-height を二重に書かない）
+  const H = matrixFromComputedTransform(top).elements[14];
+  if (!(H > 0)) return hide();
+  let mesh = solidMeshByElement.get(pieceEl);
+  if (!mesh) {
+    mesh = createPieceSolid();
+    solidMeshByElement.set(pieceEl, mesh);
+    rootGroup.add(mesh);
+  }
+  if (!dressPieceSolid(mesh, url, { opacity: vis.opacity, bright: Math.max(0, Math.min(4, vis.brightness)) }, スマホか() ? 2 : 4)) return hide();
+  mesh.userData.art = url;
+  m.multiply(new THREE.Matrix4().makeTranslation(w / 2, h / 2, 0));
+  m.multiply(new THREE.Matrix4().makeScale(w, h, H));
+  mesh.matrix.copy(m);
+  mesh.userData.sortZ = (base + lifted.elements[14]) / 2;
+  mesh.userData.domIndex = 1e6 + m.elements[13] / 1e3; // 同じ高さなら、手前に居る駒ほど後（＝手前）に描く
+  mesh.visible = true;
+  return true;
+}
+
 function rebuild() {
   const table = getTable();
   if (!table || !rootGroup) return;
@@ -1291,6 +1352,20 @@ function rebuild() {
   for (const pieceEl of table.querySelectorAll(JEWEL_SELECTOR)) {
     if (placeJewel(pieceEl, table)) seenJewels.add(pieceEl);
   }
+  const seenSolids = new Set();
+  const liveArts = new Set();
+  for (const pieceEl of table.querySelectorAll(SOLID_SELECTOR)) {
+    if (!placeSolid(pieceEl, table)) continue;
+    seenSolids.add(pieceEl);
+    liveArts.add(pieceEl.dataset.pieceArt);
+  }
+  for (const [el, mesh] of solidMeshByElement) {
+    if (seenSolids.has(el)) continue;
+    rootGroup.remove(mesh);
+    mesh.material.dispose(); // 形は全部の駒で使い回すので捨てない
+    solidMeshByElement.delete(el);
+  }
+  releasePieceTextures(liveArts);
   for (const [el, mesh] of jewelMeshByElement) {
     if (seenJewels.has(el)) continue;
     rootGroup.remove(mesh);
@@ -1407,7 +1482,7 @@ function scheduleRender() {
 const _center = new THREE.Vector3();
 const _world = new THREE.Matrix4();
 function allMeshes() {
-  return [...meshByElement.values(), ...shapeMeshByElement.values(), ...jewelMeshByElement.values()];
+  return [...meshByElement.values(), ...shapeMeshByElement.values(), ...jewelMeshByElement.values(), ...solidMeshByElement.values()];
 }
 
 let needsSort = true;
@@ -1580,6 +1655,8 @@ function refreshTracked(table) {
     try {
       if (el.matches(JEWEL_SELECTOR)) {
         if (placeJewel(el, table)) any = true;
+      } else if (el.matches(SOLID_SELECTOR) && placeSolid(el, table)) {
+        any = true;
       } else {
         for (const child of el.querySelectorAll(PAINT_SELECTOR)) {
           if (paintOne(child, table, 形なし, null).painted) any = true;
@@ -1589,6 +1666,9 @@ function refreshTracked(table) {
       // 宝石の駒が子に居ることもある（将来 .piece を包む要素を追いかける場合）
       for (const j of el.querySelectorAll(JEWEL_SELECTOR)) {
         if (placeJewel(j, table)) any = true;
+      }
+      for (const p of el.querySelectorAll(SOLID_SELECTOR)) {
+        if (placeSolid(p, table)) any = true;
       }
     } catch (err) {
       /* 1つ失敗しても他の駒の追いかけは続ける */
@@ -2005,6 +2085,8 @@ function disposeRenderer() {
   // GPU側の中身はもう無いので、こちらの持ち物も全部捨てて作り直させる。
   meshByElement.clear();
   shapeMeshByElement.clear();
+  solidMeshByElement.clear();
+  releasePieceTextures();
   for (const tex of textureCache.values()) { try { tex.dispose(); } catch (err) {} }
   textureCache.clear();
   for (const tex of shapeTextures.values()) { try { tex.dispose(); } catch (err) {} }
@@ -2032,6 +2114,7 @@ function disposeRenderer() {
 //     「板の大きさが違う」と見て**自動で元に戻す**（1236行）。
 function releaseGpuHeavy() {
   if (!renderer) return;
+  releasePieceTextures();
   for (const tex of textureCache.values()) { try { tex.dispose(); } catch (err) {} }
   textureCache.clear();
   for (const tex of shapeTextures.values()) { try { tex.dispose(); } catch (err) {} }
@@ -2306,6 +2389,7 @@ function reconcileBoard3dActive() {
       } catch (err) { /* 作り直しの途中で落ちても、描画が止まるだけにはしない */ }
       meshByElement.clear();
       shapeMeshByElement.clear();
+      solidMeshByElement.clear(); // 【続き1163】
       jewelMeshByElement.clear(); // 【続き677】こちらも捨てたので表から外す（忘れると空の表が残る）
       applyLightRig();
       needsRebuild = true;
@@ -2344,6 +2428,8 @@ function reconcileBoard3dActive() {
     } catch (err) {}
     meshByElement.clear();
     shapeMeshByElement.clear();
+    solidMeshByElement.clear(); // 【続き1163】
+    releasePieceTextures();
     jewelMeshByElement.clear(); // 【続き677】
     trackedEls.clear(); // 追いかけ途中で止まっても残さない
     // 【続き1114】立体ペットをしまい、隠していた平面のペットを出し直す。
@@ -2382,6 +2468,7 @@ export function getBoard3dMemoryInfo() {
   };
   for (const t of textureCache.values()) imgPx += 量(t);
   for (const t of shapeTextures.values()) shapePx += 量(t);
+  imgPx += getPieceSolidInfo().textureBytes; // 【続き1163】駒の絵（彫りの深さ込み）
   texPx = imgPx + shapePx;
   const info = renderer.info || {};
   return {

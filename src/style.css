@@ -35033,3 +35033,69 @@ body.table-bg-world.diagnostic-flatten-3d .scene {
 .rank-badge-fx.is-3d .rank-badge-gloss {
   display: none;
 }
+
+/* 【続き1163】盤面の駒は角の丸い立体になったので、手番や候補の光（面の box-shadow）も角を丸める。
+   ⚠ 盤面の中だけ。WebGL を使えない端末では面そのものが見えるので、丸めると角に穴があく。 */
+body.board-3d-on #game-table .piece:not(.is-jewel-piece),
+body.board-3d-on #game-table .piece:not(.is-jewel-piece) .piece-face {
+  border-radius: 9%;
+}
+
+/* 【続き1163】カードの面のつや（手札・拡大表示・カードの詳細・一覧など、アプリが文字を描くカード全部）。
+   ⚠ 文字の上にも重なるので、白は薄く。色で札を見分けるゲームなので、色味は付けない（箔はエターナルだけ）。
+   ⚠ mix-blend-mode は使わない（iPhone で合成の層が増えて重い）。
+   縁の光は box-shadow（inset）。この ::after は他で使っていないので、教訓10の取り合いにはならない。 */
+.card-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.07) 20%,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(255, 255, 255, 0) 56%,
+    rgba(255, 255, 255, 0.1) 63%,
+    rgba(255, 255, 255, 0.02) 71%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  box-shadow:
+    inset 0 0.7cqw 0.5cqw -0.2cqw rgba(255, 255, 255, 0.5),
+    inset 0.5cqw 0 0.4cqw -0.2cqw rgba(255, 255, 255, 0.22),
+    inset 0 -0.9cqw 0.7cqw -0.2cqw rgba(0, 0, 0, 0.35);
+}
+.card-face[data-card-type^="eternal"]::after {
+  background-image:
+    linear-gradient(118deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 20%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(
+      118deg,
+      rgba(255, 90, 160, 0) 34%,
+      rgba(255, 90, 160, 0.11) 43%,
+      rgba(255, 210, 80, 0.12) 50%,
+      rgba(90, 235, 160, 0.11) 57%,
+      rgba(80, 170, 255, 0.12) 64%,
+      rgba(180, 90, 255, 0.1) 71%,
+      rgba(180, 90, 255, 0) 82%
+    );
+}
+/* 拡大した時だけ、光が1度だけ面を横切る（出しっぱなしの動きにはしない） */
+#card-preview .card-face-mount::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0.34) 50%, rgba(255, 255, 255, 0) 60%);
+  transform: translateX(-100%);
+  animation: card-face-glint 0.8s ease-out 0.08s 1 both;
+}
+@keyframes card-face-glint {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+body.reduce-glow #card-preview .card-face-mount::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #card-preview .card-face-mount::before { display: none; }
+}
