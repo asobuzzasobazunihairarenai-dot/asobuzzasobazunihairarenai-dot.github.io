@@ -83,7 +83,7 @@ const STYLE = `
   display: block; position: relative; margin: 0.3rem auto 0.8rem; width: 12rem; max-width: 80%;
   aspect-ratio: 1 / 1; overflow: hidden;
   background-size: cover; background-position: center; background-repeat: no-repeat;
-  border-radius: 0.6rem; box-shadow: 0 0.5rem 1.5rem rgba(0,0,0,0.55);
+  border-radius: var(--card-corner); box-shadow: 0 0.5rem 1.5rem rgba(0,0,0,0.55);
   animation: tb-card-pop 0.35s ease-out;
 }
 /* #4: ホバー／長押しで出すカード拡大ポップアップ。チュートリアルのモーダル(spotlight z:40001)より
@@ -92,7 +92,7 @@ const STYLE = `
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
   height: min(80vh, 34rem); aspect-ratio: 1 / 1; max-width: 92vw;
   overflow: hidden; background-size: cover; background-position: center; background-repeat: no-repeat;
-  border-radius: 0.8rem; box-shadow: 0 1rem 3rem rgba(0,0,0,0.7);
+  border-radius: var(--card-corner); box-shadow: 0 1rem 3rem rgba(0,0,0,0.7);
   z-index: 100300; pointer-events: none;
   animation: tb-card-pop 0.18s ease-out;
 }

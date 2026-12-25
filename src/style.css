@@ -1302,7 +1302,7 @@ body.is-phone-device #mini-lock-area-top {
 .mini-lock-slot {
   width: 1.7rem;
   height: 1.7rem;
-  border-radius: 0.25rem;
+  border-radius: var(--card-corner);
   border: 2px solid var(--slot-color, rgba(148, 163, 184, 0.6));
   box-shadow: 0 0 0.35rem var(--slot-color, transparent);
   background-color: rgba(0, 0, 0, 0.35);
@@ -13488,7 +13488,7 @@ body.theme-light .draw-targets-modal-name {
   position: relative;
   flex: none; /* 【#583】中がスクロールする時、絵が縦に潰れないように */
   width: 6rem;
-  border-radius: 0.5rem;
+  border-radius: var(--card-corner);
   border: 2px solid rgba(255, 255, 255, 0.6);
   /* <img>→<div>（テキスト合成/画像）へ置換したため、正方形・クリップ・画像敷き設定を明示。 */
   aspect-ratio: 1 / 1;
@@ -22476,7 +22476,7 @@ body.is-tablet-device .mds-action {
   border-color: #f2c94c;
   box-shadow: 0 0 0 2px rgba(242, 201, 76, 0.4);
 }
-.mdb-first-card {
+.mdb-first-card { border-radius: var(--card-corner);
   width: 2.7rem;
   height: 2.7rem;
   line-height: 0;
@@ -35104,3 +35104,71 @@ body.reduce-glow #card-preview .card-face-mount::before { display: none; }
 @media (prefers-reduced-motion: reduce) {
   #card-preview .card-face-mount::before { display: none; }
 }
+
+/* ═══════════ 【続き1165】対戦中の短い問いは、箱ではなく「左右が消える暗い帯」で出す ═══════════
+   ユーザー「モーダルの枠いらない気がしない？…ゲーム中もモーダル枠が不要そうなら撤廃していきたい」。
+   🔴 帯は border-image の「外へのはみ出し（outset）」で描く。箱の大きさ・位置・ボタンの当たり判定は1つも変わらず、
+      中がスクロールする窓でも切れない（擬似要素で描くと overflow で切れる）。
+   🔴 後ろは必ず暗いので、文字色を明暗テーマで変えない。窓を足す時は、この一覧に足して、中の文字とボタンが
+      明るいテーマでも読めるかを見る。
+   ⚠ 読む・操作する窓（設定・ショップ・カードの詳細）と、対戦の外の確認（so7-confirm-modal 等）は枠のまま。 */
+body {
+  --so7-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='40' preserveAspectRatio='none'%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%2308090f' stop-opacity='0'/%3E%3Cstop offset='.24' stop-color='%2308090f' stop-opacity='.93'/%3E%3Cstop offset='.76' stop-color='%2308090f' stop-opacity='.93'/%3E%3Cstop offset='1' stop-color='%2308090f' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b'%3E%3Cstop stop-color='%23d6b060' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23f0d699' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23d6b060' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23a)' d='M0 0h400v40H0z'/%3E%3Cpath fill='url(%23b)' d='M0 0h400v1H0zM0 39h400v1H0z'/%3E%3C/svg%3E");
+  --so7-band-short: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='40' preserveAspectRatio='none'%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%2308090f' stop-opacity='0'/%3E%3Cstop offset='.12' stop-color='%2308090f' stop-opacity='.93'/%3E%3Cstop offset='.88' stop-color='%2308090f' stop-opacity='.93'/%3E%3Cstop offset='1' stop-color='%2308090f' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b'%3E%3Cstop stop-color='%23d6b060' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23f0d699' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23d6b060' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23a)' d='M0 0h400v40H0z'/%3E%3Cpath fill='url(%23b)' d='M0 0h400v1H0zM0 39h400v1H0z'/%3E%3C/svg%3E"); /* はみ出しが短い時。端だけで消す */
+  --so7-band-out: 22rem; /* 帯が箱の左右へはみ出す長さ */
+}
+body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
+  #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, #cell-confirm-modal,
+  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal) {
+  background: none !important;
+  border-color: transparent !important;
+  border-image: var(--so7-band) 1 0 fill / 1px 0 / 0 var(--so7-band-out) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: #f6efdc !important;
+  text-align: center;
+}
+body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
+  #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, #cell-confirm-modal,
+  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal)::after {
+  display: none !important; /* 四隅のかぎ（囲う箱が無い） */
+}
+/* マスの隣に出る確認は、盤面を隠さないよう短い帯に */
+body #cell-confirm-modal { --so7-band: var(--so7-band-short); --so7-band-out: 2.6rem; }
+/* 「盤面を見る」で左へ寄っている間。帯も短く */
+body :is(.hand-effect-option-picker, .declare-colors-modal).is-peeking.is-peeking { --so7-band: var(--so7-band-short); --so7-band-out: 5rem; }
+/* スマホは窓ごと約2倍に拡大されるので、そのぶん短くしないと端が画面の外で消える */
+body.is-phone-device :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
+  #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, .hand-effect-option-picker, .declare-colors-modal,
+  .phase-skip-modal) { --so7-band-out: 14rem; }
+/* この2つだけスマホの拡大から漏れていて、字とボタンがとても小さかった */
+body.is-phone-device #resign-confirm-modal { transform: translate(-50%, -50%) scale(var(--center-modal-scale-phone, 1)); }
+body.is-phone-device #anytime-interrupt-modal { transform-origin: 50% 0; transform: translate(-50%, 0) scale(var(--center-modal-scale-phone, 1)); }
+body #player-pick-modal.is-peeking { border-image: none !important; }
+/* マスの上に浮く2択はボタンだけ */
+body .card-open-prompt.card-open-prompt { background: none !important; border-color: transparent !important; box-shadow: none !important; }
+
+body :is(#contact-confirm-modal .contact-confirm-title, .hand-effect-option-picker-title, .declare-colors-modal-title,
+  .cell-confirm-title, #generic-confirm-optout, #touch-action-confirm-dontshow, #anytime-interrupt-modal-optout,
+  .anytime-interrupt-modal-row) { color: #f6efdc !important; }
+body :is(.cell-confirm-hint, .cell-confirm-dontshow:not(.is-warning)) { color: #cfc6b0 !important; }
+body .resign-confirm-modal .resign-confirm-title { color: #ffb4b4 !important; }
+/* 明るいテーマの規則に負けて灰色になっていた（白い字が読めない）。危ない方は必ず赤 */
+body .resign-confirm-actions .resign-confirm-ok { background: #b91c1c !important; border-color: #ef6a6a !important; color: #fff !important; }
+/* ✕は見出しの行より手前へ（真ん中を押しても閉じなかった） */
+body #contact-confirm-modal .modal-close-x { z-index: 1; background: rgba(255, 255, 255, 0.1) !important; color: #f6efdc !important; border: none !important; }
+body #player-pick-modal .player-pick-peek-btn { top: 0.7rem; right: -6.2rem; } /* 角が無くなったので、見出しに重ならない所へ */
+body :is(.contact-approval-title, .hand-effect-option-picker-title, .declare-colors-modal-title, .contact-confirm-body) { text-wrap: balance; word-break: auto-phrase; }
+body:not(.is-phone-device) :is(.contact-approval-title, .hand-effect-option-picker-title) { margin-inline: -4.5rem; } /* 帯の上なら、見出しは箱より広くてよい */
+body .resign-confirm-actions button:not(.resign-confirm-ok) { background: rgba(71, 85, 105, 0.75) !important; border-color: rgba(203, 213, 225, 0.5) !important; }
+body .contact-confirm-buttons, body .resign-confirm-actions { justify-content: center; }
+body .anytime-interrupt-modal-row { background: rgba(214, 176, 96, 0.14) !important; border-color: rgba(214, 176, 96, 0.4) !important; }
+body :is(.hand-effect-option-picker-btn:not(.is-unusable), .declare-colors-modal-confirm:not(:disabled)) {
+  background: rgba(214, 176, 96, 0.2) !important; border-color: rgba(228, 200, 138, 0.75) !important; color: #fff6e0 !important;
+}
+body :is(.hand-effect-option-picker-btn:not(.is-unusable), .declare-colors-modal-confirm:not(:disabled)):hover { background: rgba(214, 176, 96, 0.42) !important; }
+body :is(.hand-effect-option-picker-btn.is-unusable, .declare-colors-modal-confirm:disabled) {
+  background: rgba(148, 163, 184, 0.12) !important; border-color: rgba(148, 163, 184, 0.35) !important; color: rgba(246, 239, 220, 0.5) !important;
+}
+body .declare-colors-modal-swatch:not(.is-selected) { border-color: rgba(255, 255, 255, 0.3) !important; }

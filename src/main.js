@@ -12250,6 +12250,12 @@ export function debugShowCardNote(cardId) {
 export function debugShikijaBeats(shikija) {
   return playShikijaBoardBeats(shikija);
 }
+// 実測の台から、対戦中の短い問いの見た目を確かめるための口（遊びには使わない・続き1165）。
+export function debugOpenQuestion(kind, opts = {}) {
+  if (kind === "contact") return openContactConfirmModal("A", "B");
+  if (kind === "touch") return confirmTouchAction(opts.title, opts);
+  return confirmGenericYesNo(opts.title, opts);
+}
 // 🔴【#1051・続き1151】**ターンの告知が見せ場を待つか**を実測するための覗き穴。
 //   ⚠ アプリ側からは呼ばない（debugShikijaBeats と同じ棚）。
 //   見せ場を待つ: true ＝「この端末は色者を走らせない」＝オンラインで担当でない端末と同じ形。

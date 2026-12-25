@@ -55,6 +55,39 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-26",
+    summary: [
+      "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
+    ],
+    summaryEn: [
+      "In-match questions now appear on a dark, frameless band",
+    ],
+    items: [
+      "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
+    ],
+    itemsEn: [
+      "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
+    ],
+    fixes: [
+      "接触の確認で、×の真ん中を押しても閉じないことがあるのを直しました",
+      "降参の「降参する」ボタンの文字が、明るいテーマで読みにくいのを直しました",
+      "スマホで、降参の確認と割り込みの窓の文字が小さすぎるのを直しました",
+      "一部の画面で、カードの角がまだ丸かったのを直しました",
+    ],
+    fixesEn: [
+      "Fixed the × on the contact confirmation sometimes not responding when pressed in the middle",
+      "Fixed the hard-to-read Resign button text in the light theme",
+      "Fixed very small text in the resign and interrupt prompts on phones",
+      "Fixed cards still having rounded corners on some screens",
+    ],
+    devItems: [
+      "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
+    ],
+    devItemsEn: [
+      "[1165] The band is drawn with border-image outset (--so7-band at the end of style.css). Dialog size, position and hit areas are unchanged.",
+    ],
+  },
+  {
     date: "2026-12-25",
     summary: [
       "カードの角が、ほぼ直角のきりっとした形になりました",

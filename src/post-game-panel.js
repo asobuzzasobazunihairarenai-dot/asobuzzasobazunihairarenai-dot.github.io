@@ -469,7 +469,7 @@ function カードの感想の行(親, tone) {
 
       const 絵 = document.createElement("div");
       絵.style.cssText =
-        "width: 3rem; aspect-ratio: 1 / 1; flex: 0 0 auto; border-radius: 0.25rem; overflow: hidden;"
+        "width: 3rem; aspect-ratio: 1 / 1; flex: 0 0 auto; border-radius: var(--card-corner); overflow: hidden;"
         + " border: 1px solid rgba(148,163,184,0.45); background-size: cover; background-position: center;";
       paintCardFace(絵, id, { illustOnly: true });
       行.appendChild(絵);

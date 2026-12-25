@@ -76,7 +76,7 @@ function getDeckPreviewEl() {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: min(26rem, 82vw); max-height: 88vh; aspect-ratio: 1 / 1;
       overflow: hidden; background-size: cover; background-position: center; background-repeat: no-repeat;
-      border-radius: 0.6rem; border: 2px solid rgba(255, 255, 255, 0.75);
+      border-radius: var(--card-corner); border: 2px solid rgba(255, 255, 255, 0.75);
       box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.75); pointer-events: none;
       z-index: 2300; display: none;
     `;
@@ -167,7 +167,7 @@ function buildCardTile(def, showCount) {
   face.className = "deck-viewer-face";
   face.style.cssText =
     "position: relative; width: calc(5.2rem / var(--dv-k, 1)); height: calc(5.2rem / var(--dv-k, 1));" +
-    "border-radius: calc(0.45rem / var(--dv-k, 1)); overflow: hidden;";
+    "border-radius: var(--card-corner); overflow: hidden;";
   if (伏せる) {
     // 色だけは出す（色順の格子で灰色の札だけ浮くと「壊れている」ように見える＝続き780）。
     face.style.cssText +=
@@ -351,7 +351,7 @@ function buildCardModal() {
   //   ⓘ まったく同じ直しが `.card-note-image`（style.css）に 2026-11-10・B-4 で入っている。
   //     あちらの写しをここに書いた時に、この1語だけが落ちた。
   img.style.cssText =
-    "position: relative; width: min(28rem, calc(56vh / var(--stage-scale, 1)), calc(46vw / var(--stage-scale, 1))); flex-shrink: 0; align-self: flex-start; border-radius: 0.4rem; display: block; aspect-ratio: 1 / 1; overflow: hidden; background-size: cover; background-position: center; background-repeat: no-repeat;";
+    "position: relative; width: min(28rem, calc(56vh / var(--stage-scale, 1)), calc(46vw / var(--stage-scale, 1))); flex-shrink: 0; align-self: flex-start; border-radius: var(--card-corner); display: block; aspect-ratio: 1 / 1; overflow: hidden; background-size: cover; background-position: center; background-repeat: no-repeat;";
 
   const textCol = document.createElement("div");
   // ⚠ min-width は**絵より小さく**しておく（狭い画面で縦積みに落ちるのを妨げない）。
