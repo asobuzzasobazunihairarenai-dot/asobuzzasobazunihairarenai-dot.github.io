@@ -38,7 +38,8 @@ function make(player) {
   const ghost = el(move, "opp-stand-ghost");
   const art = el(move, "opp-stand-art");
   el(fig, "opp-stand-mist");
-  return { root, fig, move, art, ghost, plate: el(root, "opp-stand-plate"), side: "", avatar: "", tier: 0 };
+  const over = el(el(root, "opp-stand-over"), "opp-stand-over-art"); // 盤に重なった所にだけ見える、薄い絵
+  return { root, fig, over: over.parentElement, overArt: over, move, art, ghost, plate: el(root, "opp-stand-plate"), side: "", avatar: "", tier: 0 };
 }
 
 // 描き直しのたびに main.js が呼ぶ。people: [{ player, side, avatar, tier, color, isTurn, name }]
@@ -81,6 +82,7 @@ export function syncOpponentStands(people) {
       applyAvatarContent(s.art, p.avatar, { large: bust && !phone });
       if (bust) applyAvatarContent(s.ghost, p.avatar); // 後ろの影は小さい絵で足りる
       else s.ghost.textContent = "";
+      applyAvatarContent(s.overArt, p.avatar);
       if (s.avatar && p.tier > s.tier) react(s, "awake");
       s.avatar = p.avatar;
     }
@@ -165,49 +167,64 @@ export function placeOpponentStands() {
     if (!n) continue;
     // その席が画面の奥を向いている度合い（奥=1・真横や手前=0）。奥ほど小さく、盤の縁のすぐ後ろに立つ
     const far = Math.max(0, -(n[0] * Math.sin(spin) + n[1] * Math.cos(spin)));
-    const out = 1 + 0.6 * (1 - far);
-    const along = 0.12 * (1 - far); // 横の席は、少し手前寄りに立つ
-    const p = at(n[0] * out + (n[1] ? along : 0), n[1] * out + (n[0] ? along : 0));
-    s.root.style.visibility = p ? "" : "hidden";
-    if (!p) continue;
-    let k = Math.min(3, ((size / p.w) * (0.5 - 0.1 * far)) / SIZE);
-    const foot = SIZE * (0.94 - 0.34 * far); // 絵のどの高さが立ち位置に来るか（奥の人は胸から下が盤の陰）
-    let x = p.x - (SIZE / 2) * k;
-    let y = p.y - foot * k;
-    // 奥の人は盤の陰に入ってよいが、横や手前の人は盤より手前に居るので、顔が盤に隠れると不自然。
-    // 顔が盤の外へ出るまで外へ寄せ、画面の端で足りなければ少しずつ小さくする。名札も画面の下へ出さない。
-    const floor = box.sceneH - (p.x < box.sceneW / 2 ? 260 : 150); // 左下には自分のアバター、右下にはボタンが在る
-    if (far < 0.6 && n[0] && quad.every(Boolean)) {
-      for (const min = k * 0.55; ; k *= 0.97) {
-        x = p.x - (SIZE / 2) * k;
-        y = p.y - foot * k;
-        y -= Math.max(0, Math.min(y + SIZE * 1.03 * k - floor, SIZE * k));
-        const free = (px) => gap(quad, px + SIZE * 0.5 * k, y + SIZE * 0.4 * k) >= SIZE * 0.25 * k;
-        const edge = p.x < box.sceneW / 2 ? Math.min(x, SIZE * -0.2 * k) : Math.max(x, box.sceneW - SIZE * 0.8 * k);
-        if (free(x) || k < min) break;
-        if (!free(edge)) continue;
-        let near = x;
-        let ok = edge;
+    // 🔴 立ち位置は必ず「ロックエリアの真ん中を通る線」の上（ユーザー指定）。横へはずらさない。
+    // 顔が盤と手札に重ならない所まで、その線の上をまっすぐ後ろへ下がる。画面に入りきらなければ少し小さくし、
+    // まだ足りなければ、画面に入る所で止まる。
+    // それでも盤に重なる所は、薄くぼかした絵（opp-stand-over）が見える。
+    const close = Math.max(0, n[0] * Math.sin(spin) + n[1] * Math.cos(spin)); // 手前を向いている度合い
+    const mark = 0.5 + 0.42 * close; // 絵のどの高さを線に乗せるか。真横は真ん中、手前に来るほど胸や足元（顔はその上に出る）
+    const least = 0.78 - 0.28 * far;
+    const phone = document.body.classList.contains("is-phone-device");
+    const low = box.sceneH - (phone ? 205 : 165); // これより下はボタンと「◯◯のターンです」が在る
+    let put = null;
+    for (let small = 1; small > least; small *= 0.98) {
+      const stand = (out) => {
+        const p = at(n[0] * out, n[1] * out);
+        if (!p) return null;
+        const near = size / p.w;
+        const k = Math.min(3, (near * (0.5 - 0.1 * far - 0.06 * close) * small) / SIZE);
+        const r = SIZE * 0.25 * k; // 顔の半径。顔の中心は絵の上から4割、線に乗せるのは mark の高さ
+        const fy = p.y - SIZE * (mark - 0.4) * k;
+        const room = r + near * (0.075 + 0.03 * (1 - far)); // 手札の奥行きぶん空ける
+        const inside = p.x > r && p.x < box.sceneW - r && fy > r * 1.45 && fy < low - r * 0.8;
+        return { k, inside, x: p.x - (SIZE / 2) * k, y: p.y - SIZE * mark * k, px: p.x, fy, r, near, clear: !quad.every(Boolean) || gap(quad, p.x, fy) >= room };
+      };
+      // ok を満たす所と満たさない所の境目を探す
+      const edge = (a, b, ok) => {
         for (let i = 0; i < 9; i++) {
-          const mid = (near + ok) / 2;
-          if (free(mid)) ok = mid;
-          else near = mid;
+          const mid = (a + b) / 2;
+          const q = stand(mid);
+          if (!q || ok(q)) b = mid;
+          else a = mid;
         }
-        x = ok;
-        break;
-      }
+        return b;
+      };
+      const back = edge(1, 2.8, (q) => q.clear);
+      put = stand(back) || put;
+      if (!put || put.inside) break;
+      if (small * 0.98 <= least) put = stand(edge(back, 1, (q) => q.inside)) || put;
     }
+    s.root.style.visibility = put ? "" : "hidden";
+    if (!put) continue;
+    const { k, x, y } = put;
     s.root.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${k.toFixed(4)})`;
     s.root.classList.toggle("is-far", far > 0.6);
-    s.root.style.setProperty("--foot", `${foot.toFixed(0)}px`);
+    // 名札: 字の大きさは立ち絵の大きさによらず一定。横の人は足元（画面の下へは出さない）、奥の人は手札の左
+    s.root.style.setProperty("--k", k.toFixed(4));
+    // 名札が画面の下（右はボタン・スマホの左は自分の手札）に当たる時は、胸の高さまで上げる
+    const plateY = ((phone && s.side === "left" ? box.sceneH - 430 : low - (phone ? 55 : 10)) - y) / k;
+    s.root.style.setProperty("--plate-y", `${Math.max(SIZE * 0.66, Math.min(SIZE * 0.95, plateY)).toFixed(0)}px`);
+    s.root.style.setProperty("--plate-x", `${(SIZE / 2 + (put.near * 0.13) / k).toFixed(0)}px`);
     // 盤を回すと、体と後ろの影がずれて奥行きに見える
     const a = Math.max(-50, Math.min(50, (spin * 180) / Math.PI));
     s.root.style.setProperty("--turn", `${(a * -0.28).toFixed(1)}deg`);
     s.root.style.setProperty("--shift", `${(a * 0.7).toFixed(1)}px`);
     if (quad.every(Boolean)) {
-      const q = quad.map((c) => `${((c.x - x) / k).toFixed(1)} ${((c.y - y) / k).toFixed(1)}`);
-      s.fig.style.clipPath = `path(evenodd, "M-400 -400H${SIZE + 400}V${SIZE + 400}H-400Z M${q.join("L")}Z")`;
+      const q = quad.map((c) => `${((c.x - x) / k).toFixed(1)} ${((c.y - y) / k).toFixed(1)}`).join("L");
+      s.fig.style.clipPath = `path(evenodd, "M-400 -400H${SIZE + 400}V${SIZE + 400}H-400Z M${q}Z")`;
+      s.over.style.clipPath = `path("M${q}Z")`;
     } else s.fig.style.clipPath = "";
+    s.over.style.opacity = quad.every(Boolean) ? (0.3 * (1 - far)).toFixed(2) : 0; // 奥の人は盤の向こうなので映さない
   }
 }
 

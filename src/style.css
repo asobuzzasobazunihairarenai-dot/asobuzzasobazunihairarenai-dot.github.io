@@ -35305,18 +35305,21 @@ body .declare-colors-modal-swatch:not(.is-selected) { border-color: rgba(255, 25
 .opp-stand.is-round .avatar-image { border-radius: 50%; object-fit: cover; }
 .opp-stand.is-round.is-far .opp-stand-art { inset: 8% auto auto 25%; width: 50%; height: 50%; font-size: 170px; }
 .opp-stand-plate {
-  position: absolute; left: 50%; top: 95%; transform: translateX(-50%); white-space: nowrap;
-  font: 700 27px/1.25 "Shippori Mincho", "Noto Serif JP", serif; letter-spacing: 0.07em; color: #f6efdc;
+  position: absolute; left: 50%; top: var(--plate-y, 95%); transform: translateX(-50%); white-space: nowrap;
+  font: 700 calc(21px / var(--k, 1))/1.25 "Shippori Mincho", "Noto Serif JP", serif; letter-spacing: 0.07em; color: #f6efdc;
   padding: 0 1.6em 3px; text-shadow: 0 0 7px #000, 0 1px 3px #000, 0 0 2px #000;
   background: linear-gradient(90deg, transparent, var(--stand-color) 50%, transparent) 50% 100% / 100% 2px no-repeat,
     linear-gradient(90deg, transparent, rgba(8, 9, 15, 0.7) 25%, rgba(8, 9, 15, 0.7) 75%, transparent);
 }
 .opp-stand.is-turn-player .opp-stand-plate { color: #fde68a; }
-.opp-stand.is-far .opp-stand-plate { left: auto; right: 78%; top: calc(var(--foot) - 40px); transform: none; font-size: 24px; }
+.opp-stand.is-far .opp-stand-plate { left: auto; right: calc(50% + var(--plate-x, 50%) - 195px); top: 62%; transform: none; font-size: calc(16px / var(--k, 1)); }
 /* 盤の上の名前は、立ち絵の名札が代わりをする（文字は残す: 開幕の見せ場が見ている） */
 body.opp-stands-on :is(.zone-left, .zone-top, .zone-right) > .label { visibility: hidden; }
-/* 奥の人の手札は、顔の前ではなく横へ */
-body.opp-stands-on .zone-top .hand-area { margin-left: 6rem; }
+/* 盤に重なった所: 薄くぼかして、下のロックエリアを読めるようにする（濃さは JS） */
+.opp-stand-over { position: absolute; inset: 0; }
+.opp-stand-over-art { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(#000 64%, transparent 97%); mask-image: linear-gradient(#000 64%, transparent 97%); }
+.opp-stand-over .avatar-image { filter: blur(5px); }
+.opp-stand.is-round .opp-stand-over { display: none; }
 /* 相手を選ぶ時 */
 .player-avatar.opp-stand.card-effect-target-avatar { outline: none; border-radius: 0; animation: none; pointer-events: auto; cursor: pointer; }
 .opp-stand.card-effect-target-avatar .opp-stand-art .avatar-image { filter: drop-shadow(0 0 3px #facc15) drop-shadow(0 0 18px #facc15) brightness(1.12); }
@@ -35327,7 +35330,7 @@ body.opp-stands-on .zone-top .hand-area { margin-left: 6rem; }
 .opp-stand[data-side="left"] .emote-speech-bubble { left: 66%; }
 .opp-stand[data-side="right"] .emote-speech-bubble { left: 34%; }
 .opp-stand .emote-speech-bubble { font-size: 26px; bottom: 98%; top: auto; margin: 0; }
-.opp-stand.is-far .emote-speech-bubble { bottom: auto; top: 24%; left: auto; right: 80%; transform: none; font-size: 28px; animation: none; }
+.opp-stand.is-far .emote-speech-bubble { bottom: auto; top: 24%; left: auto; right: 80%; transform: none; font-size: calc(20px / var(--k, 1)); animation: none; }
 .opp-stand.is-far .emote-speech-bubble::after { display: none; }
 body.is-phone-device .opp-stand.is-far .emote-speech-bubble { top: 42%; } /* 上のボタンの帯を避ける */
 body.reduce-glow .opp-stand :is(.opp-stand-halo, .avatar-image) { animation: none !important; }
