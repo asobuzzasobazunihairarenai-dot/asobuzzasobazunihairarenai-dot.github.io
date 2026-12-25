@@ -51,6 +51,7 @@ import { registerBlackboxProbe } from "./crash-blackbox.js";
 // 【続き1114】立体ペット。board-3d の WebGL に相乗りして描く（新しい文脈は作らない）。
 import { syncPet3d, releasePet3d } from "./pet-3d.js";
 import { isPet3dEnabledSetting } from "./pet-3d-setting.js";
+import { syncGrayWorld, releaseGrayWorld } from "./gray-world.js";
 
 let renderer = null;
 let scene = null;
@@ -1264,6 +1265,13 @@ function placeJewel(pieceEl, table) {
 function rebuild() {
   const table = getTable();
   if (!table || !rootGroup) return;
+  // 【続き1157】盤のまわりの世界（背景に「色を失った世界」を選んでいる時だけ）。
+  // 読み終わったらもう一度ここを通す（その時に置かれる）。
+  try {
+    syncGrayWorld(rootGroup, table, document.body.classList.contains("table-bg-world"), () => { needsRebuild = true; });
+  } catch (err) {
+    /* 世界が描けなくても盤面は描き続ける */
+  }
   const seen = new Set();
   const seenShapes = new Set();
   // マス・ロックスロットの「形」は先に読む（この中だけ剥がすルールを外すため、
@@ -1981,6 +1989,7 @@ function disposeRenderer() {
   //   **次に落ちた報告で読めるようにする**（推測で「直った」と言わないため）。
   if (renderer) ctxFreedCount++;
   // 🔴 返すのが先、捨てるのが後（捨ててからだと renderer 越しに返せない）。
+  try { releaseGrayWorld(); } catch (err) {} // 【続き1157】死んだ文脈の絵を持ち越さない
   try { renderer?.forceContextLoss?.(); } catch (err) {}
   try { renderer?.dispose?.(); } catch (err) {}
   renderer = null;
@@ -2339,6 +2348,7 @@ function reconcileBoard3dActive() {
     trackedEls.clear(); // 追いかけ途中で止まっても残さない
     // 【続き1114】立体ペットをしまい、隠していた平面のペットを出し直す。
     try { releasePet3d(); } catch (err) {}
+    try { releaseGrayWorld(); } catch (err) {}
     lastStatsLogAt = 0;
     try { if (renderer) renderer.clear(); } catch (err) {}
   }

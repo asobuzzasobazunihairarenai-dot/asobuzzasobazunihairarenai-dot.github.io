@@ -4918,6 +4918,7 @@ insert into so7_shop_prices (item_key, cost) values
   ('background:1-hq', 150),
   ('background:2', 100),
   ('background:gray', 0),
+  ('background:world', 0),
   ('card-back:0', 0),
   ('card-back:1', 80),
   ('card-back:10', 80),

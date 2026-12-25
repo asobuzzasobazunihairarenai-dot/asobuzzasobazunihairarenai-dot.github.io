@@ -280,7 +280,7 @@ import {
   getCardBackSetColorVar,
 } from "./card-back-skins.js";
 import { openPlaymatPicker, registerPlaymatHelpers, getSelectedPlaymatPath, setSelectedPlaymatId } from "./playmat.js";
-import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundPath, setSelectedBackgroundId } from "./background.js";
+import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundPath, getSelectedFloorPath, setSelectedBackgroundId } from "./background.js";
 import { openPetPicker, registerPetHelpers, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc, pushMyPetToProfile } from "./pet-skins.js";
 // 【続き495】対戦開始前の紹介に出す段位バッジ（ランク戦のときだけ）。
 import { buildRankBadgeImage, rankName } from "./rank-badge.js";
@@ -768,7 +768,8 @@ function buildArena(steps = 0) {
   // なくJS側でinline styleとして敷く（他の実物画像アセットと同じ理由）。
   const backgroundBg = document.createElement("div");
   backgroundBg.className = "table-background-bg";
-  backgroundBg.style.backgroundImage = `url("${getSelectedBackgroundPath()}")`;
+  const floorPath = getSelectedFloorPath(); // 「色を失った世界」の時は床を敷かない（gray-world.js が描く）
+  if (floorPath) backgroundBg.style.backgroundImage = `url("${floorPath}")`;
   arena.appendChild(backgroundBg);
   // 【2026-12-25・続き1155】盤の下の影。マットと同じ置き方の透明な板で、box-shadow を
   // 外へ広げるだけ（詳しくは style.css の .playmat-shadow）。マットより**先に**足すので、

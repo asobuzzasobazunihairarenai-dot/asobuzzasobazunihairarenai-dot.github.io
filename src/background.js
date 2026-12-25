@@ -11,6 +11,10 @@ import { t } from "./ui-text.js";
 import { setThumbSrc } from "./image-thumbs.js"; // UI英語化フェーズ13
 
 export const BACKGROUND_OPTIONS = [
+  // 【続き1157】色を失った異世界（このゲームの舞台）。1枚の床ではなく、盤のまわりに立つ立体。
+  // world: true の背景は .table-background-bg を使わず、gray-world.js（WebGL）と
+  // style.css の body.table-bg-world（WebGL が無い時）が描く。絵は tools/make-gray-world.py が作る。
+  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world.webp", dark: true, world: true },
   // ユーザー指定の既定背景（assets/backgrounds/gray.webp、元は画像素材/背景/灰.webp）。
   // 選択保存の無い人はこれで開始する（下のselectedBackgroundId初期値＝"gray"）。
   { id: "gray", labelKey: "bg.gray", path: "assets/backgrounds/gray.webp" },
@@ -32,17 +36,25 @@ export const BACKGROUND_OPTIONS = [
 // 10〜15倍**あるので、既定には軽い方（167KB・ほぼ同じ構図）を置く。
 // ⚠ **既に自分で選んだ人の見た目は変わらない**（main.js の registerAppearanceApplier が
 //   `if (backgroundId)` で復元するため。変わるのは一度も選んでいない人だけ）。
-let selectedBackgroundId = "1";
+// 【続き1157】その後、既定を「色を失った世界」へ替えた（同じく、選んだことのない人だけ変わる）。
+let selectedBackgroundId = "world";
 
 // 【続き1156】背景が暗いかどうかを body に伝える。盤面のライト配色（theme-light-ingame）は
 // 「盤面のまわりは明るい」前提で文字を焦げ茶にしているので、暗い背景では**文字が沈んで読めない**
 // （続き1155 で既定を暗くした時に実際に起きた）。背景に直接書く文字だけを明るくするための印。
 // ⚠ 背景を足す時は、暗い絵なら BACKGROUND_OPTIONS に dark: true を付ける。
 function applyBackgroundTone() {
-  const dark = !!BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId)?.dark;
-  document.body?.classList.toggle("table-bg-dark", dark);
+  const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
+  document.body?.classList.toggle("table-bg-dark", !!option?.dark);
+  document.body?.classList.toggle("table-bg-world", !!option?.world);
 }
 applyBackgroundTone();
+
+// 盤の下に敷く床の絵。立体の世界を選んでいる時は床を敷かない（null）。
+export function getSelectedFloorPath() {
+  const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
+  return option.world ? null : option.path;
+}
 
 export function getSelectedBackgroundPath() {
   return BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId).path;
@@ -53,7 +65,8 @@ export function getSelectedBackgroundPath() {
 // プレースホルダー（対局終了ごとの通貨獲得額50、supabase_setup_so7.sqlの
 // so7_award_match_currency参照、が基準）。実際の値は後で調整すること。
 function getBackgroundCost(id) {
-  if (id === "gray") return 0; // 既定背景は無料
+  if (id === "world") return 0; // 既定背景は無料
+  if (id === "gray") return 0;
   if (id === "1") return 0;
   if (id === "1-hq") return 150;
   return 100;

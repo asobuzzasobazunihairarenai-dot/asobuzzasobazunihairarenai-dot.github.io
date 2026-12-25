@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-25",
     summary: [
+      "盤のまわりが「色を失った灰色の異世界」になりました",
       "「元祖1st EDITION」のカードの文が、リメイクと同じ言い回しになりました",
       "元祖1stの「青の宝玉　ラピスティア」が、手札２枚以上の相手を狙えます",
       "全部のカードの文の、細かな言い回しのゆれをそろえました",
@@ -65,6 +66,7 @@ export const CHANGELOG = [
       "盤面の背景が暗くなり、盤が浮かび上がって見えます",
     ],
     summaryEn: [
+      "The board now sits in a grey world that has lost its colors",
       "Original 1st EDITION card text now matches the remake's wording",
       "Original 1st's “Blue Jewel: Lapistia” can now target hands of 2 or more",
       "Tidied small wording differences across every card",
@@ -73,6 +75,7 @@ export const CHANGELOG = [
       "A darker table background makes the board stand out",
     ],
     items: [
+      "盤のまわりの背景に「色を失った世界」が加わりました。盤は高い石の台の上に載っていて、崩れた柱や橋、宙に浮いた岩を見下ろします。1枚の絵ではなく奥行きのある世界なので、カメラが動くと手前と奥がずれて見えます。まだ背景を選んだことがない方は、はじめからこの背景になります。すでに選んでいる方は今までどおりで、背景画像の選択からいつでも切り替えられます（無料）。",
       "「元祖1st EDITION」のカードの効果文を、リメイク版と同じ言い回しにそろえました（32枚）。「このカード」が「これ」に、「上記の到達時の効果」が「上記の到達効果」に、「相手プレイヤー全員」が「相手全員」になる、といった書き方の統一です。エターナルカード・ファーストカードの上に書かれている共通の文も、リメイクと同じように1行にまとめました。**効果そのものは1枚も変わっていません。**",
       "元祖1st EDITION の「青の宝玉　ラピスティア」の手札効果が、**手札が２枚以上**ある相手を狙えるようになりました（これまでは３枚以上）。リメイク版の「青のキューブ　セレスティア」と同じ条件にそろえたものです。",
       "全部のカード（129枚）の効果文を読み直して、言い回しのゆれをそろえました。「全て」は「すべて」に、「カードを２枚、あなたの手札に加える」は「カード２枚をあなたの手札に加える」に、「ロックしているカードを１枚」は「ロックしている１枚」に、といった細かな統一です。**どのカードも効果は変わっていません。**",
@@ -81,6 +84,7 @@ export const CHANGELOG = [
       "盤面の背景を、明るい灰色の石畳から暗い方へ変えました。盤とカードの色が背景に負けずに浮かび上がります。あわせて、画面の四隅をそっと暗くし、プレイマットの下に影を落としました（マットが床に置かれているように見えます）。**背景を自分で選んだことがある方の見た目は変わりません**——左下の自分の欄からいつでも選び直せます。",
     ],
     itemsEn: [
+      "Added a new table background, “Colorless World”. The board rests on a tall stone dais, looking down over broken pillars, crumbling bridges and floating rocks. It is a world with real depth rather than a flat picture, so near and far shift apart as the camera moves. If you have never chosen a background, this is now the default. If you have, nothing changes, and you can switch any time from the background picker (free).",
       "Aligned the effect text of the Original 1st EDITION cards with the remake's wording (32 cards): “this card” became “this”, “the effect on arrival above” became “the Arrival Effect above”, and so on. The shared line at the top of Eternal and First cards is now a single line, as in the remake. **No card's actual effect changed.**",
       "The Hand Effect of the Original 1st EDITION “Blue Jewel: Lapistia” can now target opponents holding **2 or more cards** (previously 3 or more), matching the remake's “Blue Cube: Celestia”.",
       "Reread the effect text of all 129 cards and evened out small wording differences — for example, where a count comes before the noun, and how a locked card is referred to. **No card's effect changed.**",
@@ -89,6 +93,7 @@ export const CHANGELOG = [
       "The table background is now a darker one instead of the pale grey stone, so the board and its cards stand out instead of competing with it. The corners of the screen are gently darkened as well, and the playmat now casts a shadow, so it reads as lying on a floor. **If you have ever picked a background yourself, nothing changes for you** — you can still swap it any time from your own panel at the bottom left.",
     ],
     devItems: [
+      "背景「色を失った世界」（gray-world.js）。tools/make-gray-world.py が Blender で、アプリの視点から見た高品質の1枚と粗い立体を同時に書き出し、端末ではその絵を立体へ映写するだけ（光・影・霧・ぼけは計算しない）。board-3d の場面に相乗りするので WebGL の文脈は増えず、自分からは1コマも描かせない（#348）。絵の視点から写らない面には、焼いておいた頂点の色を使う。",
       "カード効果文の表記ゆれの総点検（129枚・効果欄268・文559／重複を除くと320）。読点の位置だけが違う組は0件、同じ字で語順が違う組も0件。色と数を伏せて80%以上一致する125組を全部読み、本物のゆれは6件だった。① 数量詞の受け「カードを２枚、…加える」(10) ⇔「カード２枚を…加える」(18) ② 「ロックしているカード」(7) ⇔「ロックしている１枚」(5) ③ 「周囲以外の任意のマス」(2) ⇔「周囲以外のマス」(1) ④ 「それらをすべて公開する」(2) ⇔「それらを公開する」(2) ⑤ 漢字の「全て」(5・リメイクのみ) ⇔「すべて」(24) ⑥ 「あなたは手札を」(1) ⇔「あなたの手札を」(16)。①③④⑤⑥は多数派・短い方へ統一。②はユーザー判断で「ロックしている１枚」へ（「ロックカード」という新しい用語を作る案も検討したが、縮むのは1字だけで、ファースト／エターナル／通常カードと同じ形のため4つ目のカード種別に誤読される危険が残るので採らなかった）。ブラックキャットの「任意の枚数」だけは数詞にできないので「ロックしているカード」のまま残し、「枚数が1枚と決まっている時は『ロックしている１枚』、決まっていない時だけ『ロックしているカード』」という使い分けとして扱う（「公開する／オープンする」が例外0件で成立しているのと同じ形）。揺れに見えて使い分けだったもの: 公開する(6)/オープンする(29)は例外0件、「あなたの」/「自分の」(49)は主語が全員・相手全員・その相手の時だけ自分の、裏向きで置く/裏向きにするは別の動作。",
       "元祖1st の32枚（59欄）は、アーティファクト（claude.ai/artifact/C9AN6x1BQJJVRkUbEsrEkU）でユーザーに1枚ずつ承認をもらってから適用した。適用前に59欄すべてが現物と一致することを機械で照合（不一致0）。1st-red-poor-march は「捨ててから発動＝捨てた後の財力が判定基準」というユーザーの訂正を受けたが、文面は結果的に既存と同じだった。エターナル7枚の常時は、定型文2行を1行にまとめ、そのカード固有の常時能力（財力を1多く計算）は独立した行のまま残した（リメイクも固有能力は別の欄に置いているため）。ファースト7枚は定型文だけなので1行。日英の行数を全71欄で照合し、ちがい0。",
       "英語側にも同じゆれが3種類あった。(a) 定型文「This card cannot be targeted by other cards' effects.」がリメイク7（ブーストの白紙ファースト）・0th拡張1（我忘れの白き龍）・新3種1（惑う白龍の幼体）・元祖1st 14 に残っていた（日本語は全部「これは」）。(b) 「This card's hand effect can be used even while it is locked in a Lock Area.」(元祖1st 14) を「Its Hand Effect can be used even while this is locked.」へ（リメイクの「, and doing so does not discard it」は元祖1stの印字に無いので足さない）。(c) 「and reveal them all.」(2) を「and reveal them.」へ。英語で既に揃っていたもの: 「the Arrival Effect above」は全セット共通、「1 of your/their locked cards」も全セット共通、「opponent player」「all players」は0件。",
@@ -104,6 +109,7 @@ export const CHANGELOG = [
       "#1070 図鑑の文字。実測（スマホ横 844x390・スマホとして認識）で、ページの題 22.4px・戻る 27.2px・カード一覧のボタン 19.2px に対して一覧の項目が 13.12px＝ページで最小。中身の箱は画面の高さの4割しか使っておらず下に236px（PCは515px）空いていた。#codex-page の中だけ、見出し 16.8→20.8・折りたたみの見出し 15.2→18.4・項目 13.12→16.32 へ。ヘルプの窓（同じ一覧を使う）は箱の中なので触っていない。",
     ],
     devItemsEn: [
+      "“Colorless World” background (gray-world.js). tools/make-gray-world.py uses Blender to write one high quality picture from the app's own viewpoint plus a coarse mesh; the device only projects the picture onto the mesh (no lighting, shadows, fog or blur at runtime). It shares board-3d's scene, so no extra WebGL context, and it never requests a frame by itself (#348). Faces the picture could not see use vertex shades baked in advance.",
       "Full audit of wording consistency across card effect text (129 cards, 268 effect fields, 559 sentences / 320 after removing duplicates). Zero pairs differing only in comma placement; zero pairs with the same characters in a different order. All 125 pairs matching 80%+ after masking colors and numbers were read; six were genuine inconsistencies, listed in the Japanese note. Five were unified toward the majority or shorter form; the locked-card one was settled by the user in favour of the counted form. A “lock card” coinage was considered and rejected: it saves one character and risks reading as a fourth card type alongside First, Eternal and normal cards. The Faded Cat's “any number” cannot take a counted form, so it keeps the noun, and the pair is now a documented distinction rather than an inconsistency. Three apparent inconsistencies turned out to be real distinctions with zero exceptions.",
       "The 32 Original 1st cards (59 fields) were approved card by card by the user in an artifact before being applied; all 59 were machine-checked against the live file first (zero mismatches). For the 7 Eternal cards the two boilerplate lines became one, while each card's own always-on ability stayed on its own line. Japanese and English line counts were compared across all 71 fields (zero differences).",
       "The English text carried three of the same inconsistencies, all fixed; details in the Japanese note. Several others were already consistent across every set.",

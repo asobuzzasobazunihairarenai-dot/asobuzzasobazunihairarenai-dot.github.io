@@ -34988,3 +34988,15 @@ body.table-bg-dark #turn-round-counter {
   color: #d8cfba;
   text-shadow: 0 0 0.25rem rgba(0, 0, 0, 0.85);
 }
+
+/* 【続き1157】「色を失った世界」の控えの絵。WebGL の立体（gray-world.js）が出るまでと、
+   WebGL が使えない端末では、同じ視点の同じ絵を盤の後ろに敷く（カメラが定位置なら
+   立体と同じ見え方になる）。135% は tools/make-gray-world.py の OVER と同じ値。
+   ⚠ 2D表示は真上から見るので、斜めに見下ろした絵は合わない＝暗い地だけにする。 */
+body.table-bg-world .scene {
+  background: #131416 url("../assets/backgrounds/gray-world.webp") center / 135% 135% no-repeat;
+}
+body.table-bg-world.gray-world-on .scene,
+body.table-bg-world.diagnostic-flatten-3d .scene {
+  background-image: none;
+}
