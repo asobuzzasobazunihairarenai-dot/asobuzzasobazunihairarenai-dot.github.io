@@ -23,6 +23,7 @@ import {
 } from "./admin.js";
 import { 報告の縦向きを見直す } from "./report-portrait.js";
 import { setIconLabel } from "./ui-icons.js";
+import { onFlatten2dModeChange } from "./tablet-2d-mode.js";
 import { optionLabel } from "./card-effects.js"; // UI英語化フェーズ11
 import { setThumbSrc } from "./image-thumbs.js"; // #505: 小さく出す絵は小さい版を貼る
 // 🔴【続き882】【色者】の表（どのカードが色者か・白黒の効果）。色者が2枚になったので決め打ちをやめた。
@@ -25296,6 +25297,8 @@ void refreshSelfTitle();
 boardZoomButtonEl = buildBoardZoomButton();
 boardZoomRegisterButtonEl = buildBoardZoomRegisterButton();
 viewAnglePadEl = buildViewAnglePad();
+// 【#1082】ズームしたまま平面表示へ切り替えた時に、角度のつまみだけ残さない
+onFlatten2dModeChange(() => updateBoardZoomRegisterButtonPosition());
 handShuffleButtonEl = buildHandShuffleButton();
 applyViewportStage();
 render();
