@@ -55,6 +55,7 @@ import {
   isAutoProcessingEnabled,
   setAutoProcessingEnabled,
   isHandEffectUsableAnytime,
+  getHandEffectOptions,
   getMoveCandidates,
   getAnyCellWithCardCandidates,
   findSameColorDiscardCandidates,
@@ -372,6 +373,9 @@ import {
   // 🔴【続き830】表示専用。オンラインでは第三者の端末に委任の記録が無いので、合図から書き込む。
   noteRemoteDelegation,
   clearRemoteDelegation,
+  noteInterruptHold,
+  clearInterruptHold,
+  getInterruptHoldPlayer,
 } from "./effect-delegation.js";
 import { registerRecommendedViewHelper } from "./tablet-2d-warning.js";
 import { registerRenderHelpers, animateFirstCardsDealt, animateBoardFilled, shouldHoldRenderForDealing } from "./setup-animation.js";
@@ -517,6 +521,8 @@ import {
   onCursorPositionEvents,
   broadcastAnytimeCheckpoint,
   onAnytimeCheckpointEvents,
+  broadcastAnytimeHold,
+  onAnytimeHoldEvents,
   getSyncedIdentity,
   getGoogleAvatarUrl,
   fetchMyCustomAvatarUrl,
@@ -6751,6 +6757,42 @@ async function delegateToPlayerForEffect__inner(player, taskType, taskArg) {
   restorePriorityToCurrentTurn(turnPlayer); // 【#567】ターンが進んでいたら今の人へ
   return result;
 }
+// 【#1098・続き1192】🔴 **選ぶ画面の持ち主（activeEffectPicker）は1つしかない。**
+//   自分の効果で選んでいる最中に頼まれた選択を始めると、自分の方が上書きで消え、
+//   その効果は永久に終わらない（試練の儀式の「置くマス」が消えて、儀式が止まった）。
+//   ⇒ 自分の効果が終わるまで、頼まれた方を待たせる。
+// ⚠ 自分も誰かの返事を待っている時は待たない（お互いに待って止まるのを避ける）。
+function 自分の処理が先か() {
+  if (activeEffectPicker || isCellConfirmOpen()) return "picker";
+  if (getEffectDelegationTarget()) return null;
+  return isHandEffectBusy() || arrivalEffectProcessingDepth > 0 ? "effect" : null;
+}
+const 選択なしで待つ上限ms = 20000; // 選ぶ画面が出ないまま効果の旗だけ残っている時の保険
+async function 自分の処理が終わるまで待つ(期限) {
+  const 始め = Date.now();
+  let 最後に選んでいた = 始め;
+  for (;;) {
+    const 理由 = 自分の処理が先か();
+    if (!理由) break;
+    const 今 = Date.now();
+    if (理由 === "picker") {
+      最後に選んでいた = 今;
+      // 期限を過ぎたら、いつもの時間切れと同じ決まりで自分の分を選ぶ（頼んだ側が諦める前に終わらせる）。
+      if (期限 && 今 > 期限) {
+        try {
+          if (isCellConfirmOpen()) acceptOpenCellConfirm();
+          if (activeEffectPicker) performPriorityTimeoutAutoAction();
+        } catch (err) {
+          console.error("own picker auto-resolve failed", err);
+        }
+      }
+    } else if (今 - 最後に選んでいた > 選択なしで待つ上限ms) break;
+    await wait(200);
+  }
+  const waited = Date.now() - 始め;
+  if (waited > 150) logAction("diag-delegate", { phase: "receiver-waited", waited });
+  return waited;
+}
 // 受け手側: 自分宛ての委任リクエストが届いたら、このクライアント（＝対象プレイヤー
 // 本人の画面）で実際に解決し、結果を送り返す。
 // 委任リクエストの重複対策（ユーザー不具合報告#4「パーティで優先権が戻らない」の対策）。
@@ -6878,7 +6920,7 @@ onArrivalDelegateResolvedEvents(({ requestId }) => {
     console.error("clearRemoteDelegation failed", err);
   }
 });
-onArrivalDelegateRequestEvents(({ player, taskType, requestId, taskArg }) => {
+onArrivalDelegateRequestEvents(async ({ player, taskType, requestId, taskArg }) => {
   // 🔴【続き830】**まず、誰が選んでいるかを控える**（表示だけ）。この合図は全員に届いていて、
   //   宛先でない人は下で読み飛ばしていた＝第三者の画面には何も出ていなかった。
   //   ⚠ 観戦者より**前**に書く（観戦している人にも「今は誰の時間か」は見せたい）。
@@ -6905,7 +6947,10 @@ onArrivalDelegateRequestEvents(({ player, taskType, requestId, taskArg }) => {
   const hasDeadline = isTurnTimerEnabled();
   // 【2026-09-27】1回だけ計算して使い回す（基本時間に連動＝呼ぶたびに設定が変わりうるため、
   // 期限の時刻と setTimeout の長さがずれないように同じ値を使う）。
-  const deadlineMs = delegationReceiverDeadlineMs();
+  // 【#1098】先に自分の効果を終わらせる。待ったぶんは期限から引く（頼んだ側が先に諦めないように）。
+  const 全部の期限 = delegationReceiverDeadlineMs();
+  const 待った = await 自分の処理が終わるまで待つ(hasDeadline ? Date.now() + 全部の期限 - 35000 : 0);
+  const deadlineMs = Math.max(20000, 全部の期限 - 待った);
   delegationDeadlineAt = hasDeadline ? Date.now() + deadlineMs : 0;
   // 発火予定の時刻を渡す。実際の発火がこれより大きく遅れていたら「端末が眠っていた」＝頼んだ側は
   // もう諦めている、と分かる（closeExpiredDelegationUi の TOO_LATE 参照）。
@@ -7195,6 +7240,20 @@ document.addEventListener(
     //   書き換えるので、この1回が数百ミリ秒になる（実測: 燃えている間の2回で1.4秒ぶん）。
     //   isBoardCoveredByOtherScreen() はクラスを見るだけで先に真を返せるので、先に置く。
     if (isBoardCoveredByOtherScreen() || isCellConfirmOpen() || isBlockingBackdropVisible()) return;
+    // 【#1098】相手が割り込んでいる間は、盤面と手札から新しいことを始めない。
+    //   ⚠ その割り込みから自分に選択が来た時（activeEffectPicker）は、ふつうに選べる。
+    //   ⚠ 当たり判定は elementsFromPoint で見る（傾いた盤では e.target が盤の外の物になることがある＝教訓4）。
+    if (
+      !activeEffectPicker &&
+      getInterruptHoldPlayer() &&
+      !e.target.closest?.("button, #option-area") &&
+      document.elementsFromPoint(e.clientX, e.clientY).some((el) => el.closest(".cell, .hand-card, .piece, .board-card, .stack"))
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      showQuickNote(t("game.waitingChoice", { name: getPlayerName(getInterruptHoldPlayer()) }));
+      return;
+    }
     if (!activeEffectPicker) {
       // ユーザー要望2026-08-17「相手のアバターをクリックすると『このプレイヤーのエモートを
       // 非表示』的なボタンが出るようにしたい」。選択待ち(activeEffectPicker)中は手品師の技等の
@@ -13016,7 +13075,40 @@ function getArrivalCancelHandTokensFor(player) {
   );
 }
 
-function closeAnytimeInterruptModal() {
+// 【#1098・続き1192】割り込みを考えている／使っている間、番の人を待たせる（オンラインだけ）。
+//   報告「志炎のカードを使ったら、相手の試練の儀式が終わっていた」——窓は本人の画面にしか
+//   出ないので、相手は知らずに次の移動を始めていて、2つの処理が同時に走っていた。
+let 割り込みの待ちの合図 = null;
+function 割り込みで待たせる() {
+  if (!isOnlineMode() || isSpectatingGame() || getState().turnPlayer === getSelfSeat()) return;
+  if (割り込みの待ちの合図) return;
+  const 知らせる = () => broadcastAnytimeHold({ player: getSelfSeat(), on: true });
+  知らせる();
+  割り込みの待ちの合図 = setInterval(知らせる, 4000);
+}
+function 割り込みの待ちを解く() {
+  if (!割り込みの待ちの合図) return;
+  clearInterval(割り込みの待ちの合図);
+  割り込みの待ちの合図 = null;
+  broadcastAnytimeHold({ player: getSelfSeat(), on: false });
+}
+// 窓が出ただけで待たせるのは【志炎】だけ。スリカエ等は宣言のたびに窓が出るので、毎回待たせると遅くなる。
+function isSameColorInterruptCard(cardId) {
+  return (getHandEffectOptions(cardId) ?? []).some((o) => o?.requiresOpponentSameColorHandEffect);
+}
+onAnytimeHoldEvents(({ player, on }) => {
+  if (!player || (player === getSelfSeat() && !isSpectatingGame())) return;
+  if (on) {
+    if (getInterruptHoldPlayer() !== player) logAction("diag-anytime-hold", { player });
+    noteInterruptHold(player);
+  } else {
+    clearInterruptHold(player);
+    render(); // 止めていた自動の進行・ターン終了ボタンを動かし直す
+  }
+});
+
+function closeAnytimeInterruptModal(待たせたまま = false) {
+  if (!待たせたまま) 割り込みの待ちを解く();
   clearTimeout(anytimeInterruptTimer);
   anytimeInterruptTimer = null;
   clearInterval(anytimeInterruptCountdownTimer);
@@ -13175,7 +13267,7 @@ function showAnytimeInterruptModal(player, tokens) {
       // 誰かがこのチェックポイントで割り込んだら、待ち行列の残り（他プレイヤー分）は
       // 打ち切る——割り込みで状況自体が変わるため、古い前提のまま続けても意味が無い。
       anytimeInterruptQueue = [];
-      closeAnytimeInterruptModal();
+      closeAnytimeInterruptModal(true); // 効果が終わるまで、相手を待たせたままにする（#1098）
       render();
       // ユーザー報告（続き83）「相手のターン中にスリカエで割り込んだ時、使用後に
       // 相手に優先権が戻らず自分のタイムアウトをただ待つ状況になった」の原因:
@@ -13188,6 +13280,7 @@ function showAnytimeInterruptModal(player, tokens) {
       if (turnPlayer) transferPriorityTo(player);
       runAutoHandEffect(token.cardId, token.id, player).finally(() => {
         if (turnPlayer) restorePriorityToCurrentTurn(turnPlayer); // 【#567】
+        割り込みの待ちを解く();
         // 【#491・#500】待っている側（ロック宣言）へ「割り込まれた」ことを知らせる。
         settleAnytimeWindowWaiters(true);
       });
@@ -13262,6 +13355,7 @@ function showAnytimeInterruptModal(player, tokens) {
   document.body.appendChild(modal);
   anytimeInterruptModalEl = modal;
   takeAnytimeInterruptPriority(player); // 出している間はこの席が考える番
+  if (tokens.some((tk) => isSameColorInterruptCard(tk.cardId))) 割り込みで待たせる();
   anytimeInterruptTimer = setTimeout(() => {
     closeAnytimeInterruptModal();
     advanceAnytimeInterruptQueue();
@@ -13830,6 +13924,7 @@ async function runAutoHandEffect(cardId, cardTokenId, player) {
     return false;
   }
   setHandEffectBusy(true);
+  if (player === getSelfSeat()) 割り込みで待たせる(); // 【#1098】相手の番に使った時だけ効く
   // 🔴 【#483】「CPUのリトルマウスの割り込みモーダルが私にも表示されています」。
   //   原因は #471（ヴィвィアン）と同じ**ピッカーの持ち主が空**。手札効果のピッカーも
   //   owner を渡していなかったので、`isCpuSelectingNow(undefined)` が
@@ -14003,6 +14098,7 @@ async function runAutoHandEffect(cardId, cardTokenId, player) {
     //   志炎者7枚の【志炎】が「相手が同色の手札効果を使った直後」に出せるようになる。
     //   ⚠ 色が分からない時は null（＝今までどおり種類だけの窓）。
     fireAnytimeCheckpoint(player, "hand-effect", null, getCardDefinition(cardId)?.color ?? null);
+    割り込みの待ちを解く();
     render();
   }
 }
@@ -14512,7 +14608,7 @@ function flushPendingDiffArrivalTriggers() {
   logAction("diag-diff-arrival-flush", { count: items.length, skippedSameChain: skipped });
   for (const item of items) {
     if (item.kind === "card") maybeTriggerCardArrivalForCard(item.dropTarget, item.cardId, item.faceUp, true, item.respectPieceSuppression);
-    else if (item.kind === "exposed") maybeTriggerCardArrivalForExposedCard(item.location, true, item.prevTopTokenId);
+    else if (item.kind === "exposed") maybeTriggerCardArrivalForExposedCard(item.location, true, item.prevTopTokenId, item.積んだ時の上);
   }
 }
 
@@ -15218,12 +15314,16 @@ function maybeTriggerCardArrivalForCard(dropTarget, cardId, faceUp, fromDiff = f
 // 試練の儀式のようにスタックの一番下（や中間）のカードを回収しても、駒が触れている一番上は
 // 変わらない＝新しい接触ではないので到達しない。prevTopTokenId が渡され、動いた後も一番上の
 // トークンidが変わっていなければ（＝一番上が入れ替わっていなければ）発動しない。
-function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevTopTokenId = undefined) {
+// 積んだ時の上（省略可）【#1097・続き1192】: 後回しにした時点で一番上だった札。流す時に違う札が
+//   一番上なら、その札は**後から置かれた物**で、到達はもう済んでいる（白の塔の効果が2回出た）。
+function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevTopTokenId = undefined, 積んだ時の上 = undefined) {
+  const マスか = !!location && (location.zone === "cell" || location.zone === "lock");
+  const いまの上 = 積んだ時の上 !== undefined ? 積んだ時の上 : マスか ? findTopCardAt(location)?.id ?? null : null;
   // キュー化第一歩: 効果チェーン処理中に来た差分由来トリガは溜めてdepth0でflush（二重発火防止）。
   // この差分経路(fromDiff=true)はremote-move-animatorが投げっぱなしで呼ぶ＝戻り値をawaitしないため、
   // 遅延してPromise.resolve()を返しても待ち合わせは壊れない（#85のawaitはfromDiff=falseの別経路）。
   if (fromDiff && arrivalEffectProcessingDepth > 0) {
-    到達を行列へ積む({ kind: "exposed", location, prevTopTokenId });
+    到達を行列へ積む({ kind: "exposed", location, prevTopTokenId, 積んだ時の上: いまの上 });
     logAction("diag-diff-arrival-defer", { kind: "exposed", location, depth: arrivalEffectProcessingDepth });
     return Promise.resolve();
   }
@@ -15245,7 +15345,7 @@ function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevT
   // 🔴【続き811】委任だけでなく**誰かが選んでいる最中は全部**あとで流す（上の判定を参照）。
   const 待つ理由 = 到達を今は始められない理由();
   if (待つ理由) {
-    到達を行列へ積む({ kind: "exposed", location, prevTopTokenId });
+    到達を行列へ積む({ kind: "exposed", location, prevTopTokenId, 積んだ時の上: いまの上 });
     logAction("diag-arrival-defer", {
       kind: "exposed",
       location,
@@ -15258,7 +15358,8 @@ function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevT
   // 診断（到達コンボ不発の調査）: パーティ等で上のカードが取り除かれ、下のカードが露出
   // した時にこの経路が実際に呼ばれ、駒がいて・表向きのカードを見つけて到達を起こせるかを
   // 記録する。ユーザー報告「パーティを取って露出したジャンプ台の到達効果が起きない」用。
-  const top = location && (location.zone === "cell" || location.zone === "lock") ? findTopCardAt(location) : null;
+  const top = マスか ? findTopCardAt(location) : null;
+  const 後から置かれた = マスか && 積んだ時の上 !== undefined && (top?.id ?? null) !== 積んだ時の上;
   // #152: 一番上が入れ替わっていない（＝抜けたのは一番下/中間のカードで、駒が触れている
   // 一番上のカードは変わっていない）なら、新しい接触ではないので到達しない。
   const topUnchanged = prevTopTokenId !== undefined && !!top && top.id === prevTopTokenId;
@@ -15297,8 +15398,9 @@ function maybeTriggerCardArrivalForExposedCard(location, fromDiff = false, prevT
     prevTopTokenId: prevTopTokenId ?? null,
     topUnchanged,
     prevTopStillHere,
+    後から置かれた,
   });
-  if (topUnchanged) return Promise.resolve();
+  if (topUnchanged || 後から置かれた) return Promise.resolve();
   // 【#997】上に積まれただけ＝露出していない（上の長いコメント参照）。
   if (prevTopStillHere) return Promise.resolve();
   if (!location || (location.zone !== "cell" && location.zone !== "lock")) return Promise.resolve();
@@ -24454,6 +24556,7 @@ function isEndTurnDisabledNow(state) {
   if (!state.turnPlayer) return true;
   if (isOnlineMode() && getSelfSeat() !== state.turnPlayer) return true;
   if (isOnlineMode() && state.priorityPlayer && getSelfSeat() !== state.priorityPlayer) return true;
+  if (getInterruptHoldPlayer()) return true; // 【#1098】相手が割り込んでいる間
   return false;
 }
 // 続き75診断ログ用: computeShouldEmphasize()の結果（true/falseの二値）が前回の

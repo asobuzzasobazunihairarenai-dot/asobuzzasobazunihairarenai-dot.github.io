@@ -9397,6 +9397,29 @@ body.is-phone-device .shop-item-buy {
   align-items: center;
   justify-content: center;
 }
+/* 【続き1193】ショップのパック（袋）。黒い方は「まだ売っていない」姿で、箱の黒と同じ色。 */
+.shop-pack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(78%, 11rem);
+  aspect-ratio: 100 / 108;
+  background: center / 100% 100% no-repeat #0d0b09;
+  box-shadow: 0 0.5rem 1.2rem rgba(0, 0, 0, 0.55);
+}
+.shop-pack.is-secret {
+  color: rgba(251, 191, 36, 0.85);
+  font: 700 3.2rem / 1 sans-serif;
+  text-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.6);
+  background: linear-gradient(105deg, #0d0b09 30%, #2b2622 48%, #0d0b09 64%);
+  clip-path: polygon(0 3%, 5% 0, 10% 3%, 15% 0, 20% 3%, 25% 0, 30% 3%, 35% 0, 40% 3%, 45% 0, 50% 3%, 55% 0, 60% 3%, 65% 0, 70% 3%, 75% 0, 80% 3%, 85% 0, 90% 3%, 95% 0, 100% 3%, 100% 100%, 0 100%);
+}
+body.is-phone-device .shop-pack {
+  height: 78%;
+}
+body.is-phone-device .shop-pack.is-secret {
+  font-size: calc(2.2rem / var(--stage-scale, 1));
+}
 /* 天面（蓋）のハテナ。⚠ **面そのものの子**なので、箱と一緒に回る。 */
 .shop-comingsoon-q {
   position: absolute;

@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "ショップの最初の棚が「カード」に。箱とパックを並べました",
       "覚醒と激昂の音が新しくなりました",
       "「あと1色！」と、ゲートの光の門が破れる音を新しくしました",
       "ゲート侵攻の門が、キューブの光のオーラでできた門になりました",
@@ -86,6 +87,7 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "The first shop shelf is now \"Cards\", with boxes and packs side by side",
       "New sound when a player awakens or becomes enraged",
       "New sounds for \"One color to go!\" and for the gate of light breaking",
       "The gate in a Gate Invasion is now made of your cube's glowing aura",
@@ -115,6 +117,7 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "ショップの最初の棚を「カードの箱」から「カード」に変え、箱とパックを並べて置きました。どちらもまだ準備中です。",
       "ロックが4色・6色そろって顔が大きく出る瞬間に、オーラが立ちのぼるような音が鳴るようになりました。",
       "6色そろって残り1色になった時は、だんだん高まって、光がそろう瞬間に一撃が来る音になりました。ゲートの光の門が破れる時は、光がはじけて散っていく音になりました。",
       "ゲートに侵攻すると、守る人のキューブと同じ色の光が湯気のように立ちのぼって門の形になり、真ん中にキューブの紋章が浮かびます。2度打たれて光が漏れ、破れると色のついた湯気になって散っていきます。",
@@ -144,6 +147,7 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "The first shop shelf changed from \"Card boxes\" to \"Cards\", and it now shows boxes and packs side by side. Both are still coming soon.",
       "When a player locks 4 or 6 colors and their face fills the screen, you now hear an aura surging upward.",
       "When you are one color away from winning, the sound now builds up and lands exactly as the lights come together. When a gate of light breaks, you hear it burst and scatter.",
       "When a gate is invaded, light in the defender's cube color rises like steam and takes the shape of a gate, with the cube's crest glowing in the middle. It is struck twice, light leaks through, and it breaks apart into drifting colored mist.",
@@ -173,6 +177,9 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "オンライン対戦で、相手の番に【志炎】で割り込むと、相手の効果が止まることがあった",
+      "足元にめくれたカードの到達効果が、2回起きることがあった",
+      "最後のロックの演出と勝利の演出が重なって出ていた",
       "最初の画面を何度もタップすると、画面が黒くなることがあった",
       "スマホで、フレンド・贈り物・ランク戦の説明の窓の字が小さすぎたのを直しました",
       "フレンドに贈り物をする窓で、名前が出ず、贈れなかったのを直しました",
@@ -216,6 +223,9 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Online, interrupting with a Shien card on another player's turn could freeze that player's effect",
+      "An arrival effect could trigger twice when a card was revealed under your piece",
+      "The final lock scene and the victory scene played on top of each other",
       "Tapping the first screen repeatedly could turn the screen black",
       "Fixed tiny text on phones in the friends, gift and ranked-match info windows",
       "Fixed the gift window not showing friends' names, which made gifts impossible to send",

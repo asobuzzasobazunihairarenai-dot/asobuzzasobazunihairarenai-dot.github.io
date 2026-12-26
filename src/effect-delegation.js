@@ -93,12 +93,31 @@ export function clearRemoteDelegation(requestId) {
   遠くの委任 = null;
   notifyChange();
 }
+// 【#1098・続き1192】相手が割り込みを考えている／使っている間の「待ち」。
+//   オンラインでは割り込みの窓は本人の画面にしか出ないので、番の人は知らずに先へ進めていた。
+//   ⚠ 本人が数秒おきに送り直す。途切れたら待ちは自然に解ける（通信が切れても止まり続けない）。
+const HOLD_STALE_MS = 13000;
+let 割り込みの待ち = null; // { player, at }
+export function noteInterruptHold(player) {
+  const 新しい = getInterruptHoldPlayer() !== player;
+  割り込みの待ち = { player, at: Date.now() };
+  if (新しい) notifyChange();
+}
+export function clearInterruptHold(player) {
+  if (割り込みの待ち?.player !== player) return;
+  割り込みの待ち = null;
+  notifyChange();
+}
+export function getInterruptHoldPlayer() {
+  return 割り込みの待ち && Date.now() - 割り込みの待ち.at <= HOLD_STALE_MS ? 割り込みの待ち.player : null;
+}
+
 // いま「誰かの選択を待っている」なら、その人の席。表示だけに使う。
 export function getWaitingOnPlayer() {
   const 手元 = getEffectDelegationTarget();
   if (手元) return 手元;
   if (遠くの委任 && Date.now() - 遠くの委任.at <= STALE_MS) return 遠くの委任.player;
-  return null;
+  return getInterruptHoldPlayer();
 }
 
 // 何の処理を委ねているか（記録・診断用）。表示には使っていない。

@@ -13,7 +13,7 @@
 // 閉じるのは右上の✕ボタンのみ。各カードの画像は各モジュールのgetXShopItems()が返す
 // imagePathをそのまま使う。
 
-import { getCachedUser, getMyCurrencyBalance, isItemUnlocked, purchaseItem } from "./online.js";
+import { getCachedUser, isAdminUser, getMyCurrencyBalance, isItemUnlocked, purchaseItem } from "./online.js";
 import { setIconLabel } from "./ui-icons.js";
 import { refreshCurrencyDisplay } from "./currency-display.js";
 import { SHOP_CATEGORIES, getShopCompletionStats } from "./shop-content.js";
@@ -170,7 +170,16 @@ function buildItemCard(item) {
     //   ⚠ `filter: brightness(0)` で黒くするのは**禁じ手**——箱は preserve-3d なので
     //     filter は枝ごと2Dに潰す（教訓1。このリポジトリで2回踏んでいる）。
     thumb.classList.add("shop-thumb-comingsoon");
-    const box = buildDeckBox3d({ edge: "#0d0b09" }, { size: 110 });
+    // 【続き1193】パック。開けられる人（管理者）には本物の袋、ほかの人には黒い袋とハテナ。
+    if (item.pack) {
+      const 袋 = document.createElement("div");
+      袋.className = "shop-pack" + (isAdminUser() ? "" : " is-secret");
+      if (isAdminUser()) 袋.style.backgroundImage = 'url("assets/ui-v2/pack-0th-face.webp")';
+      else 袋.textContent = "?";
+      袋.setAttribute("aria-hidden", "true");
+      thumb.appendChild(袋);
+    }
+    const box = item.pack ? null : buildDeckBox3d({ edge: "#0d0b09" }, { size: 110 });
     if (box) {
       // 天面（蓋）にハテナを載せる。⚠ 面そのものに足す（箱の外に置くと一緒に回らない）。
       const lid = box.querySelector(".deck-box-face.is-front");
@@ -288,7 +297,16 @@ function buildItemCard(item) {
 
   const footer = document.createElement("div");
   footer.className = "shop-item-card-footer";
-  if (item.comingSoon) {
+  if (item.pack && isAdminUser()) {
+    const 開く = document.createElement("button");
+    開く.type = "button";
+    開く.className = "shop-item-buy";
+    開く.textContent = t("shop.openPack");
+    開く.addEventListener("click", () => {
+      void import("./card-pack-ui.js").then((m) => m.openCardPackPanel(true)).catch((err) => console.error("card-pack-ui load failed", err));
+    });
+    footer.appendChild(開く);
+  } else if (item.comingSoon) {
     // 🔴【続き977】まだ売っていない品は**押せるボタンを作らない**（押せない約束を
     //   残さない＝#729 の家族）。値段も決まっていないので、1行だけ静かに置く。
     const 準備 = document.createElement("div");

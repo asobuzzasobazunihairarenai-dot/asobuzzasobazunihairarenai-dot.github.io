@@ -33,7 +33,7 @@ import {
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
 import { onLangChange } from "./i18n.js"; // 【B-2】上端の1行を言語切替で貼り直す
 import { runGateInvasionsIfNeeded } from "./gate-invasion.js";
-import { onEffectDelegationChange, getWaitingOnPlayer } from "./effect-delegation.js"; // 続き626・830・831
+import { onEffectDelegationChange, getWaitingOnPlayer, getInterruptHoldPlayer } from "./effect-delegation.js"; // 続き626・830・831
 import { isGateInvasionQueueActive, registerOnGateInvasionQueueDrained } from "./gate-invasion-modal.js";
 import { playSound } from "./sound.js";
 import { announceHandPickups } from "./hand-announcer.js";
@@ -1013,6 +1013,7 @@ function ensureSkipButton() {
   skipButtonEl.id = "phase-automation-skip-button";
   skipButtonEl.textContent = t("phaseautomation.L624");
   skipButtonEl.addEventListener("click", () => {
+    if (getInterruptHoldPlayer()) return; // 【#1098】相手が割り込んでいる間
     // 【総点検2026-09-06】次のフェイズの開始が（演出・お知らせ待ちで）予約されている間は、
     // currentPhase が前のフェイズのまま残るのでこのボタンも押せてしまう。advancePhase() は
     // currentPhase から次を計算するので二重に進みはしないが、「もう終わったフェイズを
@@ -1769,7 +1770,8 @@ export function reconcilePhaseAutomation() {
   if (isArrivalBusyNow()) return;
   // 🔴🔴【#942/#954・続き988】色者などの見せ場が中央に出ている間は進めない（上の箱）。
   // ⚠ clearPhase() はせず**待つだけ**（上の3つと同じ形。表示のちらつきを避ける）。
-  if (中央の見せ場で待つか()) {
+  // 【#1098】相手が割り込みを考えている／使っている間も進めない（途切れれば自然に解ける）。
+  if (中央の見せ場で待つか() || getInterruptHoldPlayer()) {
     scheduleReconcileRetry();
     return;
   }

@@ -56,6 +56,7 @@ let celebrationSafetyTimer = null;
 import { isFlightAnimationDisabled } from "./motion-prefs.js";
 import { isTouchPrimaryDevice } from "./device-detect.js";
 import { getState } from "./state.js";
+import { waitForBoardAnimation } from "./anim-gate.js";
 // カメラは cinematic-camera.js（import を1つも持たない葉モジュール）から直に使う。
 // ただし「この要素を画面の中央へ」の計算は main.js 側にしか無いので、そこだけ登録で受け取る
 // （main.js を import すると循環 import になる＝続き573 で実際に TDZ で落ちている）。
@@ -325,6 +326,9 @@ export async function playVictoryCelebration(player, opts = {}) {
     // --- WAIT: 操作を止め、BGMを短くフェードダウンして間を作る ---------------------
     stage("WAIT");
     document.body.classList.add("victory-celebration-active");
+    // 【#1096・続き1192】最後のロックの鎖（約2.3秒）が終わってから始める。同時に出ていて、
+    //   何が起きているか分からなかった。⚠ 上限つき（演出の印が残っても、勝利は必ず始まる）。
+    await waitForBoardAnimation(2800);
     try { stopGameBgm(ms(BASE.hush)); } catch (e) {}
     root.classList.add("is-hushed");
     if (!light) 石の駒 = turnSelfPieceToStone(root, player);

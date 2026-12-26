@@ -816,6 +816,15 @@ export function broadcastAnytimeCheckpoint(payload) {
     broadcastChannel.send({ type: "broadcast", event: "anytime_checkpoint", payload });
   }
 }
+// 【#1098・続き1192】割り込みを考えている／使っている間、ほかの人の画面を待たせる合図。
+//   状態は変えない（anytime_checkpoint と同じ、クライアント同士の直接の合図）。
+let anytimeHoldEventListeners = [];
+export function onAnytimeHoldEvents(fn) {
+  anytimeHoldEventListeners.push(fn);
+}
+export function broadcastAnytimeHold(payload) {
+  broadcastChannel?.send({ type: "broadcast", event: "anytime_hold", payload });
+}
 // 続き78: エモート機能（emote.js）。ユーザー要望「押すと相手の画面の自分のアバターから
 // その言葉が吹き出しで出る」。状態は一切変えない見た目だけの合図で、hand_effect_use等と
 // 同じパターン（so7-apply-action.ts等のEdge Functionは経由しない）。
@@ -4709,6 +4718,9 @@ function subscribeToGame(gameId, { announceJoin = false } = {}) {
     // 「いつでも使える」割り込みチェックポイントの通知（broadcastAnytimeCheckpoint参照）。
     .on("broadcast", { event: "anytime_checkpoint" }, ({ payload }) => {
       for (const fn of anytimeCheckpointEventListeners) fn(payload);
+    })
+    .on("broadcast", { event: "anytime_hold" }, ({ payload }) => {
+      for (const fn of anytimeHoldEventListeners) fn(payload);
     })
     // エモートの通知（broadcastEmote参照）。
     .on("broadcast", { event: "emote" }, ({ payload }) => {

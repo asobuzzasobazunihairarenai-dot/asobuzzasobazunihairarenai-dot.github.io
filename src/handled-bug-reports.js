@@ -1531,6 +1531,8 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
   1090, 1091,
   //   #1092 めくった足元の到達が、全部めくり終わるまで起きなかった。
   1092,
+  //   #1096 勝利の演出が分かりにくい（最後のロックの鎖と、勝利の演出の頭が重なっていた）。
+  1096,
   // ── 2026-12-26（続き1175）── いずれもユーザー本人の報告。
   //   #1085 ペットが駒の上を歩いて見えた。
   1085,
@@ -1820,6 +1822,19 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-26（続き1192）──────────────────────────────────────
+  1097: {
+    ja:
+      "直しました。足元で表向きになった白いカードの効果は、その場で1回だけ起きるのが正しい動きです。順番待ちの列に同じ場所の到達が残っていて、効果が全部終わった後に、もう一度起きていました。後から置かれたカードには、残っていた分を使わないようにしました。知らせてくださって、ありがとうございます！",
+    en:
+      "Fixed. The effect of the white card revealed under your piece should happen only once. A leftover arrival for the same space was still waiting in line, so the effect happened again after everything else had finished. Leftovers are no longer applied to a card that was placed later. Thank you for telling us!",
+  },
+  1098: {
+    ja:
+      "直しました。あなたが【志炎】のカードを使っている間も、相手の画面では先へ進めてしまい、試練の儀式が同時に始まっていました。そこへあなたのカードの選択が割り込んで、儀式の「置く場所を選ぶ」画面が消え、そのまま止まっていました。いまは、割り込みが終わるまで相手が待つようになり、選ぶ画面が重なって消えることもありません。くわしい報告のおかげで原因が分かりました。ありがとうございます！",
+    en:
+      "Fixed. While you were using your Shien card, your opponent could still move on, so their Trial Ritual started at the same time. The choice from your card then replaced the ritual's \"choose a space\" screen, and the ritual froze. Your opponent now waits until your interruption is finished, and one choice can no longer wipe out another. Your report helped us find the cause. Thank you!",
+  },
   // ── 2026-12-26（続き1187）──────────────────────────────────────
   1093: {
     ja:

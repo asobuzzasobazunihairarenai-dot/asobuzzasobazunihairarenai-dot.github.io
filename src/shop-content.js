@@ -25,9 +25,12 @@ export const SHOP_CATEGORIES = [
   //     続き974 で 1st をパックから外したので、**箱が唯一の入手経路**になる。
   //   ⚠ `comingSoon: true` の品は**買えない**（shop.js が値段のボタンを作らない）。
   //     値段もまだ決めない——決まっていない数字を出す方が不親切。
-  { key: "box", labelKey: "shop.cat.box", items: [
+  // 【続き1193】ユーザー案「冒頭は『カードの箱』ではなく『カード』にして、箱とパックを並べる」。
+  //   パックを開ける画面はまだ管理者だけなので、ほかの人には箱と同じ「準備中」で出す（shop.js）。
+  { key: "cards", labelKey: "shop.cat.cards", items: [
     { itemKey: "box-old0th", labelKey: "shop.item.boxOld0th", cost: null, comingSoon: true, cardSet: "old0th" },
     { itemKey: "box-1st", labelKey: "shop.item.box1st", cost: null, comingSoon: true, cardSet: "1st" },
+    { itemKey: "pack-ex0", labelKey: "shop.item.packEx0", cost: null, comingSoon: true, pack: true },
   ] },
   { key: "piece-skin", labelKey: "shop.cat.pieceSkin", items: getSkinShopItems() },
   { key: "card-back", labelKey: "shop.cat.cardBack", items: getCardBackShopItems() },
