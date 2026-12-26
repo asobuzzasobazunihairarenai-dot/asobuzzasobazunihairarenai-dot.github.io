@@ -172,7 +172,7 @@ const thin = (list) => (slow ? list.filter((_, i) => i % 2 === 0) : list);
 // box: 中心から [左右, 上, 下] へ何マスぶん描くか。draw(ctx, ms, onBoard, upright) を毎コマ呼ぶ。
 // sharp: 細かさの倍率（カメラが寄る演出は大きく、ぼけた光だけの演出は小さく）。
 // track: いまの {x, y, cell} を返す関数（任意）。演出の途中でカメラが動いても、盤に貼り付いたままにする。
-function stage({ x, y, cell, squash, box: [side, up, down], life, track, sharp = 1 }, draw) {
+function stage({ x, y, cell, squash, box: [side, up, down], life, track, sharp = 1, host = null }, draw) {
   const w = Math.ceil(cell * side * 2);
   const h = Math.ceil(cell * (up + down));
   const canvas = document.createElement("canvas");
@@ -186,7 +186,8 @@ function stage({ x, y, cell, squash, box: [side, up, down], life, track, sharp =
   canvas.style.transform = `translate(${x - w / 2}px, ${y - cell * up}px)`;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  document.body.appendChild(canvas);
+  if (host) host.prepend(canvas); // 全画面の入れ物の中の、いちばん奥に敷く時
+  else document.body.appendChild(canvas);
   if (track) pinToBoard(canvas, track);
   const ox = (w / 2) * dpr;
   const oy = cell * up * dpr;
@@ -1340,3 +1341,9 @@ export function playReachGather({ spots, colors, squash = 0.74, strong = true })
   });
   return true;
 }
+
+// 見せ場の部品。duel-fx.js（攻防）・effect-fx.js（カードの効果）が同じ物を使う。
+export {
+  stage, put, glow, smoke, shade, link, plate, crest, loadCrest, drawChains, drawCracks, drawSparks, drawStones, paintStone, drawSmoke, drawRing, drawBolts,
+  makeCrack, makeStones, makeSparks, makeSmoke, taper, thin, shakeBoard, sprite, rnd, clamp01, TAU,
+};

@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "攻防の5つの場面が、迫力のある見せ場になりました",
       "スマホの不具合報告が、書いている文字を見ながら打てるようになりました",
       "あと1色になった瞬間に、6つの光が最後の枠へ集まる演出が入りました",
       "盤のまわりの背景が、全員「色を失った世界」になりました",
@@ -73,6 +74,7 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "Five moments of attack and defense now have dramatic scenes",
       "On phones, you can now see what you type in a bug report",
       "When you are one color away, six lights now race to your last empty slot",
       "Everyone now plays in the “Colorless World” background",
@@ -89,6 +91,7 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "「防いだ！」では、守る人の色の光の盾が突進を受け止めて弾き返します。割り込みでは世界が一瞬止まり、カードが斬り込んできます。最後のロックを宣言すると、まわりが暗くなって錠前が震え、全員が息をのむ間が生まれます。ロックを奪う時は鎖がちぎれて錠前が砕け、カードが鎖を引きずって相手へ飛びます。手札を奪う時は、影の手が裏向きのままつかんで戻ります（中身は見えません）。どれも待ち時間は今までと変わりません。",
       "入力欄を押してキーボードが出ると、入力欄と「送信する」だけが、キーボードの上に大きく出ます。「入力を閉じる」を押すと元の画面に戻り、書いた文は残ります。縦向きでは、「送信する」がいつも下に見えるようになりました。",
       "6色目をロックすると、そろった6つの枠から順に光が立ち、残った1つの枠へ飛び込みます。足りない色の光の柱が立ち上がりかけて、崩れて消えます。約2秒で、その間も対戦は止まりません。相手があと1色になった時も同じように見えるので、見逃しにくくなります。専用の音も鳴ります。",
       "背景を「色を失った世界」の1つにそろえました。別の背景を選んでいた方も、この背景に変わります。マイページの背景の欄はそのままですが、いま選べるのはこの1種類です。買った背景の記録は消えていません。",
@@ -105,6 +108,7 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "When a block succeeds, a shield of light in the defender's color catches the charge and throws it back. When someone interrupts, the world freezes and the card slashes in. Declaring the final lock darkens the surroundings while the padlock trembles, giving everyone a breathless pause. When a lock is stolen, the chains snap, the padlock shatters, and the card flies off dragging its chain. When a hand card is stolen, a shadowy hand grabs it face down (its contents stay hidden). None of these make you wait any longer than before.",
       "When the keyboard opens, just the text box and the Send button fill the space above it. Press “Done typing” to go back to the full window; your text is kept. When you hold the phone upright, the Send button now always stays visible at the bottom.",
       "When you lock your sixth color, light rises from each of your six filled slots in turn and flies into the one that is still empty. A pillar in the missing color begins to rise, then crumbles away. It takes about two seconds and the match does not stop. You will see it for your opponents too, so it is harder to miss when someone is close to winning. New sounds were added as well.",
       "There is now a single background, “Colorless World”. If you had chosen another one, it has been switched. The background setting is still on My Page, but this is the only choice for now. Your record of purchased backgrounds has not been deleted.",
@@ -121,6 +125,8 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "オンライン対戦でロックを奪われた時、演出が誰の画面にも出ていなかったのを直しました",
+      "割り込みの時に出るカードの効果文が空白になることがあったのを直しました",
       "CPUの番で止まり、次の自分の番が飛ぶことがあったのを直しました",
       "iPhoneで、不具合報告の入力欄がキーボードの裏に入るのを直しました",
       "「バッドバーガー」で手札を置く時、重ねる順番と表裏を自分で選べなかったのを直しました",
@@ -153,6 +159,8 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed the lock-stealing scene not appearing on anyone's screen in online matches",
+      "Fixed the card shown during an interrupt sometimes having a blank effect text",
       "Fixed a stall on a CPU turn that could then skip your own turn",
       "Fixed the bug report text box sliding behind the keyboard on iPhone",
       "Fixed Bad Burger not letting you choose the order and facing of the cards you place",
@@ -185,6 +193,7 @@ export const CHANGELOG = [
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "duel-fx.js を追加。ロック・手札の強奪は state の差分から拾う形にして、入口ごとの呼び出しをやめた",
       "#1091: 動けない時の「1枚置く場所選び」が開く直前に時間切れの自動処理が先に置き、残った場所選びを押すともう一度ターンが終わっていた。自分の番でなければ終わらせない守りも足した",
       "#1090: iOS は押し上げた量が2か所に出るので、2回数えていた。押した瞬間に窓を上へ置く形にし、実機の値を次の報告に残す",
       "背景は background.js の ONLY_WORLD_BACKGROUND の1か所で隠している（false で全部戻る）。リーチの見せ場は card-impact.js の playReachGather。対戦の進行は待たせない。",
@@ -194,6 +203,7 @@ export const CHANGELOG = [
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "Added duel-fx.js. Lock and hand theft are now detected from state changes instead of being called at each entry point",
       "#1091: the timeout handler placed a card just before the cell picker opened; pressing the leftover picker ended the turn again. A turn can no longer be ended by someone who does not hold it",
       "#1090: iOS reports the page shift in two places and it was counted twice. The box now sits at the top from the first tap, and real device values are logged",
       "Backgrounds are hidden by one flag, ONLY_WORLD_BACKGROUND in background.js. The one-away scene is playReachGather in card-impact.js and never blocks the match.",

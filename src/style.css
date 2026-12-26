@@ -35447,3 +35447,64 @@ body.so7-report-typing #bug-report-modal.is-typing .bug-report-actions > button 
   padding: calc(0.4rem / var(--stage-scale, 1)) calc(1rem / var(--stage-scale, 1));
 }
 body.so7-report-typing #bug-report-modal.is-typing .bug-report-typing-done { display: block; }
+
+/* ============================================================================
+   【2026-12-26・続き1182】攻防の見せ場（絵は duel-fx.js の canvas。ここは画面全体の色と、割り込みのカード）
+   ============================================================================ */
+/* 割り込み: 世界の色が抜けて止まり、カードが斜めに斬り込んでくる。
+   長さは今までと同じ --gomennasai-declare-duration。12% が叩きつけの瞬間（main.js の slam と同じ）。 */
+.gomennasai-declare-card { position: relative; container-type: size; }
+.gomennasai-declare.is-time-stop { animation-name: time-stop-wash; perspective: 60rem; }
+@keyframes time-stop-wash {
+  0% { background: rgba(24, 26, 33, 0); }
+  4% { background: rgba(150, 154, 164, 0.5); }
+  12% { background: rgba(20, 22, 29, 0.9); }
+  76% { background: rgba(20, 22, 29, 0.84); }
+  100% { background: rgba(20, 22, 29, 0); }
+}
+.is-time-stop .card-impact-canvas { z-index: 0; }
+.is-time-stop .gomennasai-declare-card {
+  position: relative;
+  width: 17rem;
+  height: 17rem;
+  outline: 0.14rem solid color-mix(in srgb, var(--declare-color, #dfe6ff) 60%, white);
+  box-shadow: 0 0 3rem color-mix(in srgb, var(--declare-color, #dfe6ff) 80%, transparent), 0 1.1rem 2.4rem rgba(0, 0, 0, 0.7);
+  animation-name: time-stop-card;
+}
+@keyframes time-stop-card {
+  0% { transform: translate(130%, -46%) rotateY(-70deg) rotateZ(26deg) scale(2.6); opacity: 0; animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); }
+  4% { opacity: 1; }
+  12% { transform: translate(0, 0) rotateY(0deg) rotateZ(-7deg) scale(1.16); opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1); }
+  20% { transform: translate(0, 0) rotateZ(-4deg) scale(1); }
+  82% { transform: translate(0, 0) rotateZ(-2.5deg) scale(1.035); opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.5); }
+  100% { transform: translate(0, 0) rotateZ(-2deg) scale(1.75); opacity: 0; }
+}
+.is-time-stop .gomennasai-declare-text {
+  top: calc(50% + 9.8rem);
+  font-size: 3.6rem;
+  font-style: italic;
+  color: #ffffff;
+  -webkit-text-stroke: 0.05rem rgba(10, 10, 16, 0.85);
+  text-shadow: 0 0 1.4rem var(--declare-color, #dfe6ff), 0 0.28rem 0 rgba(10, 10, 16, 0.92);
+  animation-name: time-stop-text;
+}
+@keyframes time-stop-text {
+  0%, 13% { opacity: 0; transform: translateX(-50%) skewX(-8deg) scale(3); }
+  20% { opacity: 1; transform: translateX(-50%) skewX(-8deg) scale(1); }
+  82% { opacity: 1; transform: translateX(-50%) skewX(-8deg) scale(1.02); }
+  100% { opacity: 0; transform: translateX(-50%) skewX(-8deg) scale(1.2); }
+}
+.is-time-stop .gomennasai-declare-ring { display: none; }
+
+/* 最後のロックの承認を待つ間: まわりを深く落とす（既にある暗がりの濃さを変えるだけ＝重ねる絵を増やさない）。 */
+body.so7-final-lock-hush .scene-vignette {
+  --scene-vignette-inner: 18%;
+  --scene-vignette-mid: 62%;
+  --scene-vignette-mid-alpha: 0.5;
+  --scene-vignette-edge-alpha: 0.86;
+  animation: final-lock-hush 0.7s ease-out;
+}
+@keyframes final-lock-hush {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}

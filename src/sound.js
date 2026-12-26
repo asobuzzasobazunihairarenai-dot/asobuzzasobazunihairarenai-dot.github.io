@@ -1372,6 +1372,42 @@ export function scheduleReachRise(ctx, t, volume, burst, strong = true) {
   [523.25, 783.99, 880, 987.77].forEach((f, i) => scheduleBellPartial(ctx, t + burst + i * 0.018, f, (0.12 - i * 0.015) * volume, 1.3));
 }
 
+// 鎖が引きちぎられる音（続き1182）。軋み → snapMs で「バキンッ」→ 輪が散らばって落ちる。
+export function playLockSnap({ snapMs = 230 } = {}) {
+  if (!canPlaySynth()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  scheduleLockSnap(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar), snapMs / 1000);
+}
+export function scheduleLockSnap(ctx, t, volume, snap) {
+  if (volume <= 0) return;
+  for (let i = 0; i < 6; i++) scheduleBellPartial(ctx, t + (snap * i) / 6, 900 + i * 260, (0.03 + i * 0.008) * volume, 0.06);
+  const h = t + snap;
+  schedulePartial(ctx, h, 74, 0.42 * volume, 0.42);
+  scheduleAirPuff(ctx, h, 0.34 * volume, 0.12, 2600, { type: "bandpass", q: 0.7 });
+  for (const [r, p, d] of [[1, 0.17, 0.55], [2.76, 0.11, 0.4], [5.4, 0.07, 0.25]]) scheduleBellPartial(ctx, h, 610 * r, p * volume, d);
+  for (let i = 0; i < 16; i++) {
+    const at = h + 0.12 + 0.6 * (i / 16) ** 1.3 + Math.random() * 0.03;
+    scheduleBellPartial(ctx, at, 1900 + Math.random() * 2600, 0.055 * (1 - i / 20) * volume, 0.08);
+  }
+}
+
+// 影の手（続き1182）。低い風が伸び、つかんだ瞬間に布を握るような短い音、引いて消える。
+export function playShadowWhoosh() {
+  if (!canPlaySynth()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  scheduleShadowWhoosh(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.arrivalEffect.cssVar));
+}
+export function scheduleShadowWhoosh(ctx, t, volume) {
+  if (volume <= 0) return;
+  scheduleAirPuff(ctx, t, 0.24 * volume, 0.4, 900, { type: "bandpass", q: 0.8 });
+  schedulePartial(ctx, t + 0.02, 98, 0.16 * volume, 0.38);
+  scheduleAirPuff(ctx, t + 0.38, 0.3 * volume, 0.07, 1800, { type: "bandpass", q: 0.9 });
+  schedulePartial(ctx, t + 0.38, 120, 0.3 * volume, 0.16);
+  scheduleAirPuff(ctx, t + 0.5, 0.2 * volume, 0.36, 1500, { type: "bandpass", q: 0.7 });
+}
+
 // 勝利演出：白く弾ける瞬間の一撃（低い衝撃＋高く抜ける残響）。
 export function playVictoryImpact() {
   if (!canPlaySynth()) return;

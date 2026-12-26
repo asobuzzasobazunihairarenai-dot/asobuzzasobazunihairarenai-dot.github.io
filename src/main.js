@@ -306,6 +306,7 @@ import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js"
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
+import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab } from "./duel-fx.js";
 import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash, playReachGather, REACH_BURST_MS } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
 import { rectCenter, flyGhost } from "./ghost-flight.js";
@@ -546,6 +547,8 @@ import {
   stopHeartbeat,
   playVictoryChime,
   playPulseThump,
+  playLockSnap,
+  playShadowWhoosh,
   playLockForge,
   playGateBreak,
   playEternalDawnSound,
@@ -583,7 +586,7 @@ import { boardLayerMB, boardLayerBudgetMB } from "./board-layer-budget.js";
 // 書くのはこちら（画角・手動ズーム・2D表示と1か所で合流させるため）。
 import { cinematicAllows, cinematicShotOff, getCinematicCamera, getCinematicTuning, isCinematicCameraHome, setCinematicApplier, cameraTo, cameraHome } from "./cinematic-camera.js";
 import { playMatchOpenCamera } from "./match-open-camera.js";
-import { showCardFace } from "./card-face-display.js";
+import { showCardFace, paintCardFace } from "./card-face-display.js";
 // 🔴【#802・続き825】画面の上の「ログイン中」から、アカウントを切り替えられるようにする。
 import { openAccountMenu } from "./account-menu.js";
 import { onLangChange, getLang } from "./i18n.js"; // 【続き888】補足の「デジタル版で変更」の断りを言語ごとに見分ける
@@ -3458,14 +3461,14 @@ function spawnBeamBetween(fromEl, toEl, colorCss) {
 // 7色目＝勝利宣言を止めたうえに相手のロックを1枚壊す、試合中で最大の逆転なのに、
 // スロットから札が消える動きが無音だった（「防いだ！」の盾はその手前で出ている）。
 // スロットが割れて、その色の光の筋が奪った人の手札へ走る。
-function playLockPullEffect(tokenId, takerSeat) {
+// 【続き1182】呼ぶのは下の subscribe 1か所。それまではローカルの2つの入口だけだったので、
+//   オンラインでは奪った本人にも相手にも出ていなかった。
+function playLockPullEffect(location, cardId, takerSeat) {
   if (isArrivalEffectDisabled()) return;
-  const cardEl = document.querySelector(`[data-token-id="${tokenId}"]`);
-  const slotEl = cardEl ? cardEl.closest(".lock-slot") : null;
-  const hostEl = slotEl || cardEl;
+  const hostEl = findLocationElement(document.getElementById("game-table"), location);
   if (!hostEl) return;
-  const tok = getState().tokens.find((t) => t.id === tokenId);
-  const cardColor = tok ? getCardDefinition(tok.cardId)?.color : null;
+  const cardColor = cardId ? getCardDefinition(cardId)?.color : null;
+  if (playLockBreakScene(hostEl, location, cardId, cardColor, takerSeat)) return;
   const css = cardColor && cardColor !== "rainbow" ? `var(--color-${cardColor})` : "#e2e8f0";
   const crack = document.createElement("div");
   crack.className = "lock-pull-crack";
@@ -3481,6 +3484,82 @@ function playLockPullEffect(tokenId, takerSeat) {
   }
 }
 
+// 鎖がちぎれて錠前が砕け、札が鎖を引きずって奪った人の手札へ（duel-fx.js）。
+function playLockBreakScene(hostEl, location, cardId, cardColor, takerSeat) {
+  if (!canPlayBoardScene()) return false;
+  try {
+    const spot = boardSpot({ ...location });
+    if (!spot) return false;
+    const colors = impactColors(cardColor);
+    const squash = impactSquash(hostEl.getBoundingClientRect());
+    const r = document.querySelector(`.hand-area[data-player="${takerSeat}"]`)?.getBoundingClientRect();
+    const to = r?.width > 1 ? stageClientToLocal(r.left + r.width / 2, r.top + r.height / 2) : null;
+    const track = () => boardSpot({ ...location });
+    playLockBreak({ ...spot, squash, colors, toward: to ? Math.atan2((to.y - spot.y) / squash, to.x - spot.x) : -Math.PI / 2, track });
+    if (to && !isFlightAnimationDisabled()) {
+      const img = new Image();
+      if (cardId) img.src = getCardIllustPath(cardId); // 飛ぶ間は小さくて文字が読めないので、絵だけ
+      setTimeout(() => {
+        const now = track();
+        if (now) playLockDrag({ from: now, to, cell: now.cell, color: colors[0], img });
+      }, LOCK_SNAP_MS);
+    }
+    playLockSnap({ snapMs: LOCK_SNAP_MS });
+    return true;
+  } catch (err) {
+    console.warn("鎖がちぎれる演出を出せなかった", err);
+    return false;
+  }
+}
+let ロックの姿 = null;
+subscribe(() => {
+  const いま = new Map();
+  for (const tk of getState().tokens) if (tk.kind === "card" && tk.location?.zone === "lock") いま.set(tk.id, { location: { ...tk.location }, cardId: tk.cardId });
+  const 前 = ロックの姿;
+  ロックの姿 = いま;
+  if (!前 || !getState().turnPlayer) return;
+  const 奪われた = [];
+  for (const [id, 元] of 前) {
+    if (いま.has(id)) continue;
+    const loc = getState().tokens.find((tk) => tk.id === id)?.location;
+    if (loc?.zone === "hand" && loc.player !== SIDE_TO_SEAT[元.location.side]) 奪われた.push([元, loc.player]);
+  }
+  if (奪われた.length > 2) return; // まとめて入れ替わった＝対局の読み直し
+  for (const [元, 席] of 奪われた) playLockPullEffect(元.location, 元.cardId, 席);
+});
+
+// 【続き1182】オンラインで、奪った本人**以外**の画面にも同じ演出を出す（本人は選んだ瞬間に見ている）。
+let 手札の持ち主 = null;
+subscribe(() => {
+  const いま = new Map();
+  for (const tk of getState().tokens) if (tk.kind === "card" && tk.location?.zone === "hand") いま.set(tk.id, tk.location.player);
+  const 前 = 手札の持ち主;
+  手札の持ち主 = いま;
+  if (!前 || !isOnlineMode() || !getState().turnPlayer) return;
+  const 移動 = new Set();
+  for (const [id, 席] of いま) if (前.has(id) && 前.get(id) !== 席) 移動.add(前.get(id) + ">" + 席);
+  if (移動.size !== 1) return; // 交換や配り直しは「奪う」ではない
+  const [元, 先] = [...移動][0].split(">");
+  if (先 !== getSelfSeat() || isSpectatingGame()) playStealBeam(元, 先);
+});
+
+// 影の手が相手の手札から裏向きの1枚をつかんで戻る（duel-fx.js）。出せなければ false＝今までの光の筋。
+function playShadowGrabScene(fromEl, toEl, toSeat) {
+  if (!canPlayBoardScene()) return false;
+  try {
+    const mid = (el) => { const r = el.getBoundingClientRect(); return stageClientToLocal(r.left + r.width / 2, r.top + r.height / 2); };
+    const back = new Image();
+    back.src = getCardBackImagePath(null);
+    const cell = boardSpot({ zone: "cell", row: 3, col: 3 })?.cell;
+    if (!playShadowGrab({ from: mid(toEl), to: mid(fromEl), cell, color: seatHex(toSeat), back })) return false;
+    playShadowWhoosh();
+    return true;
+  } catch (err) {
+    console.warn("影の手を出せなかった", err);
+    return false;
+  }
+}
+
 function playStealBeam(fromSeat, toSeat) {
   if (!fromSeat || !toSeat || fromSeat === toSeat) return;
   if (isFlightAnimationDisabled()) return;
@@ -3490,6 +3569,7 @@ function playStealBeam(fromSeat, toSeat) {
   const a = fromEl.getBoundingClientRect();
   const b = toEl.getBoundingClientRect();
   if (a.width < 1 || b.width < 1) return;
+  if (playShadowGrabScene(fromEl, toEl, toSeat)) return;
   // 実画面座標のままだとステージ変形が二重にかかる（#197/#198の教訓）。必ずローカルへ直す。
   const p1 = stageClientToLocal(a.left + a.width / 2, a.top + a.height / 2);
   const p2 = stageClientToLocal(b.left + b.width / 2, b.top + b.height / 2);
@@ -8337,10 +8417,11 @@ function playInterruptDeclaration(cardId, declareText) {
   if (isArrivalEffectDisabled()) return Promise.resolve(); // 「演出をやめる」設定を尊重
   const root = document.createElement("div");
   root.className = "gomennasai-declare";
+  const hex = impactColors(getCardDefinition(cardId)?.color ?? null)[0];
+  root.style.setProperty("--declare-color", hex);
   const card = document.createElement("div");
   card.className = "gomennasai-declare-card";
-  const img = getCardImagePath(cardId);
-  if (img) card.style.backgroundImage = "url(" + JSON.stringify(img) + ")";
+  paintCardFace(card, cardId); // 文字もアプリが描く（生の絵だけだと効果欄が真っ白・#686 の家族）
   root.appendChild(card);
   for (const extra of ["", " is-delayed"]) {
     const ring = document.createElement("div");
@@ -8352,6 +8433,16 @@ function playInterruptDeclaration(cardId, declareText) {
   text.textContent = declareText;
   root.appendChild(text);
   document.body.appendChild(root);
+  if (canPlayBoardScene()) {
+    root.classList.add("is-time-stop"); // 【続き1182】世界が止まり、カードが斬り込んでくる
+    try {
+      const w = document.body.offsetWidth, h = document.body.offsetHeight;
+      playTimeStop({ host: root, x: w / 2, y: h / 2, w, h, color: hex, slam: gomennasaiDeclareMs() * 0.12, life: gomennasaiDeclareMs() });
+      setTimeout(() => playPulseThump(1), gomennasaiDeclareMs() * 0.12);
+    } catch (err) {
+      console.warn("時が止まる演出を出せなかった", err);
+    }
+  }
   try { playSound("arrivalEffect"); } catch { /* 音が出せなくても演出は続ける */ }
   return new Promise((resolve) => {
     setTimeout(() => { root.remove(); resolve(); }, gomennasaiDeclareMs());
@@ -8386,13 +8477,52 @@ function spawnContactKnockback(pieceEl, ux, uy, pieceScreenPx) {
   }, 460);
 }
 
+// 【続き1182】盤の上に大きな見せ場を出してよいか（演出オフ・平面表示・動きを控える設定では出さない）。
+function canPlayBoardScene() {
+  return !isArrivalEffectDisabled() && !document.body.classList.contains("diagnostic-flatten-3d") && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+const pieceOfSeat = (seat) => getState().tokens.find((tk) => tk.kind === "piece" && tk.player === seat);
+const seatHex = (seat) => impactColors(pieceOfSeat(seat)?.color ?? null)[0];
+// 守る人の色の盾が突進を受け止めて弾き返す（duel-fx.js）。出せなければ false＝今までの盾と輪。
+function playShieldScene(defenderSeat, attackerSeat) {
+  if (!canPlayBoardScene()) return false;
+  try {
+    const at = pieceOfSeat(defenderSeat)?.location;
+    const table = document.getElementById("game-table");
+    const el = at?.zone === "cell" && table ? findLocationElement(table, at) : null;
+    const spot = el && boardSpot({ ...at });
+    if (!spot) return false;
+    const squash = impactSquash(el.getBoundingClientRect());
+    const from = boardSpot(attackerSeat ? pieceOfSeat(attackerSeat)?.location : null);
+    const far = from && Math.hypot(spot.x - from.x, spot.y - from.y) > 4;
+    playShieldBlock({
+      ...spot, squash, color: seatHex(defenderSeat), attack: attackerSeat ? seatHex(attackerSeat) : "#dfe6ff",
+      dir: far ? Math.atan2((spot.y - from.y) / squash, spot.x - from.x) : Math.PI / 2,
+      track: () => boardSpot({ ...at }),
+    });
+    setTimeout(() => {
+      try {
+        playPulseThump(1);
+        sendWorldWave(el, [seatHex(defenderSeat)]);
+        reactOpponentStand(defenderSeat, "hit");
+      } catch (err) {
+        /* 飾りなので無くても困らない */
+      }
+    }, SHIELD_HIT_MS);
+    return true;
+  } catch (err) {
+    console.warn("盾の光を出せなかった", err);
+    return false;
+  }
+}
+
 async function playBlockedEffect(defenderSeat, attackerSeat) {
   if (isArrivalEffectDisabled()) return; // 「演出をやめる」設定を尊重
   beginBoardAnimation();
   try {
     const color = seatColorCss(defenderSeat);
     const host = blockEffectHostFor(defenderSeat);
-    if (host) {
+    if (!playShieldScene(defenderSeat, attackerSeat) && host) {
       const shield = document.createElement("div");
       shield.className = "block-shield";
       shield.style.setProperty("--block-color", color);
@@ -18421,11 +18551,30 @@ let finalLockCameraStartedAt = 0;
 // 見せ場の最低の長さ。承認が一瞬で終わる場面（CPU戦・全員が即承認）でも、寄り切る前に
 // 戻ってしまっては「最後の1色」が印象に残らない（実測: A/Bで 1.5 まで届かず 1.356 で戻った）。
 // 長さも管理者モードのつまみ（finalHoldMs）から取る。
+// 【続き1182】宣言から結果が出るまで、まわりを暗く落として「間」を作る。動くのは最初の2.3秒だけ（発熱対策）。
+function playFinalLockScene(pending) {
+  document.body.classList.toggle("so7-final-lock-hush", !!pending && canPlayBoardScene());
+  if (!pending?.location || !canPlayBoardScene()) return;
+  try {
+    const at = { ...pending.location };
+    const el = findLocationElement(document.getElementById("game-table"), at);
+    const spot = el && boardSpot(at);
+    if (!spot) return;
+    const cardId = getState().tokens.find((tk) => tk.id === pending.tokenId)?.cardId;
+    playFinalLockHush({ ...spot, squash: impactSquash(el.getBoundingClientRect()), colors: impactColors(cardId ? getCardDefinition(cardId)?.color : null), track: () => boardSpot(at) });
+    for (const ms of [250, 480, 1050, 1280, 1800, 2020]) {
+      setTimeout(() => getState().pendingFinalLock?.tokenId === pending.tokenId && playPulseThump(ms % 100 ? 0.75 : 0.45), ms);
+    }
+  } catch (err) {
+    console.warn("最後のロックの間を出せなかった", err);
+  }
+}
 subscribe(() => {
   const pending = getState().pendingFinalLock;
   const key = pending ? pending.tokenId : null;
   if (key === lastFinalLockKey) return;
   lastFinalLockKey = key;
+  playFinalLockScene(pending);
   if (!cinematicAllows("highlight")) return;
   if (!key) {
     const held = performance.now() - finalLockCameraStartedAt;
@@ -18659,6 +18808,14 @@ function playReachScene(seat) {
     console.warn("リーチの光を出せなかった", err); // 飾りなので、対局は止めない
     return false;
   }
+}
+// ⓘ 使っていない: 実測の台から攻防の見せ場を1つずつ起こす口（アプリからは呼ばない）。
+export function debugDuelScene(kind, a, b, c) {
+  if (kind === "block") return playBlockedEffect(a, b);
+  if (kind === "interrupt") return playInterruptDeclaration(a, b);
+  if (kind === "steal") return playStealBeam(a, b);
+  if (kind === "hush") return playFinalLockScene(a);
+  return null;
 }
 // ⓘ 使っていない: 実測の台からリーチの見せ場だけを起こす口（アプリからは呼ばない）。
 export function debugReachScene(seat) {
@@ -21955,7 +22112,7 @@ async function cpuUseGomennasaiOnFinalLock(seat, eligibility, attacker) {
   }
   // 【2026-09-07】スロットから引き抜かれる瞬間を見せる（動かす**前**に呼ぶ——
   // 動かした後だとカードはもうロックスロットに居ない）。
-  playLockPullEffect(target.id, seat);
+  // （続き1182: 直接は呼ばない。「ロックの札が別の人の手札へ移った」事実を1か所で見て出す）
   moveToken(target.id, { zone: "hand", player: seat });
   // #102: 何を奪ったかを画面中央のモーダルで見せる（従来は小さいトーストだけだった）。
   // #209: このモーダルを await する（従来は出しっぱなしで先へ進んでいたため、CPUの
@@ -22055,7 +22212,6 @@ async function useGomennasaiOnFinalLock() {
       console.error("moveToken (gomennasai steal) failed", err);
     }
   } else {
-    playLockPullEffect(target.id, selfSeat);
   moveToken(target.id, { zone: "hand", player: selfSeat });
   }
   // #102: 何を奪ったかを画面中央のモーダルで見せる（従来は小さいトーストだけだった）。
