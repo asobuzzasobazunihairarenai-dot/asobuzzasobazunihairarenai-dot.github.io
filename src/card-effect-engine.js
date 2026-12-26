@@ -678,6 +678,31 @@ function lockedPickupEffectHasNoTarget(option, cardId, player) {
   return getOwnLockedPickupTargets(player).length === 0;
 }
 
+// 🔴【#1086・続き1180】スティール（1番多くロックしている人の手札を奪う）で、奪える札が1枚も無いか。
+//   報告「全員手札0枚なのに、プレイヤーを選ぶモーダルが出た。最初から不発では？」。
+//   ⚠ **実行する所と「使えるか」の判定の両方**がこれを見る（続き1166 の教訓）。
+//   ⚠ 1番多いのが自分だけで、ほかの人が手札を持っている時は false ＝今までどおり聞く
+//     （#639 のユーザー判断「自分を含みます。対象を選ぶモーダルを1人でも出す」）。
+function stealHasNothingToTake(player, 候補) {
+  const 相手 = 候補.filter((p) => p !== player);
+  const 見る = 相手.length > 0 ? 相手 : getState().activePlayers.filter((p) => p !== player);
+  return !見る.some((p) => getHandTokens(p).length > 0);
+}
+function mostLockedPlayers() {
+  const players = getState().activePlayers;
+  const 最大 = Math.max(-1, ...players.map((p) => countLockedCardsFor(p)));
+  return players.filter((p) => countLockedCardsFor(p) === 最大);
+}
+// 手札効果が「スティールだけ」の時（盗賊の技）。リトルマウスは別の決まり（requiresStealTargetUnlessOwnTurn）。
+function stealEffectHasNoTarget(option, cardId, player) {
+  const 実のある = (option.actions ?? [])
+    .flatMap((a) => (a?.verb === VERBS.INHERIT_ARRIVAL_ACTIONS ? CARD_EFFECTS[cardId]?.arrival?.actions ?? [] : [a]))
+    .filter((a) => a && a.verb !== VERBS.DISCARD_SELF);
+  if (実のある.length === 0) return false;
+  if (!実のある.every((a) => a.verb === VERBS.STEAL_RANDOM_FROM_MOST_LOCKED && !a.moreThanSelf)) return false;
+  return stealHasNothingToTake(player, mostLockedPlayers());
+}
+
 export function isHandEffectOptionUsable(cardId, cardTokenId, player, option) {
   if (!autoProcessingEnabled) return false;
   if (isHandEffectDisabledThisTurn(cardTokenId)) return false;
@@ -724,6 +749,7 @@ export function isHandEffectOptionUsable(cardId, cardTokenId, player, option) {
   // 【#599】置き先のマスが1つも無く、それ以外に起きることが無いなら使えない。
   if (placeOnlyEffectHasNoCell(option.actions)) return false;
   if (lockedPickupEffectHasNoTarget(option, cardId, player)) return false; // 【#1077】
+  if (stealEffectHasNoTarget(option, cardId, player)) return false; // 【#1086】
   // 🔴【#566 / #562】リトルマウス（0th拡張）専用。
   //   この札は「上記の到達効果を得る（奪う）。**あなたのターンに使ったなら**このターンを終了する。」
   //   ⇒ 相手のターンに割り込んだ時は**この札の2文目が条件で外れる**ので、奪えなければ何も起きない。
@@ -977,6 +1003,7 @@ function explainHandEffectOptionUnusable(cardId, cardTokenId, player, option) {
   // 【#599】ここに書かないと「押せないのに理由が出ない」になる（続き651 の教訓）。
   if (placeOnlyEffectHasNoCell(option.actions)) return t("ce.needPlaceableCell");
   if (lockedPickupEffectHasNoTarget(option, cardId, player)) return t("ce.needOwnLockedCard"); // 【#1077】
+  if (stealEffectHasNoTarget(option, cardId, player)) return t("ce.stealNoHands"); // 【#1086】
   // 【#566 / #562】ここに書かないと「押せないのに理由が出ない」になる（続き651 の教訓）。
   if (option.requiresStealTargetUnlessOwnTurn) {
     if (getState().turnPlayer !== player && !hasStealableMostLockedTarget(player)) return t("ce.ex0NoStealTarget");
@@ -2485,9 +2512,50 @@ async function runAction(action, ctx, helpers) {
           ? candidates[0]
           : await helpers.pickLocation(candidates, t("ce.pickCenterOrCorner"), { purpose: "place" });
       if (!dest) return false;
+      // 🔴【#1089・続き1180】報告「ランダムに手札を置かさせられた。表裏も選べなかった」。
+      //   札の文は順番も向きも決めていない ⇒ **置く本人が決める**（向きは #664 のピュアバーガーと同じ考え方。
+      //   向きを書いていない「置く」は、全カードを数えてこの2枚だけ）。
+      //   ⚠ CPU・持ち時間切れの代行は聞かれず、今までどおり（並び順のまま・裏向き）。
+      let 置く順 = hand;
+      if (hand.length >= 2 && helpers.pickHandCardsOrdered) {
+        const 選んだ = await helpers.pickHandCardsOrdered(ctx.player, t("ce.placeWholeHandOrder"), new Set(hand.map((tk) => tk.id)), {
+          purpose: "place",
+        });
+        if (Array.isArray(選んだ) && 選んだ.length > 0) {
+          const 済 = new Set(選んだ.map((tk) => tk.id));
+          置く順 = [...選んだ, ...hand.filter((tk) => !済.has(tk.id))]; // 選ばれなかった札も必ず置く（「すべて」）
+        }
+      }
+      const 向きを聞く = async (options, title) => {
+        const r = await helpers.pickChoice?.(ctx.cardId, options.map((o) => ({ ...o, usable: true })), title);
+        return typeof r === "string" ? r : r?.id ?? null;
+      };
+      const 裏 = { id: "face-down", label: t("ce.ex0PlaceFaceDown") };
+      const 表 = { id: "face-up", label: t("ce.ex0PlaceFaceUp") };
+      const まとめて =
+        置く順.length === 1
+          ? await 向きを聞く([裏, 表])
+          : await 向きを聞く(
+              [
+                { id: "face-down", label: t("ce.placeWholeHandAllDown") },
+                { id: "face-up", label: t("ce.placeWholeHandAllUp") },
+                { id: "each", label: t("ce.placeWholeHandEach") },
+              ],
+              t("ce.placeWholeHandFace")
+            );
+      const 表で置く = new Set();
+      for (const [i, tk] of 置く順.entries()) {
+        const 向き =
+          まとめて === "each"
+            ? await 向きを聞く([裏, 表], t("ce.placeWholeHandEachAsk", { i: i + 1, n: 置く順.length, card: cardDisplayName(tk.cardId) }))
+            : まとめて;
+        if (向き === "face-up") 表で置く.add(tk.id);
+      }
       // 「１番上に置く」＝順に積む。state 側は配列の末尾が一番上（１番上の原則）。
-      for (const tk of hand) {
-        await helpers.moveAndSync(tk.id, dest);
+      for (const tk of 置く順) {
+        const 表向き = 表で置く.has(tk.id);
+        await helpers.moveAndSync(tk.id, dest, undefined, undefined, undefined, undefined, 表向き ? { landFaceUp: true } : undefined);
+        if (表向き && getState().tokens.find((x) => x.id === tk.id)?.faceUp === false) await helpers.flipCard?.(tk.id);
       }
       await helpers.announceEffectReason?.(
         ctx.cardId,
@@ -4394,10 +4462,13 @@ async function runAction(action, ctx, helpers) {
           return false;
         }
       } else {
-        let 最大 = -1;
-        for (const p of players) 最大 = Math.max(最大, countLockedCardsFor(p));
-        全候補 = players.filter((p) => countLockedCardsFor(p) === 最大);
+        全候補 = mostLockedPlayers();
         if (全候補.length === 0) return false;
+      }
+      // 🔴【#1086・続き1180】奪える札が1枚も無いなら、選ばせずに理由だけ見せて不発。
+      if (stealHasNothingToTake(ctx.player, 全候補)) {
+        await helpers.announceEffectReason?.(ctx.cardId, t("ce.stealNoHands"));
+        return false;
       }
       // 🔴【#752・続き797】報告「スティールで、手札が0枚の相手も選択肢に入っていた」。
       //   ユーザーの一般方針（#755）「**選んでも何も起きない選択肢は出さない**」。

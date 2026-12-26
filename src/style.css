@@ -34387,7 +34387,10 @@ body.theme-light #card-note-modal {
      長い名前は2段になって ✕ を避ける（短い名前は1ミリも変わらない）。
    ⚠ この窓の中だけ（`#card-note-modal`）。ほかの窓の題は触らない。 */
 #card-note-modal .card-note-title {
-  display: inline-block;
+  /* 【#1087・続き1180】inline-block だと、題が短く補足の無い札で「もっと詳しく」が題の右に並び、
+     ✕ の下へ潜った。⇒ 箱の幅は文字ぶんのまま、1行を独り占めさせる。 */
+  display: block;
+  width: fit-content;
   margin-right: 3.4rem;
   background: rgba(20, 17, 13, 0.9);
   border: 1px solid rgba(176, 141, 63, 0.5);
@@ -35379,3 +35382,68 @@ body #final-lock-approval-banner .final-lock-approval-title { color: #f0d699; }
 body:has(.so7-gate-notice) .hand-pickup-toast.is-flash { top: 22%; }
 /* 【続き1178】閉じる時は中身が先に空になるので、消えていく間に空の細い帯だけが見えていた。すぐ消す。 */
 body :is(#final-lock-approval-banner, #contact-approval-modal):not(.is-visible) { transition: none; }
+
+/* ⌨️【#1088・続き1180】スマホで不具合報告を**打っている間**（キーボードが出ている間）だけの形。
+   見えている所いっぱいに、入力欄とボタンだけを出す。位置と大きさは report-portrait.js が入れる。
+   ⚠ 字は実画面で16px（これより小さいと iOS が勝手に拡大する）。 */
+.bug-report-typing-done { display: none; }
+/* body は 1600x900 の箱で切り取るので、横長の画面では窓の左右が欠けた。この間だけ外す（縦向きと同じ）。 */
+body.so7-report-typing { overflow: visible; }
+/* 縦向きでも、ボタンは下に置いたままにする（中だけを巻く＝横向きの続き1175 と同じ形）。 */
+body.so7-report-portrait #bug-report-modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body.so7-report-portrait .bug-report-scroll {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+body.so7-report-portrait .bug-report-actions { flex: none; }
+body.so7-report-typing #bug-report-modal.is-typing {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.35rem / var(--stage-scale, 1));
+  box-sizing: border-box;
+  max-width: none;
+  padding: calc(0.45rem / var(--stage-scale, 1));
+  overflow: hidden;
+}
+body.so7-report-typing #bug-report-modal.is-typing > .modal-close-x,
+body.so7-report-typing #bug-report-modal.is-typing > .bug-report-title,
+body.so7-report-typing #bug-report-modal.is-typing .bug-report-scroll > :not(.bug-report-textarea),
+body.so7-report-typing #bug-report-modal.is-typing .bug-report-status:empty,
+body.so7-report-typing #bug-report-modal.is-typing .bug-report-cancel:not(.bug-report-typing-done) {
+  display: none;
+}
+body.so7-report-typing #bug-report-modal.is-typing .bug-report-scroll {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+body.so7-report-typing #bug-report-modal.is-typing .bug-report-textarea {
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  resize: none;
+  font-size: calc(1rem / var(--stage-scale, 1));
+  line-height: 1.45;
+  padding: calc(0.45rem / var(--stage-scale, 1));
+}
+body.so7-report-typing #bug-report-modal.is-typing .bug-report-actions {
+  position: static;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+body.so7-report-typing #bug-report-modal.is-typing .bug-report-actions > button {
+  font-size: calc(0.95rem / var(--stage-scale, 1));
+  padding: calc(0.4rem / var(--stage-scale, 1)) calc(1rem / var(--stage-scale, 1));
+}
+body.so7-report-typing #bug-report-modal.is-typing .bug-report-typing-done { display: block; }

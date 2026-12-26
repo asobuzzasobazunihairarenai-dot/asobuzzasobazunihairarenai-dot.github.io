@@ -19,7 +19,7 @@ import {
   uploadBugShot,
 } from "./online.js";
 import { getActionLogText, getCarriedActionLogText } from "./action-log.js";
-import { 報告の縦向きを見直す } from "./report-portrait.js";
+import { 報告の縦向きを見直す, 打つ画面を付ける } from "./report-portrait.js";
 import { getBlackboxSummary, registerBlackboxProbe } from "./crash-blackbox.js";
 import { getPlayerName } from "./player-identity.js";
 import { createBackdrop, createModalCloseX, setFoldText } from "./ui-helpers.js";
@@ -856,7 +856,10 @@ registerBlackboxProbe("rep", () => ({
   portrait: document.body.classList.contains("so7-report-portrait") ? 1 : 0,
 }));
 
+let 打つ画面を外す = null; // 【#1088】
 function close() {
+  打つ画面を外す?.();
+  打つ画面を外す = null;
   if (pasteHandler) { window.removeEventListener("paste", pasteHandler); pasteHandler = null; }
   modalEl?.remove();
   backdropEl?.remove();
@@ -1155,7 +1158,15 @@ export function openBugReportModal() {
     }
   });
 
+  // 【#1088】スマホで打っている間だけ「キャンセル」の代わりに出す（キーボードをしまう）。
+  const typingDoneBtn = document.createElement("button");
+  typingDoneBtn.type = "button";
+  typingDoneBtn.className = "bug-report-cancel bug-report-typing-done";
+  typingDoneBtn.textContent = t("bug.typingDone");
+  typingDoneBtn.addEventListener("click", () => textarea.blur());
+
   actions.appendChild(cancelBtn);
+  actions.appendChild(typingDoneBtn);
   actions.appendChild(submitBtn);
 
   modalEl.appendChild(createModalCloseX(close));
@@ -1186,5 +1197,6 @@ export function openBugReportModal() {
   // 🔴【続き967】開いた瞬間に見直す（0.5秒ごとの自己修復を待つと、その間だけ
   //   「横向きにしてください」が出てしまう）。判断は report-portrait.js の1か所。
   報告の縦向きを見直す();
+  打つ画面を外す = 打つ画面を付ける(modalEl, textarea);
   textarea.focus();
 }

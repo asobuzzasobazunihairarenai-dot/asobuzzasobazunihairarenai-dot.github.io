@@ -4278,6 +4278,132 @@ export const CASES = [
       { kind: "handCount", player: "A", n: 1 }, // 自分自身だけ
     ],
   },
+  // 【#1089・続き1180】置く順と向きは本人が決める。
+  {
+    name: "バッドバーガー(到達・#1089): 選んだ順に重なる／1枚ずつ向きを決められる",
+    kind: "arrival",
+    cardId: "ex0-black-bad-burger",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 6, col: 3 } },
+        { id: "self", kind: "card", cardId: "ex0-black-bad-burger", faceUp: true, location: { zone: "cell", row: 6, col: 3 } },
+        { id: "h1", kind: "card", cardId: "purple-sorry", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "h2", kind: "card", cardId: "pink-present", faceUp: true, location: { zone: "hand", player: "A" } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "ex0-black-bad-burger", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 6, col: 3 } },
+    picks: { location: [{ row: 3, col: 3 }], handCardsOrdered: [["h2", "h1"]], choice: ["each", "face-up", "face-down"] },
+    expect: [
+      { kind: "called", name: "pickChoice", n: 3 },
+      { kind: "tokenFaceUp", id: "h2" },
+      { kind: "tokenFaceDown", id: "h1" },
+      { kind: "cardAtCell", row: 3, col: 3, cardId: "purple-sorry" },
+      { kind: "boardCardCount", n: 2 },
+    ],
+  },
+  {
+    name: "バッドバーガー(到達・#1089): すべて表向きで置ける",
+    kind: "arrival",
+    cardId: "ex0-black-bad-burger",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 6, col: 3 } },
+        { id: "self", kind: "card", cardId: "ex0-black-bad-burger", faceUp: true, location: { zone: "cell", row: 6, col: 3 } },
+        { id: "h1", kind: "card", cardId: "purple-sorry", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "h2", kind: "card", cardId: "pink-present", faceUp: true, location: { zone: "hand", player: "A" } },
+      ],
+      piles: { deck: [], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "ex0-black-bad-burger", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 6, col: 3 } },
+    picks: { location: [{ row: 3, col: 3 }], choice: ["face-up"] },
+    expect: [
+      { kind: "called", name: "pickChoice", n: 1 },
+      { kind: "tokenFaceUp", id: "h1" },
+      { kind: "tokenFaceUp", id: "h2" },
+    ],
+  },
+  // 【#1086・続き1180】奪える手札が1枚も無ければ、相手を選ばせずに不発。
+  {
+    name: "盗賊の技(到達・#1086): 全員の手札が0枚なら、選ばせずに不発",
+    kind: "arrival",
+    cardId: "0th-yellow-steal",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "0th-yellow-steal", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+
+      ],
+      piles: { deck: ["red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "0th-yellow-steal", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { player: ["B"] },
+    expect: [
+      { kind: "called", name: "pickPlayer", n: 0 },
+    ],
+  },
+  {
+    name: "盗賊の技(到達・対照): 相手に手札が在れば今までどおり選ぶ",
+    kind: "arrival",
+    cardId: "0th-yellow-steal",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "0th-yellow-steal", faceUp: true, location: { zone: "cell", row: 3, col: 3 } },
+        { id: "hb", kind: "card", cardId: "pink-present", faceUp: false, location: { zone: "hand", player: "B" } },
+      ],
+      piles: { deck: ["red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "0th-yellow-steal", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { player: ["B"] },
+    expect: [
+      { kind: "called", name: "pickPlayer", n: 1 },
+      { kind: "tokenZone", id: "hb", zone: "hand", player: "A" },
+    ],
+  },
+  {
+    name: "盗賊の技(手札・#1086): 自分にしか手札が無い時は使えない",
+    kind: "hand",
+    cardId: "0th-yellow-steal",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "0th-yellow-steal", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "ha", kind: "card", cardId: "purple-sorry", faceUp: true, location: { zone: "hand", player: "A" } },
+      ],
+      piles: { deck: ["red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "0th-yellow-steal", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: {},
+    expect: [
+      { kind: "optionUsable", cardId: "0th-yellow-steal", tokenId: "self", player: "A", optionId: "default", usable: false },
+    ],
+  },
+  {
+    name: "盗賊の技(手札・対照): 相手に手札が在れば使えて、奪える",
+    kind: "hand",
+    cardId: "0th-yellow-steal",
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "0th-yellow-steal", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "hb", kind: "card", cardId: "pink-present", faceUp: false, location: { zone: "hand", player: "B" } },
+      ],
+      piles: { deck: ["red-jump-pad"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "0th-yellow-steal", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { player: ["B"] },
+    expect: [
+      { kind: "called", name: "pickPlayer", n: 1 },
+      { kind: "tokenZone", id: "hb", zone: "hand", player: "A" },
+    ],
+  },
   {
     name: "バッドバーガー(手札): 任意の1マスのカードをすべて捨てる→1枚ドロー",
     kind: "hand",

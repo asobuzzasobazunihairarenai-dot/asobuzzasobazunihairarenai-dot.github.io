@@ -21,7 +21,7 @@ import {
   getMyDeckHandMarkStyle,
   isMyDeckHandSortEnabled,
 } from "./admin.js";
-import { 報告の縦向きを見直す } from "./report-portrait.js";
+import { 報告の縦向きを見直す, 報告を打っている間は据え置く } from "./report-portrait.js";
 import { setIconLabel } from "./ui-icons.js";
 import { onFlatten2dModeChange } from "./tablet-2d-mode.js";
 import { optionLabel } from "./card-effects.js"; // UI英語化フェーズ11
@@ -10452,7 +10452,10 @@ function requestHandCardsOrderedForEffect(player, hint, tokenIdFilter, options =
     title.textContent = hint;
     const note = document.createElement("div");
     note.className = "stack-modal-note";
-    note.textContent = anyCount
+    const 置く = options.purpose === "place"; // 捨てるのではなく、マスへ重ねて置く（#1089 バッドバーガー）
+    note.textContent = 置く
+      ? t("game.pick.placeOrderNote")
+      : anyCount
       ? t("game.pick.handDiscardNoteAny")
       : limit != null
         ? t("game.pick.handDiscardNoteLimit", { n: limit })
@@ -10496,7 +10499,7 @@ function requestHandCardsOrderedForEffect(player, hint, tokenIdFilter, options =
       // anyCount は「何枚が正解」が無いので分母を出さない（0/5 と出ると「5枚選べ」に見える）。
       confirmBtn.textContent = anyCount
         ? t("game.pick.discardOrderConfirmAny", { n: picked.length })
-        : t("game.pick.discardOrderConfirm", { n: picked.length, total: want });
+        : t(置く ? "game.pick.placeOrderConfirm" : "game.pick.discardOrderConfirm", { n: picked.length, total: want });
       // limit があるうちは「まだ足りない」間だけ薄くする。実際に弾くのは confirmOrder の中
       // （見た目だけで止めてはいけない＝教訓4）。
       confirmBtn.style.opacity = limit != null && picked.length !== limit ? "0.45" : "1";
@@ -19428,10 +19431,13 @@ function ensureViewportStageFresh() {
   // 🔴 覆いの見直しは**毎回**行う（倍率の合わせ直しと違い、寸法が変わらないまま
   //   覆いだけ取り残されるのが #909 なので、「違っていたら」では直らない）。
   向きの覆いを見直す();
+  if (報告を打っている間は据え置く()) return; // 【#1088】キーボードのぶんで盤面ごと縮めない
   const { w, h } = viewportSize();
   if (lastStageViewport.w !== w || lastStageViewport.h !== h) refitViewportStage();
 }
-window.addEventListener("resize", refitViewportStage);
+window.addEventListener("resize", () => {
+  if (!報告を打っている間は据え置く()) refitViewportStage();
+});
 // iOSは向きの変更直後だとまだ古いサイズを返すことがあるので、直後と少し後の2回見る。
 window.addEventListener("orientationchange", () => {
   // 🔴【#731・続き802】新しい向きの高さは**まずブラウザに出させる**ので、こちらの指定を外す。
