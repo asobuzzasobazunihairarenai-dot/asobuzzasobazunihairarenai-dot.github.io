@@ -37,7 +37,7 @@ import {
   syncCpuStepHint,
 } from "./main.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
-import { playSound, playPulseThump } from "./sound.js";
+import { playSound, playSceneSound } from "./sound.js";
 import { SEAT_ORDER, SEAT_TO_SIDE, getRotationSteps, rotateSide } from "./board-layout.js";
 import { getSelfSeat, getSyncedTimerConfig, getCurrentGameId, fetchAndHydrate, isSpectatingGame, isRankedGame } from "./online.js";
 // フェイズ自動処理の再評価（phase-automation.js）。本来はrender()のたびに呼ばれるが、
@@ -634,8 +634,7 @@ function heartBeat() {
   const every = 560 + Math.min(TIME_CRITICAL_SECONDS, left) * 54; // 10秒=1.1秒ごと → 0秒=0.56秒ごと
   const force = 1 - 0.45 * Math.min(1, left / TIME_CRITICAL_SECONDS);
   try {
-    playPulseThump(0.55 * force);
-    setTimeout(() => timeCriticalOn && playPulseThump(0.38 * force), 170);
+    playSceneSound("heart", { gain: 0.7 * force });
     if (!document.body.classList.contains("reduce-glow")) {
       heartVeil.animate([{ opacity: 0.3 }, { opacity: force, offset: 0.1 }, { opacity: 0.42, offset: 0.24 }, { opacity: 0.8 * force, offset: 0.36 }, { opacity: 0.3 }], { duration: every, easing: "ease-out" });
     }

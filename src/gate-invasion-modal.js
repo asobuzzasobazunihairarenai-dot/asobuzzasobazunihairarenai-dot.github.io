@@ -523,6 +523,8 @@ export function enqueueGateInvasionSteps(events) {
   // falseだと、既存のmodalEl/queueが残っているとみなしてadvance()を呼ばず、演出が
   // 出ないまま詰まる。wasEmpty・残キュー・modalElの有無を記録して原因を切り分ける。
   logAction("diag-gate-invasion-enqueue", { newSteps: newSteps.length, wasEmpty, queueLenBefore: queue.length, hasModalEl: !!modalEl });
+  // 【#1094】この侵攻がいつ届いたか。奪われる側が「もう終わった合図か」を見分けるのに使う。
+  for (const step of newSteps) if (step.stealAnim) step.stealAnim.queuedAt = Date.now();
   queue.push(...newSteps);
   // 新規シーケンス開始時のみ、獲得予定エターナルを先に隠す（issue: 演出前の見え／急な消え）。
   // 既存キューへの追加時は、進行中の演出が使う単一の抑制状態を上書きしないよう触らない。

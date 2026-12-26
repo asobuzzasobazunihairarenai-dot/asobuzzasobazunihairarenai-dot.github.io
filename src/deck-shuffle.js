@@ -12,7 +12,7 @@ import { cinematicAllows } from "./cinematic-camera.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { playCardImpact, playShuffleAura } from "./card-impact.js";
-import { playSound, playPulseThump } from "./sound.js";
+import { playSound } from "./sound.js";
 
 // 時間の区切り（ミリ秒）。音 deck-shuffle.mp3 が 1.9秒なので、それに合わせてある。
 const RISE = 380;
@@ -172,7 +172,6 @@ export async function playDeckShuffle({ pileEl, centerEl, backImage, colors, isS
   // 束になって盤の中央に落ちた瞬間
   draw(SLAM);
   dim.classList.add("is-off");
-  playPulseThump(1);
   playCardImpact({ x: to.x, y: to.y, cell, squash, colors });
   onSlam?.(centerEl, colors);
 

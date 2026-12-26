@@ -550,6 +550,7 @@ import {
   stopHeartbeat,
   playVictoryChime,
   playPulseThump,
+  playSceneSound,
   playLockSnap,
   playShadowWhoosh,
   playColorTone,
@@ -3984,7 +3985,6 @@ function 紋章を飛ばす(target) {
     const spot = at ? boardSpot(at) : { ...stageClientToLocal(r.left + r.width / 2, r.top + r.height * 0.4), cell: boardSpot({ zone: "cell", row: 3, col: 3 })?.cell };
     if (!spot) return;
     playSigilFlight({ from: 画面の中央(), to: spot, cell: spot.cell, squash: at ? impactSquash(r) : 1, name: 印.name, colors: impactColors(印.name), track: at ? () => boardSpot(at) : undefined });
-    setTimeout(() => playPulseThump(0.7), SIGIL_FLY_MS);
   } catch (err) {
     console.warn("紋章を飛ばせなかった", err);
   }
@@ -8568,7 +8568,7 @@ function playInterruptDeclaration(cardId, declareText) {
     try {
       const w = document.body.offsetWidth, h = document.body.offsetHeight;
       playTimeStop({ host: root, x: w / 2, y: h / 2, w, h, color: hex, slam: gomennasaiDeclareMs() * 0.12, life: gomennasaiDeclareMs() });
-      setTimeout(() => playPulseThump(1), gomennasaiDeclareMs() * 0.12);
+      playSceneSound("timeStop", { delayMs: gomennasaiDeclareMs() * 0.12 });
     } catch (err) {
       console.warn("時が止まる演出を出せなかった", err);
     }
@@ -8632,7 +8632,7 @@ function playShieldScene(defenderSeat, attackerSeat) {
     });
     setTimeout(() => {
       try {
-        playPulseThump(1);
+        playSceneSound("shield");
         sendWorldWave(el, [seatHex(defenderSeat)]);
         reactOpponentStand(defenderSeat, "hit");
       } catch (err) {
@@ -12215,7 +12215,6 @@ function playCardImpactAt(cellEl, cellRect, token, faceUp) {
     strong,
   });
   if (!strong) return;
-  playPulseThump(0.6);
   sendWorldWave(cellEl, colors);
 }
 // 色の名前（"red" 等。null は「色を出さない」）→ 光の色。
@@ -12278,7 +12277,6 @@ function playContactLight(step, fromLocation, toLocation, color, ms) {
     else if (step === "rush") playContactRush({ from, to: hit, cell, squash, color: hex, ms, track: trackAt("from") });
     else {
       playContactClash({ ...hit, cell, squash, color: hex, track, dir: Math.atan2((to.y - from.y) / squash, to.x - from.x) });
-      playPulseThump(1);
       sendWorldWave(toHost, [hex]);
     }
   } catch (err) {
@@ -16538,6 +16536,20 @@ async function playGateInvasionStealRitual(info, onDone) {
         const 待ち始め = Date.now();
         let 儀式が開いた = 0;
         let 見張り = null;
+        // 🔴【#1094・続き1187】**「終わった」の合図は、待ち始めるより先に着くことがある。**
+        //   両者の告知は別々に進むので、攻撃側が最初の告知を飛ばすと、合図はこちらが奪取の段に着く前に来る。
+        //   以前はその合図を誰も覚えておらず、来ない合図を45秒待っていた（その間、自分の番なのに何も起きない）。
+        //   ⚠ 数えるのは**この侵攻が届いた後**の合図だけ（直前のスリカエの合図と取り違えない）。
+        const もう終わっている = () => {
+          const { started, ended } = ritualPickTimes.get(defender) ?? {};
+          return !!ended && ended >= (info.queuedAt ?? 待ち始め) && ended >= (started ?? 0);
+        };
+        if (もう終わっている()) {
+          logAction("diag-steal-watch-already-ended", { attacker, defender });
+          gateInvasionStealWatchResolve = null;
+          finish();
+          return;
+        }
         await new Promise((resolve) => {
           gateInvasionStealWatchResolve = resolve;
           const 諦める = (理由) => {
@@ -18805,7 +18817,7 @@ function playFinalLockScene(pending) {
     const cardId = getState().tokens.find((tk) => tk.id === pending.tokenId)?.cardId;
     playFinalLockHush({ ...spot, squash: impactSquash(el.getBoundingClientRect()), colors: impactColors(cardId ? getCardDefinition(cardId)?.color : null), track: () => boardSpot(at) });
     for (const ms of [250, 480, 1050, 1280, 1800, 2020]) {
-      setTimeout(() => getState().pendingFinalLock?.tokenId === pending.tokenId && playPulseThump(ms % 100 ? 0.75 : 0.45), ms);
+      setTimeout(() => getState().pendingFinalLock?.tokenId === pending.tokenId && playSceneSound("heart", { gain: ms % 100 ? 0.75 : 0.45 }), ms);
     }
   } catch (err) {
     console.warn("最後のロックの間を出せなかった", err);
@@ -20057,6 +20069,10 @@ function findDraggableAt(clientX, clientY) {
   // すれば、それらへのクリックはドラッグ開始に奪われず、チュートリアル側のクリック判定
   // （接触・移動）が正しく発火する。
   const tutorial = isTutorialBattleActive();
+  // 🔴【#1093・続き1187】**手札のカードも掴ませない。** チュートリアルの操作は全部タップで、tutorial-battle.js が
+  //   pointerdown を先に受け取る。説明を読んでいる間に掴めたので、次の案内で使う「プレゼント」を
+  //   関係ないマスへ置けてしまい、押すカードが無くなって進めなくなっていた。
+  if (tutorial) return null;
   for (const el of elements) {
     const piece = el.closest(".piece");
     if (piece) {

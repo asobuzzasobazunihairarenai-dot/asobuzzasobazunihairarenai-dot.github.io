@@ -57,6 +57,8 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "対戦中の白い箱の窓を、暗い帯にそろえました",
+      "新しい演出の音を、録音した音だけにしました",
       "7色がそろった勝利の場面が、いちばん豪華になりました",
       "対戦の始まりが、相手とぶつかり合う「VS」の画面になりました",
       "アバターが目覚めた瞬間に、顔が大きく映るようになりました",
@@ -80,6 +82,8 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "The remaining white boxes during a match are now dark bands",
+      "The new effects now use recorded sounds only",
       "The seven-color victory is now the grandest scene in the game",
       "Matches now open with a head-on 'VS' clash",
       "Your avatar's face now fills the screen the moment it awakens",
@@ -103,6 +107,8 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "スタートプレイヤーの発表、接触の結果、奪ったカード、効果の説明、相手の手札を選ぶ時、重なったカードの一覧、お知らせと確認など、対戦中に出る窓を、左右が消える暗い帯にそろえました。到達や使用で右上に出るカードも、囲いの板をなくしました。スマホで字が小さかった窓は大きくしました。",
+      "最近足した演出（ロック・ゲート侵攻・あと1色・防いだ・覚醒など）に付けていた機械的な音をやめ、もとから使っている録音の音にしました。",
       "7色がそろうと、ロックを縛っていた鎖が色ごとに灼けていき、一斉にはじけて7本の光の柱が立ちます。柱は色の紋章を先頭に弧を描いて、勝った人のキューブへ吸い込まれます。負けた時は、自分の駒から光が抜けて、静かに石になります。勝利の場面の長さは今までと同じです。",
       "対戦の始まりの紹介で、プレイヤーどうしが両側から飛び込んでぶつかり、火花とともに「VS」が打ち込まれます。3人・4人の対戦では、上下からも飛び込みます。今までどおり、画面を押せば飛ばせます。",
       "ロックが4色になって目覚めた瞬間と、6色になって激昂した瞬間に、そのアバターの顔が帯の中に約1秒だけ映ります。同じ対戦では、1人につき1回ずつです。写真や絵文字のアバターでは出ません。",
@@ -126,6 +132,8 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "Windows shown during a match, such as the start player announcement, contact results, stolen cards, effect explanations, choosing from an opponent's hand, stacked card lists, notices and confirmations, are now dark bands that fade out on both sides. The card shown at the top right on arrival or use no longer sits on a panel. Windows with tiny text on phones are larger.",
+      "The synthetic sounds attached to recently added effects (locks, gate invasions, one color to go, blocks, awakenings and more) are gone. They now use the recorded sounds the game already had.",
       "When all seven colors come together, the chains around your locks burn one color at a time, burst all at once, and seven pillars of light rise. Led by their crests, the pillars arc into the winner's cube. If you lose, the light leaves your piece and it quietly turns to stone. The scene is no longer than before.",
       "In the opening introduction, players rush in from both sides and collide, and a VS is struck in with a shower of sparks. In three- and four-player matches they also come from above and below. You can still tap to skip.",
       "The moment you lock four colors and awaken, or six colors and become enraged, that avatar's face appears in a band for about one second. It shows once per player for each stage in a match. Photo and emoji avatars do not show it.",
@@ -149,6 +157,8 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "チュートリアルの説明中に手札を動かすと、先へ進めなくなるのを直しました",
+      "オンラインでゲート侵攻された側の画面が、長く止まるのを直しました",
       "カードをめくる効果で駒の足元が表になった時、すぐに到達するようになりました",
       "元祖1stのファーストカード7枚で、効果文の行が重なって読めなかったのを直しました",
       "オンライン対戦でロックを奪われた時、演出が誰の画面にも出ていなかったのを直しました",
@@ -185,6 +195,8 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed the tutorial getting stuck if you moved a hand card during an explanation",
+      "Fixed the invaded player's screen freezing for a long time in online matches",
       "When an effect flips the card under a piece, that piece now arrives on it right away",
       "Fixed overlapping effect text on the seven 1st Edition First Cards (Japanese)",
       "Fixed the lock-stealing scene not appearing on anyone's screen in online matches",
@@ -221,6 +233,7 @@ export const CHANGELOG = [
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "奪い終わりの合図が、待ち始める前に届くと捨てられていた。侵攻を列に入れた時刻より後の終わりなら、待たずに進む",
       "【続き1185】演出20案の16〜19（新しい src/climax-fx.js）。勝利・敗北は victory-celebration.js、カットインと対戦紹介は main.js から呼ぶ。検査で「あと1色」の光まで数えていて、カットインの合格が偽物だった。",
       "effect-fx.js（効果）と turn-fx.js（毎ターン）を追加。色ごとの動きは MOTIONS に1色ずつ。色に属性は無いので、物に見える形は描かない",
       "duel-fx.js を追加。ロック・手札の強奪は state の差分から拾う形にして、入口ごとの呼び出しをやめた",
@@ -233,6 +246,7 @@ export const CHANGELOG = [
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "The steal-finished signal was dropped if it arrived before the defender began waiting. An end later than the time the invasion was queued now skips the wait",
       "[1185] The last four of the 20 planned scenes, in the new src/climax-fx.js.",
       "Added effect-fx.js (effects) and turn-fx.js (every turn). Per-color motion lives in MOTIONS. Colors have no element, so nothing is drawn that looks like a real object",
       "Added duel-fx.js. Lock and hand theft are now detected from state changes instead of being called at each entry point",

@@ -20258,20 +20258,6 @@ body.theme-light-ingame #turn-round-counter {
    filterで暗色化すると塗りつぶし系アイコンが真っ黒の塊になり不格好だった（ユーザー報告）。
    小さい丸バッジは明るい盤面の上でもダーク＋白アイコンの方がきれいなので、ライト化せず
    ダークのまま残す（フェイズ案内板のボタンも同様）。 */
-/* スタートプレイヤー決定「発表」モーダルだけライトに（共通buildSimpleModalの中身はインライン
-   指定のため !important。設定フォーム等の他のsimple modalは対象外＝start-player-announce限定）。 */
-body.theme-light-ingame .start-player-announce,
-body.theme-light .start-player-announce {
-  background: rgba(255, 253, 247, 0.98) !important;
-  border-color: rgba(176, 141, 63, 0.4) !important;
-  color: #3a3326 !important;
-  box-shadow: 0 20px 50px rgba(120, 100, 60, 0.25) !important;
-}
-body.theme-light-ingame .start-player-announce .start-player-name,
-body.theme-light .start-player-announce .start-player-name {
-  color: #2563eb !important; /* 薄い水色#7dd3fcは白背景で読みづらいので濃い青へ */
-}
-
 /* フェイズ案内板（#phase-guide-bar）のボタンも上記の操作アイコンと同じ理由でダークのまま
    残す（塗りつぶし系アイコンをfilter暗色化すると真っ黒になり不格好なため）。 */
 
@@ -35250,7 +35236,7 @@ body.reduce-glow #card-preview .card-face-mount::before { display: none; }
       中がスクロールする窓でも切れない（擬似要素で描くと overflow で切れる）。
    🔴 後ろは必ず暗いので、文字色を明暗テーマで変えない。窓を足す時は、この一覧に足して、中の文字とボタンが
       明るいテーマでも読めるかを見る。
-   ⚠ 読む・操作する窓（設定・ショップ・カードの詳細）と、対戦の外の確認（so7-confirm-modal 等）は枠のまま。 */
+   ⚠ 読む・操作する窓（設定・ショップ・カードの詳細）と、対戦の外の確認（ホームでの so7-confirm-modal 等）は枠のまま。 */
 body {
   --so7-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='40' preserveAspectRatio='none'%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%2308090f' stop-opacity='0'/%3E%3Cstop offset='.24' stop-color='%2308090f' stop-opacity='.93'/%3E%3Cstop offset='.76' stop-color='%2308090f' stop-opacity='.93'/%3E%3Cstop offset='1' stop-color='%2308090f' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b'%3E%3Cstop stop-color='%23d6b060' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23f0d699' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23d6b060' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23a)' d='M0 0h400v40H0z'/%3E%3Cpath fill='url(%23b)' d='M0 0h400v1H0zM0 39h400v1H0z'/%3E%3C/svg%3E");
   --so7-band-short: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='40' preserveAspectRatio='none'%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%2308090f' stop-opacity='0'/%3E%3Cstop offset='.12' stop-color='%2308090f' stop-opacity='.93'/%3E%3Cstop offset='.88' stop-color='%2308090f' stop-opacity='.93'/%3E%3Cstop offset='1' stop-color='%2308090f' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b'%3E%3Cstop stop-color='%23d6b060' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23f0d699' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23d6b060' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23a)' d='M0 0h400v40H0z'/%3E%3Cpath fill='url(%23b)' d='M0 0h400v1H0zM0 39h400v1H0z'/%3E%3C/svg%3E"); /* はみ出しが短い時。端だけで消す */
@@ -35552,3 +35538,62 @@ body.so7-final-lock-hush .scene-vignette {
 /* 【続き1183】到達の見せ場（effect-fx.js の canvas）が出ている時は、今までの枠・炎・輪を隠す。「N 連鎖」の札だけ残す。 */
 .arrival-effect-burst.is-scene > :not(.arrival-chain-badge) { display: none; }
 .arrival-effect-burst.is-scene { filter: none; }
+
+/* ═══════════ 【続き1187】対戦中に残っていた白い箱も、続き1165 の暗い帯へ ═══════════
+   ユーザー「ほかにもモーダルがダサいところは直そう！」。対象は、スタートプレイヤーの発表・接触の結果・奪った／受け取った・
+   ドローする人・効果の理由・相手の手札を選ぶ窓・重なったカード／捨て札の一覧・手放すロックを選ぶ窓。
+   🔴 続き1165 と同じ決まり: 後ろは必ず暗いので、文字色を明暗テーマで変えない。箱の大きさ・位置・当たり判定は変えない。
+   ⚠ お知らせと確認（so7-notice-modal / so7-confirm-modal）は、対戦中だけ帯。ホーム（opening-screen-active）では枠のまま。 */
+body :is(.start-player-announce, #contact-result-modal, .card-received-modal, .draw-targets-modal, .effect-reason-modal,
+  #sleight-ritual-modal, #gate-invasion-prepick-announce, #stack-modal, #lock-pick-modal):not(#so7-0) {
+  background: none !important;
+  border-color: transparent !important;
+  border-image: var(--so7-band) 1 0 fill / 1px 0 / 0 var(--so7-band-out) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: #f6efdc !important;
+  text-align: center;
+}
+body :is(.start-player-announce, #contact-result-modal, .card-received-modal, .draw-targets-modal, .effect-reason-modal,
+  #sleight-ritual-modal, #gate-invasion-prepick-announce, #stack-modal, #lock-pick-modal):not(#so7-0)::after { display: none !important; }
+body.is-phone-device :is(.start-player-announce, #contact-result-modal, .card-received-modal, .draw-targets-modal, .effect-reason-modal,
+  #sleight-ritual-modal, #gate-invasion-prepick-announce, #stack-modal, #lock-pick-modal) { --so7-band-out: 14rem; }
+body :is(#stack-modal, #lock-pick-modal) .stack-modal-list { justify-content: center; }
+body :is(.start-player-title, .contact-result-title, .stack-modal-title, .sleight-ritual-title, .draw-targets-modal-title,
+  .card-received-modal-label, .effect-reason-modal-name):not(#so7-0) { color: #f0d699 !important; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important; }
+body :is(.start-player-body, .contact-result-body, .stack-modal-note, .card-received-modal-name, .draw-targets-modal-name,
+  .effect-reason-modal-text):not(#so7-0) { color: #f6efdc !important; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8) !important; }
+body .card-received-modal-subtitle:not(#so7-0) { color: #cfc6b0 !important; }
+body .start-player-announce .start-player-name:not(#so7-0) { color: #fff !important; font-size: 2rem !important; letter-spacing: 0.06em; text-shadow: 0 0 1.2rem rgba(240, 214, 153, 0.55); }
+body .effect-reason-modal-text { font-size: 0.95rem; text-wrap: balance; word-break: auto-phrase; }
+body .effect-reason-modal-name { font-size: 0.85rem; }
+body #sleight-ritual-modal .place-source-choice-buttons button:not(#so7-0) { background: rgba(214, 176, 96, 0.2) !important; border-color: rgba(228, 200, 138, 0.75) !important; color: #fff6e0 !important; }
+body #sleight-ritual-modal .place-source-choice-buttons button:not(#so7-0):hover { background: rgba(214, 176, 96, 0.42) !important; }
+/* 右上・左上に出る大きなカード（到達・使用）は、囲う板をやめてカードと文字だけに */
+body :is(.card-arrival-modal, .hand-effect-use-modal):not(#so7-0) { background: none !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; }
+body :is(.card-arrival-modal, .hand-effect-use-modal):not(#so7-0)::after { display: none !important; }
+body :is(.card-arrival-modal-label, .hand-effect-use-modal-label):not(#so7-0) { color: #f0d699 !important; text-shadow: 0 0 0.5rem #000, 0 1px 3px #000 !important; }
+body .hand-effect-use-modal-name:not(#so7-0) { color: #f6efdc !important; text-shadow: 0 0 0.5rem #000, 0 1px 3px #000 !important; }
+/* ✕は白い札にせず、帯になじませる。見出しと重ならない所へ */
+body :is(.start-player-announce, #contact-result-modal, .card-received-modal, .draw-targets-modal, #stack-modal, #lock-pick-modal) .modal-close-x:not(#so7-0) {
+  z-index: 1; background: rgba(255, 255, 255, 0.1) !important; color: #f6efdc !important; border: none !important; box-shadow: none !important;
+}
+body .draw-targets-modal .modal-close-x:not(#so7-0) { right: -2.4rem; }
+body .draw-targets-modal { min-width: 20rem; }
+body :is(.start-player-body, .draw-targets-modal-title, .contact-result-body) { text-wrap: balance; word-break: auto-phrase; }
+/* スマホの拡大から漏れていて、字がとても小さかった */
+body.is-phone-device .draw-targets-modal.show, body.is-phone-device #action-log-info-modal { transform: translate(-50%, -50%) scale(var(--center-modal-scale-phone, 1)); }
+/* お知らせ・確認の窓は、対戦中だけ帯に */
+body:not(.opening-screen-active) :is(#so7-notice-modal, #so7-confirm-modal):not(#so7-0) {
+  background: none !important; border-color: transparent !important; border-image: var(--so7-band) 1 0 fill / 1px 0 / 0 var(--so7-band-out) !important;
+  border-radius: 0 !important; box-shadow: none !important; outline: none !important; color: #f6efdc !important; text-align: center;
+}
+body:not(.opening-screen-active) :is(#so7-notice-modal, #so7-confirm-modal):not(#so7-0)::after { display: none !important; }
+body.is-phone-device:not(.opening-screen-active) :is(#so7-notice-modal, #so7-confirm-modal) { --so7-band-out: 14rem; }
+body:not(.opening-screen-active) .so7-notice-modal-title:not(#so7-0) { color: #f0d699 !important; }
+body:not(.opening-screen-active) .so7-notice-modal-body:not(#so7-0) { color: #f6efdc !important; text-align: center; text-wrap: balance; word-break: auto-phrase; }
+body:not(.opening-screen-active) .so7-notice-modal-body .so7-fold > div { text-align: left; }
+body:not(.opening-screen-active) #so7-confirm-modal .so7-confirm-modal-buttons { justify-content: center; }
+body:not(.opening-screen-active) .so7-confirm-modal-yes:not(#so7-0) { background: rgba(185, 28, 28, 0.55) !important; border-color: rgba(239, 106, 106, 0.8) !important; color: #fff !important; }
+body:not(.opening-screen-active) :is(#so7-notice-modal, #so7-confirm-modal) .modal-close-x:not(#so7-0) { z-index: 1; background: rgba(255, 255, 255, 0.1) !important; color: #f6efdc !important; border: none !important; }

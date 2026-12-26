@@ -1244,254 +1244,51 @@ export function playVictoryChimeChord() {
   }
 }
 
-// ロック成立の音（続き1176）。光が集まる「シュウゥ」→ hitAfterMs 後に、石を打つ低音＋鉄の響き＋焼ける音。
-// 録音の「ロック」音（playSound("lock")）はその瞬間に今までどおり鳴り、これはその下に重ねる。
-// step: その人がロックした色の数（1〜7）。増えるほど響きが1段ずつ高くなる。音量は「ロック」の設定に従う。
-export function playLockForge({ step = 1, hitAfterMs = null, soft = false } = {}) {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  scheduleLockForge(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar) * (soft ? 0.45 : 1), step, hitAfterMs);
-}
-export function scheduleLockForge(ctx, t, volume, step, hitAfterMs) {
-  if (volume <= 0) return;
-  const hiss = (when, sec, type, from, to, peak, rise) => {
-    const src = ctx.createBufferSource();
-    src.buffer = getNoiseBuffer(ctx);
-    src.loop = true;
-    const f = ctx.createBiquadFilter();
-    f.type = type;
-    f.Q.value = type === "bandpass" ? 1.6 : 0.5;
-    f.frequency.setValueAtTime(from, when);
-    f.frequency.exponentialRampToValueAtTime(to, when + sec);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(peak, when + sec * rise);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + sec);
-    src.connect(f).connect(g).connect(ctx.destination);
-    src.start(when);
-    src.stop(when + sec + 0.03);
-  };
-  try {
-    const charge = (hitAfterMs ?? 1100) / 1000;
-    hiss(t, charge, "bandpass", 320, 3200, 0.16 * volume, 0.94);
-    const note = VICTORY_SCALE[Math.max(0, Math.min(6, step - 1))];
-    scheduleBellPartial(ctx, t + charge * 0.35, note, 0.05 * volume, charge * 0.6);
-    scheduleBellPartial(ctx, t + charge * 0.62, note * 1.5, 0.06 * volume, charge * 0.5);
-    if (hitAfterMs == null) return;
-    const h = t + charge;
-    // 鎖が走る音: 短い金属音を、だんだん詰めて並べる → 張った瞬間に「ガシャン」
-    const clink = (when, peak) => {
-      const f = 2300 + Math.random() * 1900;
-      scheduleBellPartial(ctx, when, f, peak * volume, 0.07);
-      scheduleBellPartial(ctx, when, f * 1.47, peak * 0.6 * volume, 0.045);
-    };
-    for (let i = 0; i < 15; i++) clink(t + charge * (0.42 + 0.55 * (i / 15) ** 0.85) + Math.random() * 0.012, 0.035 + i * 0.0035);
-    for (const d of [0, 0.018, 0.045, 0.09]) clink(h + d, 0.12 - d);
-    schedulePartial(ctx, h, 66, 0.42 * volume, 0.5); // 石を打つ低音
-    schedulePartial(ctx, h, 190, 0.2 * volume, 0.2);
-    // 鉄の響き: 整数倍でない部分音ほど金属らしく聞こえる
-    for (const [ratio, peak, decay] of [[1, 0.15, 0.95], [2.76, 0.085, 0.6], [5.4, 0.045, 0.34]]) scheduleBellPartial(ctx, h, note * ratio, peak * volume, decay);
-    hiss(h, 0.7, "highpass", 5200, 2600, 0.11 * volume, 0.03); // ジュッと焼ける
-  } catch (err) {
-    /* 合成に失敗しても進行は止めない */
-  }
-}
-
-// ゲート侵攻の音（続き1177）。石がせり上がる地鳴り → 二度の打撃 → 石が砕けて降る。
-// 録音の「ゲート侵攻」音（playSound("gateInvasion")）は砕ける瞬間に鳴り、これはその前後に重ねる。
-export function playGateBreak(hits, shatterMs) {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  scheduleGateBreak(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.gateInvasion.cssVar), hits, shatterMs);
-}
-export function scheduleGateBreak(ctx, t, volume, hits, shatterMs) {
-  if (volume <= 0) return;
-  const v = volume;
-  // 地鳴り: 低い石のこすれを、せり上がる間だけ
-  for (let i = 0; i < 9; i++) scheduleAirPuff(ctx, t + i * 0.045, (0.1 + i * 0.014) * v, 0.17, 300 + (i % 3) * 170, { type: "bandpass", q: 0.9, hold: true });
-  scheduleWhump(ctx, t + 0.36, 70, 0.2 * v, 0.28); // どすんと収まる
-  hits.forEach((ms, i) => {
-    const h = t + ms / 1000;
-    schedulePartial(ctx, h, 92, (0.26 + i * 0.06) * v, 0.26);
-    schedulePartial(ctx, h, 430, 0.16 * v, 0.09);
-    scheduleAirPuff(ctx, h, 0.3 * v, 0.1, 2400, { type: "bandpass", q: 0.7 }); // ひびの「バキッ」
-    scheduleAirPuff(ctx, h + 0.05, 0.14 * v, 0.07, 3600, { type: "bandpass", q: 1.2 });
-  });
-  const s = t + shatterMs / 1000;
-  scheduleWhump(ctx, s, 58, 0.2 * v, 0.7); // この瞬間は録音の音が主役なので控えめに
-  scheduleAirPuff(ctx, s, 0.22 * v, 0.5, 3200);
-  // 石くずが盤に降る: 1つずつ高さの違う「コツッ」を、だんだんまばらに
-  for (let i = 0; i < 22; i++) {
-    const at = s + 0.32 + 1.0 * (i / 22) ** 1.5 + Math.random() * 0.05;
-    const peak = 0.12 * (1 - i / 26) * v;
-    schedulePartial(ctx, at, 260 + Math.random() * 620, peak, 0.05 + Math.random() * 0.05);
-    scheduleAirPuff(ctx, at, peak * 0.9, 0.05, 1500 + Math.random() * 2400, { type: "bandpass", q: 1.4, hold: true });
-  }
-}
-
-// エターナルカードが表を見せる瞬間の音（続き1177）。色ごとに音の高さが1段ずつ違う。鳴らせたら true。
-export function playEternalDawnSound(step = 1) {
-  if (!canPlaySynth()) return false;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return false;
-  scheduleEternalDawn(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.arrivalEffect.cssVar), step);
-  return true;
-}
-export function scheduleEternalDawn(ctx, t, volume, step) {
-  if (volume <= 0) return;
-  const root = VICTORY_SCALE[Math.max(0, Math.min(6, step - 1))];
-  scheduleAirPuff(ctx, t, 0.2 * volume, 0.42, 5200, { type: "bandpass", q: 0.6 }); // めくれる風
-  const h = t + 0.4; // 表が見える頃
-  scheduleWhump(ctx, h, 98, 0.24 * volume, 0.5);
-  [1, 1.25, 1.5, 2, 3].forEach((r, i) => scheduleBellPartial(ctx, h + i * 0.055, root * r, (0.15 - i * 0.02) * volume, 1.9 - i * 0.15));
-  for (let i = 0; i < 9; i++) scheduleBellPartial(ctx, h + 0.25 + i * 0.09 + Math.random() * 0.04, root * [4, 5, 6][i % 3], 0.022 * volume, 0.5); // きらめき
-}
-
-// リーチになった瞬間の音（続き1179）。6つの光が順に届く鈴（ひとつずつ高く）→ burstMs で低い一撃と、
-// **わざと解決しない和音**（7音目が鳴らないまま消える＝あと1色）。音量は「ロック」の設定に従う。
-export function playReachRise({ burstMs = 1180, strong = true } = {}) {
-  if (!canPlaySynth()) return false;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return false;
-  scheduleReachRise(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar), burstMs / 1000, strong);
-  return true;
-}
-export function scheduleReachRise(ctx, t, volume, burst, strong = true) {
-  if (volume <= 0) return;
-  if (strong) {
-    for (let i = 0; i < 6; i++) {
-      const at = t + 0.5 + ((burst - 0.56) * i) / 6;
-      scheduleBellPartial(ctx, at, VICTORY_SCALE[i], (0.07 + i * 0.012) * volume, 0.55);
-      scheduleBellPartial(ctx, at, VICTORY_SCALE[i] * 2, 0.03 * volume, 0.35);
-    }
-    scheduleAirPuff(ctx, t + burst - 0.42, 0.13 * volume, 0.42, 3200, { type: "bandpass", q: 0.7 }); // 吸い込まれる
-  }
-  scheduleWhump(ctx, t + burst, 82, (strong ? 0.3 : 0.18) * volume, 0.5);
-  [523.25, 783.99, 880, 987.77].forEach((f, i) => scheduleBellPartial(ctx, t + burst + i * 0.018, f, (0.12 - i * 0.015) * volume, 1.3));
-}
-
-// 鎖が引きちぎられる音（続き1182）。軋み → snapMs で「バキンッ」→ 輪が散らばって落ちる。
-export function playLockSnap({ snapMs = 230 } = {}) {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  scheduleLockSnap(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar), snapMs / 1000);
-}
-export function scheduleLockSnap(ctx, t, volume, snap) {
-  if (volume <= 0) return;
-  for (let i = 0; i < 6; i++) scheduleBellPartial(ctx, t + (snap * i) / 6, 900 + i * 260, (0.03 + i * 0.008) * volume, 0.06);
-  const h = t + snap;
-  schedulePartial(ctx, h, 74, 0.42 * volume, 0.42);
-  scheduleAirPuff(ctx, h, 0.34 * volume, 0.12, 2600, { type: "bandpass", q: 0.7 });
-  for (const [r, p, d] of [[1, 0.17, 0.55], [2.76, 0.11, 0.4], [5.4, 0.07, 0.25]]) scheduleBellPartial(ctx, h, 610 * r, p * volume, d);
-  for (let i = 0; i < 16; i++) {
-    const at = h + 0.12 + 0.6 * (i / 16) ** 1.3 + Math.random() * 0.03;
-    scheduleBellPartial(ctx, at, 1900 + Math.random() * 2600, 0.055 * (1 - i / 20) * volume, 0.08);
-  }
-}
-
-// 影の手（続き1182）。低い風が伸び、つかんだ瞬間に布を握るような短い音、引いて消える。
-export function playShadowWhoosh() {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  scheduleShadowWhoosh(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.arrivalEffect.cssVar));
-}
-export function scheduleShadowWhoosh(ctx, t, volume) {
-  if (volume <= 0) return;
-  scheduleAirPuff(ctx, t, 0.24 * volume, 0.4, 900, { type: "bandpass", q: 0.8 });
-  schedulePartial(ctx, t + 0.02, 98, 0.16 * volume, 0.38);
-  scheduleAirPuff(ctx, t + 0.38, 0.3 * volume, 0.07, 1800, { type: "bandpass", q: 0.9 });
-  schedulePartial(ctx, t + 0.38, 120, 0.3 * volume, 0.16);
-  scheduleAirPuff(ctx, t + 0.5, 0.2 * volume, 0.36, 1500, { type: "bandpass", q: 0.7 });
-}
-
-// 節目の見せ場の合成音（続き1185）。録音の音が鳴る所には重ねず、薄く足す。音量は「ロック」の設定に従う。
-function playClimax(schedule) {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  schedule(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar));
-}
-// 7本の柱が立つ: 低い一撃の上に、7つの音が下から順に重なる
-export const playPillarRise = () => playClimax((ctx, t, v) => {
-  if (v <= 0) return;
-  scheduleWhump(ctx, t, 58, 0.4 * v, 0.8);
-  scheduleAirPuff(ctx, t, 0.2 * v, 0.9, 1800, { type: "bandpass", q: 0.5 });
-  [262, 330, 392, 494, 587, 740, 880].forEach((f, i) => scheduleBellPartial(ctx, t + 0.03 + i * 0.035, f, 0.07 * v, 1.5));
-});
-// 覚醒・激昂のカットイン: 風を切って、低く一発（激昂は二発目が付く）
-export const playFaceCutHit = (rage) => playClimax((ctx, t, v) => {
-  if (v <= 0) return;
-  scheduleAirPuff(ctx, t, 0.26 * v, 0.24, 2400, { type: "bandpass", q: 0.7 });
-  scheduleWhump(ctx, t + 0.1, rage ? 62 : 82, 0.38 * v, 0.5);
-  if (rage) scheduleWhump(ctx, t + 0.27, 48, 0.36 * v, 0.7);
-  [1, 1.5, 2.01].forEach((k, i) => scheduleBellPartial(ctx, t + 0.11, (rage ? 220 : 294) * k, (0.1 - i * 0.02) * v, 0.8));
-  scheduleAirPuff(ctx, t + 0.76, 0.16 * v, 0.2, 3000, { type: "bandpass", q: 0.7 });
-});
-// 対戦紹介: 両側から迫る風 → hit 秒でぶつかる
-export const playVersusHit = (hit) => playClimax((ctx, t, v) => {
-  if (v <= 0) return;
-  for (let i = 0; i < 4; i++) scheduleAirPuff(ctx, t + (hit * i) / 4, (0.05 + i * 0.05) * v, 0.16, 700 + i * 500, { type: "bandpass", q: 0.7 });
-  scheduleWhump(ctx, t + hit, 60, 0.46 * v, 0.7);
-  scheduleAirPuff(ctx, t + hit, 0.3 * v, 0.16, 3200, { type: "bandpass", q: 0.6 });
-  for (const [r, p, d] of [[1, 0.15, 0.9], [2.76, 0.09, 0.6], [5.4, 0.05, 0.35]]) scheduleBellPartial(ctx, t + hit, 392 * r, p * v, d);
-});
-// 負けた人の駒が石になる: 高い音が下がりながら消え、砂が落ちる
-export const playStoneHush = () => playClimax((ctx, t, v) => {
-  if (v <= 0) return;
-  [587, 494, 392, 294].forEach((f, i) => scheduleBellPartial(ctx, t + i * 0.13, f, (0.07 - i * 0.008) * v, 0.7));
-  schedulePartial(ctx, t + 0.4, 66, 0.2 * v, 0.5);
-  scheduleAirPuff(ctx, t + 0.45, 0.07 * v, 0.6, 2600, { type: "bandpass", q: 0.5 });
-});
-
-// 到達した色ごとの音（続き1183）。録音の「到達」の下に薄く重ねる合成音。音量は「到達」の設定に従う。
-export function playColorTone(name) {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  scheduleColorTone(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.arrivalEffect.cssVar), name);
-}
-// 🔴 炎・水・雷のような「物の音」は使わない（色に属性は無い）。どの色も同じ鐘の音で、違うのは高さと間だけ。
-const COLOR_TONES = { // [いちばん低い音, 音の並び（倍率）, 次の音までの秒, 低い一打の強さ]
-  red: [440, [1, 1.5, 2], 0.03, 0.3], orange: [294, [1, 1.25, 1.5], 0.12, 0.36], yellow: [784, [1, 1.125, 1.5, 2], 0.05, 0.12],
-  green: [392, [1, 1.25, 1.5, 1.875, 2.25], 0.1, 0.14], blue: [330, [1, 1.5, 2, 3], 0.15, 0.18], pink: [587, [1, 1.25, 1.667, 2], 0.12, 0.1],
-  purple: [247, [2, 1.5, 1.2, 1], 0.17, 0.24],
+// ═══ 見せ場の音（続き1187）═══
+// ユーザー「合成音については、音量とかの問題ではなく、音そのものがカッコ悪い気がします」。
+// 続き1158〜1185 で足した合成音は全部やめ、**録音した音だけ**にした。どの場面で何を鳴らすかはこの表の1か所。
+// 🔴 見せ場に音を足す時は、合成せずに録音を用意して、ここに1行足す。
+//    null ＝ その瞬間に別の録音（ロック・到達・ゲート侵攻・勝利の音）が鳴っているので、何も重ねない。
+const SCENE_SOUNDS = {
+  lockForge: null, // 「ロック」が鳴る
+  gateBreak: null, // 「ゲート侵攻」が鳴る
+  pillarRise: null, // 「勝利: 7色が同時に灯る」が鳴る
+  colorTone: null, // 「到達効果」が鳴る
+  whiteHush: null, // 「ロック」が鳴る
+  blackSwallow: null,
+  stoneHush: null, // 負けは静かに
+  eternalDawn: { name: "arrivalEffect" },
+  reach: { name: "victoryColor", gain: 0.8 },
+  lockSnap: { name: "lock", rate: 0.8 },
+  shadow: { name: "cardDraw", rate: 0.8 },
+  faceCut: { name: "victoryPulse", rate: 0.8 },
+  versus: { name: "victoryPulse", rate: 0.7 },
+  shield: { name: "lock", rate: 0.7 },
+  timeStop: { name: "victoryPulse", rate: 0.7 },
+  heart: { name: "victoryPulse", rate: 0.9 }, // 残り時間わずか・最後のロックの鼓動
 };
-export function scheduleColorTone(ctx, t, v, name) {
-  if (v <= 0) return;
-  const [root, steps, gap, low] = COLOR_TONES[name === "noir" ? "purple" : name] ?? [523, [1, 1.125, 1.26, 1.5, 1.68, 1.89, 2], 0.05, 0.16];
-  schedulePartial(ctx, t, 62, low * v, 0.35);
-  scheduleAirPuff(ctx, t, 0.1 * v, 0.6, 1500, { type: "bandpass", q: 0.5 });
-  steps.forEach((k, i) => scheduleBellPartial(ctx, t + 0.04 + i * gap, root * k, 0.075 * v, 0.95));
+export function playSceneSound(scene, { delayMs = 0, gain = 1 } = {}) {
+  const def = SCENE_SOUNDS[scene];
+  if (!def) return false;
+  const go = () => playSound(def.name, { rate: def.rate, gain: (def.gain ?? 1) * gain });
+  if (delayMs > 0) setTimeout(go, delayMs);
+  else go();
+  return true;
 }
-// 白を置く: 息を吸うように静まり、澄んだ1音だけが残る
-export function playWhiteHush() {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  scheduleWhiteHush(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar));
-}
-export function scheduleWhiteHush(ctx, t, v) {
-  if (v <= 0) return;
-  scheduleAirPuff(ctx, t, 0.14 * v, 0.4, 5200, { type: "bandpass", q: 0.5 });
-  [1047, 1568, 2093].forEach((f, i) => scheduleBellPartial(ctx, t + 0.42 + i * 0.012, f, (0.14 - i * 0.035) * v, 1.8));
-}
-// 黒を置く: 低い唸りが吸い込まれていき、ぱたりと閉じる
-export function playBlackSwallow() {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  scheduleBlackSwallow(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar));
-}
-export function scheduleBlackSwallow(ctx, t, v) {
-  if (v <= 0) return;
-  for (let i = 0; i < 5; i++) { schedulePartial(ctx, t + i * 0.17, 92 - i * 9, (0.14 + i * 0.035) * v, 0.34); scheduleAirPuff(ctx, t + i * 0.17, (0.06 + i * 0.03) * v, 0.2, 900 - i * 130, { type: "bandpass", q: 0.9 }); }
-  schedulePartial(ctx, t + 0.9, 44, 0.44 * v, 0.4);
-  scheduleAirPuff(ctx, t + 0.9, 0.24 * v, 0.06, 1500, { type: "bandpass", q: 0.8 });
-}
+// 呼ぶ側の名前は変えていない（利用者の端末に古い main.js が残っていても、読み込みに失敗しないように）。
+export const playLockForge = () => playSceneSound("lockForge");
+export const playGateBreak = () => playSceneSound("gateBreak");
+export const playEternalDawnSound = () => playSceneSound("eternalDawn", { delayMs: 400 }); // 表が見える頃
+export const playReachRise = ({ burstMs = 1180, strong = true } = {}) => playSceneSound("reach", { delayMs: burstMs, gain: strong ? 1 : 0.6 });
+export const playLockSnap = ({ snapMs = 230 } = {}) => playSceneSound("lockSnap", { delayMs: snapMs });
+export const playShadowWhoosh = () => playSceneSound("shadow");
+export const playPillarRise = () => playSceneSound("pillarRise");
+export const playFaceCutHit = () => playSceneSound("faceCut", { delayMs: 100 });
+export const playVersusHit = (hitSec) => playSceneSound("versus", { delayMs: hitSec * 1000 });
+export const playStoneHush = () => playSceneSound("stoneHush");
+export const playColorTone = () => playSceneSound("colorTone");
+export const playWhiteHush = () => playSceneSound("whiteHush");
+export const playBlackSwallow = () => playSceneSound("blackSwallow");
 
 // 勝利演出：白く弾ける瞬間の一撃（低い衝撃＋高く抜ける残響）。
 export function playVictoryImpact() {

@@ -641,6 +641,7 @@ function buildSteps() {
       kind: "playerAction",
       tip: t("tb.L632"),
       placeCells: PRESENT_TARGET_CELLS,
+      needsHandCard: HAND_EFFECT_CARD,
       onPlace: placePresentAt,
       highlights: PRESENT_TARGET_CELLS.map((c) => ({ selector: cellSel(c), strong: true })),
     },
@@ -818,6 +819,19 @@ function showStepUi(step, index) {
   }
 }
 
+// 【#1093・続き1187】次の操作に要るカードが手札に無ければ、手札へ戻す（押す物が無いまま止まらないための保険）。
+//   ⚠ 相手（CPU）の手札にも同じ名前のカードが在るので、盤面とロックだけを探す。
+function bringBackNeededCard(step) {
+  const need = step.handEffectCard ?? step.needsHandCard;
+  if (!need || selfHasCardInHand(getState(), need)) return;
+  if (step.advanceWhen && step.advanceWhen(getState())) return; // もう済んでいる
+  const lost = getState().tokens.find((x) => x.kind === "card" && x.cardId === need && (x.location.zone === "cell" || x.location.zone === "lock"));
+  if (!lost) return;
+  scriptRunning = true;
+  moveToken(lost.id, { zone: "hand", player: SELF_SEAT });
+  scriptRunning = false;
+}
+
 async function goToStep(index) {
   const prev = steps[stepIndex];
   if (prev && prev.onLeave) prev.onLeave();
@@ -835,6 +849,7 @@ async function goToStep(index) {
     return;
   }
   if (step.onEnter) step.onEnter();
+  bringBackNeededCard(step);
   // このステップに入った時点の状態を記録（「戻る」で復帰できるように）。
   restStateFor[index] = cloneState();
 
@@ -896,6 +911,7 @@ function onDriverState(state) {
   if (step.kind === "narrate" || step.kind === "playerAction") applyStepVisuals(step);
 
   if (step.kind !== "playerAction") return;
+  bringBackNeededCard(step);
 
   // 前方誘導ステップ: 駒が前方(gateFront)へ来たら受理、それ以外のマスへ動いたら差し戻して警告。
   // 受理する移動先(gateFront)・差し戻し先(gateFrom)はステップごとに指定する（初回移動と

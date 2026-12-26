@@ -12,7 +12,7 @@
 //   ・勝ったかどうかは state を見て決める（入口が複数ある操作に印を付けて回らない＝続き1085）。
 //
 // ⚠ import は**葉だけ**にする（main.js を引かない＝循環 import を作らない）。
-import { setupTutorialScenario, setTurnPlayer, subscribe, getState, resetGame } from "./state.js";
+import { setupTutorialScenario, setTurnPlayer, subscribe, getState, resetGame, isOnlineMode } from "./state.js";
 import { getLockedCount } from "./locked-colors.js";
 import { SEAT_TO_SIDE, GATE_POSITIONS } from "./board-layout.js";
 import { setAutoProcessingEnabled } from "./card-effect-engine.js";
@@ -159,8 +159,19 @@ export function finishDailyPuzzle() {
 }
 
 // --- 見張り（state を見て、成功／失敗を決める）--------------------------------
+// 【続き1187】詰め7を開いたままオンライン対戦へ入った時は、黙って終える（対戦の途中で「失敗」の窓が出てしまうため）。
+function 黙って終える() {
+  setDailyPuzzleActive(false);
+  if (解除) { 解除(); 解除 = null; }
+  ターン表示を消す();
+  結果を消す();
+  いまの問題 = null;
+  openHomeFn = null;
+}
+
 function 見張る() {
   if (!isDailyPuzzleActive() || !いまの問題) return;
+  if (isOnlineMode()) return 黙って終える();
   // いま何ターン目か。⚠ 並べた直後は turnNumber が null のことがあるので、数になってから掴む。
   const ターン番号 = getState().turnNumber;
   if (typeof ターン番号 === "number") {

@@ -1820,6 +1820,19 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-26（続き1187）──────────────────────────────────────
+  1093: {
+    ja:
+      "直しました。チュートリアルの説明を読んでいる間に手札の「プレゼント」を動かすと、カードが盤面へ出てしまい、そのカードを使う所で先へ進めなくなっていました。チュートリアルの間は、手札を動かせないようにしました。万一カードが手札から離れても、必要な所で自動で戻ります。困らせてしまってすみません。知らせてくださって、ありがとうございます！",
+    en:
+      "Fixed. If you moved the Present card while reading an explanation in the tutorial, it left your hand, and you got stuck at the step that needs it. Hand cards can no longer be moved during the tutorial, and if the card ever does leave your hand it comes back when it is needed. Sorry for the trouble, and thank you for telling us!",
+  },
+  1094: {
+    ja:
+      "直しました。ゲート侵攻した側が案内を飛ばすと、「奪い終わった」という合図が、あなたの画面が待ち始めるより先に届いてしまい、もう来ない合図を最長45秒待っていました。先に届いた合図も受け取るようにしたので、すぐ次へ進みます。詳しい記録のおかげで原因が分かりました。ありがとうございます！",
+    en:
+      "Fixed. When the invading player skipped the announcements, the signal that the steal was finished reached your screen before it had started waiting, so it waited up to 45 seconds for a signal that never came. Your screen now accepts an early signal and moves on right away. The record sent with your report showed us the cause. Thank you!",
+  },
   // ── 2026-12-05（続き996）──────────────────────────────────────
   964: {
     ja:
