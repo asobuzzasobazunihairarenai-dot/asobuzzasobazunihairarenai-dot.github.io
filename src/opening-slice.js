@@ -62,6 +62,10 @@ export function buildHueriseSlice(紙, 文字画像) {
     const 右端 = 左端.map((y) => y - 傾き);
 
     const 色 = まぜる(七色);
+    // 🔴【続き1190】破片は**自分の帯の大きさ**で作る。7枚とも画面いっぱいで作っていたので、
+    //   割れている間だけ画面7枚ぶんの描画メモリが要り、iPhone がページを落としていた。
+    //   ⚠ 紙の高さは transform の掛かっていない clientHeight（rect は縮んだ後の値）。
+    const 紙高 = 紙.clientHeight || rect.height;
     箱 = document.createElement("div");
     箱.className = "huerise-shards";
 
@@ -70,10 +74,22 @@ export function buildHueriseSlice(紙, 文字画像) {
     for (let i = 0; i < 7; i++) {
       const 破片 = document.createElement("div");
       破片.className = "huerise-shard";
+      const 端 = [左端[i], 右端[i], 左端[i + 1], 右端[i + 1]];
+      const 上 = Math.max(0, Math.min(...端) - 1);
+      const 高 = Math.max(1, Math.min(100, Math.max(...端) + 1) - 上);
+      const 内 = (y) => ((y - 上) / 高) * 100; // 紙の中の％ → 帯の中の％
+      破片.style.top = `${上}%`;
+      破片.style.bottom = "auto";
+      破片.style.height = `${高}%`;
+      // 回る中心は、今までどおり紙の真ん中。
+      破片.style.transformOrigin = `50% ${内(50)}%`;
       破片.style.clipPath =
-        `polygon(-2% ${左端[i]}%, 102% ${右端[i]}%, 102% ${右端[i + 1]}%, -2% ${左端[i + 1]}%)`;
+        `polygon(-2% ${内(左端[i])}%, 102% ${内(右端[i])}%, 102% ${内(右端[i + 1])}%, -2% ${内(左端[i + 1])}%)`;
       const 面 = document.createElement("div");
       面.className = "huerise-shard-face";
+      面.style.top = `${(-上 / 高) * 100}%`;
+      面.style.bottom = "auto";
+      面.style.height = `${(100 / 高) * 100}%`;
       // 切り口（その帯の上の境目）に色を残す。clip-path が帯の上端だけを残すので、
       // 破片と一緒に落ちる＝走った光の跡がそのまま紙のふちになる。
       // ⚠ 一番上の帯（i=0）は画面の外が上端なので入れない。
@@ -83,7 +99,7 @@ export function buildHueriseSlice(紙, 文字画像) {
         const 角 = (Math.atan2(dy, rect.width) * 180) / Math.PI;
         ふち = document.createElement("div");
         ふち.className = "huerise-shard-edge";
-        ふち.style.top = `${左端[i]}%`;
+        ふち.style.top = `${内(左端[i])}%`;
         ふち.style.transform = `rotate(${角}deg)`;
         ふち.style.setProperty("--edge-color", 色[i]);
       }
@@ -141,8 +157,8 @@ export function buildHueriseSlice(紙, 文字画像) {
         破片.animate(
           [
             { transform: "translate3d(0, 0, 0) rotate(0deg)", opacity: 1 },
-            { transform: `translate3d(${横 * 0.25}%, 6%, 0) rotate(${回り * 0.3}deg)`, opacity: 1, offset: 0.3 },
-            { transform: `translate3d(${横}%, 125%, 0) rotate(${回り}deg)`, opacity: 0.85 },
+            { transform: `translate3d(${横 * 0.25}%, ${紙高 * 0.06}px, 0) rotate(${回り * 0.3}deg)`, opacity: 1, offset: 0.3 },
+            { transform: `translate3d(${横}%, ${紙高 * 1.25}px, 0) rotate(${回り}deg)`, opacity: 0.85 },
           ],
           { duration: 落ちる, delay: 420 + i * 110, easing: "cubic-bezier(0.45, 0, 0.75, 0.3)", fill: "forwards" }
         )

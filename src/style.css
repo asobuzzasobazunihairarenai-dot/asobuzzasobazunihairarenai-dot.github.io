@@ -6611,7 +6611,9 @@ body.diagnostic-flatten-3d.is-touch-device #end-turn-button {
   z-index: 50;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.5s ease;
+  /* 【続き1190】透明なままでも画面1枚ぶんの描画メモリを持つので、使わない間は描かせない。 */
+  visibility: hidden;
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
   background: radial-gradient(
     ellipse var(--spotlight-width, 55%) var(--spotlight-height, 50%) at center,
     transparent var(--spotlight-inner-radius, 15%),
@@ -6620,6 +6622,8 @@ body.diagnostic-flatten-3d.is-touch-device #end-turn-button {
 }
 body.spotlight-mode #spotlight-overlay {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s ease;
 }
 
 /* ゲームタイトル。画面左上（以前「⚙ 管理者モード」ボタンがあった場所。オプションメニューに
@@ -11946,11 +11950,14 @@ body.is-phone-device .card-open-prompt button {
   color: #fef3c7;
   box-shadow: 0 0 1.5rem rgba(250, 204, 21, 0.5), 0 10px 30px rgba(0, 0, 0, 0.6);
   opacity: 0;
+  visibility: hidden; /* 【続き1190】使わない間は描かせない（#spotlight-overlay と同じ） */
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
 }
 #final-lock-approval-banner.is-visible {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s ease;
   pointer-events: auto;
   animation: final-lock-approval-blink 1.1s ease-in-out infinite;
 }
@@ -35055,6 +35062,11 @@ body.is-phone-device .shop-item-gift {
 }
 /* 暗がりを切る道（演出を切っている人・管理者モードの確認用・絵を撮る台）。 */
 body.scene-vignette-off .scene-vignette { display: none; }
+/* 【続き1190】タイトルが全面を覆っている間は、裏の盤面を描かせない。薄れて消え始めたら戻す。
+   🔴 board-3d.js は visibility を読んで板の絵を消すので、**あちらが休んでいる間
+      （body.opening-screen-active）だけ**に限ること。ホームの裏では暗がりだけを消す。 */
+body.opening-screen-active:not(:has(#opening-screen.is-closing)) :is(#scene, #piece-pet-layer) { visibility: hidden; }
+body:has(> #home-screen:not([style*="display: none"])) .scene-vignette { display: none; }
 
 /* ② 盤の下の影。プレイマットと**同じ大きさ・同じ置き方**の「中身が無い」板を置き、
    box-shadow だけを外へ広げる。板そのものは透明なので、影はマットの**外側**

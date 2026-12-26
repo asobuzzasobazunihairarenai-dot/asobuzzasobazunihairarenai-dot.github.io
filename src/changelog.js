@@ -169,6 +169,7 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "最初の画面を何度もタップすると、画面が黒くなることがあった",
       "スマホで、フレンド・贈り物・ランク戦の説明の窓の字が小さすぎたのを直しました",
       "フレンドに贈り物をする窓で、名前が出ず、贈れなかったのを直しました",
       "窓を閉じる「×」が、上のほうしか押せないことがあったのを直しました",
@@ -211,6 +212,7 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Tapping the first screen repeatedly could turn the screen black",
       "Fixed tiny text on phones in the friends, gift and ranked-match info windows",
       "Fixed the gift window not showing friends' names, which made gifts impossible to send",
       "Fixed the × button on some windows only responding near its top edge",

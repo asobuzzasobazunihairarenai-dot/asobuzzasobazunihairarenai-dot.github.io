@@ -2975,13 +2975,17 @@ body.ui-v2 .huerise-slash::after {
 
 /* 裁っている間、本物の紙は地と中身を手放す（破片が代わりに同じ絵を描いている）。
    ⚠ 人魂は動いているので破片に入れられない＝ここで消す。 */
+/* 🔴【続き1190】**割れている間も、指はここで受け止める。** none にしていたので、連打すると
+   裏の「オンラインで続ける」が押され、割れる演出・タイトル・ホームが同時に動いて
+   iPhone がページを落としていた。割れ終われば紙ごと display:none になる。 */
 body.ui-v2 .opening-start-gate.is-slicing {
   background: transparent;
-  pointer-events: none;
+  pointer-events: auto;
 }
 body.ui-v2 .opening-start-gate.is-slicing .opening-aura-wrap,
 body.ui-v2 .opening-start-gate.is-slicing .opening-aura-dot-static {
   opacity: 0;
+  visibility: hidden; /* 透明なだけだと、画面1枚ぶんの描画メモリを持ったままになる */
 }
 /* 🔴 **文字は animation を止めないと消えない。** `.opening-start-btn` は
    `opening-screen-rise-in`（forwards）と `opening-start-btn-blink`（無限）で
