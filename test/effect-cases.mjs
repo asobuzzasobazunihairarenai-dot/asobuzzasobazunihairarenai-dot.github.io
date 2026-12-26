@@ -2815,6 +2815,9 @@ export const CASES = [
       { kind: "called", name: "holdCamera", arg: true, n: 1 },
       { kind: "called", name: "focusCameraOnLocation", arg: "3,3", n: 1 },
       { kind: "called", name: "holdCamera", arg: false, n: 1 },
+      // 【#1092・続き1185】めくるたびに、その場で到達を起こす（全部めくり終わるまで待たせない）
+      { kind: "called", name: "arrivalNow", arg: "3,4", n: 1 },
+      { kind: "called", name: "arrivalNow", arg: "3,2", n: 1 },
       { kind: "callOrder", first: { name: "holdCamera", arg: true }, then: { name: "focusCameraOnLocation" } },
       { kind: "callOrder", first: { name: "focusCameraOnLocation" }, then: { name: "holdCamera", arg: false } },
     ],

@@ -57,6 +57,9 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "7色がそろった勝利の場面が、いちばん豪華になりました",
+      "対戦の始まりが、相手とぶつかり合う「VS」の画面になりました",
+      "アバターが目覚めた瞬間に、顔が大きく映るようになりました",
       "カードの効果が、色ごとに違う光の動きで現れるようになりました",
       "手札の効果・まとめて捨てる時・白と黒を置く時・エターナルの演出も新しくなりました",
       "カードを引く・ターンが変わる・駒が着地するなど、毎ターンの動きに光と手ごたえが付きました",
@@ -77,6 +80,9 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "The seven-color victory is now the grandest scene in the game",
+      "Matches now open with a head-on 'VS' clash",
+      "Your avatar's face now fills the screen the moment it awakens",
       "Card effects now appear with a different motion of light for each color",
       "New scenes for hand effects, mass discards, placing white and black cards, and Eternal effects",
       "Everyday moments such as drawing, changing turns, and landing pieces now have more light and weight",
@@ -97,6 +103,9 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "7色がそろうと、ロックを縛っていた鎖が色ごとに灼けていき、一斉にはじけて7本の光の柱が立ちます。柱は色の紋章を先頭に弧を描いて、勝った人のキューブへ吸い込まれます。負けた時は、自分の駒から光が抜けて、静かに石になります。勝利の場面の長さは今までと同じです。",
+      "対戦の始まりの紹介で、プレイヤーどうしが両側から飛び込んでぶつかり、火花とともに「VS」が打ち込まれます。3人・4人の対戦では、上下からも飛び込みます。今までどおり、画面を押せば飛ばせます。",
+      "ロックが4色になって目覚めた瞬間と、6色になって激昂した瞬間に、そのアバターの顔が帯の中に約1秒だけ映ります。同じ対戦では、1人につき1回ずつです。写真や絵文字のアバターでは出ません。",
       "マスに到達すると、その色のキューブに刻まれた紋章が床に焼き付き、光が動きます。鋭くはじける・ゆったり広がる・速く瞬く・弧を描いてほどけるなど、動き方と音の高さが色ごとに少しずつ違います。連鎖の2回目からは短くなるので、テンポは変わりません。",
       "手札の効果を使うと、カードが砕けてその色の紋章になり、選んだマスや相手へ飛んで刻まれます。盤のカードをまとめて捨てる時は衝撃波が走り、通った順に砕けます。白のカードを置くと静かな閃光が、黒のカードを置くと光を吸う渦が現れます。エターナルの効果には、7色が集まって弾ける専用の登場が付きました。",
       "引いたカードは、引いた人の色の光の尾を引きます。ターンが変わると、次の人の色の光が盤の縁を走って、その人の席に届きます。駒の着地では石畳が沈んで砂ぼこりが舞い、捨て札は渦を巻いて山札に戻ります。自分の残り時間がわずかになると、鼓動の音に合わせて画面の端が脈打ちます。長さはどれも今までと同じです。",
@@ -117,6 +126,9 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "When all seven colors come together, the chains around your locks burn one color at a time, burst all at once, and seven pillars of light rise. Led by their crests, the pillars arc into the winner's cube. If you lose, the light leaves your piece and it quietly turns to stone. The scene is no longer than before.",
+      "In the opening introduction, players rush in from both sides and collide, and a VS is struck in with a shower of sparks. In three- and four-player matches they also come from above and below. You can still tap to skip.",
+      "The moment you lock four colors and awaken, or six colors and become enraged, that avatar's face appears in a band for about one second. It shows once per player for each stage in a match. Photo and emoji avatars do not show it.",
       "When you arrive on a space, the crest engraved on that color's cube burns into the floor and light moves around it. It may burst sharply, spread slowly, flicker quickly, or unwind in arcs: the motion and the pitch of the sound differ a little for each color. From the second effect in a chain onward the scene is shorter, so the pace stays the same.",
       "When you use a hand effect, the card breaks apart into a crest that flies to the space or player you chose and marks it. When many board cards are discarded at once, a shockwave crosses the board and they shatter in the order it reaches them. Placing a white card brings a quiet flash of light, and placing a black card opens a vortex that swallows light. Eternal effects now have their own entrance in which seven colors gather and burst.",
       "A drawn card leaves a trail of light in the color of the player who drew it. When the turn changes, light in the next player's color runs along the edge of the board to their seat. Pieces press into the stone and raise dust when they land, and the discard pile whirls back into the deck. When your own time is nearly out, the edges of the screen pulse with a heartbeat. None of these take longer than before.",
@@ -137,6 +149,8 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "カードをめくる効果で駒の足元が表になった時、すぐに到達するようになりました",
+      "元祖1stのファーストカード7枚で、効果文の行が重なって読めなかったのを直しました",
       "オンライン対戦でロックを奪われた時、演出が誰の画面にも出ていなかったのを直しました",
       "割り込みの時に出るカードの効果文が空白になることがあったのを直しました",
       "CPUの番で止まり、次の自分の番が飛ぶことがあったのを直しました",
@@ -171,6 +185,8 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "When an effect flips the card under a piece, that piece now arrives on it right away",
+      "Fixed overlapping effect text on the seven 1st Edition First Cards (Japanese)",
       "Fixed the lock-stealing scene not appearing on anyone's screen in online matches",
       "Fixed the card shown during an interrupt sometimes having a blank effect text",
       "Fixed a stall on a CPU turn that could then skip your own turn",
@@ -205,6 +221,7 @@ export const CHANGELOG = [
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "【続き1185】演出20案の16〜19（新しい src/climax-fx.js）。勝利・敗北は victory-celebration.js、カットインと対戦紹介は main.js から呼ぶ。検査で「あと1色」の光まで数えていて、カットインの合格が偽物だった。",
       "effect-fx.js（効果）と turn-fx.js（毎ターン）を追加。色ごとの動きは MOTIONS に1色ずつ。色に属性は無いので、物に見える形は描かない",
       "duel-fx.js を追加。ロック・手札の強奪は state の差分から拾う形にして、入口ごとの呼び出しをやめた",
       "#1091: 動けない時の「1枚置く場所選び」が開く直前に時間切れの自動処理が先に置き、残った場所選びを押すともう一度ターンが終わっていた。自分の番でなければ終わらせない守りも足した",
@@ -216,6 +233,7 @@ export const CHANGELOG = [
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "[1185] The last four of the 20 planned scenes, in the new src/climax-fx.js.",
       "Added effect-fx.js (effects) and turn-fx.js (every turn). Per-color motion lives in MOTIONS. Colors have no element, so nothing is drawn that looks like a real object",
       "Added duel-fx.js. Lock and hand theft are now detected from state changes instead of being called at each entry point",
       "#1091: the timeout handler placed a card just before the cell picker opened; pressing the leftover picker ended the turn again. A turn can no longer be ended by someone who does not hold it",

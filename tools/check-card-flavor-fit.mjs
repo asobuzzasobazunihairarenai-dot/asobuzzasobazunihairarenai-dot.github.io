@@ -187,6 +187,20 @@ try {
           let f;
           try { f = buildCardFace(id); } catch (e) { 悪.push({ id, 事情: "描けない: " + String(e).slice(0, 60) }); continue; }
           host.appendChild(f);
+          // 【続き1185】効果文の行どうしが重なっていないか（元祖1stのファースト7枚が、条件と効果で重なって読めなかった）。
+          //   行は Range の矩形で数える。ふつうの行送りでは重ならないので、行の高さの45%を超えたら重なり。
+          {
+            const 行s = [];
+            for (const l of f.querySelectorAll(".card-face-textline, .card-face-subline")) {
+              const g = document.createRange();
+              g.selectNodeContents(l);
+              for (const q of g.getClientRects()) if (q.width > 2 && !行s.some((o) => o.l === l && Math.abs(o.q.top - q.top) < q.height * 0.3)) 行s.push({ l, q });
+            }
+            const 重なる = 行s.some((a, i) => 行s.slice(i + 1).some((b) =>
+              Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left) > 4 &&
+              Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top) > Math.min(a.q.height, b.q.height) * 0.45));
+            if (重なる) 悪.push({ id, 事情: "効果文の行が重なっている" });
+          }
           const el = f.querySelector(".card-face-flavor");
           if (!el) continue;
           const rc = el.getBoundingClientRect();
@@ -221,7 +235,7 @@ try {
   }
 
   if (悪い.length) {
-    console.error(`❌ フレーバーが帯からはみ出す札が ${悪い.length} 件（${枚数} 種 × ${言語.length} 言語 × ${寸法.length} 寸法 を測った）`);
+    console.error(`❌ 文字がはみ出す・重なる札が ${悪い.length} 件（${枚数} 種 × ${言語.length} 言語 × ${寸法.length} 寸法 を測った）`);
     // 同じ札が複数の寸法で出るので、札ごとにまとめて出す。
     const まとめ = new Map();
     for (const x of 悪い) {
@@ -237,7 +251,7 @@ try {
     console.error("  ⚠ カードの文は実物にも刷られているので、変えたら AD への報告に1行足す。");
     終了 = 1;
   } else {
-    console.log(`✅ 問題なし（フレーバーは全部1行に収まる・${枚数} 種 × ${言語.length} 言語 × ${寸法.length} 寸法 ＝ ${枚数 * 言語.length * 寸法.length} 回描いて測った）`);
+    console.log(`✅ 問題なし（フレーバーは全部1行に収まり、効果文の行も重ならない・${枚数} 種 × ${言語.length} 言語 × ${寸法.length} 寸法 ＝ ${枚数 * 言語.length * 寸法.length} 回描いて測った）`);
     終了 = 0;
   }
 } catch (e) {

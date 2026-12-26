@@ -1408,6 +1408,45 @@ export function scheduleShadowWhoosh(ctx, t, volume) {
   scheduleAirPuff(ctx, t + 0.5, 0.2 * volume, 0.36, 1500, { type: "bandpass", q: 0.7 });
 }
 
+// 節目の見せ場の合成音（続き1185）。録音の音が鳴る所には重ねず、薄く足す。音量は「ロック」の設定に従う。
+function playClimax(schedule) {
+  if (!canPlaySynth()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  schedule(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar));
+}
+// 7本の柱が立つ: 低い一撃の上に、7つの音が下から順に重なる
+export const playPillarRise = () => playClimax((ctx, t, v) => {
+  if (v <= 0) return;
+  scheduleWhump(ctx, t, 58, 0.4 * v, 0.8);
+  scheduleAirPuff(ctx, t, 0.2 * v, 0.9, 1800, { type: "bandpass", q: 0.5 });
+  [262, 330, 392, 494, 587, 740, 880].forEach((f, i) => scheduleBellPartial(ctx, t + 0.03 + i * 0.035, f, 0.07 * v, 1.5));
+});
+// 覚醒・激昂のカットイン: 風を切って、低く一発（激昂は二発目が付く）
+export const playFaceCutHit = (rage) => playClimax((ctx, t, v) => {
+  if (v <= 0) return;
+  scheduleAirPuff(ctx, t, 0.26 * v, 0.24, 2400, { type: "bandpass", q: 0.7 });
+  scheduleWhump(ctx, t + 0.1, rage ? 62 : 82, 0.38 * v, 0.5);
+  if (rage) scheduleWhump(ctx, t + 0.27, 48, 0.36 * v, 0.7);
+  [1, 1.5, 2.01].forEach((k, i) => scheduleBellPartial(ctx, t + 0.11, (rage ? 220 : 294) * k, (0.1 - i * 0.02) * v, 0.8));
+  scheduleAirPuff(ctx, t + 0.76, 0.16 * v, 0.2, 3000, { type: "bandpass", q: 0.7 });
+});
+// 対戦紹介: 両側から迫る風 → hit 秒でぶつかる
+export const playVersusHit = (hit) => playClimax((ctx, t, v) => {
+  if (v <= 0) return;
+  for (let i = 0; i < 4; i++) scheduleAirPuff(ctx, t + (hit * i) / 4, (0.05 + i * 0.05) * v, 0.16, 700 + i * 500, { type: "bandpass", q: 0.7 });
+  scheduleWhump(ctx, t + hit, 60, 0.46 * v, 0.7);
+  scheduleAirPuff(ctx, t + hit, 0.3 * v, 0.16, 3200, { type: "bandpass", q: 0.6 });
+  for (const [r, p, d] of [[1, 0.15, 0.9], [2.76, 0.09, 0.6], [5.4, 0.05, 0.35]]) scheduleBellPartial(ctx, t + hit, 392 * r, p * v, d);
+});
+// 負けた人の駒が石になる: 高い音が下がりながら消え、砂が落ちる
+export const playStoneHush = () => playClimax((ctx, t, v) => {
+  if (v <= 0) return;
+  [587, 494, 392, 294].forEach((f, i) => scheduleBellPartial(ctx, t + i * 0.13, f, (0.07 - i * 0.008) * v, 0.7));
+  schedulePartial(ctx, t + 0.4, 66, 0.2 * v, 0.5);
+  scheduleAirPuff(ctx, t + 0.45, 0.07 * v, 0.6, 2600, { type: "bandpass", q: 0.5 });
+});
+
 // 到達した色ごとの音（続き1183）。録音の「到達」の下に薄く重ねる合成音。音量は「到達」の設定に従う。
 export function playColorTone(name) {
   if (!canPlaySynth()) return;

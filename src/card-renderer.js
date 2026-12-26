@@ -148,8 +148,12 @@ function appendShapeSpacers(row, shape, slot) {
 // 例:「【追色１】（これと同色の…得る。）捨て場の…加える。」→ { cost:"【追色１】（…）", rest:"捨て場の…" }
 // 括弧は全角（）でも半角()でも可（多言語対応：英語は 【Color Cost 1】(...) のようにASCII括弧を使う）。
 function splitFirstHandCost(text) {
-  const m = String(text || "").match(/^(【[^】]*】\s*[（(][^）)]*[）)])\s*([\s\S]*)$/);
+  text = String(text || "");
+  const m = text.match(/^(【[^】]*】\s*[（(][^）)]*[）)])\s*([\s\S]*)$/);
   if (!m) return null;
+  // 【続き1185】条件の後で改行している文（元祖1st）は、ひと続きのまま置く。分けると条件が2行に折り返して、
+  //   すぐ下の効果文に重なる（続き1153 で文の形をそろえた時から、7枚とも読めなくなっていた）。
+  if (/^\s*\n/.test(text.slice(m[1].length))) return null;
   return { cost: m[1], rest: m[2].trim() };
 }
 

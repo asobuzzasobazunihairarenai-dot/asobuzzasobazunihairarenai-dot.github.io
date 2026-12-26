@@ -2700,7 +2700,7 @@ async function runAction(action, ctx, helpers) {
         });
         if (revealedCardId) {
           // #93: 内側の到達チェーンを最後まで待ってから次の1枚へ（fire-and-forgetにしない）。
-          await helpers.maybeTriggerArrivalForPlacedCard?.({ zone: "cell", row: chosen.row, col: chosen.col }, revealedCardId);
+          await helpers.maybeTriggerArrivalForPlacedCard?.({ zone: "cell", row: chosen.row, col: chosen.col }, revealedCardId, { now: true });
         }
       }
       } finally {

@@ -306,6 +306,7 @@ import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js"
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
+import { playFaceCut, FACE_CUT_MS, playVersusClash } from "./climax-fx.js";
 import { playDrawTrail, playTurnRun, playFootfall, playRefillWhirl } from "./turn-fx.js";
 import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS } from "./effect-fx.js";
 import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab } from "./duel-fx.js";
@@ -558,6 +559,8 @@ import {
   playGateBreak,
   playEternalDawnSound,
   playReachRise,
+  playFaceCutHit,
+  playVersusHit,
   getDecodedSoundInfo,
 } from "./sound.js";
 import { initScreenWakeLock } from "./wake-lock.js";
@@ -2430,7 +2433,12 @@ async function flipToFaceUpForEffect(tokenId, { skipCamera = false } = {}) {
 // このカード自身を効果で置く経路（card-effect-engine.jsのPLACE_CARD、flipCardの後）
 // にはその呼び出しが無かった。flipToFaceUpForEffectでめくった直後の最新state
 // （faceUp/location）を読み直して、同じ判定関数にそのまま渡す。
-function maybeTriggerArrivalForPlacedCardForEffect(location, cardId) {
+function maybeTriggerArrivalForPlacedCardForEffect(location, cardId, opts = {}) {
+  // 🔴【#1092・続き1185】めくった足元の到達は、**その場で**起こす（到達は瞬間・総合ルール604.1）。
+  //   続き811 の門が「手札効果の最中」も待たせるので、ルミナジアで4枚めくり終わるまで到達が後回しになっていた。
+  //   ここは効果の側が待っていて、選ぶ窓も閉じているので、門が守っている「窓の取り合い」は起きない
+  //   （マスチェンジ等の triggerArrivalAtIfFaceUp は、もともとこの形）。委任中・選んでいる最中は今までどおり待つ。
+  if (opts.now && 到達を今は始められない理由() === "hand-effect") return triggerArrivalAtIfFaceUpForEffect(location);
   // #93: 到達の完全解決で解決するPromiseをそのまま返す（engine側がawaitで待ち切れるように）。
   return maybeTriggerCardArrivalForCard(location, cardId, true);
 }
@@ -8269,7 +8277,9 @@ function blockEffectHostFor(seat) {
 // ★盤面の演出として数える（beginBoardAnimation）。こうすると #266 の「画面の中央は一度に1つ」に
 //   自然に乗り、この紹介が終わるまで「◯◯のターンです」の告知が待ってくれる（続き471で告知も
 //   順番待ちの列に並べてある）。演出の自動解除は15秒なので、2.8秒のこれが止まる心配は無い。
-const MATCH_INTRO_STAGGER_MS = 220;
+const MATCH_INTRO_STAGGER_MS = 60; // 名前は、ぶつかった後に順に出る
+const MATCH_INTRO_HIT_MS = 430; // パネルどうしがぶつかる時刻（style.css の match-intro-rush の6割と同じ）
+const MATCH_INTRO_LEAN_PX = 96; // 境目の傾き（上端と下端の横のずれ）
 // 紹介に出す段位バッジ（バッジ＋段位名）。大きさは管理者モードから変えられる。
 function buildMatchIntroRankBadge(rank) {
   const wrap = document.createElement("div");
@@ -8301,6 +8311,8 @@ function playMatchIntro(previewSeats = null) {
   const samplePets = isPreview ? PET_OPTIONS.filter((o) => o.sprite) : [];
   const root = document.createElement("div");
   root.className = "match-intro" + (isPreview ? " is-preview" : "");
+  root.style.setProperty("--count", seats.length);
+  root.style.setProperty("--lean", MATCH_INTRO_LEAN_PX + "px");
 
   const title = document.createElement("div");
   title.className = "match-intro-title";
@@ -8317,12 +8329,19 @@ function playMatchIntro(previewSeats = null) {
     const panel = document.createElement("div");
     panel.className = "match-intro-panel";
     panel.style.setProperty("--intro-color", seatColorCss(seat));
-    panel.style.setProperty("--intro-delay", i * MATCH_INTRO_STAGGER_MS + "ms");
+    panel.style.setProperty("--intro-delay", "0ms");
+    panel.style.setProperty("--i", i);
+    // 両端の人は左右から、間の人は上下から飛び込んで、同時にぶつかる
+    const 端 = i === 0 ? -1 : i === seats.length - 1 ? 1 : 0;
+    if (seats.length === 1) panel.classList.add("is-first", "is-last");
+    else if (端) panel.classList.add(端 < 0 ? "is-first" : "is-last");
+    panel.style.setProperty("--from-x", `${端 * 100}%`);
+    panel.style.setProperty("--from-y", 端 ? "0%" : i % 2 ? "-100%" : "100%");
 
     // アバターは丸枠なしで面いっぱいに敷く（画像は cover で全面、絵文字は特大で中央）。
     const portrait = document.createElement("div");
     portrait.className = "match-intro-portrait";
-    portrait.style.setProperty("--intro-delay", i * MATCH_INTRO_STAGGER_MS + "ms");
+    portrait.style.setProperty("--intro-delay", "0ms");
     applyAvatarContent(portrait, getPlayerAvatar(seat));
     panel.appendChild(portrait);
 
@@ -8333,7 +8352,7 @@ function playMatchIntro(previewSeats = null) {
 
     const info = document.createElement("div");
     info.className = "match-intro-info";
-    info.style.setProperty("--intro-delay", i * MATCH_INTRO_STAGGER_MS + "ms");
+    info.style.setProperty("--intro-delay", MATCH_INTRO_HIT_MS - 120 + i * MATCH_INTRO_STAGGER_MS + "ms");
 
     // 【続き495/496・ユーザー要望「ランクバッチは？」】ランク戦のときだけ段位バッジを出す。
     // 段位の取得は通信なので、ここでは**場所だけ**作っておき、届いたらまとめて差し替える
@@ -8390,7 +8409,46 @@ function playMatchIntro(previewSeats = null) {
   hint.textContent = isPreview ? t("game.intro.previewHint") : t("game.intro.skip");
   root.appendChild(hint);
 
+  // 【続き1185】境目ごとの「VS」。パネルがぶつかった瞬間に打ち込まれる。
+  for (let i = 1; i < seats.length; i++) {
+    const vs = document.createElement("div");
+    vs.className = "match-intro-vs" + (seats.length === 2 ? " is-big" : "");
+    vs.style.setProperty("--i", i);
+    vs.style.setProperty("--hit", MATCH_INTRO_HIT_MS + "ms");
+    vs.textContent = "VS";
+    root.appendChild(vs);
+  }
+
   document.body.appendChild(root);
+  if (seats.length > 1 && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    playVersusHit(MATCH_INTRO_HIT_MS / 1000);
+    let 済 = false;
+    const ぶつかる = () => {
+      if (済 || !root.isConnected) return;
+      済 = true;
+      try {
+        const W = root.clientWidth, H = root.clientHeight;
+        for (let i = 1; i < seats.length; i++) {
+          playVersusClash({ host: root, x: (W * i) / seats.length, h: H, lean: MATCH_INTRO_LEAN_PX, colors: [seatHex(seats[i - 1]), seatHex(seats[i])], big: seats.length === 2 });
+        }
+        root.animate(
+          [[0, 0], [-14, 7], [11, -8], [-7, 4], [3, -2], [0, 0]].map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)` })),
+          { duration: 330, easing: "ease-out" }
+        );
+      } catch (err) {
+        console.warn("対戦紹介の火花を出せなかった", err);
+      }
+    };
+    // 時計ではなく、パネルが実際に着いた時に出す（重い端末では動き出しが遅れる）。裏のタブ用に保険を付ける
+    const 飛び込み = root.querySelector(".match-intro-panel")?.getAnimations?.()[0];
+    const 見る = () => {
+      if (済 || !root.isConnected) return;
+      if ((飛び込み?.currentTime ?? 0) >= MATCH_INTRO_HIT_MS) ぶつかる();
+      else requestAnimationFrame(見る);
+    };
+    requestAnimationFrame(見る);
+    setTimeout(ぶつかる, MATCH_INTRO_HIT_MS + 900);
+  }
   // 紹介の間だけ印を付ける。不具合報告ボタンなど「常に最前面」のUIは、この印がある間だけ
   // 引っ込める（z-indexで勝てない相手なので、CSSで隠す方が確実。style.css参照）。
   // 【続き494】プレビューでは**引っ込めない**。プレビューは自分で閉じるまで出っぱなしなので、
@@ -19010,12 +19068,69 @@ export function debugDuelScene(kind, a, b, c) {
   if (kind === "interrupt") return playInterruptDeclaration(a, b);
   if (kind === "steal") return playStealBeam(a, b);
   if (kind === "hush") return playFinalLockScene(a);
+  if (kind === "intro") return playMatchIntro(a);
+  if (kind === "use") return runAutoHandEffect(a, b, c); // 手札の効果を本物の道で起こす
   return null;
 }
 // ⓘ 使っていない: 実測の台からリーチの見せ場だけを起こす口（アプリからは呼ばない）。
 export function debugReachScene(seat) {
   return playReachScene(seat);
 }
+// 【続き1185】覚醒（4色）・激昂（6色）の瞬間、目覚めた顔が帯で一瞬だけ映る。
+// ⚠ 待たせない（進行もタイマーも動いたまま）。ただし中央を名乗るので、お知らせは重ならずに後へ回る。
+// ⚠ 同じ対局で同じ人の同じ段は1回だけ（奪われて戻っただけの時は出さない）。
+const 目覚めを見せた = new Set();
+async function playAwakenCut(seat, rage) {
+  if (!canPlayBoardScene()) return;
+  const base = getAvatarVariant(getPlayerAvatar(seat), "front");
+  const src = rage ? getEnragedVariant(base) : getAwakenedVariant(base);
+  if (src === base) return; // 写真や絵文字のアバターは、姿が変わらない
+  const img = new Image();
+  img.src = src;
+  const ok = await Promise.race([img.decode().then(() => true, () => false), wait(1200).then(() => false)]);
+  if (!ok || isVictoryCelebrationRunning() || hasAnyoneWon()) return;
+  const w = document.body.clientWidth, h = document.body.clientHeight;
+  const canvas = playFaceCut({
+    x: w / 2, y: h * 0.44, width: w, band: h * 0.3, color: seatHex(seat), img, rage, flip: seat !== getSelfSeat(),
+  });
+  markCenterBusy(canvas);
+  playFaceCutHit(rage);
+}
+let 前の段 = null;
+const ロックの伸び = new Map(); // 席 → 続けて増え始めた時の枚数と、最後に変わった時刻
+subscribe(() => {
+  if (!getState().turnPlayer) 目覚めを見せた.clear();
+  const いま = new Map(SEAT_ORDER.map((seat) => [seat, getLockedCount(seat)]));
+  const 前 = 前の段;
+  前の段 = いま;
+  if (!前 || !getState().turnPlayer || isVictoryCelebrationRunning()) return;
+  for (const [seat, n] of いま) {
+    const 元 = 前.get(seat) ?? 0;
+    if (n !== 元) {
+      const 今 = performance.now(), 前回 = ロックの伸び.get(seat);
+      ロックの伸び.set(seat, { 元: 前回 && 今 - 前回.時 < 500 ? 前回.元 : 元, 時: 今 });
+    }
+    const 段 = n >= 7 ? 0 : n >= 6 && 元 < 6 ? 6 : n >= 4 && 元 < 4 ? 4 : 0;
+    if (!段) continue;
+    const 印 = seat + 段;
+    if (目覚めを見せた.has(印)) continue;
+    目覚めを見せた.add(印);
+    void (async () => {
+      await wait(140);
+      // 短い間に何枚も増えた時は、対局の読み込み（途中参加・詰め7の始まり）なので出さない
+      if (getLockedCount(seat) - (ロックの伸び.get(seat)?.元 ?? 0) > 2) return;
+      await waitForBoardAnimation(4000);
+      if (段 === 6) await wait(REACH_BURST_MS); // 「あと1色」の光がそろう瞬間に合わせる
+      // 質問の窓やお知らせに被せない。3.5秒待っても空かなければ、今回は出さない
+      if (!(await Promise.race([waitForNoticeSlot(FACE_CUT_MS).then(() => true), wait(3500).then(() => false)]))) return;
+      if (getLockedCount(seat) < 段 || getState().pendingFinalLock || !getState().turnPlayer) return;
+      await playAwakenCut(seat, 段 === 6);
+    })();
+  }
+});
+// ⓘ 使っていない: 実測の台からカットインを起こす口（アプリからは呼ばない）。
+export const debugAwakenCut = (seat, rage) => playAwakenCut(seat, rage);
+
 let 前のリーチ = null;
 subscribe(() => {
   if (!getState().turnPlayer) リーチを見せた席.clear(); // 次の対局では、また最初から見せる

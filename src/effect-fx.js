@@ -45,6 +45,8 @@ const tinted = (name, color) => sprite(`crest${name}${color}`, 192, (g, n) => {
   g.fillStyle = color;
   g.fillRect(0, 0, n, n);
 });
+// 紋章だけの絵（まだ読めていない時は null）
+export const crestMark = (name, color) => (crests.has(name) ? tinted(name, color) : null);
 // name: 色の名前（rainbow は7つの紋章を輪に並べる）/ colors: 光の色
 function sigil(name, colors) {
   const color = colors.length > 1 ? "#fff0cf" : colors[0];

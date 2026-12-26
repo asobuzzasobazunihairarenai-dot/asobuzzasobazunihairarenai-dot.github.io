@@ -14990,6 +14990,17 @@ body.victory-celebration-active #option-area {
 }
 /* 実物と重なっても「もう1つ乗っている」と分かる程度の半透明にする。 */
 #victory-celebration .vic-cube.is-charging { opacity: 0.66; }
+/* 【続き1185】負けた人の駒が石になる。filter は子を持たない面だけに掛ける（親に掛けると立体が潰れる）。 */
+#victory-celebration .vic-cube.is-stone { opacity: 1; transition: opacity 0.3s; }
+#victory-celebration .vic-cube.is-stone.is-gone { opacity: 0; }
+#victory-celebration .vic-cube.is-stone .piece-face {
+  box-shadow: none;
+  animation: vic-stone 0.72s 0.12s ease-in both;
+}
+@keyframes vic-stone {
+  from { filter: none; }
+  to { filter: grayscale(1) contrast(0.5) brightness(0.92); } /* どの色の駒でも、石の灰色にそろう */
+}
 /* 発光は「白い芯＋勝者の色の広いにじみ」。白を強く広く出すと、脈動が画面の中央で
    ただの白い丸に見えてしまう（ユーザー報告2026-08-31）。白は薄く狭く、色は広くぼかす。 */
 /* 【重要】にじみを大きく取ると、駒のまわりに丸い光の溜まり＝スポットライトができてしまう
@@ -26833,22 +26844,56 @@ body.match-intro-preview-active #admin-panel { z-index: 10680; }
 @keyframes match-intro-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes match-intro-out { from { opacity: 1; } to { opacity: 0; } }
 
-/* 1人ぶんの縦長パネル。下から迫り上がるように現れる（席の順に少しずつ遅らせる）。 */
+/* 1人ぶんの縦長パネル。【続き1185】境目は斜め。両端は左右から、間の人は上下から飛び込んで同時にぶつかる。
+   となりと重なる幅（--lean）だけ広く作り、斜めに切って合わせる。 */
 .match-intro-panel {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
+  --cut-l: calc(var(--lean) / 2);
+  --cut-r: calc(var(--lean) / 2);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% / var(--count) * var(--i) - var(--cut-l));
+  width: calc(100% / var(--count) + var(--cut-l) + var(--cut-r));
+  clip-path: polygon(calc(var(--cut-l) * 2) 0, 100% 0, calc(100% - var(--cut-r) * 2) 100%, 0 100%);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  animation: match-intro-panel 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: var(--intro-delay, 0s);
+  animation: match-intro-rush 0.72s both; /* 6割＝0.43秒でぶつかる（main.js の MATCH_INTRO_HIT_MS と同じ） */
 }
-.match-intro-panel + .match-intro-panel { border-left: 1px solid rgba(255, 255, 255, 0.14); }
-@keyframes match-intro-panel {
-  from { opacity: 0; transform: translateY(7%); }
-  to { opacity: 1; transform: none; }
+.match-intro-panel.is-first { --cut-l: 0px; }
+.match-intro-panel.is-last { --cut-r: 0px; }
+@keyframes match-intro-rush {
+  0% { transform: translate(var(--from-x), var(--from-y)); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.55); }
+  60% { transform: none; animation-timing-function: ease-out; }
+  74% { transform: translate(calc(var(--from-x) * 0.03), calc(var(--from-y) * 0.03)); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+.match-intro-vs {
+  position: absolute;
+  z-index: 6;
+  left: calc(100% / var(--count) * var(--i));
+  top: 50%;
+  font-size: 5.4rem;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: #fff6dc;
+  -webkit-text-stroke: 0.05em #1a1207;
+  paint-order: stroke fill;
+  text-shadow: 0 0 1.4rem rgba(255, 214, 120, 0.85), 0 0.3rem 0.9rem rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  animation: match-intro-vs 0.42s var(--hit) cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.match-intro-vs.is-big { font-size: 10.5rem; }
+@keyframes match-intro-vs {
+  from { opacity: 0; transform: translate(-54%, -50%) scale(3.4); }
+  45% { opacity: 1; }
+  to { opacity: 1; transform: translate(-54%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match-intro-panel, .match-intro-vs { animation: none; }
 }
 /* 上の色帯と、下からにじむその人の色。「誰が何色か」が一目で分かる。 */
 .match-intro-panel::before {
@@ -26907,6 +26952,8 @@ body.match-intro-preview-active #admin-panel { z-index: 10680; }
   background: linear-gradient(to top, rgba(3, 5, 10, 0.95) 10%, rgba(3, 5, 10, 0.55) calc(var(--match-intro-veil-top, 62%) * 0.55), rgba(3, 5, 10, 0) var(--match-intro-veil-top, 62%));
 }
 
+/* 斜めに切った分、下の方は左へ寄せて真ん中に見せる */
+.match-intro-panel:not(.is-last) .match-intro-info { margin-right: calc(var(--lean) * 0.8); }
 .match-intro-info {
   position: relative;
   z-index: 4;

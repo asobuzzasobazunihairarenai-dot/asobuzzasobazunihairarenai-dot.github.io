@@ -24,7 +24,9 @@
 // （victory-preview.js）が同じ変数を書き換えるので、**シミュレーターと本番で数値が分かれない**。
 
 import { COLORS, SEAT_TO_SIDE } from "./board-layout.js";
-import { playSound, stopGameBgm, playVictoryChime, playVictoryChimeChord, getVictoryChimeStyle, playVictoryImpact, playPulseThump } from "./sound.js";
+import { playSound, stopGameBgm, playVictoryChime, playVictoryChimeChord, getVictoryChimeStyle, playVictoryImpact, playPulseThump, playLockSnap, playPillarRise, playStoneHush } from "./sound.js";
+import { createSevenPillars, playPetrify } from "./climax-fx.js"; // 7本の柱・石になる駒（続き1185）
+import { getSelfSeat, isSpectatingGame } from "./online.js";
 // 演出中は対局中のお知らせ（獲得/ロック/効果の理由など）を出さない（ユーザー報告2026-09-02）。
 import { setCelebrationActive } from "./celebration-state.js";
 
@@ -269,6 +271,8 @@ export async function playVictoryCelebration(player, opts = {}) {
   let cubeCracks = null;
   let stopCubeTrack = null;
   let cameraZoomed = false;
+  let pillars = null;
+  let 石の駒 = null;
   const ringTimers = [];
   // 【#349「CPUの勝利演出がだいぶはしょられてるように見えた」の切り分け用】手元（iPhone相当の
   // 画面・PC、CPUの勝ち／自分の勝ち）では全段が同じ長さで出て再現しなかった。短く見える原因の候補は
@@ -323,6 +327,7 @@ export async function playVictoryCelebration(player, opts = {}) {
     document.body.classList.add("victory-celebration-active");
     try { stopGameBgm(ms(BASE.hush)); } catch (e) {}
     root.classList.add("is-hushed");
+    if (!light) 石の駒 = turnSelfPieceToStone(root, player);
     // 🔴🔴【続き1084・ユーザー要望】**7色が灯る前にカメラを引く。**
     //   7色目のロックは「最後の1色」の見せ場で finalZoom（既定 1.85）まで寄っている。
     //   戻すのは `scheduleCameraHome`（最大 finalHoldMs ＝既定1.8秒後）の**予約**なので、
@@ -348,8 +353,10 @@ export async function playVictoryCelebration(player, opts = {}) {
     slots = liveSlots(); // 直前の render() で作り直されている可能性があるので取り直す
     flares = spawnSlotFlares(root.querySelector(".vic-slots"), slots);
     stopFlareTrack = trackSlotFlares(flares, liveSlots);
+    if (!light) pillars = startPillars(root, liveSlots, cube, s);
     for (let i = 0; i < slots.length; i++) {
       flares[i]?.firstChild?.classList.add("is-lit");
+      pillars?.light(i);
       // 【ユーザー報告2026-09-09】「一個ずつ光るときの音がダサい」。到達効果音（カードに乗った時の
       // 音）を7回鳴らしていたのが賑やかすぎたので、鐘の響きだけで見せる形にした。以前の鳴り方は
       // 管理者モードの「鳴らし方」で "legacy" を選べば戻る（その時だけ到達効果音も重ねる）。
@@ -361,6 +368,11 @@ export async function playVictoryCelebration(player, opts = {}) {
       await step(ms(gap * s.colorStep));
     }
     flares.forEach((el) => el.firstChild?.classList.add("is-all"));
+    if (pillars) {
+      pillars.burst(); // 鎖が一斉にはじけて、7本の柱が立つ
+      playLockSnap({ snapMs: 40 });
+      playPillarRise();
+    }
     // 7色が同時に灯る瞬間。鐘で通すなら和音、以前の鳴り方なら従来どおり到達効果音。
     if (getVictoryChimeStyle() === "legacy") playSound("arrivalEffect");
     else playVictoryChimeChord();
@@ -383,8 +395,11 @@ export async function playVictoryCelebration(player, opts = {}) {
     // --- GATHER: 七色が帯・霧になってキューブへ吸い込まれる -------------------------
     stage("GATHER");
     playSound("victoryGather"); // 【2026-10-31】それまでは「カードを抜く音」の流用（扇と同じ音）だった
-    if (!light) {
-      // 帯の出どころ: カードが浮いているならカードの位置から、そうでなければスロットから。
+    石の駒?.fade();
+    if (pillars) {
+      pillars.gather(ms(BASE.gather / s.gatherSpeed));
+    } else if (!light) {
+      // 柱を出せなかった時の控え。帯の出どころ: カードが浮いているならカードの位置から、そうでなければスロットから。
       const origins = cards.length
         ? COLORS.map((_, i) => centerOf(cards[Math.min(i, cards.length - 1)]))
         : liveSlots().map((el) => centerOf(el));
@@ -484,6 +499,8 @@ export async function playVictoryCelebration(player, opts = {}) {
     root.style.setProperty("--vic-white-alpha", String(s.white));
     root.classList.add("is-flash");
     if (stopCanvas) { stopCanvas(); stopCanvas = null; }
+    pillars?.stop();
+    石の駒?.stop();
     // 【2026-10-29・ユーザー案⑪】白い光の中に、揃えた7枚のシルエットが一瞬だけ浮く。
     // 「どう勝ったか」が残るディテール。白地の上なので、暗い影として置くだけで見える。
     if (s.silhouettes > 0 && !light) spawnFlashSilhouettes(root, player, s);
@@ -541,6 +558,8 @@ export async function playVictoryCelebration(player, opts = {}) {
     if (!keepWhite) resumeBoard3dForCelebration();
     // flares / ghost は root の子なので root ごと消える。盤面側には何も付けていない。
     if (stopCanvas) stopCanvas();
+    pillars?.stop();
+    石の駒?.stop();
     document.body.classList.remove("victory-celebration-active");
     try {
       logAction("diag-victory-celebration", {
@@ -584,6 +603,56 @@ function prefersReducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch (e) {
     return false;
+  }
+}
+
+// 【続き1185】7本の柱。出せない時は null（今までの光の帯で見せる）。
+function startPillars(root, getSlots, cube, s) {
+  try {
+    const slots = getSlots();
+    if (slots.length !== COLORS.length) return null;
+    const boxes = slots.map((el) => rectOf(flareTargetOf(el)));
+    const cell = boxes.reduce((n, r) => n + r.width, 0) / boxes.length;
+    const high = boxes.reduce((n, r) => n + r.height, 0) / boxes.length;
+    return createSevenPillars({
+      host: root.querySelector(".vic-slots"),
+      slots: () => getSlots().map((el) => centerOf(flareTargetOf(el))),
+      cube, cell, squash: Math.min(1, Math.max(0.4, high / cell)),
+      names: COLORS, colors: COLORS.map((c) => VIVID[c]), amount: s.mobile ? 0.7 : 1,
+      view: { w: viewW(), h: viewH() },
+    });
+  } catch (err) {
+    console.warn("7本の柱を出せなかった", err);
+    return null;
+  }
+}
+
+// 【続き1185】負けた人の画面だけ: 自分の駒の色が抜けて、静かに石になる。
+// 本物の駒は幕の裏で暗いので、幕の手前に複製を置いてそちらを変える（脈動するキューブと同じ作り）。
+function turnSelfPieceToStone(root, winner) {
+  try {
+    const me = getSelfSeat();
+    if (isSpectatingGame() || !me || me === winner || !getState().activePlayers?.includes(me)) return null;
+    const piece = findWinnerPiece(me);
+    if (!piece) return null;
+    const w = rectOf(piece).width;
+    const el = spawnGhostCube(root.querySelector(".vic-cubes"), piece, centerOf(piece), w, me);
+    if (!el) return null;
+    el.classList.add("is-stone");
+    const stopTrack = trackCubeLayers(() => el, () => null, () => null, piece, me); // 幕が下りる間にカメラが引く
+    const own = getState().tokens.find((tk) => tk.kind === "piece" && tk.player === me);
+    playPetrify({
+      ...centerOf(piece), cell: w * 1.35, color: VIVID[own?.color] || "#c9d0df",
+      track: () => { const r = rectOf(piece); return { x: r.left + r.width / 2, y: r.top + r.height / 2, cell: r.width * 1.35 }; },
+    });
+    playStoneHush();
+    return {
+      fade() { stopTrack(); el.classList.add("is-gone"); },
+      stop() { stopTrack(); el.remove(); },
+    };
+  } catch (err) {
+    console.warn("石になる駒を出せなかった", err);
+    return null;
   }
 }
 

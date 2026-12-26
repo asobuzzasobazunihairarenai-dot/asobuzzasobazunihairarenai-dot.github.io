@@ -421,7 +421,8 @@ export async function runOneCase(spec) {
     markDiscardAtTurnEnd: (player, ids) => { callLog.push(["markDiscardAtTurnEnd", player, ids]); }, markPlacedLocation: (location, options) => { callLog.push(["markPlacedLocation", location, options?.holdMs ?? null]); }, markPlacementTarget: () => {},
     // 🔴【#716】呼ばれたかどうかを検査したいので記録する（置いた先と札）。
     //   本物は到達の連鎖をまるごと起こす口なので、ここでは走らせない（記録だけ）。
-    maybeTriggerArrivalForPlacedCard: async (location, cardId) => {
+    maybeTriggerArrivalForPlacedCard: async (location, cardId, opts) => {
+      if (opts?.now) callLog.push(["arrivalNow", location.row + "," + location.col]);
       callLog.push(["maybeTriggerArrivalForPlacedCard", location ? location.row + "," + location.col : null, cardId]);
     },
     onCardAcquiredToHand: () => {},

@@ -217,6 +217,7 @@ function stage({ x, y, cell, squash, box: [side, up, down], life, track, sharp =
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  return canvas;
 }
 
 // ---- 部品 ----
