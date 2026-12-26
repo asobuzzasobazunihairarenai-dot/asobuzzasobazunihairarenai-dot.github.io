@@ -355,7 +355,9 @@ const SOUND_DEFS = {
   gateInvasion: { path: "assets/sounds/gate-invasion.mp3", cssVar: "--sound-volume-gate-invasion" },
   // 【続き1188】見せ場の音（ElevenLabs で4つずつ作り、ユーザーが聞き比べて選んだ物）。-15 LUFS・ピーク -3dB 台
   lockChain: { path: "assets/sounds/lock-chain.mp3", cssVar: "--sound-volume-lock" },
-  gateBreak: { path: "assets/sounds/gate-break.mp3", cssVar: "--sound-volume-gate-invasion" },
+  // 光の門が破れる音。石の砕ける gate-break.mp3 は使わなくなったが、古い版の端末のために置いてある
+  gateBreak: { path: "assets/sounds/gate-burst.mp3", cssVar: "--sound-volume-gate-invasion" },
+  matchPoint: { path: "assets/sounds/match-point.mp3", cssVar: "--sound-volume-scene" },
   shieldBlock: { path: "assets/sounds/shield-block.mp3", cssVar: "--sound-volume-scene" },
   timeStop: { path: "assets/sounds/time-stop.mp3", cssVar: "--sound-volume-scene" },
   versusClash: { path: "assets/sounds/versus-clash.mp3", cssVar: "--sound-volume-scene" },
@@ -847,7 +849,8 @@ function loadSoundBuffer(name) {
     });
 }
 
-function playSoundViaWebAudio(name, volume, rate) {
+// from: 音の何秒目から鳴らすか（盛り上がりの途中から入る短い版で使う）
+function playSoundViaWebAudio(name, volume, rate, from = 0) {
   const ctx = getAudioContext(); // 呼ぶたびにresumeも試みる
   if (!ctx) return false;
   const buf = soundBufferCache.get(name);
@@ -863,9 +866,13 @@ function playSoundViaWebAudio(name, volume, rate) {
     if (rate && rate !== 1) src.playbackRate.value = rate;
     const gain = ctx.createGain();
     gain.gain.value = volume;
+    if (from > 0) {
+      gain.gain.setValueAtTime(0, ctx.currentTime); // 途中から入る時のプツッという音を防ぐ
+      gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.03);
+    }
     src.connect(gain);
     gain.connect(ctx.destination);
-    src.start(0);
+    src.start(0, from);
     return true;
   } catch {
     return false;
@@ -1064,7 +1071,7 @@ export function playSound(name, options) {
   const volume = Math.min(1, Math.max(0, masterVolume * getPerSoundVolume(def.cssVar) * gain));
   if (volume <= 0) return;
   // まずWeb Audioで鳴らす（iOSでも初回操作後は確実に鳴る）。未対応/未ロード時のみ従来方式へ。
-  if (playSoundViaWebAudio(name, volume, rate)) return;
+  if (playSoundViaWebAudio(name, volume, rate, options?.from)) return;
   const audio = new Audio(def.path);
   audio.volume = volume;
   if (rate !== 1) audio.playbackRate = rate;
@@ -1258,7 +1265,7 @@ export function playVictoryChimeChord() {
 // lead: 音の頭から山までの長さ（ミリ秒）。そのぶん早く鳴らし始め、山を絵の衝突に合わせる。
 const SCENE_SOUNDS = {
   lockForge: { name: "lockChain", lead: 130 },
-  gateBreak: { name: "gateBreak", lead: 90 },
+  gateBreak: { name: "gateBreak", lead: 95 },
   gateHit: { name: "shieldBlock", rate: 0.85, gain: 0.55, lead: 70 }, // 光の門を打つ2回
   pillarRise: null, // 「勝利: 7色が同時に灯る」が鳴る
   colorTone: null, // 「到達効果」が鳴る
@@ -1266,7 +1273,7 @@ const SCENE_SOUNDS = {
   blackSwallow: null,
   stoneHush: null, // 負けは静かに
   eternalDawn: { name: "arrivalEffect" },
-  reach: { name: "victoryColor", gain: 0.8 },
+  reach: { name: "matchPoint", lead: 535 }, // だんだん高まって、光がそろう瞬間に山が来る
   lockSnap: { name: "lock", rate: 0.8 },
   shadow: { name: "cardDraw", rate: 0.8 },
   faceCut: { name: "victoryPulse", rate: 0.8 },
@@ -1278,8 +1285,10 @@ const SCENE_SOUNDS = {
 export function playSceneSound(scene, { delayMs = 0, gain = 1 } = {}) {
   const def = SCENE_SOUNDS[scene];
   if (!def) return false;
-  const go = () => playSound(def.name, { rate: def.rate, gain: (def.gain ?? 1) * gain });
   const wait = delayMs - (def.lead ?? 0) / (def.rate ?? 1);
+  // 山までの時間が足りない時は、足りないぶんだけ音の途中から入る（短い版でも、山は絵に合う）
+  const from = def.lead && wait < 0 ? (-wait * (def.rate ?? 1)) / 1000 : 0;
+  const go = () => playSound(def.name, { rate: def.rate, gain: (def.gain ?? 1) * gain, from });
   if (wait > 0) setTimeout(go, wait);
   else go();
   return true;
