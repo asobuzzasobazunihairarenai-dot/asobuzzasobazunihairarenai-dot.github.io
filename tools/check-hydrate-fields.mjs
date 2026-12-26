@@ -148,6 +148,12 @@ for (const k of 余分) {
   失敗++;
 }
 
+// 【続き1194】「置いているだけ」（placed）は DB に列が無い。読み直した札へ付け直す1行が消えると、
+//   オンラインでノワールが「ロックした札」に数えられ、6色で勝ててしまう。
+if (!/return restorePlacedMark\(token\)/.test(on)) {
+  console.error("🔴 src/online.js の読み直しに restorePlacedMark(token) が無い（ノワールがロックした数に入ってしまう）");
+  失敗++;
+}
 if (失敗 > 0) {
   console.error("🔴 " + 失敗 + " 件");
   process.exit(1);

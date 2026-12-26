@@ -177,6 +177,7 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "ノワールが「ロックしている」数に入ってしまうのを直しました",
       "オンライン対戦で、相手の番に【志炎】で割り込むと、相手の効果が止まることがあった",
       "足元にめくれたカードの到達効果が、2回起きることがあった",
       "最後のロックの演出と勝利の演出が重なって出ていた",
@@ -223,6 +224,7 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Noir is no longer counted as a locked card",
       "Online, interrupting with a Shien card on another player's turn could freeze that player's effect",
       "An arrival effect could trigger twice when a card was revealed under your piece",
       "The final lock scene and the victory scene played on top of each other",
@@ -269,6 +271,7 @@ export const CHANGELOG = [
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "🔴🔴 **オンラインでは `placed`（置いているだけの印）が保存されない**（DB に列が無い）。読み直しのたびに消え、ノワールの席は6色で「7色」と数えられていた。`restorePlacedMark`（noir-lock-color.js）がカードの番号から付け直す。鎖の演出も、ノワールだけは黒を「置く」演出に替えた。",
       "fetchFriends は userId / name を返すのに、gift-ui.js だけ friendId / displayName を読んでいた（続き1121 から）。名前が空・相手の番号が undefined なので、必ず失敗していた。",
       "✕（.modal-close-x）は見出しより先に作られるので、position を持つ見出しが上に重なっていた。8つの窓で当たりが 40〜56% → 100%（z-index: 5 と ::before の当たり範囲）。",
       "奪い終わりの合図が、待ち始める前に届くと捨てられていた。侵攻を列に入れた時刻より後の終わりなら、待たずに進む",
@@ -284,6 +287,7 @@ export const CHANGELOG = [
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "🔴🔴 **The `placed` mark is never stored online** (there is no DB column), so every re-read dropped it and a Noir seat with six colors counted as seven. `restorePlacedMark` (noir-lock-color.js) now restores it from the card id. Noir also gets the black \"placed\" effect instead of the lock chains.",
       "fetchFriends returns userId / name, but gift-ui.js read friendId / displayName, so names were blank and every gift failed.",
       "The close button was created before the title, so positioned titles covered it. Hit area on eight windows went from 40-56% to 100%.",
       "The steal-finished signal was dropped if it arrived before the defender began waiting. An end later than the time the invasion was queued now skips the wait",

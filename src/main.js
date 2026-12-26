@@ -682,13 +682,9 @@ function buildLockArea(side, steps = 0) {
   const owner = SIDE_TO_SEAT[side];
   let oneAwayIndex = -1;
   if (owner && getLockedCount(owner) === 6) {
-    const filled = new Set(
-      getState()
-        .tokens.filter((tk) => tk.kind === "card" && tk.location.zone === "lock" && tk.location.side === side)
-        .map((tk) => tk.location.index)
-    );
+    // 「置いているだけ」の札（ノワール・白黒）が在る枠も、まだロックしていない色（続き1194）
     for (let i = 0; i < COLORS.length; i++) {
-      if (!filled.has(i)) {
+      if (!isColorSlotStillFilled(owner, i)) {
         oneAwayIndex = i;
         break;
       }
@@ -15123,6 +15119,11 @@ function triggerLockEffect__inner(cardId, location, opts = {}) {
   const hostEl = findLocationElement(table, location);
   if (!hostEl) return Promise.resolve();
   const color = getCardDefinition(cardId)?.color;
+  // 🔴【続き1194】ノワールは無色＝「置いているだけ」。鎖と錠前（＝ロックの印）は出さず、黒を置く時と同じ演出にする
+  if (cardId === "first-noir") {
+    spawnBlackSealEffect(hostEl, location);
+    return new Promise((resolve) => setTimeout(resolve, BLACK_SEAL_MS));
+  }
   // 【続き1176】石の枠に色が焼き付く形へ作り直した（それまでは到達と同じ光の柱と、平らな輪）。
   //   ⚠ 長さ（ため1.3秒＋刻印0.9秒）と、最後に鍵の印が出る流れは変えていない。
   const now = performance.now();

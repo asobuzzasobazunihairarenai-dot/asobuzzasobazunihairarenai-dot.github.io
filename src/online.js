@@ -28,6 +28,7 @@ import {
 import { t } from "./ui-text.js";
 import { startPlayTimeTracking, takePendingPlaySeconds, putBackPlaySeconds } from "./play-time.js"; // 【続き1073】遊んだ時間 // UI英語化フェーズ11
 import { SEAT_ORDER } from "./board-layout.js";
+import { restorePlacedMark } from "./noir-lock-color.js";
 import { markSelfHandled } from "./self-handled-tokens.js";
 import { 送れる形に整える } from "./bug-payload.js"; // 🔴【#805・続き822】バイトで整える
 import { stageGateInvasionRender } from "./gate-invasion-stage.js";
@@ -4309,7 +4310,7 @@ export async function fetchAndHydrate(gameId) {
         token.color = r.color;
         token.player = r.piece_player;
       }
-      return token;
+      return restorePlacedMark(token);
     });
 
     const piles = { deck: [], eternal: [], first: [], discard: [] };

@@ -15,6 +15,8 @@
   （ユーザー訂正 2026-12-10・#1014）。コードでも `placed: true` が付くのは
   **`APPLY_SEAT_NOIR` のノワール**と**誘惑の黒の烙印**だけ。`SETUP_ASSIGN_FIRST_CARDS` は
   ふつうのファーストにもブーストの `first-blank-*` にも付けない。
+  🔴 **オンラインでは `placed` が保存されない**（DB に列が無い）。読み直しのたびに `restorePlacedMark`（noir-lock-color.js）が
+  カードの番号から付け直す（続き1194。それまではノワールが「ロックした札」に数えられていた）。`placed` を新しい札に使う時はここも足す。
   ⇒ **「埋まっているか」を論じる前に、`placed` を付けている側（state.js の3か所）を数える。**
 - 🔴🔴 **「ロックした色数／枚数」を数える所を、自分で書かない。** 正は **`src/locked-colors.js`**
   （葉。`getLockedCount` / `getLockedCardCount` / `isColorSlotStillFilled` / `getNeededColors`。
