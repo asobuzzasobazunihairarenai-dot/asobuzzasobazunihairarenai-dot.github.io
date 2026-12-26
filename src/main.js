@@ -310,7 +310,7 @@ import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画�
 import { playFaceCut, FACE_CUT_MS, playVersusClash } from "./climax-fx.js";
 import { playDrawTrail, playTurnRun, playFootfall, playRefillWhirl } from "./turn-fx.js";
 import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS, crestMark } from "./effect-fx.js";
-import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab } from "./duel-fx.js";
+import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab, playCardSlip } from "./duel-fx.js";
 import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash, playReachGather, REACH_BURST_MS } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
 import { rectCenter, flyGhost } from "./ghost-flight.js";
@@ -2726,7 +2726,7 @@ function requestOpponentHandRitualPick(targetPlayer, hint, excludeTokenIds, reve
     // 表示でき、「今どの位置にカーソルがあるか」をindexだけで一致させられる。
     const isRitualBroadcastTarget = isOnlineMode() && targetPlayer !== getSelfSeat();
     if (isRitualBroadcastTarget) {
-      broadcastRitualPickStarted({ targetPlayer, order: shuffled.map((t) => t.id) });
+      broadcastRitualPickStarted({ targetPlayer, order: shuffled.map((t) => t.id), slipBy: options?.すり替え ?? null });
     }
     // ユーザー報告（続き99）「相手の手札選択モーダルが処理されず置いてけぼりに
     // なっている」への対応。このモーダルは活動中ずっとactiveEffectPickerに未登録
@@ -2744,7 +2744,8 @@ function requestOpponentHandRitualPick(targetPlayer, hint, excludeTokenIds, reve
       modal.remove();
       if (isRitualBroadcastTarget) broadcastRitualPickEnded({ targetPlayer, pickedTokenId: token?.id ?? null });
       // 【⑧・奪う】相手の手札から自分の手札へ光の筋が走る（スリカエ・接触・ゲート侵攻に共通）。
-      if (token) playStealBeam(targetPlayer, options?.actingSeat ?? getSelfSeat());
+      // 【続き1195】スリカエだけは「奪う」ではないので、手を出さずにすり替える（options.すり替え＝取る人の席）。
+      if (token) playStealBeam(targetPlayer, options?.すり替え ?? options?.actingSeat ?? getSelfSeat(), options?.すり替え ? "slip" : "steal");
       // 奪った（受け取った）カードが何かを、画面中央に大きく見せて周知する（奪う側は裏向きしか
       // 見ていないため。ユーザー要望2026-08-07「スリカエ・ゲート侵攻で何を奪ったか分かるように」）。
       // showCardReceivedModalはこの画面にだけ出す（ブロードキャストしない）ので、1画面共有の
@@ -2775,6 +2776,7 @@ function requestOpponentHandRitualPick(targetPlayer, hint, excludeTokenIds, reve
         // モーダルを出すので、この公開モーダルは冗長。呼び出し側が suppressReceivedReveal を
         // 指定した時はこの中央公開だけを省く（ライブのホバー実況 broadcast や実際のピックは
         // そのまま行う）。
+        if (options?.すり替え) await すり替えが届くまで();
         if (!options?.suppressReceivedReveal) {
           // 自分視点でラベル・文面を出し分ける。この札は targetPlayer → actor へ移る。
           // 【#331・2026-09-07】actor を turnPlayer から推測しない。ゲート侵攻は**ターン終了時**に
@@ -3001,7 +3003,12 @@ const ritualPickTimes = new Map(); // 奪われる席 → { started, ended }
 function noteRitualPick(seat, key) {
   ritualPickTimes.set(seat, { ...ritualPickTimes.get(seat), [key]: Date.now() });
 }
-onRitualPickStartedEvents(({ targetPlayer, order, title }) => {
+// 【続き1195】スリカエの最中か（{ する人, 相手 }）
+let すり替え中 = null;
+// 札が相手の側へ着いてから、中身を見せる窓を開く（すぐ開くと、窓の暗がりが演出を丸ごと隠していた）。
+const すり替えが届くまで = () => new Promise((r) => setTimeout(r, canPlayBoardScene() && !isFlightAnimationDisabled() ? 760 : 0));
+onRitualPickStartedEvents(({ targetPlayer, order, title, slipBy }) => {
+  すり替え中 = slipBy ? { する人: slipBy, 相手: targetPlayer } : null; // 【続き1195】見ている人の画面でも、手ではなくすり替えの絵にする
   noteRitualPick(targetPlayer, "started");
   if (getSelfSeat() !== targetPlayer) return;
   openRitualPickWatch(order, { title });
@@ -3310,6 +3317,14 @@ onCursorPositionEvents((payload) => {
 // 受け取りも巻き戻して効果全体を安全に中断できるようにする（以前の「まだ何も
 // 動かしていない」前提が崩れるため、この巻き戻しが必要になった）。
 async function swapHandCardWithOpponentForEffect(player, targetPlayer) {
+  すり替え中 = { する人: player, 相手: targetPlayer };
+  try {
+    return await swapHandCardWithOpponentForEffect__inner(player, targetPlayer);
+  } finally {
+    すり替え中 = null;
+  }
+}
+async function swapHandCardWithOpponentForEffect__inner(player, targetPlayer) {
   // スリカエは交換なので、奪ったカードの中央表示ラベルは「受け取った」にする（ゲート侵攻の
   // 一方的な奪取は既定の「奪った」）。requestOpponentHandRitualPick 側で theirCard を中央に見せる。
   // 不具合#44: 奪う札は「中央で見せる前」に自分の手札へ移す（onPickedBeforeReveal）。オンラインでは
@@ -3320,7 +3335,7 @@ async function swapHandCardWithOpponentForEffect(player, targetPlayer) {
     t("game.pick.fromHandFaceDown", { name: getPlayerName(targetPlayer) }),
     undefined,
     { takes: t("game.label.received"), loses: t("game.label.handedOver") },
-    { onPickedBeforeReveal: async (token) => moveAndSyncForEffect(token.id, { zone: "hand", player }) }
+    { すり替え: player, onPickedBeforeReveal: async (token) => moveAndSyncForEffect(token.id, { zone: "hand", player }) }
   );
   if (!theirCard) return;
   // #132: 奪う処理（onPickedBeforeReveal内のmoveAndSyncForEffect）は、オンラインで
@@ -3378,6 +3393,7 @@ async function swapHandCardWithOpponentForEffect(player, targetPlayer) {
     return;
   }
   await moveAndSyncForEffect(myCard.id, { zone: "hand", player: targetPlayer });
+  await すり替えが届くまで();
   playSound("cardPlace");
   // ユーザー要望「スリカエなどで渡されたカードは何が渡されたのか大きくモーダルで
   // 表示してわかるようにしてほしい」。受け取る側（targetPlayer）は相手の手札の
@@ -3565,27 +3581,44 @@ subscribe(() => {
 
 // 【続き1182】オンラインで、奪った本人**以外**の画面にも同じ演出を出す（本人は選んだ瞬間に見ている）。
 let 手札の持ち主 = null;
+let 前の手番 = null;
+// 【続き1195】🔴 札が移った事実だけでは「奪った」と「渡した」を見分けられない。以前は全部に影の手を出していて、
+//   スリカエで返す時に、受け取る相手の側から手が伸びていた。
+//   スリカエは すり替え中（儀式の合図で全員の画面に入る）、ほかは「札が動く前の手番の人から出たか」で見分ける。
+//   ⚠ いまの手番だけで見ない。ゲート侵攻は、番が移るのと同時に奪う（#280 の罠）。
 subscribe(() => {
   const いま = new Map();
   for (const tk of getState().tokens) if (tk.kind === "card" && tk.location?.zone === "hand") いま.set(tk.id, tk.location.player);
   const 前 = 手札の持ち主;
   手札の持ち主 = いま;
-  if (!前 || !isOnlineMode() || !getState().turnPlayer) return;
+  const 手番 = 前の手番;
+  前の手番 = getState().turnPlayer;
+  if (!前 || !getState().turnPlayer) return;
   const 移動 = new Set();
   for (const [id, 席] of いま) if (前.has(id) && 前.get(id) !== 席) 移動.add(前.get(id) + ">" + 席);
   if (移動.size !== 1) return; // 交換や配り直しは「奪う」ではない
   const [元, 先] = [...移動][0].split(">");
-  if (先 !== getSelfSeat() || isSpectatingGame()) playStealBeam(元, 先);
+  const slip = !!すり替え中 && [すり替え中.する人, すり替え中.相手].every((s) => s === 元 || s === 先);
+  const 返す = slip && 元 === すり替え中.する人;
+  const kind = slip ? "slip" : 元 === 手番 && 元 === getState().turnPlayer ? "give" : "steal";
+  // 取る側の絵は、選んだ本人（1人用なら全員ぶん）の画面では選んだ瞬間に出ている。
+  const もう出した = !返す && kind !== "give" && (!isOnlineMode() || (先 === getSelfSeat() && !isSpectatingGame()));
+  if (!もう出した) playStealBeam(元, 先, kind);
 });
 
 // 影の手が相手の手札から裏向きの1枚をつかんで戻る（duel-fx.js）。出せなければ false＝今までの光の筋。
-function playShadowGrabScene(fromEl, toEl, toSeat) {
+function playShadowGrabScene(fromEl, toEl, toSeat, kind, fromSeat) {
   if (!canPlayBoardScene()) return false;
   try {
     const mid = (el) => { const r = el.getBoundingClientRect(); return stageClientToLocal(r.left + r.width / 2, r.top + r.height / 2); };
     const back = new Image();
     back.src = getCardBackImagePath(null);
     const cell = boardSpot({ zone: "cell", row: 3, col: 3 })?.cell;
+    if (kind !== "steal") {
+      if (!playCardSlip({ from: mid(fromEl), to: mid(toEl), cell, color: seatHex(kind === "slip" ? すり替え中?.する人 ?? fromSeat : fromSeat), back, vanish: kind === "slip" })) return false;
+      playSound("cardFlip");
+      return true;
+    }
     if (!playShadowGrab({ from: mid(toEl), to: mid(fromEl), cell, color: seatHex(toSeat), back })) return false;
     playShadowWhoosh();
     return true;
@@ -3595,7 +3628,8 @@ function playShadowGrabScene(fromEl, toEl, toSeat) {
   }
 }
 
-function playStealBeam(fromSeat, toSeat) {
+// kind: "steal" 奪う（影の手）／"slip" すり替える／"give" 渡す（どちらも手は出さない）
+function playStealBeam(fromSeat, toSeat, kind = "steal") {
   if (!fromSeat || !toSeat || fromSeat === toSeat) return;
   if (isFlightAnimationDisabled()) return;
   const fromEl = document.querySelector(`.hand-area[data-player="${fromSeat}"]`);
@@ -3604,7 +3638,7 @@ function playStealBeam(fromSeat, toSeat) {
   const a = fromEl.getBoundingClientRect();
   const b = toEl.getBoundingClientRect();
   if (a.width < 1 || b.width < 1) return;
-  if (playShadowGrabScene(fromEl, toEl, toSeat)) return;
+  if (playShadowGrabScene(fromEl, toEl, toSeat, kind, fromSeat)) return;
   // 実画面座標のままだとステージ変形が二重にかかる（#197/#198の教訓）。必ずローカルへ直す。
   const p1 = stageClientToLocal(a.left + a.width / 2, a.top + a.height / 2);
   const p2 = stageClientToLocal(b.left + b.width / 2, b.top + b.height / 2);
@@ -6760,7 +6794,7 @@ async function delegateToPlayerForEffect__inner(player, taskType, taskArg) {
 // ⚠ 自分も誰かの返事を待っている時は待たない（お互いに待って止まるのを避ける）。
 function 自分の処理が先か() {
   if (activeEffectPicker || isCellConfirmOpen()) return "picker";
-  if (getEffectDelegationTarget()) return null;
+  if (getEffectDelegationTarget() || 割り込みを待っている) return null; // 割り込んだ人からの頼みは先に受ける（待ち合って止まらないように）
   return isHandEffectBusy() || arrivalEffectProcessingDepth > 0 ? "effect" : null;
 }
 const 選択なしで待つ上限ms = 20000; // 選ぶ画面が出ないまま効果の旗だけ残っている時の保険
@@ -13100,6 +13134,7 @@ onAnytimeHoldEvents(({ player, on }) => {
   } else {
     clearInterruptHold(player);
     render(); // 止めていた自動の進行・ターン終了ボタンを動かし直す
+    setTimeout(() => 溜めた到達を流せるなら流す("interrupt"), 300);
   }
 });
 
@@ -14574,7 +14609,21 @@ function 到達を今は始められない理由() {
   if (getEffectDelegationTarget()) return "delegation";
   if (activeEffectPicker) return "picker";
   if (isHandEffectBusy()) return "hand-effect";
+  // 【続き1195】割り込みの窓が開いている（相手の画面なら合図が来ている）間も、新しい到達を始めない。
+  //   【志炎】の窓は手札効果の直後に開く。溜めた到達が同じ時に流れると、効果の途中で割り込めてしまっていた。
+  if (getInterruptHoldPlayer() || anytimeInterruptModalEl) return "interrupt";
   return null;
+}
+// 【続き1195】相手が割り込みを考えている／使っている間は、到達の効果を始めない（合図は遅れて届くので、
+//   到達の光が終わった所でもう一度見る）。上限は、合図が途切れれば13秒で自然に解けるのと別の保険。
+let 割り込みを待っている = false;
+async function 割り込みが済むまで待つ() {
+  const 始め = Date.now();
+  while (getInterruptHoldPlayer() && Date.now() - 始め < 90000) {
+    割り込みを待っている = true;
+    await wait(150);
+  }
+  割り込みを待っている = false;
 }
 // 溜めておいた到達を、始めてよくなったら流す。
 //   🔴 **流す前にもう一度確かめる**——depth 0 になった瞬間にも、まだ誰かが選んでいることがある。
@@ -14856,6 +14905,7 @@ function triggerCardArrival(cardId, location, onFullyResolved, opts = {}) {
       if (!isArrivalEffectDisabled()) {
         await wait(ARRIVAL_BURST_DURATION_MS + ARRIVAL_EFFECT_START_PAUSE_MS);
       }
+      await 割り込みが済むまで待つ();
       try {
         // 0th拡張（リーチキャンセル）: 「無色以外のカードの到達効果の処理の直前に使える。」
         // 🔴 **ここが「処理の直前」**。これより後ろだと効果が走ってしまい、前（到達の演出より
@@ -19183,9 +19233,10 @@ export function debugDuelScene(kind, a, b, c) {
   if (kind === "refill") return playDeckRefillEffect(a);
   if (kind === "block") return playBlockedEffect(a, b);
   if (kind === "interrupt") return playInterruptDeclaration(a, b);
-  if (kind === "steal") return playStealBeam(a, b);
+  if (["steal", "slip", "give"].includes(kind)) return playStealBeam(a, b, kind);
   if (kind === "hush") return playFinalLockScene(a);
   if (kind === "intro") return playMatchIntro(a);
+  if (kind === "come") return maybeTriggerCardArrivalForCard(a, b, true); // 到達を本物の道で起こす
   if (kind === "use") return runAutoHandEffect(a, b, c); // 手札の効果を本物の道で起こす
   return null;
 }

@@ -285,7 +285,7 @@ for (const f of 穴) NG("src/main.js:" + (f.始 + 1) + " " + f.名 + " が判定
   const 的 = [
     ["requestOpponentHandRitualPick", "相手の手札から1枚奪う"],
     ["requestOpponentHandRitualMultiPick", "相手の手札から複数奪う"],
-    ["swapHandCardWithOpponentForEffect", "手札の入れ替えで渡す札"],
+    ["swapHandCardWithOpponentForEffect__inner", "手札の入れ替えで渡す札"],
     ["runSlumOfficialDiscardTask", "スラム上がりの役人"],
     ["runDiscardDownToTask", "N枚以下になるように捨てる"],
     ["runDiscardWholeHandOrderedTask", "手札をすべて捨てる（順を選ぶ）"],

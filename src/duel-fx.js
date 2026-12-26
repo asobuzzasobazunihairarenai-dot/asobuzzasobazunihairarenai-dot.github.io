@@ -602,3 +602,89 @@ export function playShadowGrab({ from, to, cell, color, back }) {
   });
   return true;
 }
+
+// ---- 6. 手札をすり替える・渡す（続き1195）: 手は出さない ----
+/**
+ * 裏向きの1枚が from から to へ静かに移る（820ms）。
+ * vanish: true ＝すり替え。途中で横を向いて薄い光になり、気付いた時には相手の側に在る（スリカエ「奪ったのではない。気付かれなかっただけさ。」）
+ * vanish: false ＝渡す。弧を描いて手元へ届く。
+ * ⚠ 札は必ず裏の絵。表や札の色を使うと、手札の中身がばれる。
+ */
+export function playCardSlip({ from, to, cell, color, back, vanish = false }) {
+  const dx = (to.x - from.x) / cell, dy = (to.y - from.y) / cell;
+  const len = Math.hypot(dx, dy);
+  if (!(cell > 4) || len < 1) return false;
+  const life = 820, GONE = 0.34, BACK = 0.62;
+  const nx = -dy / len, ny = dx / len;
+  const bend = Math.min(1.5, len * 0.14) * (dx < 0 ? 1 : -1);
+  const at = (q) => {
+    const k = Math.sin(Math.PI * q) * bend;
+    return [dx * q + nx * k, dy * q + ny * k - Math.sin(Math.PI * q) * (vanish ? 0.15 : 0.8)];
+  };
+  const flecks = makeSparks(vanish ? 10 : 16, () => rnd(0, TAU), [0.6, 2.4], [-0.6, 1], [0.25, 0.5], () => color);
+  stage({ x: from.x, y: from.y, cell, squash: 1, box: spanBox(dx, dy, 2.6), life, sharp: 0.8 }, (ctx, ms, onBoard, upright) => {
+    upright();
+    const t = clamp01(ms / life);
+    const q = vanish ? smooth(t) : smooth(t / 0.86);
+    const fade = Math.min(1, ms / 80) * clamp01((life - ms) / 130);
+    // すり替え: 横を向ききると見えなくなり、先の側で現れる。渡す: 少し傾くだけ
+    const turn = vanish ? (t < GONE ? Math.cos((Math.PI / 2) * smooth(t / GONE)) : t > BACK ? Math.sin((Math.PI / 2) * smooth((t - BACK) / (1 - BACK))) : 0) : 1;
+    ctx.globalCompositeOperation = "lighter";
+    const span = vanish ? 0.42 : 0.3;
+    for (let i = 1; i <= 16; i++) { // 通った跡の細い光
+      const a = at(Math.max(0, q - span * (1 - (i - 1) / 16))), b = at(Math.max(0, q - span * (1 - i / 16)));
+      const wide = vanish ? [[0.16, 0.16, color], [0.035, 0.8, "#ffffff"]] : [[0.5, 0.2, color], [0.1, 0.6, "#ffffff"]];
+      for (const [w, al, style] of wide) {
+        ctx.globalAlpha = al * (i / 16) ** 2 * fade * Math.min(1, q * 7);
+        ctx.strokeStyle = style;
+        ctx.lineWidth = w * (0.3 + 0.7 * (i / 16));
+        ctx.beginPath();
+        ctx.moveTo(...a);
+        ctx.lineTo(...b);
+        ctx.stroke();
+      }
+    }
+    const [hx, hy] = at(q);
+    const size = 1.25 * (1 + (vanish ? 0.06 : 0.22) * Math.sin(Math.PI * q));
+    const card = (x, y, sx, alpha) => {
+      if (sx < 0.02) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((vanish ? 0.1 : 0.2) * Math.sin(q * 5));
+      ctx.scale(sx, 1);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = alpha * fade;
+      if (back?.naturalWidth) put(ctx, back, 0, 0, size);
+      else {
+        ctx.fillStyle = "#c9ccd4";
+        ctx.fillRect(-size / 2, -size / 2, size, size);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 0.035;
+      ctx.strokeRect(-size / 2, -size / 2, size, size);
+      ctx.restore();
+    };
+    ctx.globalAlpha = (vanish ? 0.35 : 0.65) * fade * turn;
+    put(ctx, glow(color), hx, hy, 2.2);
+    if (vanish) for (const k of [2, 1]) card(...at(Math.max(0, q - 0.05 * k)), turn, 0.2 / k); // うすい残像
+    card(hx, hy, turn, 1);
+    if (vanish) { // 横を向いた札のふちだけが、すっと光る
+      const edge = clamp01(1 - turn * 1.5);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.9 * edge * fade;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(hx - 0.018, hy - size / 2, 0.036, size);
+      ctx.globalAlpha = 0.5 * edge * fade;
+      put(ctx, glow(color), hx, hy, 1.3);
+    }
+    const land = ms - life * 0.84;
+    if (land > 0) {
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.globalCompositeOperation = "lighter";
+      drawSparks(ctx, flecks, land / 1000, 0.8);
+      ctx.restore();
+    }
+  });
+  return true;
+}

@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "カードを渡す時・すり替える時の演出を、手が伸びない絵に変えました",
       "ショップの「カードの箱」が「カード」に。箱とパックを並べました",
       "覚醒と激昂の音が新しくなりました",
       "「あと1色！」と、ゲートの光の門が破れる音を新しくしました",
@@ -87,6 +88,7 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "Giving or swapping a card no longer shows a grabbing hand",
       "The shop's \"Card boxes\" shelf is now \"Cards\", with boxes and packs side by side",
       "New sound when a player awakens or becomes enraged",
       "New sounds for \"One color to go!\" and for the gate of light breaking",
@@ -117,6 +119,7 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "スリカエでは、カードがすっと横を向いて消え、気付いた時には相手の手札に移っています。ほかの効果でカードを渡す時も、自分の側から相手へ届く絵になりました。影の手が伸びるのは、カードを奪う時だけです。",
       "ショップの「カードの箱」の棚を「カード」に変え、箱とパックを並べました。どちらもまだ準備中なので、棚はいちばん後ろに移し、いま買える物から見えるようにしました。",
       "ロックが4色・6色そろって顔が大きく出る瞬間に、オーラが立ちのぼるような音が鳴るようになりました。",
       "6色そろって残り1色になった時は、だんだん高まって、光がそろう瞬間に一撃が来る音になりました。ゲートの光の門が破れる時は、光がはじけて散っていく音になりました。",
@@ -147,6 +150,7 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "With Sleight of Hand, the card turns sideways, vanishes, and is suddenly in the other hand. When other effects give a card away, it now travels from the giver to the receiver. The shadow hand appears only when a card is stolen.",
       "The \"Card boxes\" shelf is now called \"Cards\" and shows boxes and packs side by side. Both are still coming soon, so the shelf moved to the end and you see the items you can buy first.",
       "When a player locks 4 or 6 colors and their face fills the screen, you now hear an aura surging upward.",
       "When you are one color away from winning, the sound now builds up and lands exactly as the lights come together. When a gate of light breaks, you hear it burst and scatter.",
@@ -177,6 +181,7 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "効果の処理の途中に、志炎で割り込めてしまうことがある",
       "ノワールが「ロックしている」数に入ってしまうのを直しました",
       "オンライン対戦で、相手の番に【志炎】で割り込むと、相手の効果が止まることがあった",
       "足元にめくれたカードの到達効果が、2回起きることがあった",
@@ -224,6 +229,7 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Shien could sometimes interrupt in the middle of an effect",
       "Noir is no longer counted as a locked card",
       "Online, interrupting with a Shien card on another player's turn could freeze that player's effect",
       "An arrival effect could trigger twice when a card was revealed under your piece",
