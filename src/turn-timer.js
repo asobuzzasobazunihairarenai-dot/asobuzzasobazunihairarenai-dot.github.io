@@ -50,6 +50,7 @@ import { getSelfSeat, getSyncedTimerConfig, getCurrentGameId, fetchAndHydrate, i
 // （自動アクションは実行済みガード付き）なので、tick頻度で呼んでも安全。
 // turn-timer.jsとphase-automation.jsは互いにimportしていない（片方向のみ）ため循環参照は起きない。
 import { reconcilePhaseAutomation, isSetupRevealActive } from "./phase-automation.js";
+import { isGateInvasionQueueActive } from "./gate-invasion-modal.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
 import { consumeLastActionInfo } from "./last-action-info.js";
@@ -1435,6 +1436,28 @@ function updateTimeoutWarnings(state, isTimedOut) {
   updatePriorityReturnWarning(!priorityHolderIsTurnPlayer && selfIsPriorityPlayer);
 }
 
+// 🔴【続き1178】**ゲート侵攻を見ている間は、次の人の持ち時間を減らさない（オンライン）。**
+//   サーバーでは侵攻と一緒にターンが進むので、奪う人が選んでいる間に、まだ何もできない次の人の
+//   基本時間が切れ、砂時計まで燃えていた。⇒ 短くなったら足し、見終わったら満タンから始める。
+// ⚠ 書くのは**次の人本人の端末だけ**（ほかの端末は、ここが真の間、砂時計を燃やし始めないだけ）。
+//   本人が居ない時は誰も足さないので、侵攻の画面が閉じた後は今までどおり時間切れになる。
+let toppedUpForGate = false;
+function holdClockForGateInvasion(state) {
+  if (!isOnlineMode()) return false;
+  const watching = isGateInvasionQueueActive();
+  const mine = getSelfSeat() === state.priorityPlayer && state.priorityPlayer === state.turnPlayer;
+  if (mine && !isPseudoCpuTarget(state.priorityPlayer) && !isSelfCpuSubstituted()) {
+    const low = Math.min(10, getRopeBaseSeconds() / 2) * 1000;
+    if (watching ? state.priorityDeadline - Date.now() < low : toppedUpForGate) {
+      withGuard(() => setPriorityState({ deadline: freshBaseDeadlineFor(state.priorityPlayer), phase: "base" }));
+    }
+    toppedUpForGate = watching;
+  } else {
+    toppedUpForGate = false;
+  }
+  return watching;
+}
+
 function tick() {
   // CPU戦の「クリックで進める」案内は、現在の状態から毎tick出し消しする（#29/#30対策。
   // main.js syncCpuStepHint参照）。以降の早期returnに関係なく必ず更新したいので先頭で呼ぶ。
@@ -1569,12 +1592,19 @@ function tick() {
       return;
     }
   }
+  const watchingGate = holdClockForGateInvasion(state);
   updateRope(state);
   updateBaseClock(state);
 
   const remaining = state.priorityDeadline - Date.now();
   if (remaining > 0) {
     updateTimeoutWarnings(state, false);
+    return;
+  }
+
+  // 【続き1178】ゲート侵攻を見ている間は、砂時計を燃やし始めない（上の holdClockForGateInvasion）
+  if (watchingGate) {
+    updateTimeoutWarnings(state, true);
     return;
   }
 

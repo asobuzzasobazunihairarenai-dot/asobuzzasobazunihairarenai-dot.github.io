@@ -35213,7 +35213,7 @@ body {
 }
 body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
   #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, #cell-confirm-modal,
-  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, #card-effect-picker-hint, #cpu-step-hint, .so7-gate-notice) {
+  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, #card-effect-picker-hint, #cpu-step-hint, .so7-gate-notice, #final-lock-approval-banner) {
   background: none !important;
   border-color: transparent !important;
   border-image: var(--so7-band) 1 0 fill / 1px 0 / 0 var(--so7-band-out) !important;
@@ -35225,7 +35225,7 @@ body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-
 }
 body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
   #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, #cell-confirm-modal,
-  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, .so7-gate-notice)::after {
+  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, .so7-gate-notice, #final-lock-approval-banner)::after {
   display: none !important; /* 四隅のかぎ（囲う箱が無い） */
 }
 /* 【続き1171】上の案内（「マスを選択してください」）も同じ帯に。はみ出す長さは、右のカードや左の丸いボタンに
@@ -35245,7 +35245,7 @@ body :is(.hand-effect-option-picker, .declare-colors-modal).is-peeking.is-peekin
 /* スマホは窓ごと約2倍に拡大されるので、そのぶん短くしないと端が画面の外で消える */
 body.is-phone-device :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
   #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, .hand-effect-option-picker, .declare-colors-modal,
-  .phase-skip-modal, .so7-gate-notice) { --so7-band-out: 14rem; }
+  .phase-skip-modal, .so7-gate-notice, #final-lock-approval-banner) { --so7-band-out: 14rem; }
 /* 【続き1177】ゲート侵攻の告知。文字色は明暗テーマで変えない（後ろは必ず暗い） */
 body .so7-gate-notice > div:first-of-type { color: #f0d699 !important; font-size: 1.05rem; }
 body .so7-gate-notice > button:last-child { background: rgba(148, 163, 184, 0.28) !important; color: #f6efdc !important; }
@@ -35369,3 +35369,11 @@ body.reduce-glow .opp-stand :is(.opp-stand-halo, .avatar-image) { animation: non
 /* スマホは電池と熱のため、息づかいは手番の人だけ */
 body.is-phone-device .opp-stand:not(.is-turn-player) .avatar-image { animation: none; }
 @media (prefers-reduced-motion: reduce) { .opp-stand :is(.opp-stand-halo, .avatar-image) { animation: none !important; } }
+
+/* 【続き1178】最後のロックの承認も同じ帯に。点滅（ユーザー要望）は、帯の金の光で続ける。 */
+body #final-lock-approval-banner.is-visible { animation-name: so7-band-blink; }
+body #final-lock-approval-banner .final-lock-approval-title { color: #f0d699; }
+/* 【続き1178】ゲート侵攻の告知が中央に出ている間は、獲得のお知らせを上へよける（告知の文字を隠していた）。 */
+body:has(.so7-gate-notice) .hand-pickup-toast.is-flash { top: 22%; }
+/* 【続き1178】閉じる時は中身が先に空になるので、消えていく間に空の細い帯だけが見えていた。すぐ消す。 */
+body :is(#final-lock-approval-banner, #contact-approval-modal):not(.is-visible) { transition: none; }

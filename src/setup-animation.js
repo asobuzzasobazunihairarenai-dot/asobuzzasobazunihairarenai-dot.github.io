@@ -17,6 +17,42 @@ import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 let helpers = null; // { render }
 
+// 🔴【続き1178】配っている間は、演出の外からの描き直しを待たせる（main.js の render() が見る）。
+//   隠す印は1回描くと消えるので、ログインボーナスや画像の読み込みで描き直しが入ると、
+//   配る前の49枚が一度に全部見えていた。上限を過ぎたら待たせない（盤が固まるのを防ぐ）。
+const DEALING_MAX_MS = 40000;
+let dealingSince = 0;
+let ownRender = false;
+let missedRender = false;
+export function shouldHoldRenderForDealing() {
+  if (ownRender || !dealingSince || Date.now() - dealingSince > DEALING_MAX_MS) return false;
+  missedRender = true;
+  return true;
+}
+function renderHiding(ids) {
+  helpers.setSetupPendingTokenIds?.(new Set(ids));
+  ownRender = true;
+  try {
+    helpers.render();
+  } finally {
+    ownRender = false;
+    helpers.setSetupPendingTokenIds?.(new Set());
+  }
+}
+// 終わったら、待たせた分を1回だけ描く。hideIds は、まだ見せてはいけない物。
+async function whileDealing(run, hideIds) {
+  dealingSince = Date.now();
+  missedRender = false;
+  try {
+    return await run();
+  } finally {
+    dealingSince = 0;
+    if (missedRender) renderHiding(hideIds());
+  }
+}
+const notDealtYet = () =>
+  getState().tokens.filter((t) => t.kind === "piece" || (t.kind === "card" && t.location.zone === "cell")).map((t) => t.id);
+
 export function registerRenderHelpers(h) {
   helpers = h;
 }
@@ -47,7 +83,9 @@ function flyCard(fromRect, toRect, imagePath, faceDown, durationMs) {
 // （盤面49マスが埋まった後、animateBoardFilled側でまとめて登場させる）。
 export async function animateFirstCardsDealt() {
   if (!helpers) return;
-
+  return whileDealing(dealFirstCards, notDealtYet);
+}
+async function dealFirstCards() {
   // setupAssignFirstCards()は呼び出し元(runStep1)が既に済ませているため、この時点の
   // state.tokensには新しいロックカード・駒トークンが反映済み。render()を呼ぶ「前」に
   // 隠したいidを登録しておくことで、render()がこれらの要素を作る最初のフレームから
@@ -66,13 +104,7 @@ export async function animateFirstCardsDealt() {
   // （盤面配布はanimateBoardFilled側が別途担当するため、フラッシュ防止のためだけに隠す）。
   const cellCardTokensAll = state.tokens.filter((t) => t.kind === "card" && t.location.zone === "cell");
 
-  if (helpers.setSetupPendingTokenIds) {
-    helpers.setSetupPendingTokenIds(
-      new Set([...lockTokens.map((t) => t.id), ...pieceTokensAll.map((t) => t.id), ...cellCardTokensAll.map((t) => t.id)])
-    );
-  }
-  helpers.render();
-  if (helpers.setSetupPendingTokenIds) helpers.setSetupPendingTokenIds(new Set());
+  renderHiding([...lockTokens, ...pieceTokensAll, ...cellCardTokensAll].map((t) => t.id));
 
   const table = document.getElementById("game-table");
   const firstPileEl = document.querySelector('.stack[data-pile="first"]');
@@ -144,7 +176,9 @@ export async function animateFirstCardsDealt() {
 // ことで複数枚が同時に飛んでいるように見せる（ディーラーが手早く配る感じ）。
 export async function animateBoardFilled() {
   if (!helpers) return;
-
+  return whileDealing(fillBoard, () => []);
+}
+async function fillBoard() {
   // setupFillBoard()は呼び出し元(runStep2)が既に済ませているため、この時点のstate.tokensには
   // 49マス分の新しいカードトークンが反映済み。render()を呼ぶ「前」に隠したいidを登録して
   // おくことで、render()がこれらの要素を作る最初のフレームから既にopacity:0の状態になる
@@ -157,11 +191,7 @@ export async function animateBoardFilled() {
   if (cellTokensAll.length === 0) return;
   const pieceTokensAll = preState.tokens.filter((t) => t.kind === "piece");
 
-  if (helpers.setSetupPendingTokenIds) {
-    helpers.setSetupPendingTokenIds(new Set([...cellTokensAll.map((t) => t.id), ...pieceTokensAll.map((t) => t.id)]));
-  }
-  helpers.render();
-  if (helpers.setSetupPendingTokenIds) helpers.setSetupPendingTokenIds(new Set());
+  renderHiding([...cellTokensAll, ...pieceTokensAll].map((t) => t.id));
 
   const cellTokens = cellTokensAll.sort(
     (a, b) => a.location.row - b.location.row || a.location.col - b.location.col

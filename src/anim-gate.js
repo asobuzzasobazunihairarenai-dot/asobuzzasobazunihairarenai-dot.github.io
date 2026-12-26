@@ -257,7 +257,7 @@ export function describeCenterBlocker() {
 // 1.5 秒で次へ進むため、同じ場所に2枚重なっていた。次のフェイズへ進む側がこれを見て待つ。
 export function isPhaseAnnounceVisible() {
   try {
-    for (const el of document.querySelectorAll(".phase-announce-toast.show")) {
+    for (const el of document.querySelectorAll(".phase-announce-toast.is-announcing")) {
       if (el.getClientRects().length > 0) return true;
     }
   } catch (err) {

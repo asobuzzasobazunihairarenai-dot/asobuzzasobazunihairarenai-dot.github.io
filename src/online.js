@@ -718,7 +718,7 @@ export function onColorsResolvedEvents(fn) {
 }
 export function broadcastColorsResolved() {
   if (broadcastChannel) {
-    broadcastChannel.send({ type: "broadcast", event: "colors_resolved", payload: {} });
+    broadcastChannel.send({ type: "broadcast", event: "colors_resolved", payload: { fromPlayer: getSelfSeat() } });
   }
 }
 
@@ -4689,8 +4689,8 @@ function subscribeToGame(gameId, { announceJoin = false } = {}) {
       noteRecordedStatsMatchId(payload?.matchId);
       for (const fn of matchRecordedListeners) fn(payload);
     })
-    .on("broadcast", { event: "colors_resolved" }, () => {
-      for (const fn of colorsResolvedEventListeners) fn();
+    .on("broadcast", { event: "colors_resolved" }, ({ payload }) => {
+      for (const fn of colorsResolvedEventListeners) fn(payload);
     })
     .on("broadcast", { event: "auto_processing_resolved" }, ({ payload }) => {
       for (const fn of autoProcessingResolvedEventListeners) fn(payload);

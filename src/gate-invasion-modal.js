@@ -275,7 +275,9 @@ function closeCurrent() {
 
 // 残っているゲート侵攻モーダル（キュー＋表示中の1枚）を強制的に片付ける。勝利等でゲート侵攻の
 // 途中で対局が終了/リセットされ、モーダルが盤面に取り残される事故(#107)の後始末に使う。
+let closedCount = 0;
 export function forceCloseGateInvasionModal() {
+  closedCount++;
   // 🔴【#971・続き996】ここでも同じ（勝利等で列を捨てる時）。
   飛ばした奪取の待ちを解き放つ(queue, "強制終了");
   queue = [];
@@ -365,7 +367,9 @@ function showStep(step) {
     try {
       // stealAnimHelper（main.jsのplayGateInvasionStealRitual）にステップの奪取情報を丸ごと渡す
       // （attacker/defender/count/stolenTokenIds）。完了後に同じステップを描き直して一覧モーダルへ。
-      stealAnimHelper(step.stealAnim, () => showStep(step));
+      const mine = closedCount;
+      // 【続き1178】待っている間に強制的に片づけられていたら（退室など）、告知を出し直さない
+      stealAnimHelper(step.stealAnim, () => { if (mine === closedCount) showStep(step); });
     } catch (err) {
       console.error("gate-invasion-modal steal anim failed", err);
       showStep(step);

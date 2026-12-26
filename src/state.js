@@ -200,6 +200,7 @@ export function isOnlineMode() {
 
 export function setOnlineTransport(fn) {
   onlineTransport = fn;
+  sentTurnEnd = null; // 部屋に入り直すたびに呼ばれる。前の部屋の「送った」を持ち越さない（nextTurn 参照）
 }
 
 // online.jsがサーバーから取得した最新状態を、そのままローカルのstateとして採用する。
@@ -1149,8 +1150,25 @@ export function setTurnPlayer(player) {
 
 // extra（省略可）: NEXT_TURNアクションに添える追加フィールド。ゲート侵攻で攻撃側が
 // 自分で選んだ「奪う札」（gateInvasionSteals）をサーバーへ渡すのに使う（so7-apply-action.ts）。
+//
+// 🔴🔴【続き1178】**オンラインでは、同じターンを二度終わらせない。**
+//   NEXT_TURN は「今の手番の次へ」としか言わないので、サーバーの返事を待つ間にもう一度送ると、
+//   **次の人の番がそのまま飛ばされる**（実測: 4回送られて、3人の番が何もせずに流れた）。
+//   ⇒ 同じターン番号のうちは、最初の1回の結果を返す。失敗した時と、20秒たっても進まない時は送り直せる。
+const TURN_END_RESEND_MS = 20000;
+let sentTurnEnd = null; // { turn, at, promise }
 export function nextTurn(extra) {
-  if (onlineMode && onlineTransport) return onlineTransport({ type: "NEXT_TURN", ...(extra || {}) });
+  if (onlineMode && onlineTransport) {
+    const turn = state.turnNumber ?? null;
+    if (sentTurnEnd && sentTurnEnd.turn === turn && Date.now() - sentTurnEnd.at < TURN_END_RESEND_MS) return sentTurnEnd.promise;
+    const mine = { turn, at: Date.now(), promise: null };
+    mine.promise = Promise.resolve(onlineTransport({ type: "NEXT_TURN", ...(extra || {}) }));
+    sentTurnEnd = mine;
+    mine.promise.catch(() => {
+      if (sentTurnEnd === mine) sentTurnEnd = null;
+    });
+    return mine.promise;
+  }
   dispatch({ type: "NEXT_TURN" });
 }
 

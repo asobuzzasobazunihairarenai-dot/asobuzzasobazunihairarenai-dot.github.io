@@ -84,6 +84,16 @@ export function buildContactApprovalModal() {
 export function updateContactApprovalModal() {
   if (!modalEl) return;
   const pending = getState().pendingContact;
+  // 🔴【続き1178】もう返事が済んで見せ場が始まった接触では、窓を開き直さない。
+  //   申し込んだ側・見ている側では、①見せ場の合図が盤面の更新より先に届く ②見せ場の後の描き直しでは
+  //   まだ pendingContact が残っている、の2通りで「承認を待っています」の暗い幕が戻り、
+  //   見せ場と奪うカードを選ぶ画面を隠していた。
+  if (answered && (Date.now() - answered.at > ANSWERED_MAX_MS || (!pending && answered.seen))) answered = null;
+  if (pending && answered && answered.key === contactKey(pending.attacker, pending.defender)) {
+    answered.seen = true;
+    hideImmediately();
+    return;
+  }
   if (!pending) {
     modalEl.classList.remove("is-visible");
     if (backdropEl) {
@@ -279,7 +289,15 @@ export function updateContactApprovalModal() {
 // ForContactTackleで汎用render()を止めて演出中の状態変化での作り直しを防いでいるため、
 // 演出が終わってrender()が再開するまでこのモーダルの更新が届かず、演出中ずっと
 // 残ってしまっていた。演出を始める時点でこちらも即座に隠す。
-export function hideContactApprovalModalImmediately() {
+// attacker / defender を渡すと、その接触が片づくまで開き直さない（上の【続き1178】）。
+// ⚠ 渡してよいのは**返事をする本人ではない画面**だけ（本人の画面では、失敗した時に押し直せる必要がある）。
+const ANSWERED_MAX_MS = 60000; // 片づけの合図が来なくても、いつまでも隠したままにしない
+let answered = null; // { key, at, seen }
+function contactKey(attacker, defender) {
+  return attacker + ">" + defender + "@" + (getState().turnNumber ?? "");
+}
+export function hideContactApprovalModalImmediately(attacker, defender) {
+  if (attacker && defender) answered = { key: contactKey(attacker, defender), at: Date.now(), seen: false };
   hideImmediately();
 }
 function hideImmediately() {

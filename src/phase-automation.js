@@ -877,6 +877,7 @@ function announcePhase(phase) {
   const いまの合図 = () => getDisplayedPhase();
   const 出す = () => {
     if (いまの合図() !== phase) return;
+    if (hasAnyoneWon() || isFinalLockApprovalPending()) return; // 【続き1178】勝利と最後のロックの上に重ねない
     announcePhaseNow(phase);
   };
   if (!isGateInvasionQueueActive() && !isCenterBusyNow()) {
@@ -926,9 +927,14 @@ export function debugAnnouncePhase(phase) {
 }
 
 function announcePhaseNow(phase) {
+  // 🔴【続き1178】フェイズの案内は一度に1つ。前の案内が残っていれば消してから出す
+  //   （すぐ次へ進むと「HAND」と「MOVE」が同じ場所に重なって、文字が読めなかった）。
+  document.querySelectorAll(".phase-announce-toast").forEach((old) => old.remove());
   playSound("turnSwitch");
   const el = document.createElement("div");
-  el.className = "phase-announce-toast";
+  // is-announcing は作った瞬間から付ける。show が付くのは数コマ後なので、重い端末では
+  // その間に「案内は出ていない」と見なされて次へ進んでいた（anim-gate.js の isPhaseAnnounceVisible）。
+  el.className = "phase-announce-toast is-announcing";
   const titleEl = document.createElement("div");
   titleEl.className = "phase-announce-title";
   titleEl.innerHTML = t("pa.phaseAnnounce", { label: PHASE_LABEL[phase], ruby: phaseKatakana(phase) });
@@ -940,7 +946,7 @@ function announcePhaseNow(phase) {
   document.body.appendChild(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("show")));
   setTimeout(() => {
-    el.classList.remove("show");
+    el.classList.remove("show", "is-announcing");
     setTimeout(() => el.remove(), 500);
   }, 2600);
 }
@@ -1527,7 +1533,11 @@ function enterPhase__inner(phase, player) {
     }
   }
 
-  announcePhase(phase);
+  // 🔴【続き1178】動き終わって、あとはターンが移るのを待つだけの復元では、案内を出さない。
+  //   オンラインではサーバーの返事を待つ間に復元が走り、終わったはずの人の「MOVE フェイズ」が
+  //   次の人のターン表示に重なって出ていた。
+  const alreadyMoved = phase === "move" && restorableTurnPhase(player)?.moveActionTaken;
+  if (!alreadyMoved) announcePhase(phase);
   // フェイズ移行も「行動」として扱いタイマー回復（ユーザー要望2026-08-16）。自動スキップで
   // 飛ばされたフェイズは上のearly-returnでここに来ないため、実際に開始したフェイズでのみ発火。
   // 優先権保持者本人＝このフェイズの持ち主の時だけ（委譲中に誤って相手の時間を回復しない）。
@@ -1740,6 +1750,10 @@ export function reconcilePhaseAutomation() {
   if (ゲート侵攻で待つか()) return;
   // #181: 最後のロックの承認待ちの間は、どのクライアントでもフェイズ自動進行を進めない
   // （承認が終われば pendingFinalLock が消えて自然に再開する）。
+  if (isFinalLockApprovalPending() || hasAnyoneWon()) {
+    // 【続き1178】出ている途中のフェイズの案内も片づける（最後のロックの窓と勝利の演出に重なっていた）
+    document.querySelectorAll(".phase-announce-toast").forEach((el) => el.remove());
+  }
   if (isFinalLockApprovalPending()) return;
   // 🔴🔴【#908・続き930】**到達効果の処理中はフェイズを自動で進めない。**
   //   報告「ジャンプ台を足元に置いた後、**到達効果が発動する前に自動でムーブフェイズに
@@ -1857,6 +1871,7 @@ export function reconcilePhaseAutomation() {
     // setSetupRevealActive(false)で改めてreconcilePhaseAutomation()が呼ばれるので、
     // 表示が消え次第ここに戻ってくる。
     if (turnAnnounceActive || setupRevealActive) return;
+    if (isWaitingForTurnEnd()) return; // 【続き1178】ターンを終えて返事待ち。ムーブフェイズへ戻さない
     // #167: 再読み込みで戻ってきた時は、共有ステートに残っているフェイズから再開する
     // （記録が無い＝まだロックフェイズの人、または前のターンの記録なら従来通りロックから）。
     const restored = restorableTurnPhase(player);
@@ -2156,7 +2171,27 @@ export function endTurnAlreadyActed(player) {
 }
 
 // location が null の時は「山札から1枚置く」を飛ばし、ターンを終えるところだけ行う。
+// 🔴🔴【続き1178】オンラインでは、送ってからサーバーの返事が届くまでの間に、下の clearPhase() と
+//   フェイズの復元（restorableTurnPhase）で「まだムーブフェイズ」に戻り、**同じ終わり方をもう一度**
+//   していた（山札から置く札が増え、次の人の番が飛ばされる）。⇒ 済ませたターンを覚えておく。
+const FALLBACK_RESEND_MS = 20000; // 返事が来ないままなら、これを過ぎてからやり直す
+let endedOnlineTurn = null; // { game, turn, at }
+function isWaitingForTurnEnd() {
+  if (!endedOnlineTurn || !isOnlineMode()) return false;
+  if (endedOnlineTurn.game !== getCurrentGameId()) return false;
+  return endedOnlineTurn.turn === (getState().turnNumber ?? null) && Date.now() - endedOnlineTurn.at < FALLBACK_RESEND_MS;
+}
+function forgetTurnEnd() {
+  endedOnlineTurn = null;
+  scheduleReconcileRetry();
+}
+
 async function performMoveFallbackAndEndTurn(player, location) {
+  if (isWaitingForTurnEnd()) return;
+  if (isOnlineMode()) {
+    endedOnlineTurn = { game: getCurrentGameId(), turn: getState().turnNumber ?? null, at: Date.now() };
+    setTimeout(scheduleReconcileRetry, FALLBACK_RESEND_MS + 500); // 何も届かなかった時に、止まったままにしない
+  }
   performingFallback = true;
   try {
     // ルール修正（ユーザー要望）: マスに置いたカードは“裏向き”のまま＝中身は誰にも
@@ -2169,6 +2204,7 @@ async function performMoveFallbackAndEndTurn(player, location) {
           await fetchAndHydrate(getCurrentGameId());
         } catch (err) {
           console.error("performMoveFallbackAndEndTurn failed", err);
+          forgetTurnEnd();
           renderHelper?.();
           return;
         }
@@ -2223,7 +2259,10 @@ async function performMoveFallbackAndEndTurn(player, location) {
       console.error("performMoveFallbackAndEndTurn (flushTurnEndDiscards) failed", err);
     }
     if (isOnlineMode()) {
-      nextTurn();
+      Promise.resolve(nextTurn()).catch((err) => {
+        console.warn("performMoveFallbackAndEndTurn (nextTurn) failed", err);
+        forgetTurnEnd();
+      });
     } else {
       runGateInvasionsIfNeeded(() => {
         nextTurn();

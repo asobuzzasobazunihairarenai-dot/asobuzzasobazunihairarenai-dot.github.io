@@ -370,7 +370,7 @@ import {
   clearRemoteDelegation,
 } from "./effect-delegation.js";
 import { registerRecommendedViewHelper } from "./tablet-2d-warning.js";
-import { registerRenderHelpers, animateFirstCardsDealt, animateBoardFilled } from "./setup-animation.js";
+import { registerRenderHelpers, animateFirstCardsDealt, animateBoardFilled, shouldHoldRenderForDealing } from "./setup-animation.js";
 import {
   registerRemoteMoveAnimatorHelpers,
   handleHydrate as handleRemoteMoveHydrate,
@@ -2957,7 +2957,13 @@ function revealRitualPickWatchResult(pickedTokenId) {
   clearTimeout(ritualPickWatchRevealTimer);
   ritualPickWatchRevealTimer = setTimeout(() => closeRitualPickWatch(), 1600);
 }
+// 【続き1178】奪う場面が「いつ始まり・いつ終わったか」。関係ない3人目も、これを見て待つ。
+const ritualPickTimes = new Map(); // 奪われる席 → { started, ended }
+function noteRitualPick(seat, key) {
+  ritualPickTimes.set(seat, { ...ritualPickTimes.get(seat), [key]: Date.now() });
+}
 onRitualPickStartedEvents(({ targetPlayer, order, title }) => {
+  noteRitualPick(targetPlayer, "started");
   if (getSelfSeat() !== targetPlayer) return;
   openRitualPickWatch(order, { title });
 });
@@ -2968,6 +2974,7 @@ onRitualPickHoverEvents(({ targetPlayer, index }) => {
   ritualPickWatchCardEls[index]?.classList.add("is-hovered");
 });
 onRitualPickEndedEvents(({ targetPlayer, pickedTokenId, pickedTokenIds }) => {
+  noteRitualPick(targetPlayer, "ended");
   if (getSelfSeat() !== targetPlayer) return;
   if (pickedTokenIds?.length) {
     revealRitualPickWatchResultMulti(pickedTokenIds);
@@ -3094,7 +3101,11 @@ onColorsDeclaredEvents(({ fromPlayer, colors }) => {
 // announceColorsResolvedForEffect側で既にローカル表示を消しているため、ここでは
 // 他プレイヤーからの通知だけを処理する（二重dismissしても実害は無いが、他の
 // on*Eventsハンドラと同じ「自分以外だけ」の考え方に揃える）。
-onColorsResolvedEvents(() => {
+// 🔴【続き1178】**自分が送った合図の戻りでは消さない。** 続けて宣言する効果（試練の儀式）では、
+//   前の回の合図が次の宣言の直後に戻ってきて、新しい表示を自分の画面からだけ消していた。
+//   すると終わりの合図も送られず、相手の画面には次のターンまで残っていた。
+onColorsResolvedEvents((payload) => {
+  if (payload?.fromPlayer && isSelfAction(payload.fromPlayer)) return;
   dismissDeclaredColorsIndicator();
 });
 
@@ -16176,6 +16187,7 @@ async function playGateInvasionStealRitual(info, onDone) {
         finish();
       } else {
         clearTimeout(safetyTimer);
+        await waitForOthersGateSteal(attacker, defender);
         playGateInvasionStealAnim(attacker, defender, count, finish);
       }
       return;
@@ -16353,6 +16365,39 @@ async function playGateInvasionStealRitual(info, onDone) {
 // 奪われた側の手札エリアから攻撃側の手札エリアへ、count枚ぶんのカード裏ゴーストを少しずつ
 // 飛ばす純演出にする（儀式演出が使えない/フォールバック時に使う）。
 // ゲート侵攻の手札奪取の演出。再生中は「情報を見せるだけ」のモーダルを待たせる（#261）。
+// 🔴【続き1178】**侵攻に関係ない人も、奪う場面が終わるまで待つ。** 待っていたのは奪われる側だけで、
+//   3〜4人戦では、奪う人が選んでいる間に次の人（3人目）のターンが始まっていた。
+//   持ち時間は減らない（侵攻の列が動いている間は isAnyEffectProcessingBusy が真）。
+// ⚠ 上限は2つ。始まりの合図が来ないなら15秒（奪う側が告知を飛ばした等）、始まったら100秒
+//   （奪う側の放置は90秒で自動めくりになる）。
+const OTHERS_STEAL_START_MS = 15000;
+const OTHERS_STEAL_MAX_MS = 100000;
+async function waitForOthersGateSteal(attacker, defender) {
+  if (!isOnlineMode()) return;
+  const from = Date.now();
+  const recent = (time) => time && time > from - 30000; // こちらの告知が遅れて、もう済んでいる時
+  let hinted = false;
+  try {
+    for (;;) {
+      const { started, ended } = ritualPickTimes.get(defender) ?? {};
+      if (recent(ended) && ended >= (started ?? 0)) return;
+      const limit = recent(started) ? started + OTHERS_STEAL_MAX_MS : from + OTHERS_STEAL_START_MS;
+      if (Date.now() > limit || hasAnyoneWon()) return;
+      if (!hinted && Date.now() - from > 1200) {
+        hinted = true;
+        待っている委任の数++;
+        showEffectPickerHint(t("game.waitingChoice", { name: getPlayerName(attacker) }));
+      }
+      await wait(200);
+    }
+  } finally {
+    if (hinted) {
+      待っている委任の数 = Math.max(0, 待っている委任の数 - 1);
+      if (!activeEffectPicker) hideEffectPickerHint();
+    }
+  }
+}
+
 async function playGateInvasionStealAnim(...args) {
   return withBoardAnimation(() => playGateInvasionStealAnim__inner(...args));
 }
@@ -17727,6 +17772,7 @@ function maybeClearTurnEventStock() {
 }
 
 function render() {
+  if (shouldHoldRenderForDealing()) return; // 配っている間は待つ（終わったら setup-animation.js が1回描く）
   // 【#297】盤面のDOMを作り直したことをWebGL描画側にも知らせる。あちらは「ゲーム状態が
   // 変わった時」と「500msごとの保険」でしか作り直さないので、状態を変えない描き直し
   // （駒の着地で隠していた駒を戻す等）だと最大0.5秒ぶん、箱はあるのに絵が無い＝駒が
@@ -27152,7 +27198,28 @@ function 見せ場が始まるのを待つ() {
   });
 }
 
+// 🔴【続き1178】**ターンの表示を待たせている間も、次のフェイズを始めない。**
+//   「表示中はフェイズを始めない」旗は、表示が実際に出た時に立てていた。前のターンの獲得の
+//   お知らせ等で表示が順番待ちになると、その間に「ロックフェイズをスキップしました」が先に出て、
+//   あとから「〇〇のターン」が出ていた。⇒ ターンが変わった瞬間に立てる。上限つき。
+const TURN_ANNOUNCE_HOLD_PHASE_MAX_MS = 9000;
+const TURN_ANNOUNCE_HOLD_PHASE_GATE_MAX_MS = 45000; // ゲート侵攻（1件で約16.5秒）が続く時
+let turnAnnounceHold = 0;
+// 戻り値を呼ぶと待ちを解く（次のターンの待ちに替わっていたら何もしない）。
+function holdPhaseForTurnAnnounce(maxMs) {
+  const mine = ++turnAnnounceHold;
+  setTurnAnnounceActive(true);
+  const release = () => {
+    if (mine !== turnAnnounceHold) return;
+    turnAnnounceHold++;
+    setTurnAnnounceActive(false);
+  };
+  setTimeout(release, maxMs);
+  return release;
+}
+
 function announceTurnChangeWhenCenterIsFree(player) {
+  const releasePhase = holdPhaseForTurnAnnounce(TURN_ANNOUNCE_HOLD_PHASE_MAX_MS);
   const look = turnAnnounceLook(player);
   const 色者待ち = 色者の解決
     ? Promise.race([色者の解決, new Promise((r) => setTimeout(r, SHIKIJA_ANNOUNCE_WAIT_MAX_MS))])
@@ -27162,8 +27229,7 @@ function announceTurnChangeWhenCenterIsFree(player) {
     .then(() => waitForNoticeSlot(TURN_ANNOUNCE_HOLD_MS))
     .catch(() => {})
     .then(() => {
-      setTurnAnnounceActive(true);
-      announceTurnChange(player, () => setTurnAnnounceActive(false), look);
+      announceTurnChange(player, releasePhase, look);
     });
 }
 
@@ -27252,6 +27318,7 @@ subscribe(() => {
     見せ場の始まりを待つ = !色者の解決 && !!盤面で見えている表の色者();
     if (isGateInvasionPending() || isGateInvasionQueueActive()) {
       pendingTurnAnnouncePlayer = turnPlayer;
+      holdPhaseForTurnAnnounce(TURN_ANNOUNCE_HOLD_PHASE_GATE_MAX_MS);
     } else {
       announceTurnChangeWhenCenterIsFree(turnPlayer);
     }
@@ -27687,6 +27754,8 @@ onGateInvasionEvents((events) => {
 // 承認した本人（defender、respondToContact内で直接再生する）以外の全員がここを通る。
 onContactTackleEvents((payload) => {
   if (getSelfSeat() === payload.defenderSeat) return;
+  // 【続き1178】返事は済んでいるので、この接触が片づくまで「承認を待っています」の窓を開き直さない
+  hideContactApprovalModalImmediately(getState().tokens.find((t) => t.id === payload.attackerPieceId)?.player, payload.defenderSeat);
   playContactTackleForBystander(payload).catch((err) => console.error("playContactTackleForBystander failed", err));
 });
 
@@ -27695,6 +27764,7 @@ onContactTackleEvents((payload) => {
 // 受け取るが、実際に儀式的ピックを行うのは自分がattacker本人の時だけ。
 onContactApprovedEvents((payload) => {
   if (getSelfSeat() !== payload.attacker) return;
+  hideContactApprovalModalImmediately(payload.attacker, payload.defender);
   resolveContactRitualPickAsAttacker(payload).catch((err) => console.error("resolveContactRitualPickAsAttacker failed", err));
 });
 
