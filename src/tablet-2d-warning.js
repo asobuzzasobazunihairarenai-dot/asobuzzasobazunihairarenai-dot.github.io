@@ -7,7 +7,7 @@
 
 import { isTouchPrimaryDevice, getDeviceType, setDeviceType } from "./device-detect.js";
 import { setFlatten2dMode } from "./tablet-2d-mode.js";
-import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
+import { createModalCloseX, createBackdrop, setFoldText } from "./ui-helpers.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 const STORAGE_KEY = "so7-tablet-2d-warning-dismissed";
@@ -66,8 +66,7 @@ export function maybeShowTablet2dWarning() {
   modal.appendChild(createModalCloseX(dismiss));
 
   const body = document.createElement("div");
-  body.textContent =
-    t("t2w.body");
+  setFoldText(body, t("t2w.body"));
   body.style.cssText = "line-height: 1.6; margin-bottom: 0.6rem;";
   modal.appendChild(body);
 

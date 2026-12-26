@@ -584,6 +584,7 @@ export function showHandEffectOptionPicker(cardId, optionsWithUsability, onReady
       backdrop.remove();
       modal.remove();
       peekHint.remove();
+      if (isPeeking) document.body.classList.remove("so7-peeking-board"); // 印を取り残さない
       resolve(option ?? null);
     }
     onReady?.(finish);
@@ -597,6 +598,12 @@ export function showHandEffectOptionPicker(cardId, optionsWithUsability, onReady
     function setPeeking(value) {
       isPeeking = value;
       backdrop.classList.toggle("is-peeking", value);
+      // 【#1083】覗いている間は覆いに指を通す（色宣言の窓・attachPeekBoardButton と同じ）。ズーム・移動・
+      //   角度・長押しの拡大が効くようになる。⚠ so7-modal-backdrop を名乗らせて、盤面のタップは
+      //   今までどおり止める（main.js の isBlockingBackdropVisible が見る）。
+      backdrop.classList.toggle("so7-modal-backdrop", value);
+      backdrop.style.pointerEvents = value ? "none" : "";
+      document.body.classList.toggle("so7-peeking-board", value);
       modal.classList.toggle("is-peeking", value);
       peekHint.classList.toggle("show", value);
       // 🔴 【#487】覗いている間は、同じボタンが「戻す」になる。

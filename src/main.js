@@ -26176,7 +26176,7 @@ initPhaseGuide();
 })();
 registerTutorialStageHelpers({ stageClientToLocal, stageDelta, stageWidth: STAGE_WIDTH, stageHeight: STAGE_HEIGHT });
 registerTutorialBattleUiHelpers({ stageClientToLocal, stageDelta, stageWidth: STAGE_WIDTH, stageHeight: STAGE_HEIGHT });
-registerPiecePetHelpers({ stageClientToLocal, stageDelta }); // 飾りペットの座標をステージ座標へ
+registerPiecePetHelpers({ stageClientToLocal, stageDelta, boardSpin: () => manualSpin }); // 飾りペットの座標をステージ座標へ
 registerTutorialBattleHelpers({ triggerLockEffect, playScriptedContact, flyBoardCardToHand, flyDrawnCardToHand, flyHandCardBetweenSeats, playEternalAcquisitionAnim });
 initTutorialAutoStart();
 initGameBgmAutoStart();

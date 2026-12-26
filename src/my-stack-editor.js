@@ -39,7 +39,7 @@ import {
 } from "./my-stack.js";
 // 🔴【続き835】箱の絵（スキン）を選ぶ画面。
 import { openStackSkinPicker } from "./my-stack-skin-picker.js";
-import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
+import { createModalCloseX, createBackdrop, setFoldText } from "./ui-helpers.js";
 import { getCardName } from "./card-text.js";
 import { t } from "./ui-text.js";
 import { showCardFace } from "./card-face-display.js";
@@ -491,7 +491,7 @@ function buildPanel(close) {
 
   const hint = document.createElement("div");
   hint.id = "my-stack-hint";
-  hint.textContent = t("mystack.hint");
+  setFoldText(hint, t("mystack.hint"));
   p.appendChild(hint);
 
   const inner = document.createElement("div");

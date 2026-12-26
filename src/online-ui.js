@@ -52,7 +52,7 @@ import { shouldOfferNoir, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
 // 【2026-11-10】部屋ごとのカードセット（管理者だけ選べる）。card-set.js は何も import しない葉。
 import { getCardSet, CARD_SETS, isCardSetPublished } from "./card-set.js";
 import { isLobbyPseudoCpuToggleVisible } from "./cpu-battle-state.js";
-import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
+import { createModalCloseX, createBackdrop, setFoldText } from "./ui-helpers.js";
 import { subscribe, getState, isOnlineMode, notifyListeners } from "./state.js";
 import { playWaitingBgm, stopWaitingBgm } from "./sound.js";
 import { closeHomeScreen, openHomeScreen } from "./home-screen.js";
@@ -1328,7 +1328,7 @@ async function renderRoomStatus(gameId, myGeneration) {
         waitingBox.appendChild(readyText);
         const rulesNote = document.createElement("div");
         rulesNote.style.cssText = "font-size: 0.76rem; color: #cbd5e1; margin-bottom: 0.6rem; line-height: 1.4;";
-        rulesNote.textContent = t("oui.L1016");
+        setFoldText(rulesNote, t("oui.L1016"));
         waitingBox.appendChild(rulesNote);
         const startBtn = textButton(t("oui.rankedStart", { n: count }));
         startBtn.style.cssText = "display: block; width: 100%; box-sizing: border-box;";

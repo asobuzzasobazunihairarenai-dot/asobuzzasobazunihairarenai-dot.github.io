@@ -57,6 +57,8 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "長い説明を短くし、続きは「ⓘ 詳しく」に畳みました",
+      "「盤面を見る」の間も、ズームや移動ができるようになりました",
       "スマホでの対戦が、軽くなりました",
       "対戦相手が、盤の向こうに大きく立つようになりました",
       "画面の上の案内も、枠のない暗い帯になりました",
@@ -66,6 +68,8 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "Long explanations are now short, with the rest under “Details”",
+      "You can now zoom and move the board while using “Look at the board”",
       "Matches now use much less memory on phones",
       "Your opponents now stand tall around the board",
       "The prompts at the top of the screen are now frameless dark bands too",
@@ -75,6 +79,8 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "「ノワールに切り替えますか？」の長い文を2行にして、黒いキューブと黒のファーストカードの絵を載せました。続きは「ⓘ 詳しく」を押すと開きます。ランク戦の相手探し・2D表示の案内・不具合報告・マイ山札・初めて遊ぶ時の案内なども、同じように短くしました。",
+      "カードの効果を選んでいる時に「盤面を見る」を押すと、2本指（パソコンはホイールとドラッグ）で、盤を拡大したり、動かしたり、回したりできます。選択に戻る時は「戻す」を押してください。",
       "見た目はそのままで、対戦中に使うメモリを大きく減らしました（こちらの計測で、画面を重ねるためのメモリが約半分）。もし対戦の途中でアプリが閉じてしまうことがあれば、虫のマークからぜひ教えてください。",
       "相手のアバターが、盤の左右と奥に大きく立ちます。駒の色の光を背負い、手番の人は明るく、待っている人は少し暗くなります。接触されるとのけぞり、覚醒や激昂の瞬間には光が噴き上がります。それぞれの席の真ん中に立ち、盤と重なる所は薄くぼけるので、ロックエリアやカードは読めるままです。平面表示では今までどおりです。",
       "「マスを選択してください」など、画面の上に出る案内から茶色の箱をなくし、左右がすっと消える暗い帯にしました。右に大きなカードが出ている時は、重ならない長さに縮みます。",
@@ -84,6 +90,8 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "“Switch to Noir?” is now two lines long, with pictures of the black cube and the black First card. Tap “Details” to read the rest. The ranked opponent search, the 2D view tip, bug reports, My deck recipe and the first-time tips are shorter in the same way.",
+      "While choosing a card effect, press “Look at the board” to zoom, move and turn the board with two fingers (or the wheel and mouse drag on a computer). Press “Put it back” to return to your choices.",
       "Matches look the same but use far less memory (about half for layering the screen, in our measurements). If the app ever closes in the middle of a match, please let us know from the bug icon.",
       "Opponents' avatars now stand large at the sides and far end of the board, lit by the color of their piece. The player whose turn it is glows brighter while the others dim slightly. They recoil when contacted, and light bursts out when they awaken or become enraged. Each one stands at the center of their side, and any part that overlaps the board fades and blurs, so lock areas and cards stay readable. The flat view is unchanged.",
       "Prompts such as “Choose a square” no longer sit in a brown box. They appear on a dark band that fades out at both ends, and it shortens itself so it never covers the large card on the right.",
@@ -93,6 +101,8 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "ペットが駒の上を歩いているように見えるのを直しました",
+      "スマホを横にしている時、「不具合報告」の画面の文字がつぶれるのを直しました",
       "盤の上でカードがめくれる時、絵の上下が切れるのを直しました",
       "光っている駒の手前の面が、白っぽくかすむのを直しました",
       "詰め7シェイズで、上の案内の文字が重なるのを直しました",
@@ -107,6 +117,8 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed pets appearing to walk on top of pieces",
+      "Fixed squashed text in the bug report window on phones held sideways",
       "Fixed the top and bottom of cards being cut off as they flip on the board",
       "Fixed the front of glowing pieces looking washed out",
       "Fixed overlapping text at the top of the screen in Seven Puzzle",

@@ -226,6 +226,23 @@ export function setTextWithCoin(el, 文) {
   return el;
 }
 
+// 【#1084】長い文を「短い本文＋ⓘ 詳しく」にする。文の中の「@@」より後ろを畳む（押すと開く）。
+//   ⚠ 答えに関わる注意（戻せない・段位に残る 等）は畳まない＝「@@」の前に短く書く。
+export function setFoldText(el, 文) {
+  const [短い, 詳しく] = String(文 == null ? "" : 文).split(/\n*@@\n*/);
+  setTextWithCoin(el, 短い);
+  if (!詳しく) return el;
+  const d = document.createElement("details");
+  d.className = "so7-fold";
+  const s = document.createElement("summary");
+  s.textContent = t("common.more");
+  const b = document.createElement("div");
+  setTextWithCoin(b, 詳しく);
+  d.append(s, b);
+  el.appendChild(d);
+  return el;
+}
+
 // 🔴【#692・続き740】ユーザー要望「『パックを持っていません』とかはモーダルでした方が
 //   よくないですか？」。画面のすみに1行で出すと**気づかれない**（#729 で「押しても何も
 //   起きない」と言われたのも、理由が出ていなかったのが半分だった）。
@@ -259,7 +276,7 @@ export function showNoticeModal(文, { 見出し = null, onClose = null } = {}) 
   }
   const body = document.createElement("div");
   body.className = "so7-notice-modal-body";
-  setTextWithCoin(body, 文);
+  setFoldText(body, 文);
   modal.appendChild(body);
   const ok = document.createElement("button");
   ok.type = "button";
@@ -289,7 +306,7 @@ export function showNoticeModal(文, { 見出し = null, onClose = null } = {}) 
 //   ⚠【#873・続き889】`覆いで閉じない: true` を渡すと、**外側を押しても閉じない**
 //     （ボタンか ✕ を押すまで残る）。「これから始まる対局がどうなるか」を決める問いなど、
 //     うっかり外を触って既定へ流れると困る所で使う。既定は今までどおり閉じる。
-export function showConfirmModal(文, { 見出し = null, はい = null, いいえ = null, 覆いで閉じない = false } = {}) {
+export function showConfirmModal(文, { 見出し = null, はい = null, いいえ = null, 覆いで閉じない = false, 絵 = null } = {}) {
   const 既に = document.getElementById("so7-confirm-modal");
   if (既に) 既に.remove();
   return new Promise((resolve) => {
@@ -314,9 +331,10 @@ export function showConfirmModal(文, { 見出し = null, はい = null, いい�
       h.textContent = 見出し;
       modal.appendChild(h);
     }
+    if (絵) modal.appendChild(絵); // 【#1084】文の代わりに見せる絵
     const body = document.createElement("div");
     body.className = "so7-notice-modal-body";
-    setTextWithCoin(body, 文);
+    setFoldText(body, 文);
     modal.appendChild(body);
     const row = document.createElement("div");
     row.className = "so7-confirm-modal-buttons";

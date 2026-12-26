@@ -5,7 +5,7 @@
 // 優しいオンボーディング）。各モーダルは「わかった」で既読＝次から出さない。まとめてオフに
 // したい人向けに「この手の説明はもう出さない」も用意する。既読/全オフは端末のlocalStorageに保存。
 
-import { createBackdrop } from "./ui-helpers.js";
+import { createBackdrop, setFoldText } from "./ui-helpers.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ9
 
 const SEEN_PREFIX = "so7-intro-seen-";
@@ -72,7 +72,7 @@ function showOne(intro) {
 
     const body = document.createElement("div");
     body.className = "game-intro-body";
-    body.textContent = intro.body;
+    setFoldText(body, intro.body);
 
     const actions = document.createElement("div");
     actions.className = "game-intro-actions";

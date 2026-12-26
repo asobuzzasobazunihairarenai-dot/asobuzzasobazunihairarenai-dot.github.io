@@ -22,7 +22,7 @@ import { getActionLogText, getCarriedActionLogText } from "./action-log.js";
 import { 報告の縦向きを見直す } from "./report-portrait.js";
 import { getBlackboxSummary, registerBlackboxProbe } from "./crash-blackbox.js";
 import { getPlayerName } from "./player-identity.js";
-import { createBackdrop, createModalCloseX } from "./ui-helpers.js";
+import { createBackdrop, createModalCloseX, setFoldText } from "./ui-helpers.js";
 import { APP_VERSION } from "./app-version.js";
 import { getState } from "./state.js";
 import { isCpuBattleActive, isSelfCpuSubstituted, getCpuDifficulty, getCpuPlayerCount, getAfkCpuDifficulty } from "./cpu-battle-state.js";
@@ -898,7 +898,7 @@ export function openBugReportModal() {
 
   const desc = document.createElement("div");
   desc.className = "bug-report-desc";
-  desc.textContent = t("bug.desc");
+  setFoldText(desc, t("bug.desc"));
 
   // 🔄【続き968】ユーザー要望「不具合報告画面を横向きで開いている時に縦にもできるよ的な
   //   ことを教えてあげたい！」。続き967 で縦向きを許したが、**黙っていては誰も気づかない。**
@@ -1160,9 +1160,13 @@ export function openBugReportModal() {
 
   modalEl.appendChild(createModalCloseX(close));
   modalEl.appendChild(title);
-  modalEl.appendChild(desc);
-  if (緊急の案内) modalEl.appendChild(緊急の案内); // 【続き964】本文より先＝止まっている人が最初に見る所
-  modalEl.appendChild(rotateHint); // 【続き968】入力欄のすぐ上＝これから打つ所の手前で教える
+  // 【続き1175】題とボタン以外は1つの箱に入れ、低い画面（横向きのスマホ）ではこの中だけを巻く。
+  const 中 = document.createElement("div");
+  中.className = "bug-report-scroll";
+  modalEl.appendChild(中);
+  中.appendChild(desc);
+  if (緊急の案内) 中.appendChild(緊急の案内); // 【続き964】本文より先＝止まっている人が最初に見る所
+  中.appendChild(rotateHint); // 【続き968】入力欄のすぐ上＝これから打つ所の手前で教える
   // 🔴【続き968】**打ち始めたら案内を消す。** 実測で、案内（実画面34px）を足すと横向きで
   //   「送信する」が画面の下へ押し出された（A/B: 案内なしなら画面の中・ありだと外）。
   //   案内は**書く前の助言**なので、書き始めたら引っ込めて送信ボタンに場所を譲る。
@@ -1170,10 +1174,10 @@ export function openBugReportModal() {
   textarea.addEventListener("input", () => {
     modalEl?.classList.toggle("has-text", textarea.value.length > 0);
   });
-  modalEl.appendChild(textarea);
-  modalEl.appendChild(attachWrap);
-  modalEl.appendChild(screenWrap);
-  modalEl.appendChild(screenHint);
+  中.appendChild(textarea);
+  中.appendChild(attachWrap);
+  中.appendChild(screenWrap);
+  中.appendChild(screenHint);
   modalEl.appendChild(status);
   modalEl.appendChild(actions);
 

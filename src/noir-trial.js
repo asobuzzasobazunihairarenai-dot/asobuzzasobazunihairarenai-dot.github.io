@@ -20,6 +20,9 @@
 //   🔴 **終わりの日はここ1行**。過ぎると聞かれなくなる（コードは残るので、日付を伸ばすだけで戻る）。
 //   ⚠ 日付は**端末の時計**で見る。ずれている端末では早く終わる／長く出るが、
 //     お試しなので実害は無い（勝敗にも持ち物にも触らない）。
+import { buildCardBox } from "./card-face-display.js";
+import { getCardImagePath } from "./cards-data.js";
+
 export const NOIR_TRIAL_UNTIL = "2026-12-31";
 
 // お試しの期間内か。
@@ -38,4 +41,17 @@ export function isNoirTrialOpen(now = new Date()) {
 // ⚠ 物語チュートリアル（相手がノワール）でも聞かない——あちらは台本どおりに進む対局。
 export function shouldOfferNoir({ 期間内 = isNoirTrialOpen(), 既に黒 = false, 台本 = false } = {}) {
   return !!期間内 && !既に黒 && !台本;
+}
+
+// 【#1084】「ノワールに切り替えますか？」に載せる絵。黒いキューブと、黒のファーストカード。
+//   キューブは tools/make-noir-cube.py が駒の絵から描いた1枚。
+export function buildNoirPicture() {
+  const row = document.createElement("div");
+  row.className = "noir-picture";
+  const cube = document.createElement("img");
+  cube.src = "assets/ui-v2/noir-cube.webp";
+  cube.alt = "";
+  cube.draggable = false;
+  row.append(cube, buildCardBox("first-noir", getCardImagePath("first-noir"), "noir-picture-card"));
+  return row;
 }

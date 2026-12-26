@@ -8,7 +8,7 @@
 // 実アイコンそのものにフォーカス用クラスを付けて光らせ、#option-area を暗転より前面へ
 // 一時的に上げて見せる方式へ変更した。実要素をそのまま光らせるので原理的にズレない。
 
-import { createModalCloseX } from "./ui-helpers.js";
+import { createModalCloseX, setFoldText } from "./ui-helpers.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 const HIDE_KEY = "so7-bug-report-intro-hidden-v1";
@@ -81,9 +81,7 @@ export function maybeShowBugReportIntro() {
 
   const desc = document.createElement("div");
   desc.className = "bug-report-intro-desc";
-  desc.textContent =
-    t("bri.body");
-    "アクションログなども一緒に送信されるので、原因の特定にとても助かります。";
+  setFoldText(desc, t("bri.body"));
 
   const actions = document.createElement("div");
   actions.className = "bug-report-intro-actions";

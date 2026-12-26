@@ -443,6 +443,15 @@ export function drawPets3d(renderer, camera, sceneEl) {
     const g = s.canvas.getContext("2d");
     g.clearRect(0, 0, n, n);
     g.drawImage(src, sx, sy, n, n, 0, 0, n, n);
+    // 【#1085】駒の奥に居る時は、駒の輪郭に重なる所を消す（輪郭は piece-pet.js が求める。座標はステージ）
+    const cut = s.el?.behindPiece;
+    if (cut) {
+      g.globalCompositeOperation = "destination-out";
+      g.beginPath();
+      for (const c of cut) g.lineTo((c.x - ox) * k - sx, (c.y - oy) * k - sy);
+      g.fill();
+      g.globalCompositeOperation = "source-over";
+    }
     s.canvas.style.transform = `translate(${ox + sx / k}px, ${oy + sy / k}px)`;
   }
   return true;

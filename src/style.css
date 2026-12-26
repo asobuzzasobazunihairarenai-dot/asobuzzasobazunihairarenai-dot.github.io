@@ -467,6 +467,71 @@ body.is-tablet-device .so7-notice-modal-ok,
 body.is-phone-device .so7-confirm-modal-yes,
 body.is-tablet-device .so7-confirm-modal-yes { font-size: 1.7rem; padding: 0.8rem 2rem; }
 
+/* 【#1084】長い文の「ⓘ 詳しく」（ui-helpers.js の setFoldText）。色は周りから継ぐ（明暗2テーマ）。 */
+.so7-fold {
+  margin-top: 0.5em;
+  text-align: left;
+}
+.so7-fold > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.3em 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.92em;
+  opacity: 0.8;
+}
+.so7-fold > summary::-webkit-details-marker { display: none; }
+.so7-fold > summary::before {
+  content: "i";
+  width: 1.25em;
+  height: 1.25em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: italic bold 0.85em/1.25em Georgia, serif;
+  text-align: center;
+}
+.so7-fold > summary:hover,
+.so7-fold[open] > summary { opacity: 1; }
+.so7-fold > div {
+  margin-top: 0.2em;
+  padding: 0.2em 0 0.2em 0.8em;
+  border-left: 2px solid rgba(176, 141, 63, 0.5);
+  font-size: 0.92em;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+/* 【#1084】ノワールの窓の絵。左に黒いキューブ、右に黒のファーストカード。 */
+.noir-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+  margin: 0.2rem 0 1rem;
+  --noir-size: 10rem;
+}
+.noir-picture > img {
+  width: var(--noir-size);
+  height: var(--noir-size);
+  object-fit: contain;
+  filter: drop-shadow(0 0.5rem 0.7rem rgba(0, 0, 0, 0.45));
+}
+.noir-picture-card {
+  position: relative;
+  flex: none;
+  width: calc(var(--noir-size) * 0.9);
+  height: calc(var(--noir-size) * 0.9);
+  border-radius: var(--card-corner);
+  background-size: cover;
+  overflow: hidden;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.45);
+}
+body.is-phone-device .noir-picture,
+body.is-tablet-device .noir-picture { --noir-size: 15rem; gap: 3rem; }
+/* 詳しくを開いた時は絵を小さくして、下のボタンまで画面に収める（スマホ横） */
+body:is(.is-phone-device, .is-tablet-device) .noir-picture:has(+ .so7-notice-modal-body .so7-fold[open]) { --noir-size: 7rem; }
+
 /* 【#802・続き825】アカウントの札の中身。 */
 .account-menu-title {
   font-size: 1.05rem;
@@ -13929,40 +13994,22 @@ body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal {
   display: flex;
   flex-direction: column;
 }
-body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-textarea,
-body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-textarea {
-  flex: 1 1 auto;
-  min-height: calc(2.6rem / var(--stage-scale, 1));
+/* 【続き1175】以前は低い画面で各行の高さを縮めていたが、844x390 で説明・緊急の案内・画像の欄が
+   文字の途中でつぶれて読めなかった（実測: 81px の行が 29px）。⇒ 題とボタンの間だけを巻く。
+   ⚠ PC と縦向きは display: contents ＝ この箱が無いのと同じ（今までと変わらない）。 */
+.bug-report-scroll { display: contents; }
+body.is-phone-device:not(.so7-report-portrait) .bug-report-scroll,
+body.is-tablet-device:not(.so7-report-portrait) .bug-report-scroll {
+  display: block;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* ボタンの列は**縮ませない**（ここが縮むと押す的が小さくなる＝#453 の家族）。 */
 body.is-phone-device:not(.so7-report-portrait) .bug-report-actions,
 body.is-tablet-device:not(.so7-report-portrait) .bug-report-actions {
   flex: 0 0 auto;
-}
-/* 🔴【#1001】**いちばん低い画面（568x320 等）では、入力欄を最小まで縮めても足りない。**
-   実測: 中身が枠より **250px** も高く、「送信する」が y=333 ＝ 画面(320)の外だった
-   （engine を問わず。続き1038 で字を実画面pxに固定した時から、低い画面ではこうなっていた）。
-   ⇒ **説明文も、足りない時だけ縮んで自分の中で巻く**ようにする。
-     `flex: 0 1 auto` ＝ **伸びないが、足りなければ縮む** ⇒ 高い画面では1pxも変わらない。
-   ⚠ 字は縮めない（#982「字が小さい」で言われている所）。**縮むのは高さだけ。** */
-body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-desc,
-body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-desc {
-  flex: 0 1 auto;
-  min-height: calc(1.6rem / var(--stage-scale, 1));
-  overflow-y: auto;
-}
-/* 画像を添付の案内・「今の画面の状態も送る」・緊急の折りたたみも、足りない時だけ縮む。
-   ⚠ 緊急の折りたたみ（進まなくなった時はこちら）は**開いた時に中身が増える**ので、
-     縮めるようにしておかないと低い画面で下が切れる。 */
-body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-emergency,
-body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-emergency,
-body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-screen,
-body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-screen,
-body.is-phone-device:not(.so7-report-portrait) #bug-report-modal .bug-report-attach,
-body.is-tablet-device:not(.so7-report-portrait) #bug-report-modal .bug-report-attach {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
 }
 body.is-phone-device .bug-report-cancel,
 body.is-tablet-device .bug-report-cancel,
@@ -14398,6 +14445,17 @@ body.so7-report-portrait #bug-report-modal .modal-close-x {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
+}
+/* スマホ・タブレットは画面ごと縮めて描くので、大きめにする */
+body:is(.is-phone-device, .is-tablet-device) .hand-effect-option-picker-peek-hint {
+  top: 6rem; /* 上のアイコンに掛からない高さ */
+  left: 66%; /* 左に寄せた窓に隠れない */
+  font-size: 1.5rem;
+}
+/* 【#1083】「盤面を見る」の間は、どの窓でも覆いの色を完全に消す（ui-v2.css の !important より強く） */
+body.so7-peeking-board.so7-peeking-board .so7-modal-backdrop.so7-modal-backdrop {
+  background: transparent !important;
+  backdrop-filter: none !important;
 }
 .hand-effect-option-picker-peek-hint.show {
   opacity: 1;

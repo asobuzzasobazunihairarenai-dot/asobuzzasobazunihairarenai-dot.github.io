@@ -64,7 +64,9 @@ function refreshTuning() {
 // 画面座標→ステージ座標の変換（main.jsから注入）。未注入時は等倍フォールバック。
 let clientToLocal = (x, y) => ({ x, y });
 let deltaToLocal = (px) => px;
-export function registerPiecePetHelpers({ stageClientToLocal, stageDelta } = {}) {
+let boardSpin = () => 0; // 盤を左右に回した角度（度）
+export function registerPiecePetHelpers({ stageClientToLocal, stageDelta, boardSpin: spin } = {}) {
+  if (typeof spin === "function") boardSpin = spin;
   if (typeof stageClientToLocal === "function") clientToLocal = stageClientToLocal;
   if (typeof stageDelta === "function") deltaToLocal = stageDelta;
 }
@@ -129,6 +131,30 @@ export function initPiecePets() {
   } catch (e) {
     /* onFlatten2dModeChange未提供でも無害 */
   }
+}
+
+// 盤の上の正方形を deg 度回した時の、外枠 r の中での四隅
+function squareCorners(r, deg) {
+  const a = ((((deg % 90) + 90) % 90) * Math.PI) / 180;
+  const f = Math.sin(a) / (Math.cos(a) + Math.sin(a));
+  return [[f, 0], [1, f], [1 - f, 1], [0, 1 - f]].map(([u, v]) => clientToLocal(r.left + r.width * u, r.top + r.height * v));
+}
+// 点の集まりを囲む、いちばん小さい凸な形
+function hull(points) {
+  const p = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const half = (list) => {
+    const out = [];
+    for (const c of list) {
+      while (out.length > 1) {
+        const [a, b] = out.slice(-2);
+        if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0) break;
+        out.pop();
+      }
+      out.push(c);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(p), ...half(p.reverse())];
 }
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -273,10 +299,10 @@ function tick(now) {
     const center = clientToLocal(cx, r.bottom - r.height * 0.2); // 駒の足元中央（一周の中心）
     const localSize = deltaToLocal(r.width);
     const fontPx = Math.max(10, localSize * tuning.size);
-    // 「駒の裏に回ったら駒に隠れる」表現用の駒の縦位置（ステージ座標）。
-    const pieceTopLocal = clientToLocal(cx, r.top).y;
-    const pieceBottomLocal = clientToLocal(cx, r.bottom).y;
-    const pieceHalfWLocal = deltaToLocal(r.width) / 2;
+    // 駒の床の真ん中と、天面のいちばん奥。🔴 r は床の四角で、駒の高さは入っていない（#1085）
+    const foot = clientToLocal(cx, cy);
+    const lid = piece.querySelector(".piece-top")?.getBoundingClientRect() || r;
+    const lidTop = clientToLocal(cx, lid.top).y;
 
     // ペットを所有者の選択に合わせる（絵文字 or 画像スプライト）。「なし」選択時は
     // optのemojiがnull且つspriteも無い＝そのペットを非表示にする（ユーザー要望）。
@@ -417,6 +443,25 @@ function tick(now) {
       pet.x += (targetX - pet.x) * ease;
       pet.y += (targetY - pet.y) * ease;
     }
+    // 【#1085】駒の中は通らず、まわりを回り込む。追いかける時に駒を突き抜けて、上を歩いているように見えていた。
+    // 奥は、駒に隠れるのが足元だけで済む所まで離れる。
+    if (!flat2d) {
+      const dx = pet.x - foot.x;
+      const dy = pet.y - foot.y;
+      const rx = localSize;
+      const near = deltaToLocal(r.height) / 2 + localSize * 0.12;
+      const ry = dy < 0 ? Math.max(near, foot.y - lidTop - fontPx * 0.3) : near;
+      const n = Math.hypot(dx / rx, dy / ry);
+      if (n < 1) {
+        // 進みたい側の横へ押し出す（真ん中に居ても必ずどちらかへ抜ける）
+        const way = Math.abs(dx) > rx * 0.05 ? Math.sign(dx) : targetX < foot.x ? -1 : 1;
+        const u = dx / rx + way * 0.12;
+        const v = dy / ry;
+        const m = Math.hypot(u, v) || 1;
+        pet.x += (foot.x + (u / m) * rx - pet.x) * 0.5;
+        pet.y += (foot.y + (v / m) * ry - pet.y) * 0.5;
+      }
+    }
     // 移動速度を平滑化（向き・歩き判定に使う）。初回配置時は0のまま。
     const mvx = wasPlaced ? pet.x - prevX : 0;
     const mvy = wasPlaced ? pet.y - prevY : 0;
@@ -440,35 +485,32 @@ function tick(now) {
 
     pet.el.style.fontSize = `${fontPx}px`;
     pet.el.style.transform = `translate(${pet.x}px, ${pet.y}px) translate(-50%, -100%)`;
-    // 駒の裏へ回った時は駒に隠れて見えるようにする（ユーザー要望）。盤面は#sceneで1枚に
-    // 合成される3Dシーンのため、z-indexで駒とペットを個別に前後させられない。そこで、ペットが
-    // 駒より奥（＝足元が駒の底より上）かつ横位置が駒に重なっている時だけ、ペットの「駒の上端より
-    // 下（＝駒に隠れる部分）」をclipで隠し、駒の上に頭だけ出ているように見せる近似を使う。
-    // ユーザー報告2026-08-17「2D表示でペットが見えない。一瞬たまに見える」。この「駒の裏へ
-    // 回ったら隠す」clipは、盤面が1枚に合成される3Dシーンでの疑似オクルージョン。2D表示
-    // （body.diagnostic-flatten-3d、perspective:none＋全要素transform-style:flat）では盤面が
-    // 平面化され、この幾何（pet.yと駒の上端/下端の上下関係）が崩れて hideBottom が大きくなり、
-    // ペットの大半がclipで隠れてしまう（歩行/ジャンプでpet.yが動いた瞬間だけclipから外れて
-    // 「一瞬たまに見える」）。2D表示では疑似オクルージョン自体が無意味なのでclipを掛けない
-    // （flat2dはtick()冒頭で1度だけ求めている。ここで再度const宣言すると、この直後より前の
-    // ループ内でflat2dを参照している箇所がTDZエラーになるため宣言し直さない）。
-    const behindPiece = !flat2d && pet.y < pieceBottomLocal - deltaToLocal(r.height * 0.08);
-    const overlapX = Math.abs(pet.x - center.x) < pieceHalfWLocal * 1.05;
-    if (behindPiece && overlapX) {
-      // #1（ユーザー報告2026-08-19「ポヨンがたまに上半分だけになる」）: 小さいペット(ポヨン等)だと
-      // 駒の裏に回った時 hideBottom がペット高さの大半に達し、頭だけ＝上半分以下しか見えなくなる。
-      // ペットは見せるための飾りなので、隠す量をペット高さ(≒fontPx)の45%までに制限（最低55%は常に
-      // 見せる）。駒に少しだけ隠れる“奥にいる”感は残しつつ、大きく欠けないようにする。
-      // 🔴【#671・2026-11-15】ユーザー報告「ペットのポヨンの**下半分**がたまに消えます」。
-      //   2026-08-19 の「上半分だけになる」と**同じ症状の裏表**（下から隠しているので、
-      //   隠す量が増えると『下半分が消えた』と見える）。45% は小さいペットには大きすぎた。
-      //   ⇒ **28%** まで。奥にいる感じは残るが、半分欠けることはもう無い。
-      const rawHide = Math.max(0, pet.y - pieceTopLocal); // 要素の下からこのpxぶんを隠す
-      const hideBottom = Math.min(rawHide, fontPx * 0.28);
-      pet.el.style.clipPath = `inset(0px 0px ${hideBottom}px 0px)`;
-    } else if (pet.el.style.clipPath) {
-      pet.el.style.clipPath = "";
+    // 【#1085】駒より奥に居る時は、駒の輪郭（床と天面を囲んだ形）に重なる所を隠す。盤は1枚に合成されていて、
+    // 駒とペットの前後を z-index では決められないため。以前は床の四角だけを見て、隠す量も28%で止めていたので、
+    // 足が駒の天面の上に出て「駒の上を歩いている」ように見えていた。
+    // ⚠ 2D表示では奥も手前も無いので隠さない。
+    let clip = "";
+    let hidden = null; // 立体のペットは別の板に描くので、同じ輪郭を渡す（pet-3d.js の drawPets3d）
+    if (!flat2d && pet.y < foot.y) {
+      const w = pet.el.offsetWidth;
+      const h = pet.el.offsetHeight;
+      const left = pet.x - w / 2;
+      const top = pet.y - h;
+      const spin = boardSpin();
+      // 宝石の駒は立方体より細い
+      const slim = piece.classList.contains("is-jewel-piece") ? 0.75 : 1;
+      const shape = hull([...squareCorners(r, spin), ...squareCorners(lid, spin)]);
+      const xs = shape.map((c) => foot.x + (c.x - foot.x) * slim - left);
+      const ys = shape.map((c) => c.y - top);
+      const m = fontPx; // 跳ねた時や影がはみ出すぶん
+      if (Math.max(...xs) > -m && Math.min(...xs) < w + m && Math.min(...ys) < h + m) {
+        const hole = xs.map((x, i) => `${x.toFixed(1)} ${ys[i].toFixed(1)}`).join("L");
+        hidden = shape.map((c) => ({ x: foot.x + (c.x - foot.x) * slim, y: c.y }));
+        clip = `path(evenodd, "M${-m} ${-m * 3}H${w + m}V${h + m}H${-m}Z M${hole}Z")`;
+      }
     }
+    pet.sprite.behindPiece = hidden;
+    if (clip !== (pet.clip || "")) pet.el.style.clipPath = pet.clip = clip;
     if (isSprite) {
       updateSprite(pet, opt.sprite, fontPx, pet.behState);
       pet.sprite.style.transform = `translateY(${-hop}px)`; // 画像だけホップ（影は接地に残る）

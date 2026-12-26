@@ -31,7 +31,7 @@ import { createWaitingTips } from "./waiting-tips.js";
 import { logAction } from "./action-log.js";
 // 🔴【続き979】フリーマッチでもノワールを使えるようにする（ユーザー要望）。
 //   ⚠ 期間の決まりは noir-trial.js の1か所に在る（終わったら勝手に出なくなる）。
-import { shouldOfferNoir, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
+import { shouldOfferNoir, buildNoirPicture, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
 import { NOIR_FIRST_COLOR } from "./my-deck.js";
 import { showConfirmModal } from "./ui-helpers.js";
 // ユーザー要望2026-09-02「ランク戦待ちの時にも（通知を）促す」。
@@ -134,6 +134,7 @@ async function beginQueue(resolved) {
   if (shouldOfferNoir({ 既に黒: resolved.firstColor === NOIR_FIRST_COLOR })) {
     const はい = await showConfirmModal(t("noirTrial.bodyRanked", { until: NOIR_TRIAL_UNTIL }), {
       見出し: t("noirTrial.title"),
+      絵: buildNoirPicture(),
       はい: t("noirTrial.yes"),
       いいえ: t("noirTrial.no"),
       // 🔴【#873】外側を押しても閉じない（これから始まる対局の中身を決める問いなので）。

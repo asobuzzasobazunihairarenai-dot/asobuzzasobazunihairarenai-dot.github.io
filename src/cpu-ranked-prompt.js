@@ -15,7 +15,7 @@
 //   ・出す頻度 … **毎回＋「次回から表示しない」**（切った後はオプションから戻せる）
 //   ・未ログイン … **出して、ログインへ誘う**（ランク戦は auth.uid() 前提なので入れない）
 import { t } from "./ui-text.js";
-import { createBackdrop } from "./ui-helpers.js";
+import { createBackdrop, setFoldText } from "./ui-helpers.js";
 // ⚠ online.js は**使う時に動的 import** する。静的に書くと、この葉を読むだけの
 //   オプション画面（設定の出し入れ）まで online.js の一式を引き込む
 //   （ranked-match.js / cpu-battle.js を動的にしているのと同じ理由）。
@@ -85,7 +85,7 @@ export async function askRankedWhileCpu() {
 
     const body = document.createElement("div");
     body.className = "so7-notice-modal-body";
-    body.textContent = ログイン済み ? t("cpuRanked.body") : t("cpuRanked.bodyGuest");
+    setFoldText(body, ログイン済み ? t("cpuRanked.body") : t("cpuRanked.bodyGuest"));
     modal.appendChild(body);
 
     // いま何人待っているかを**実数で**出す。⚠ 数えるだけの RPC（fetchRankedWaitingCount）を

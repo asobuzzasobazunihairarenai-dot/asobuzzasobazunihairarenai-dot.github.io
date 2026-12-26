@@ -39,7 +39,7 @@ import {
 import { registerLocalTimerToggle } from "./timer-toggle.js";
 import { resetGame, setupMyDeckMode, applySeatNoir } from "./state.js";
 // 🔴【続き883】ノワールのお試し（期間限定）。期間と「聞くべきか」はあちらが持つ。
-import { shouldOfferNoir, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
+import { shouldOfferNoir, buildNoirPicture, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
 import { showConfirmModal } from "./ui-helpers.js";
 import { t } from "./ui-text.js";
 import { logAction } from "./action-log.js";
@@ -316,6 +316,7 @@ export async function runCpuBattleSetup({
   if (askDeck && shouldOfferNoir({ 既に黒: 黒のデッキ, 台本: !!noirSeat })) {
     const はい = await showConfirmModal(t("noirTrial.body", { until: NOIR_TRIAL_UNTIL }), {
       見出し: t("noirTrial.title"),
+      絵: buildNoirPicture(),
       はい: t("noirTrial.yes"),
       いいえ: t("noirTrial.no"),
       // 🔴【#873】**外側を押しても閉じない。** これから始まる対局の中身を決める問いなので、
