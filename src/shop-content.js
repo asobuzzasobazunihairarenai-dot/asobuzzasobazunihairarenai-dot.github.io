@@ -19,19 +19,6 @@ import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 // label は多言語化のため labelKey（ui-text.js のキー）で持ち、表示側（shop.js）が t() で解決する。
 export const SHOP_CATEGORIES = [
-  // 🔴【続き977】カードセットの**箱**。ユーザー指示「箱の販売行こうか！ショップに並べよう！
-  //   でも、カミングスーンとかにして、まだ、変えない状態にしておこうか！」
-  //   ⓘ 記録（続き744・続き860）どおり **旧0th と 1st＝箱／0th拡張＝パック**。
-  //     続き974 で 1st をパックから外したので、**箱が唯一の入手経路**になる。
-  //   ⚠ `comingSoon: true` の品は**買えない**（shop.js が値段のボタンを作らない）。
-  //     値段もまだ決めない——決まっていない数字を出す方が不親切。
-  // 【続き1193】ユーザー案「冒頭は『カードの箱』ではなく『カード』にして、箱とパックを並べる」。
-  //   パックを開ける画面はまだ管理者だけなので、ほかの人には箱と同じ「準備中」で出す（shop.js）。
-  { key: "cards", labelKey: "shop.cat.cards", items: [
-    { itemKey: "box-old0th", labelKey: "shop.item.boxOld0th", cost: null, comingSoon: true, cardSet: "old0th" },
-    { itemKey: "box-1st", labelKey: "shop.item.box1st", cost: null, comingSoon: true, cardSet: "1st" },
-    { itemKey: "pack-ex0", labelKey: "shop.item.packEx0", cost: null, comingSoon: true, pack: true },
-  ] },
   { key: "piece-skin", labelKey: "shop.cat.pieceSkin", items: getSkinShopItems() },
   { key: "card-back", labelKey: "shop.cat.cardBack", items: getCardBackShopItems() },
   { key: "playmat", labelKey: "shop.cat.playmat", items: getPlaymatShopItems() },
@@ -57,6 +44,21 @@ export const SHOP_CATEGORIES = [
       },
     ],
   },
+  // 【続き1193】いちばん後ろに置く（ユーザー判断）。まだ何も買えないので、開いてすぐ見えると残念に感じる。
+  //   ⚠ 売り出す時は先頭へ戻す（棚の1つ目が、開いた時に最初に見える棚になる）。
+  // 🔴【続き977】カードセットの**箱**。ユーザー指示「箱の販売行こうか！ショップに並べよう！
+  //   でも、カミングスーンとかにして、まだ、変えない状態にしておこうか！」
+  //   ⓘ 記録（続き744・続き860）どおり **旧0th と 1st＝箱／0th拡張＝パック**。
+  //     続き974 で 1st をパックから外したので、**箱が唯一の入手経路**になる。
+  //   ⚠ `comingSoon: true` の品は**買えない**（shop.js が値段のボタンを作らない）。
+  //     値段もまだ決めない——決まっていない数字を出す方が不親切。
+  // 【続き1193】ユーザー案「冒頭は『カードの箱』ではなく『カード』にして、箱とパックを並べる」。
+  //   パックを開ける画面はまだ管理者だけなので、ほかの人には箱と同じ「準備中」で出す（shop.js）。
+  { key: "cards", labelKey: "shop.cat.cards", items: [
+    { itemKey: "box-old0th", labelKey: "shop.item.boxOld0th", cost: null, comingSoon: true, cardSet: "old0th" },
+    { itemKey: "box-1st", labelKey: "shop.item.box1st", cost: null, comingSoon: true, cardSet: "1st" },
+    { itemKey: "pack-ex0", labelKey: "shop.item.packEx0", cost: null, comingSoon: true, pack: true },
+  ] },
 ];
 
 // ユーザー要望「ショップ画面とマイページにアイテムコンプリート率を表示したい」への対応。
