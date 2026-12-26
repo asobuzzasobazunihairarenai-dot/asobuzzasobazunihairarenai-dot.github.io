@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "ロックの瞬間が、鎖と錠前の演出になりました",
       "長い説明を短くし、続きは「ⓘ 詳しく」に畳みました",
       "「盤面を見る」の間も、ズームや移動ができるようになりました",
       "スマホでの対戦が、軽くなりました",
@@ -68,6 +69,7 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "Locking a card now binds it with chains and a padlock",
       "Long explanations are now short, with the rest under “Details”",
       "You can now zoom and move the board while using “Look at the board”",
       "Matches now use much less memory on phones",
@@ -79,6 +81,7 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "カードをロックすると、まわりの石から4本の鉄の鎖が飛び出してカードの上で交わり、鍵穴のついた錠前がガシャンと打ち付けられます。鎖はその色に赤熱し、ひびと火花が走り、灰色の世界にも一瞬だけ色の波が広がります。鎖の音も新しく付けました。かかる時間は今までと同じで、続けてロックした時は2回目から控えめになります。",
       "「ノワールに切り替えますか？」の長い文を2行にして、黒いキューブと黒のファーストカードの絵を載せました。続きは「ⓘ 詳しく」を押すと開きます。ランク戦の相手探し・2D表示の案内・不具合報告・マイ山札・初めて遊ぶ時の案内なども、同じように短くしました。",
       "カードの効果を選んでいる時に「盤面を見る」を押すと、2本指（パソコンはホイールとドラッグ）で、盤を拡大したり、動かしたり、回したりできます。選択に戻る時は「戻す」を押してください。",
       "見た目はそのままで、対戦中に使うメモリを大きく減らしました（こちらの計測で、画面を重ねるためのメモリが約半分）。もし対戦の途中でアプリが閉じてしまうことがあれば、虫のマークからぜひ教えてください。",
@@ -90,6 +93,7 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "When you lock a card, four iron chains burst from the surrounding stone, cross over the card, and a padlock with a keyhole slams down on them. The chains glow in that card’s color, cracks and sparks fly, and a brief wave of color runs through the gray world. New chain sounds were added too. It takes no longer than before, and repeated locks use a lighter version.",
       "“Switch to Noir?” is now two lines long, with pictures of the black cube and the black First card. Tap “Details” to read the rest. The ranked opponent search, the 2D view tip, bug reports, My deck recipe and the first-time tips are shorter in the same way.",
       "While choosing a card effect, press “Look at the board” to zoom, move and turn the board with two fingers (or the wheel and mouse drag on a computer). Press “Put it back” to return to your choices.",
       "Matches look the same but use far less memory (about half for layering the screen, in our measurements). If the app ever closes in the middle of a match, please let us know from the bug icon.",
@@ -101,6 +105,7 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "対戦中、2秒ごとに画面がわずかに引っかかることがあったのを直しました",
       "ペットが駒の上を歩いているように見えるのを直しました",
       "スマホを横にしている時、「不具合報告」の画面の文字がつぶれるのを直しました",
       "盤の上でカードがめくれる時、絵の上下が切れるのを直しました",
@@ -117,6 +122,7 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed a tiny hitch that could happen every two seconds during a match",
       "Fixed pets appearing to walk on top of pieces",
       "Fixed squashed text in the bug report window on phones held sideways",
       "Fixed the top and bottom of cards being cut off as they flip on the board",

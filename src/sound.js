@@ -1244,6 +1244,60 @@ export function playVictoryChimeChord() {
   }
 }
 
+// ロック成立の音（続き1176）。光が集まる「シュウゥ」→ hitAfterMs 後に、石を打つ低音＋鉄の響き＋焼ける音。
+// 録音の「ロック」音（playSound("lock")）はその瞬間に今までどおり鳴り、これはその下に重ねる。
+// step: その人がロックした色の数（1〜7）。増えるほど響きが1段ずつ高くなる。音量は「ロック」の設定に従う。
+export function playLockForge({ step = 1, hitAfterMs = null, soft = false } = {}) {
+  if (!canPlaySynth()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  scheduleLockForge(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar) * (soft ? 0.45 : 1), step, hitAfterMs);
+}
+export function scheduleLockForge(ctx, t, volume, step, hitAfterMs) {
+  if (volume <= 0) return;
+  const hiss = (when, sec, type, from, to, peak, rise) => {
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.Q.value = type === "bandpass" ? 1.6 : 0.5;
+    f.frequency.setValueAtTime(from, when);
+    f.frequency.exponentialRampToValueAtTime(to, when + sec);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(peak, when + sec * rise);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + sec);
+    src.connect(f).connect(g).connect(ctx.destination);
+    src.start(when);
+    src.stop(when + sec + 0.03);
+  };
+  try {
+    const charge = (hitAfterMs ?? 1100) / 1000;
+    hiss(t, charge, "bandpass", 320, 3200, 0.16 * volume, 0.94);
+    const note = VICTORY_SCALE[Math.max(0, Math.min(6, step - 1))];
+    scheduleBellPartial(ctx, t + charge * 0.35, note, 0.05 * volume, charge * 0.6);
+    scheduleBellPartial(ctx, t + charge * 0.62, note * 1.5, 0.06 * volume, charge * 0.5);
+    if (hitAfterMs == null) return;
+    const h = t + charge;
+    // 鎖が走る音: 短い金属音を、だんだん詰めて並べる → 張った瞬間に「ガシャン」
+    const clink = (when, peak) => {
+      const f = 2300 + Math.random() * 1900;
+      scheduleBellPartial(ctx, when, f, peak * volume, 0.07);
+      scheduleBellPartial(ctx, when, f * 1.47, peak * 0.6 * volume, 0.045);
+    };
+    for (let i = 0; i < 15; i++) clink(t + charge * (0.42 + 0.55 * (i / 15) ** 0.85) + Math.random() * 0.012, 0.035 + i * 0.0035);
+    for (const d of [0, 0.018, 0.045, 0.09]) clink(h + d, 0.12 - d);
+    schedulePartial(ctx, h, 66, 0.42 * volume, 0.5); // 石を打つ低音
+    schedulePartial(ctx, h, 190, 0.2 * volume, 0.2);
+    // 鉄の響き: 整数倍でない部分音ほど金属らしく聞こえる
+    for (const [ratio, peak, decay] of [[1, 0.15, 0.95], [2.76, 0.085, 0.6], [5.4, 0.045, 0.34]]) scheduleBellPartial(ctx, h, note * ratio, peak * volume, decay);
+    hiss(h, 0.7, "highpass", 5200, 2600, 0.11 * volume, 0.03); // ジュッと焼ける
+  } catch (err) {
+    /* 合成に失敗しても進行は止めない */
+  }
+}
+
 // 勝利演出：白く弾ける瞬間の一撃（低い衝撃＋高く抜ける残響）。
 export function playVictoryImpact() {
   if (!canPlaySynth()) return;

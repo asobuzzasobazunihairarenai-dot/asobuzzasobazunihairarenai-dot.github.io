@@ -91,7 +91,10 @@ const glow = (color) =>
     g.fillRect(0, 0, n, n);
   });
 // 最初の1回でもたつかないよう、手の空いた時に煙だけ作っておく。
-(window.requestIdleCallback ?? ((fn) => setTimeout(fn, 4000)))(() => [0, 1, 2].forEach((i) => smoke(i)));
+(window.requestIdleCallback ?? ((fn) => setTimeout(fn, 4000)))(() => {
+  [0, 1, 2].forEach((i) => smoke(i));
+  loadCrest();
+}, { timeout: 8000 }); // timeout が無いと、忙しい画面では一度も呼ばれない
 
 // 札の縁から外へ走る折れ線。盤の平面の上の座標（1.0＝マスの幅）で持つ。
 function makeCrack(angle, length) {
@@ -279,23 +282,23 @@ function drawStones(ctx, list, sec, squash, alpha) {
     ctx.ellipse(x + z * 0.25, y + p.s * 0.35, p.s * 1.15, p.s * 0.6, 0, 0, TAU);
     ctx.fill();
     ctx.globalAlpha = alpha;
-    const turn = p.spin * Math.min(sec, (2.7 * p.up) / 13);
-    const cx = x;
-    const cy = y - z;
-    const pts = p.shape.map((r, i) => [cx + Math.cos(turn + (i * TAU) / p.shape.length) * r * p.s, cy + Math.sin(turn + (i * TAU) / p.shape.length) * r * p.s]);
-    const mid = [cx - p.s * 0.12, cy - p.s * 0.2];
-    pts.forEach((q, i) => {
-      const n = pts[(i + 1) % pts.length];
-      const face = (q[0] + n[0]) / 2 - cx + ((q[1] + n[1]) / 2 - cy) * 1.4; // 左上を向く面ほど明るい
-      const v = Math.round(p.g - (face / p.s) * 48);
-      ctx.fillStyle = `rgb(${v},${v},${v + 5})`;
-      ctx.beginPath();
-      ctx.moveTo(mid[0], mid[1]);
-      ctx.lineTo(q[0], q[1]);
-      ctx.lineTo(n[0], n[1]);
-      ctx.fill();
-    });
+    paintStone(ctx, p, x, y - z, p.spin * Math.min(sec, (2.7 * p.up) / 13));
   }
+}
+function paintStone(ctx, p, cx, cy, turn) {
+  const pts = p.shape.map((r, i) => [cx + Math.cos(turn + (i * TAU) / p.shape.length) * r * p.s, cy + Math.sin(turn + (i * TAU) / p.shape.length) * r * p.s]);
+  const mid = [cx - p.s * 0.12, cy - p.s * 0.2];
+  pts.forEach((q, i) => {
+    const n = pts[(i + 1) % pts.length];
+    const face = (q[0] + n[0]) / 2 - cx + ((q[1] + n[1]) / 2 - cy) * 1.4; // 左上を向く面ほど明るい
+    const v = Math.round(p.g - (face / p.s) * 48);
+    ctx.fillStyle = `rgb(${v},${v},${v + 5})`;
+    ctx.beginPath();
+    ctx.moveTo(mid[0], mid[1]);
+    ctx.lineTo(q[0], q[1]);
+    ctx.lineTo(n[0], n[1]);
+    ctx.fill();
+  });
 }
 
 // 土煙: 地を這って外へ広がり、ゆっくり昇りながら薄れる。閃光が残るうちは内側から色で照らされる。
@@ -421,6 +424,244 @@ export function playCardImpact({ x, y, cell, squash = 0.74, colors, strong = tru
     drawStones(ctx, stones, ms / 1000, squash, clamp01(2.4 - (ms / life) * 2.4));
     drawSparks(ctx, sparks, ms / 1000, squash);
   });
+}
+
+// ---- 鎖（ロックの印の絵＝鍵穴に X の鎖、とつながる形）----
+// 輪は2種類（正面を向いた輪・横を向いた輪）を交互に並べると鎖に見える。鉄の絵は1回だけ作って使い回す。
+const link = (edge, hot = null) =>
+  sprite(`link${edge}${hot}`, 96, (g, n) => {
+    if (hot) {
+      g.drawImage(link(edge), 0, 0);
+      g.globalCompositeOperation = "source-in";
+      g.fillStyle = hot;
+      g.fillRect(0, 0, n, n);
+      return;
+    }
+    g.lineCap = "round";
+    const shape = () => {
+      g.beginPath();
+      if (edge) {
+        g.moveTo(n * 0.16, n / 2);
+        g.lineTo(n * 0.84, n / 2);
+      } else g.roundRect(n * 0.13, n * 0.27, n * 0.74, n * 0.46, n * 0.23);
+    };
+    const metal = g.createLinearGradient(0, n * 0.2, 0, n * 0.8);
+    for (const [at, c] of [[0, "#c9d0df"], [0.3, "#6d7383"], [0.55, "#30333d"], [0.8, "#5a5f6e"], [1, "#1b1d24"]]) metal.addColorStop(at, c);
+    for (const [style, w] of [["#050608", 0.23], [metal, 0.165]]) {
+      g.strokeStyle = style;
+      g.lineWidth = n * w;
+      shape();
+      g.stroke();
+    }
+    g.translate(-n * 0.012, -n * 0.035);
+    g.strokeStyle = "rgba(255,255,255,0.55)";
+    g.lineWidth = n * 0.028;
+    shape();
+    g.stroke();
+  });
+// 鍵の印（ユーザーの原画）。真ん中の鍵穴のところだけを丸く切り出すと、鎖の交差に打ち付ける錠前になる。
+const crest = new Image();
+function loadCrest() {
+  if (!crest.src) crest.src = new URL("../assets/lock-icon.webp", import.meta.url).href;
+}
+const plate = () =>
+  sprite("plate", 128, (g, n) => {
+    g.drawImage(crest, crest.naturalWidth * 0.25, crest.naturalHeight * 0.26, crest.naturalWidth * 0.5, crest.naturalHeight * 0.5, 0, 0, n, n);
+    g.globalCompositeOperation = "destination-in";
+    const r = g.createRadialGradient(n / 2, n / 2, n * 0.36, n / 2, n / 2, n * 0.5);
+    r.addColorStop(0, "#000");
+    r.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, n, n);
+  });
+// 錠前が打ち付けられ、鍵穴から色の光が漏れ、最後に印の全体が大きく広がりながら消える
+function drawCrest(ctx, ms, life, color, strong) {
+  if (!crest.naturalWidth) return;
+  const slam = 1 + 0.9 * clamp01(1 - ms / 90) ** 2;
+  const out = clamp01((ms - life * 0.52) / (life * 0.46));
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = (1 - out) * 0.95;
+  put(ctx, glow(color), 0, 0.02, 0.8);
+  put(ctx, glow(color), 0, 0.02, 0.5);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = Math.min(1, ms / 40) * (1 - out) ** 2;
+  put(ctx, plate(), 0, 0, 1.18 * slam);
+  if (out > 0 && out < 1) {
+    ctx.globalAlpha = Math.min(1, out * 5) * (1 - out) ** 1.3;
+    put(ctx, crest, 0, 0, (strong ? 1.5 : 1.2) + (1 - (1 - out) ** 2) * (strong ? 1.5 : 0.8));
+  }
+}
+const CHAIN_FAR = 2.35; // 石から生えてくる所（中心からの距離）
+// 4本の鎖を盤の平面に描く。near(i): i本目の先端が中心からどこに居るか / wave: うねりの大きさ / hot: 灼熱 0〜1
+function drawChains(ctx, { near, wave, phase, hot, colorOf, alpha }) {
+  const size = 0.4;
+  for (const pass of ["shadow", "iron"]) {
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      const from = near(i);
+      for (let k = Math.floor((CHAIN_FAR - from) / 0.245); k >= 0; k--) {
+        const r = from + k * 0.245;
+        const swing = wave * Math.min(1, r) * Math.sin(r * 3.1 + phase + i * 1.9);
+        const lean = Math.atan(wave * 3.1 * Math.cos(r * 3.1 + phase + i * 1.9));
+        const x = Math.cos(a) * r - Math.sin(a) * swing;
+        const y = Math.sin(a) * r + Math.cos(a) * swing;
+        const show = alpha * clamp01((CHAIN_FAR - r) / 0.5);
+        if (show <= 0.02) continue;
+        ctx.save();
+        ctx.translate(x, y + (pass === "shadow" ? 0.09 + wave * 0.25 : 0));
+        ctx.rotate(a + lean);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = show * (pass === "shadow" ? 0.5 : 1);
+        put(ctx, pass === "shadow" ? link(k % 2, "#000000") : link(k % 2), 0, 0, size);
+        if (pass === "iron" && hot > 0.02) {
+          ctx.globalCompositeOperation = "lighter";
+          const heat = clamp01(hot * 1.5 - r * 0.25);
+          ctx.globalAlpha = show * heat * 0.8;
+          put(ctx, link(k % 2, colorOf(i)), 0, 0, size);
+          ctx.globalAlpha = show * heat ** 4 * 0.3;
+          put(ctx, link(k % 2, "#ffffff"), 0, 0, size);
+        }
+        ctx.restore();
+      }
+    }
+  }
+}
+
+/**
+ * ロックの「ため」（続き1176）: 色の光が渦を巻いて枠へ集まり、まわりの小石が浮いて震える。
+ * 後半、まわりの石から4本の鎖が飛び出して、カードの上でXに交わる（ユーザー要望「ロックは鎖のイメージ」）。
+ * 🔴 chains: 「置いただけ」（ロックではない）の時は false。鎖＝ロックの印なので、出すと嘘になる（#708）。
+ * ms＝ための長さ。枠をなぞる線（盤に寝ている）は DOM の .lock-trace が受け持つ。
+ */
+export function playLockCharge({ x, y, cell, squash = 0.74, colors, ms: life, strong = true, chains = true, track }) {
+  if (!(cell > 4) || !(life > 80) || !colors?.length) return;
+  loadCrest();
+  const pick = (i) => colors[i % colors.length];
+  const bits = Array.from({ length: strong ? 46 : 14 }, (_, i) => ({
+    a: rnd(0, TAU), r: rnd(1.1, 2.5), wait: rnd(0, 0.62), s: rnd(0.014, 0.034), up: rnd(0, 1.3), color: pick(i),
+  }));
+  const stones = strong ? makeStones(11, () => rnd(0, TAU), [0, 0], [0.35, 1.25], [0.028, 0.06]) : [];
+  for (const p of stones) p.r = rnd(0.62, 1.35);
+  stage({ x, y, cell, squash, box: [2.7, 3.4, 2.1], life, track }, (ctx, ms, onBoard, upright) => {
+    const t = ms / life;
+    onBoard();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = t * t * 0.55;
+    put(ctx, glow(pick(0)), 0, 0, 1.6 + t * 1.6);
+    for (let k = 0; k < (strong ? 3 : 1); k++) {
+      const q = clamp01((t - k * 0.24) / 0.5);
+      if (q > 0 && q < 1) drawRing(ctx, 0.15 + (1 - q) * 0.5, 0.45 + (1 - q) * 1.9, pick(k * 2), 0.045, 0.6 * Math.min(1, q * 5));
+    }
+    if (chains && t > 0.4) {
+      const run = (i) => clamp01((t - 0.4 - i * 0.07) / 0.36);
+      drawChains(ctx, {
+        near: (i) => CHAIN_FAR * (1 - run(i) ** 0.7),
+        wave: 0.34 * (1 - clamp01((t - 0.5) / 0.5)) + 0.05, phase: -ms / 55, hot: clamp01((t - 0.86) / 0.14) * 0.5, colorOf: pick, alpha: 1,
+      });
+    }
+    upright();
+    for (const p of thin(stones)) {
+      const q = clamp01(t * 1.25 - 0.12);
+      const lift = p.up * q * q * (3 - 2 * q);
+      const px = Math.cos(p.a) * p.r + Math.sin(ms / 23 + p.a * 7) * 0.012 * q;
+      const py = Math.sin(p.a) * p.r * squash;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = Math.min(1, t * 6) * 0.35 * (1 - lift * 0.45);
+      ctx.fillStyle = "#000000";
+      ctx.beginPath();
+      ctx.ellipse(px, py + p.s * 0.35, p.s * 1.1, p.s * 0.55, 0, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = Math.min(1, t * 6);
+      paintStone(ctx, p, px, py - lift, p.a + p.spin * 0.12 * q);
+    }
+    ctx.globalCompositeOperation = "lighter";
+    for (const b of thin(bits)) {
+      const q = clamp01((t - b.wait) / (1 - b.wait));
+      if (q <= 0) continue;
+      const at = (u) => {
+        const r = b.r * (1 - u ** 1.9);
+        const a = b.a + u * 2.5;
+        return [Math.cos(a) * r, Math.sin(a) * r * squash - b.up * (1 - u) * u * 2];
+      };
+      // 先が太く、しっぽが細い彗星。頭に小さな光を置く
+      const trail = [0, 1, 2, 3, 4].map((k) => at(Math.max(0, q - 0.2 * (1 - k / 4))));
+      const lit = Math.min(1, q * 5);
+      for (const [style, w, a] of [[b.color, 3.6, 0.55], ["#ffffff", 1.1, 0.95]]) {
+        ctx.strokeStyle = style;
+        for (let k = 1; k <= 4; k++) {
+          ctx.globalAlpha = lit * a * (k / 4) ** 1.5;
+          ctx.lineWidth = b.s * w * (k / 4);
+          ctx.beginPath();
+          ctx.moveTo(...trail[k - 1]);
+          ctx.lineTo(...trail[k]);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = lit;
+      put(ctx, glow(b.color), ...trail[4], b.s * 9);
+    }
+    // 焼き付く直前に、細い光が立ち上がる
+    const beam = clamp01((t - 0.55) / 0.45) ** 2;
+    if (beam > 0) {
+      ctx.globalAlpha = beam * 0.75;
+      put(ctx, glow(pick(0)), 0, -1.2 * beam, 0.55, 4 * beam);
+      put(ctx, glow(pick(0)), 0, -0.05, 0.7 + beam * 1.1);
+    }
+  });
+}
+
+/** ロックの焼き付き（続き1176）: 火花が噴き上がり、枠から色のひびが走る。冷えると火の粉が昇って消える */
+export function playLockBrand({ x, y, cell, squash = 0.74, colors, strong = true, track }) {
+  if (!(cell > 4) || !colors?.length) return false;
+  const pick = (i) => colors[i % colors.length];
+  const forge = (i) => (i % 3 === 2 ? "#ffd9a0" : pick(i)); // 一部は鉄を打った時の火の色
+  const core = colors.length > 1 ? "#fff3dc" : pick(0);
+  const any = () => rnd(0, TAU);
+  const life = strong ? 900 : 760;
+  const n = strong ? 14 : 6;
+  const cracks = Array.from({ length: n }, (_, i) => ({ lines: makeCrack((TAU * i) / n + rnd(-0.18, 0.18), strong ? rnd(0.7, 1.9) : rnd(0.3, 0.7)), color: pick(i) }));
+  const sparks = strong
+    ? [...makeSparks(64, any, [0.8, 5], [4.5, 9.5], [0.4, 0.86], forge), ...makeSparks(34, any, [5, 13], [0.3, 2.4], [0.2, 0.5], forge)]
+    : makeSparks(18, any, [1, 5], [2, 5], [0.2, 0.45], forge);
+  const stones = strong ? makeStones(16, any, [1.4, 4.2], [1.4, 4.2], [0.028, 0.07]) : [];
+  const dust = strong
+    ? makeSmoke(15, (i) => (TAU * i) / 15 + rnd(-0.2, 0.2), [0.5, 1.5], [0.8, 1.5], 0.6, [480, 830], pick)
+    : makeSmoke(5, (i) => (TAU * i) / 5, [0.3, 0.7], [0.6, 0.9], 0.3, [300, 520], pick);
+  const embers = Array.from({ length: strong ? 22 : 6 }, (_, i) => ({ x: rnd(-0.5, 0.5), y: rnd(-0.5, 0.5), v: rnd(0.8, 2.3), w: rnd(3, 8), s: rnd(0.05, 0.11), at: rnd(80, 380), color: forge(i) }));
+  if (strong) shakeBoard(cell * 0.1);
+  stage({ x, y, cell, squash, box: [strong ? 3.6 : 1.9, strong ? 5 : 2.4, strong ? 2.9 : 1.6], life, track }, (ctx, ms, onBoard, upright) => {
+    onBoard();
+    drawCracks(ctx, cracks, ms, life, strong ? 0.08 : 0.05, strong ? 120 : 80);
+    for (let k = 0; k < (strong ? 2 : 1); k++) {
+      const p = (ms - k * 80) / (strong ? 520 : 340);
+      drawRing(ctx, p, 0.5 + (1 - (1 - p) ** 3) * (strong ? 2.7 : 1.1), pick(k * 3), strong ? 0.13 : 0.08, k ? 0.5 : 1);
+    }
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = clamp01(1 - ms / (strong ? 460 : 220)) ** 2 * 0.95;
+    put(ctx, glow(core), 0, 0, strong ? 5.4 : 2.6);
+    upright();
+    const beam = (ms < 50 ? ms / 50 : clamp01(1 - (ms - 50) / (strong ? 560 : 260))) * (strong ? 1 : 0.5);
+    for (const [w, a] of [[1.8, 0.4], [0.85, 0.7], [0.32, 0.9]]) {
+      ctx.globalAlpha = beam ** 1.4 * a;
+      put(ctx, glow(core), 0, -1.7, w * (0.4 + beam * 0.6), 6.4 * (0.5 + beam * 0.5));
+    }
+    drawSmoke(ctx, dust, ms, squash);
+    // 鎖: ピンと張って震え、灼熱してから黒い鉄に冷え、鍵の印（DOM の刻印）と入れ替わりに消える
+    onBoard();
+    drawChains(ctx, { near: () => (crest.naturalWidth ? 0.38 : 0), wave: 0.12 * Math.exp(-ms / 80), phase: ms / 14, hot: clamp01(1 - ms / 560), colorOf: (i) => pick(i * 2), alpha: clamp01(1 - (ms - life * 0.55) / (life * 0.35)) });
+    drawCrest(ctx, ms, life, pick(0), strong);
+    upright();
+    drawStones(ctx, stones, ms / 1000, squash, clamp01(2.4 - (ms / life) * 2.4));
+    drawSparks(ctx, sparks, ms / 1000, squash);
+    ctx.globalCompositeOperation = "lighter";
+    for (const e of thin(embers)) {
+      const q = (ms - e.at) / (life - e.at);
+      if (q <= 0) continue;
+      ctx.globalAlpha = Math.min(1, q * 6) * (1 - q) * 0.95;
+      put(ctx, glow(e.color), e.x + Math.sin(q * e.w) * 0.12, e.y * squash - e.v * q, e.s * (1.6 - q));
+    }
+  });
+  return crest.naturalWidth > 0; // 印の絵がまだなら、呼ぶ側が DOM の刻印を出す
 }
 
 /** 助走: まわりの光と砂が駒へ吸い込まれる。ms＝助走の長さ（呼ぶ側の時間に合わせる） */

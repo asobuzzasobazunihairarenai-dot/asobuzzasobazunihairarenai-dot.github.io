@@ -306,7 +306,7 @@ import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js"
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
-import { playCardImpact, playContactCharge, playContactRush, playContactClash } from "./card-impact.js";
+import { playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
 import { rectCenter, flyGhost } from "./ghost-flight.js";
 import { showCardArrivalModal, hideCardArrivalModalImmediately } from "./card-arrival.js";
@@ -546,6 +546,7 @@ import {
   stopHeartbeat,
   playVictoryChime,
   playPulseThump,
+  playLockForge,
   getDecodedSoundInfo,
 } from "./sound.js";
 import { initScreenWakeLock } from "./wake-lock.js";
@@ -14442,30 +14443,8 @@ function spawnLockStamp(hostEl) {
   return stamp;
 }
 
-// 続き218・ロック演出「A：焼き付く刻印」（ユーザー要望）。ロックするスロットに、その色の
-// オーラが渦を巻いて収束→焼き付く瞬間にフラッシュ＋衝撃波、という豪華版。中央にでかでか
-// ではなく、ロックする“そのスロット”で起きる（どの色をどこにロックしたか分かるように）。
-function lockCrestColorVar(color) {
-  return color === "rainbow" ? "#f6c945" : `var(--color-${color})`;
-}
-// 収束（焼き付く前の“ため”）: 色のリングが外から渦を巻いてスロットへ縮む。
-function spawnLockConverge(hostEl, color) {
-  if (isArrivalEffectDisabled()) return;
-  const el = document.createElement("div");
-  el.className = "lock-converge";
-  el.style.setProperty("--crest-color", lockCrestColorVar(color));
-  appendEffectHost(hostEl, el, 1300);
-}
-// 焼き付く瞬間: 中央の閃光＋外へ広がる衝撃波の輪。
-function spawnLockSear(hostEl, color) {
-  if (isArrivalEffectDisabled()) return;
-  const el = document.createElement("div");
-  el.className = "lock-sear";
-  el.style.setProperty("--crest-color", lockCrestColorVar(color));
-  el.appendChild(Object.assign(document.createElement("div"), { className: "lock-sear-flash" }));
-  el.appendChild(Object.assign(document.createElement("div"), { className: "lock-sear-shock" }));
-  appendEffectHost(hostEl, el, 700);
-}
+// 🔴 ロックの演出は、中央にでかでかと出さず、ロックする“そのスロット”で起きる（続き218・ユーザー要望。
+//   どの色をどこにロックしたか分かるように）。中身は triggerLockEffect の下の playLockLight。
 
 // ===== 【演出】黒のカードがロックエリアに置かれた瞬間（ユーザー要望2026-09-06）=============
 // 誘惑の黒の烙印・色落ちキャットは**ロックではなく「置く」**（docs/cards.md「『置く』は
@@ -14534,6 +14513,9 @@ function spawnRainbowLockEffect(hostEl) {
   el.appendChild(Object.assign(document.createElement("div"), { className: "rainbow-lock-ring is-3" }));
   el.appendChild(Object.assign(document.createElement("div"), { className: "rainbow-lock-flash" }));
   appendEffectHost(hostEl, el, RAINBOW_LOCK_MS);
+  // 【続き1176】閃光（0.62秒）に合わせて、7色の火花とひびも走らせる
+  const 枠 = locationOfCellEl(hostEl);
+  if (枠) setTimeout(() => playLockLight("brand", 枠, "rainbow", true), 620);
   // 画面全体の七色の帯は、盤面の3D階層の外（turn-announce.js の光の帯と同じ作り）。
   const sweep = document.createElement("div");
   sweep.className = "rainbow-lock-sweep";
@@ -14607,9 +14589,9 @@ function maybeAnnounceSpecialLockPlacement() {
   }
 }
 
-// カードが新しくロックされた瞬間の演出。到達演出と同じ柱状のオーラ＋到達効果音をそのマスに
-// 流用し、そのオーラがほぼ収まってから（重ねず順番に）ロック画像がカードより大きく拡大
-// しながらフェードアウトする演出とロック効果音を続けて行う（ユーザー指定の順序）。
+// カードが新しくロックされた瞬間の演出。光が集まる「ため」が収まってから（重ねず順番に）、
+// 焼き付きと、ロック画像がカードより大きく拡大しながら消える刻印・ロック効果音を続けて出す
+// （ユーザー指定の順序）。
 // 白黒（無色）カードは呼び出し元(maybeAnnounceLock)側で既に除外済み。
 // 一連の演出が完全に終わるタイミングで解決するPromiseを返す（呼び出し元は基本的に
 // fire-and-forestで無視して構わないが、setup-animation.jsのようにこの後すぐrender()で
@@ -14631,18 +14613,55 @@ function triggerLockEffect__inner(cardId, location, opts = {}) {
   const hostEl = findLocationElement(table, location);
   if (!hostEl) return Promise.resolve();
   const color = getCardDefinition(cardId)?.color;
-  playSound("arrivalEffect");
-  spawnArrivalBurst(hostEl, color);
-  spawnLockConverge(hostEl, color); // 続き218「A：焼き付く刻印」: 色のオーラがスロットへ収束
+  // 【続き1176】石の枠に色が焼き付く形へ作り直した（それまでは到達と同じ光の柱と、平らな輪）。
+  //   ⚠ 長さ（ため1.3秒＋刻印0.9秒）と、最後に鍵の印が出る流れは変えていない。
+  const now = performance.now();
+  const strong = !opts.light && now - 直前のロック演出 > LOCK_RUN_GAP_MS;
+  直前のロック演出 = now;
+  playLockForge({ step: getLockedCount(SIDE_TO_SEAT[location.side]), hitAfterMs: opts.placedOnly ? null : LOCK_CHARGE_MS, soft: !strong });
+  playLockLight("charge", location, color, strong, !opts.placedOnly);
   if (opts.placedOnly) return Promise.resolve();
   return new Promise((resolve) => {
     setTimeout(() => {
       playSound("lock");
-      spawnLockSear(hostEl, color); // 焼き付く瞬間の閃光＋衝撃波
-      spawnLockStamp(hostEl); // 刻印（ロック画像）が焼き付く
+      // 刻印（ロック画像）は、鎖に打ち付ける錠前として光の側で描く。出せない時（平面表示・動きを控える設定）だけ今までの刻印
+      if (!playLockLight("brand", location, color, strong)) spawnLockStamp(findLocationElement(document.getElementById("game-table"), location) || hostEl);
       setTimeout(resolve, LOCK_STAMP_DURATION_MS);
-    }, 1300);
+    }, LOCK_CHARGE_MS);
   });
+}
+const LOCK_CHARGE_MS = 1300;
+const LOCK_RUN_GAP_MS = 3000; // 続けてロックした時は、2回目から軽い版（#1010 と同じ考え方）
+let 直前のロック演出 = -Infinity;
+// ロックの光。step: "charge"（ため）| "brand"（焼き付き）。枠をなぞる線は盤に寝ているので DOM、
+// 鎖・錠前・火花・ひびは card-impact.js の canvas（"brand" は描けたら true）。枠は毎回引き直す（render() で作り直されるため）。
+function playLockLight(step, location, color, strong, chains = true) {
+  const hostEl = findLocationElement(document.getElementById("game-table"), location);
+  const rect = hostEl?.getBoundingClientRect();
+  if (isArrivalEffectDisabled() || !(rect?.width > 4)) return;
+  try {
+    const colors = impactColors(color);
+    const line = document.createElement("div");
+    line.className = step === "charge" ? "lock-trace" : "lock-brand";
+    line.style.setProperty("--crest-color", colors.length > 1 ? "#f6c945" : colors[0]);
+    for (let i = 0; i < 4; i++) line.appendChild(document.createElement("i"));
+    appendEffectHost(hostEl, line, step === "charge" ? LOCK_CHARGE_MS + 60 : LOCK_STAMP_DURATION_MS);
+    if (document.body.classList.contains("diagnostic-flatten-3d") || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const at = {
+      ...stageClientToLocal(rect.left + rect.width / 2, rect.top + rect.height / 2),
+      cell: stageDelta(rect.width), squash: impactSquash(rect), colors, strong, track: () => boardSpot({ ...location }),
+    };
+    if (step === "charge") return playLockCharge({ ...at, ms: LOCK_CHARGE_MS, chains });
+    const 描けた = playLockBrand(at);
+    if (strong) sendWorldWave(hostEl, colors);
+    return 描けた;
+  } catch (err) {
+    console.warn("ロックの光を出せなかった", err); // 飾りなので、ロックそのものは止めない
+  }
+}
+// ⓘ 使っていない: 実測の台からロックの演出だけを起こす口（アプリからは呼ばない）。
+export function debugLockEffect(cardId, location, opts) {
+  return triggerLockEffect(cardId, location, opts);
 }
 
 // 駒がカードの上に乗った瞬間の演出。表向きのカードならそのまま到達モーダルを表示する。

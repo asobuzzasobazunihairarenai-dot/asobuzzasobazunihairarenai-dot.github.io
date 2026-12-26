@@ -1640,6 +1640,8 @@ function 画素が真っ黒か(now) {
     return false;
   }
   if (now - lastPixelCheckAt < BLANK_PIXEL_CHECK_MS) return false;
+  // 【続き1176】札の着地・接触・ロックの光が出ている間は待つ（ちょうど見せ場で絵が止まる）。最長8秒。
+  if (now - lastPixelCheckAt < 8000 && document.querySelector(".card-impact-canvas")) return false;
   lastPixelCheckAt = now;
   // 🔴🔴【#992・続き1030】**覆われている間は見ない。**
   //   報告「HUERISE から燃える演出がカクつく」。CPU を測ったら、燃えている9秒のうち
@@ -1661,7 +1663,7 @@ function 画素が真っ黒か(now) {
     blackStrikes = 0;
     return false;
   }
-  const p = probeBoard3dPixels();
+  const p = probeBoard3dPixels(true);
   if (!p || p.読めた !== true) {
     blackStrikes = 0;
     return false;
@@ -2362,7 +2364,9 @@ export function getBoard3dMemoryInfo() {
 //   ⚠ preserveDrawingBuffer: false なので**コマが終わると中身が消える**（続き677 で踏んだ）。
 //     だから「その場で1回描いてから」読む。
 //   ⚠ 全画素を読むと 23MB 動かすことになるので、**25点だけ**読む（#441 の教訓）。
-export function probeBoard3dPixels() {
+// 色があれば十分: 色の在る点が1つ見つかった所でやめる（続き1176）。1点読むたびに描画の終わりを待つので、
+//   見張りが2秒ごとに25点読むと、そのたびに絵が0.2〜0.4秒止まっていた。不具合報告は今までどおり全部読む。
+export function probeBoard3dPixels(色があれば十分 = false) {
   try {
     if (!active || board3dSuspended || !renderer || !scene || !camera) return null;
     const gl = renderer.getContext?.();
@@ -2384,6 +2388,7 @@ export function probeBoard3dPixels() {
         合計 += v;
         if (v > 最大) 最大 = v;
         if (v > 12 && px[3] > 12) 色あり += 1;
+        if (色があれば十分 && 色あり) return { 読めた: true, 標本, 色あり, 最大, 平均: Math.round(合計 / 標本) };
       }
     }
     return { 読めた: true, 標本, 色あり, 最大, 平均: Math.round(合計 / Math.max(1, 標本)) };

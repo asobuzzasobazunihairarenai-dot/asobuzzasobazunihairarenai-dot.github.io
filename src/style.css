@@ -2137,7 +2137,7 @@ body.reduce-glow [style*="rainbow-shard.webp"]::after {
 /* 続き218・ロック演出「A：焼き付く刻印」。ロックするスロット(.cell/.lock-slot)に重ねる。
    --crest-color＝カードの色（虹は金）。収束リング→焼き付く閃光＋衝撃波。 */
 /* ===== 黒のカードがロックエリアに置かれた瞬間（ユーザー要望2026-09-06）=====================
-   通常のロック（金色の刻印 .lock-sear）とは別物に見えるよう、暗い紫〜黒で「呪印が焼き付く」
+   通常のロック（.lock-brand）とは別物に見えるよう、暗い紫〜黒で「呪印が焼き付く」
    形にしてある。真っ黒だと盤面に埋もれるので、ふちは明るい紫で縁取る。 */
 .black-seal {
   position: absolute;
@@ -2599,100 +2599,43 @@ body.reduce-glow .board-discard-shard {
   100% { opacity: 0; transform: translate(var(--ex), var(--ey)) scale(0.3); }
 }
 
-.lock-converge {
+/* 【続き1176】ロックの枠をなぞる線（ため 1.3秒 → 焼き付き 0.9秒）。盤に寝ているので DOM で描く。
+   4本の線が、4つの角から同時に伸びてつながる。火花・ひび・石は card-impact.js の playLockCharge / playLockBrand。 */
+.lock-trace,
+.lock-brand {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150%;
-  height: 150%;
-  transform: translate(-50%, -50%);
+  inset: 0;
   pointer-events: none;
   z-index: 30;
   --crest-color: #f6c945;
 }
-.lock-converge::before {
-  content: "";
+.lock-trace > i,
+.lock-brand > i {
   position: absolute;
-  inset: 0;
-  border-radius: 16%;
-  border: 0.22rem solid var(--crest-color);
-  box-shadow: 0 0 0.9rem var(--crest-color), inset 0 0 0.9rem var(--crest-color);
-  opacity: 0;
-  animation: lock-converge-kf 1.2s cubic-bezier(0.5, 0, 0.75, 0) forwards;
-}
-@keyframes lock-converge-kf {
-  0% {
-    transform: scale(2.5) rotate(-50deg);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(0.82) rotate(0deg);
-    opacity: 0.25;
-  }
-}
-.lock-sear {
-  position: absolute;
-  left: 50%;
-  top: 50%;
+  height: 5%;
   width: 100%;
-  height: 100%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 32;
-  --crest-color: #f6c945;
+  background: linear-gradient(to right, var(--crest-color), #fff);
+  box-shadow: 0 0 0.35rem 0.05rem var(--crest-color), 0 0 0.9rem var(--crest-color);
+  transform-origin: 0 0;
 }
-.lock-sear-flash {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 200%;
-  height: 200%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, var(--crest-color) 32%, transparent 66%);
-  mix-blend-mode: screen;
-  opacity: 0;
-  animation: lock-sear-flash-kf 0.42s ease-out forwards;
+.lock-trace > i:nth-child(1), .lock-brand > i:nth-child(1) { left: 0; top: 0; --turn: 0deg; }
+.lock-trace > i:nth-child(2), .lock-brand > i:nth-child(2) { left: 100%; top: 0; --turn: 90deg; }
+.lock-trace > i:nth-child(3), .lock-brand > i:nth-child(3) { left: 100%; top: 100%; --turn: 180deg; }
+.lock-trace > i:nth-child(4), .lock-brand > i:nth-child(4) { left: 0; top: 100%; --turn: 270deg; }
+.lock-trace > i { animation: lock-trace-kf 1.3s cubic-bezier(0.45, 0, 0.6, 1) both; }
+@keyframes lock-trace-kf {
+  0% { transform: rotate(var(--turn)) scaleX(0); opacity: 0.4; }
+  88%, 100% { transform: rotate(var(--turn)) scaleX(1); opacity: 1; }
 }
-@keyframes lock-sear-flash-kf {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.5);
-  }
-  22% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(1.05);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1.35);
-  }
+.lock-brand > i {
+  background: #fff;
+  transform: rotate(var(--turn));
+  animation: lock-brand-kf 0.9s ease-out both;
 }
-.lock-sear-shock {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 70%;
-  height: 70%;
-  transform: translate(-50%, -50%);
-  border-radius: 16%;
-  border: 0.22rem solid var(--crest-color);
-  box-shadow: 0 0 0.7rem var(--crest-color);
-  opacity: 0;
-  animation: lock-sear-shock-kf 0.6s ease-out forwards;
-}
-@keyframes lock-sear-shock-kf {
-  0% {
-    opacity: 0.9;
-    transform: translate(-50%, -50%) scale(0.45);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(2.5);
-  }
+@keyframes lock-brand-kf {
+  0%, 14% { background-color: #fff; opacity: 1; }
+  45% { background-color: var(--crest-color); opacity: 1; }
+  100% { background-color: var(--crest-color); opacity: 0; }
 }
 
 /* ドラッグ中、今離すとどこに置かれるかを示すハイライト。findDropTarget()が返す実際の対象

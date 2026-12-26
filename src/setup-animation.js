@@ -123,7 +123,7 @@ export async function animateFirstCardsDealt() {
     if (skipped) break;
     el.classList.remove("is-setup-pending");
     if (helpers.triggerLockEffect) {
-      const p = helpers.triggerLockEffect(token.cardId, token.location);
+      const p = helpers.triggerLockEffect(token.cardId, token.location, { light: true });
       if (p && typeof p.then === "function") lockEffectPromises.push(p);
     }
     await new Promise((r) => setTimeout(r, Math.max(80, STAGGER_MS - FLIGHT_MS)));
