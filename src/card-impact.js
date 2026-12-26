@@ -172,7 +172,7 @@ const thin = (list) => (slow ? list.filter((_, i) => i % 2 === 0) : list);
 // box: 中心から [左右, 上, 下] へ何マスぶん描くか。draw(ctx, ms, onBoard, upright) を毎コマ呼ぶ。
 // sharp: 細かさの倍率（カメラが寄る演出は大きく、ぼけた光だけの演出は小さく）。
 // track: いまの {x, y, cell} を返す関数（任意）。演出の途中でカメラが動いても、盤に貼り付いたままにする。
-function stage({ x, y, cell, squash, box: [side, up, down], life, track, sharp = 1, host = null }, draw) {
+function stage({ x, y, cell, squash, box: [side, up, down], life, track, sharp = 1, host = null, z = 0 }, draw) {
   const w = Math.ceil(cell * side * 2);
   const h = Math.ceil(cell * (up + down));
   const canvas = document.createElement("canvas");
@@ -184,6 +184,7 @@ function stage({ x, y, cell, squash, box: [side, up, down], life, track, sharp =
   canvas.style.height = `${h}px`;
   canvas.style.transformOrigin = "0 0";
   canvas.style.transform = `translate(${x - w / 2}px, ${y - cell * up}px)`;
+  if (z) canvas.style.zIndex = z;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   if (host) host.prepend(canvas); // 全画面の入れ物の中の、いちばん奥に敷く時

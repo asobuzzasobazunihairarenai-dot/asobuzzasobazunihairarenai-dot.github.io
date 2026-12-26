@@ -37,7 +37,7 @@ import {
   syncCpuStepHint,
 } from "./main.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
-import { playSound } from "./sound.js";
+import { playSound, playPulseThump } from "./sound.js";
 import { SEAT_ORDER, SEAT_TO_SIDE, getRotationSteps, rotateSide } from "./board-layout.js";
 import { getSelfSeat, getSyncedTimerConfig, getCurrentGameId, fetchAndHydrate, isSpectatingGame, isRankedGame } from "./online.js";
 // フェイズ自動処理の再評価（phase-automation.js）。本来はrender()のたびに呼ばれるが、
@@ -624,6 +624,34 @@ function buildBaseClock() {
 // 画面のふちを自分の駒の色でゆっくり脈打たせる（style.css の body.time-critical）。
 const TIME_CRITICAL_SECONDS = 10;
 let timeCriticalOn = false;
+// 【続き1184】鼓動: 「ドッ・クン」の音と、画面の端の暗い脈を同じ拍で打つ。残りが減るほど速い。
+// 1拍ごとに次を予約するので、時間切れ・手番の終わりで必ず止まる（ずっと動くアニメーションは置かない＝#348）。
+let heartTimer = null;
+let heartVeil = null;
+function heartBeat() {
+  if (!timeCriticalOn) return;
+  const left = Math.max(0, ((getState().priorityDeadline ?? 0) - Date.now()) / 1000);
+  const every = 560 + Math.min(TIME_CRITICAL_SECONDS, left) * 54; // 10秒=1.1秒ごと → 0秒=0.56秒ごと
+  const force = 1 - 0.45 * Math.min(1, left / TIME_CRITICAL_SECONDS);
+  try {
+    playPulseThump(0.55 * force);
+    setTimeout(() => timeCriticalOn && playPulseThump(0.38 * force), 170);
+    if (!document.body.classList.contains("reduce-glow")) {
+      heartVeil.animate([{ opacity: 0.3 }, { opacity: force, offset: 0.1 }, { opacity: 0.42, offset: 0.24 }, { opacity: 0.8 * force, offset: 0.36 }, { opacity: 0.3 }], { duration: every, easing: "ease-out" });
+    }
+  } catch (err) { /* 音や光が出なくても、時計は進む */ }
+  heartTimer = setTimeout(heartBeat, every);
+}
+function setHeartBeat(on) {
+  clearTimeout(heartTimer);
+  heartVeil?.remove();
+  heartVeil = null;
+  if (!on) return;
+  heartVeil = document.createElement("div");
+  heartVeil.className = "time-critical-veil";
+  document.body.appendChild(heartVeil);
+  heartBeat();
+}
 function setTimeCriticalEdge(on, color) {
   if (on === timeCriticalOn) return;
   timeCriticalOn = on;
@@ -634,6 +662,12 @@ function setTimeCriticalEdge(on, color) {
       color && color !== "rainbow" ? `var(--color-${color})` : "#ef4444"
     );
   }
+  setHeartBeat(on);
+}
+
+// ⓘ 使っていない: 実測の台から残り時間わずかの脈だけを起こす口（アプリからは呼ばない）。
+export function debugTimeCritical(on, color) {
+  setTimeCriticalEdge(on, color);
 }
 
 function updateBaseClock(state) {

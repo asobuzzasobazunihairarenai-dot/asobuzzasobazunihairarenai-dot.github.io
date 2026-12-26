@@ -1408,6 +1408,52 @@ export function scheduleShadowWhoosh(ctx, t, volume) {
   scheduleAirPuff(ctx, t + 0.5, 0.2 * volume, 0.36, 1500, { type: "bandpass", q: 0.7 });
 }
 
+// 到達した色ごとの音（続き1183）。録音の「到達」の下に薄く重ねる合成音。音量は「到達」の設定に従う。
+export function playColorTone(name) {
+  if (!canPlaySynth()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  scheduleColorTone(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.arrivalEffect.cssVar), name);
+}
+// 🔴 炎・水・雷のような「物の音」は使わない（色に属性は無い）。どの色も同じ鐘の音で、違うのは高さと間だけ。
+const COLOR_TONES = { // [いちばん低い音, 音の並び（倍率）, 次の音までの秒, 低い一打の強さ]
+  red: [440, [1, 1.5, 2], 0.03, 0.3], orange: [294, [1, 1.25, 1.5], 0.12, 0.36], yellow: [784, [1, 1.125, 1.5, 2], 0.05, 0.12],
+  green: [392, [1, 1.25, 1.5, 1.875, 2.25], 0.1, 0.14], blue: [330, [1, 1.5, 2, 3], 0.15, 0.18], pink: [587, [1, 1.25, 1.667, 2], 0.12, 0.1],
+  purple: [247, [2, 1.5, 1.2, 1], 0.17, 0.24],
+};
+export function scheduleColorTone(ctx, t, v, name) {
+  if (v <= 0) return;
+  const [root, steps, gap, low] = COLOR_TONES[name === "noir" ? "purple" : name] ?? [523, [1, 1.125, 1.26, 1.5, 1.68, 1.89, 2], 0.05, 0.16];
+  schedulePartial(ctx, t, 62, low * v, 0.35);
+  scheduleAirPuff(ctx, t, 0.1 * v, 0.6, 1500, { type: "bandpass", q: 0.5 });
+  steps.forEach((k, i) => scheduleBellPartial(ctx, t + 0.04 + i * gap, root * k, 0.075 * v, 0.95));
+}
+// 白を置く: 息を吸うように静まり、澄んだ1音だけが残る
+export function playWhiteHush() {
+  if (!canPlaySynth()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  scheduleWhiteHush(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar));
+}
+export function scheduleWhiteHush(ctx, t, v) {
+  if (v <= 0) return;
+  scheduleAirPuff(ctx, t, 0.14 * v, 0.4, 5200, { type: "bandpass", q: 0.5 });
+  [1047, 1568, 2093].forEach((f, i) => scheduleBellPartial(ctx, t + 0.42 + i * 0.012, f, (0.14 - i * 0.035) * v, 1.8));
+}
+// 黒を置く: 低い唸りが吸い込まれていき、ぱたりと閉じる
+export function playBlackSwallow() {
+  if (!canPlaySynth()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  scheduleBlackSwallow(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar));
+}
+export function scheduleBlackSwallow(ctx, t, v) {
+  if (v <= 0) return;
+  for (let i = 0; i < 5; i++) { schedulePartial(ctx, t + i * 0.17, 92 - i * 9, (0.14 + i * 0.035) * v, 0.34); scheduleAirPuff(ctx, t + i * 0.17, (0.06 + i * 0.03) * v, 0.2, 900 - i * 130, { type: "bandpass", q: 0.9 }); }
+  schedulePartial(ctx, t + 0.9, 44, 0.44 * v, 0.4);
+  scheduleAirPuff(ctx, t + 0.9, 0.24 * v, 0.06, 1500, { type: "bandpass", q: 0.8 });
+}
+
 // 勝利演出：白く弾ける瞬間の一撃（低い衝撃＋高く抜ける残響）。
 export function playVictoryImpact() {
   if (!canPlaySynth()) return;

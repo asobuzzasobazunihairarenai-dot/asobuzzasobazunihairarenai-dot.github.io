@@ -306,6 +306,8 @@ import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js"
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
+import { playDrawTrail, playTurnRun, playFootfall, playRefillWhirl } from "./turn-fx.js";
+import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS } from "./effect-fx.js";
 import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab } from "./duel-fx.js";
 import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash, playReachGather, REACH_BURST_MS } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
@@ -549,6 +551,9 @@ import {
   playPulseThump,
   playLockSnap,
   playShadowWhoosh,
+  playColorTone,
+  playWhiteHush,
+  playBlackSwallow,
   playLockForge,
   playGateBreak,
   playEternalDawnSound,
@@ -2011,8 +2016,27 @@ function appendEffectHost(hostEl, effectEl, ttlMs) {
 // 取り違えは起きない）。演出の引数を増やすと呼び出し口が4か所あって漏れやすいため、この形にした。
 let arrivalIsExposureNow = false;
 
-function spawnArrivalBurst(hostEl, color) {
+// at（到達したマス）を渡すと、紋章と色ごとの力の見せ場（effect-fx.js・続き1183）に替わる。
+// 出せない時と、到達以外（接触・【状況】など）は今までの光の柱。
+function playArrivalSceneAt(hostEl, color, at, quick) {
+  if (!at || !canPlayBoardScene()) return false;
+  try {
+    const track = () => boardSpot({ ...at });
+    const spot = track();
+    if (!spot) return false;
+    const colors = impactColors(color);
+    const ok = playArrivalScene({ ...spot, squash: impactSquash(hostEl.getBoundingClientRect()), name: color ?? "plain", colors, quick, track });
+    if (ok) playColorTone(color ?? "plain");
+    if (ok && !quick) sendWorldWave(hostEl, colors);
+    return ok;
+  } catch (err) {
+    console.warn("到達の見せ場を出せなかった", err);
+    return false;
+  }
+}
+function spawnArrivalBurst(hostEl, color, at = null) {
   const burst = spawnArrivalBurst__inner(hostEl, color);
+  if (burst && playArrivalSceneAt(hostEl, color, at, burst.classList.contains("is-chained"))) burst.classList.add("is-scene");
   if (burst) {
     beginBoardAnimation();
     setTimeout(endBoardAnimation, ARRIVAL_BURST_DURATION_MS);
@@ -3922,13 +3946,61 @@ function playHandEffectUseBurn(cardId) {
 // 妨げない（続き214の方針を維持）。演出OFF時（isArrivalEffectDisabled）はモジュール側で即モーダル。
 // V4（追色なし）
 function playHandEffectUseV4(cardId, optionLabel) {
+  playEternalEntrance(cardId, 380);
   // 演出の完了で解決する Promise をそのまま返す（呼び出し側が待てるように。【#274】）。
-  return playCardDissolve(cardId, { onShowModal: () => showHandEffectUseModal(cardId, optionLabel) });
+  return playCardDissolve(cardId, { onShowModal: () => { showHandEffectUseModal(cardId, optionLabel); 紋章を結ぶ(cardId); } });
+}
+// 【続き1183】カードが砕けて紋章になり、選んだ相手（マス・人）へ飛んで刻まれる。待ち時間は足していない
+// （結ぶのは霧散の残りに、飛ぶのは選んだ後の処理に重ねる）。飛ばすのは選んだ本人の画面だけ。
+let 飛ばす紋章 = null;
+const 画面の中央 = () => ({ x: document.body.offsetWidth / 2, y: document.body.offsetHeight / 2 - 8 });
+function 紋章を結ぶ(cardId) {
+  飛ばす紋章 = null;
+  if (!canPlayBoardScene()) return;
+  try {
+    const name = getCardDefinition(cardId)?.color ?? "plain";
+    if (playSigilRise({ ...画面の中央(), cell: 110, name, colors: impactColors(name) })) 飛ばす紋章 = { cardId, name };
+  } catch (err) {
+    console.warn("紋章を出せなかった", err);
+  }
+}
+function 紋章を飛ばす(target) {
+  const 印 = 飛ばす紋章;
+  飛ばす紋章 = null;
+  if (!印 || !target || 印.cardId !== currentEffectCardIdForReason || !canPlayBoardScene()) return;
+  try {
+    const at = target.zone ? { ...target } : null;
+    const el = at ? findLocationElement(document.getElementById("game-table"), at) : document.querySelector(`.player-avatar[data-player="${target}"]`);
+    const r = el?.getBoundingClientRect();
+    if (!(r?.width > 1)) return;
+    const spot = at ? boardSpot(at) : { ...stageClientToLocal(r.left + r.width / 2, r.top + r.height * 0.4), cell: boardSpot({ zone: "cell", row: 3, col: 3 })?.cell };
+    if (!spot) return;
+    playSigilFlight({ from: 画面の中央(), to: spot, cell: spot.cell, squash: at ? impactSquash(r) : 1, name: 印.name, colors: impactColors(印.name), track: at ? () => boardSpot(at) : undefined });
+    setTimeout(() => playPulseThump(0.7), SIGIL_FLY_MS);
+  } catch (err) {
+    console.warn("紋章を飛ばせなかった", err);
+  }
+}
+// エターナルの効果だけの大きな登場。カードの後ろに7色が集まって弾け、世界に波が走る。
+function playEternalEntrance(cardId, flipAt) {
+  if (!cardId?.includes("eternal-") || !canPlayBoardScene()) return;
+  try {
+    const color = impactColors(getCardDefinition(cardId)?.color)[0];
+    playEternalDawn({ ...画面の中央(), size: 340, color, flipAt, life: flipAt + 1700 });
+    setTimeout(() => {
+      playEternalDawnSound(4);
+      const mid = findLocationElement(document.getElementById("game-table"), { zone: "cell", row: 3, col: 3 });
+      if (mid) sendWorldWave(mid, [color]);
+    }, Math.max(0, flipAt - 380));
+  } catch (err) {
+    console.warn("エターナルの登場を出せなかった", err);
+  }
 }
 // V5（追色あり）。costStart＝追色カードの飛び出し元（ステージ座標、省略時はカード左下）。
 function playHandEffectUseV5(cardId, optionLabel, costCardId, costStart) {
   // 演出の完了で解決する Promise をそのまま返す（呼び出し側が待てるように）。
-  return playCardDissolve(cardId, { costCardId, costStart, onShowModal: () => showHandEffectUseModal(cardId, optionLabel) });
+  playEternalEntrance(cardId, 1900); // 追色が吸い込まれ、2回脈打った後
+  return playCardDissolve(cardId, { costCardId, costStart, onShowModal: () => { showHandEffectUseModal(cardId, optionLabel); 紋章を結ぶ(cardId); } });
 }
 
 // ユーザー要望「カード効果を使用するために手札から使用するカードをドロップした時は、
@@ -8594,7 +8666,7 @@ function maybeAnnounceDeckRefill() {
   // 「捨て場に2枚以上あった」→「捨て場が空」かつ「山札が増えた」＝作り直しが起きた瞬間。
   // 2枚以上を条件にするのは、1枚だけの捨て場が普通に引かれた場合と紛らわしいため。
   if (!(prev.discard >= 2 && discard === 0 && deck > prev.deck)) return;
-  void playDeckRefillEffect();
+  void playDeckRefillEffect(prev.discard);
 }
 
 // --- 盤面・ロックエリアのカードが捨てられる瞬間 ------------------------------------
@@ -8736,12 +8808,38 @@ const BOARD_SHATTER_FAST_MS = 780;
 // あふれ分をここへ回すようになったため——**1枚ごとに呼ばれるので、鳴らすと枚数ぶん鳴る**
 // （下の「枚数ぶん鳴らすと耳が痛いので必ず1回だけ」と同じ理由）。その場面では先頭の1枚が
 // 重い霧散を再生していて、そちらが音を持っている。
+const DISCARD_WAVE_MS = 420;
+// 手番の人の駒から盤を走る衝撃波。返すのは「その札に波が届くまでの待ち時間」。出せなければ null。
+function playDiscardWaveFor(list) {
+  if (!canPlayBoardScene()) return null;
+  try {
+    const at = pieceOfSeat(getState().turnPlayer)?.location ?? { zone: "cell", row: 3, col: 3 };
+    const el = findLocationElement(document.getElementById("game-table"), at);
+    const spot = el && boardSpot({ ...at });
+    if (!spot) return null;
+    const squash = impactSquash(el.getBoundingClientRect());
+    const far = (r) => Math.hypot((r.left + r.right) / 2 - spot.x, ((r.top + r.bottom) / 2 - spot.y) / squash) / spot.cell;
+    const reach = Math.min(8, Math.max(2, ...list.map((v) => {
+      const r = v.stageRect || cardElRectForToken(v.id);
+      return r && r.right - r.left > 2 ? far(v.stageRect || toStageLocalRect(r)) : 0;
+    })) + 0.6);
+    const tone = discardBurstToneFor(list[0]);
+    const color = tone.kind === "fire" ? "#ff6030" : tone.kind === "light" ? "#ffffff" : seatHex(getState().turnPlayer);
+    playDiscardWave({ ...spot, squash, color, reach, ms: DISCARD_WAVE_MS, track: () => boardSpot({ ...at }) });
+    sendWorldWave(el, [color]);
+    return (r) => Math.round(Math.min(1, far(r) / reach) * DISCARD_WAVE_MS);
+  } catch (err) {
+    console.warn("捨てる衝撃波を出せなかった", err);
+    return null;
+  }
+}
 function spawnBoardCardDiscardBurst(victims, options = {}) {
   if (isArrivalEffectDisabled()) return;
   // 白の意思の覚醒は場のカードを一斉に捨てるので枚数が多くなる。1枚ずつ全画面のキャンバスを
   // 使う手札の霧散演出（playCardDissolve）をここで流用すると端末が持たないので、**その場に
   // 小さく散る**軽い作りにしてある（1枚あたり DOM 数個）。順に少しずつ遅らせて波にする。
   const list = victims.slice(0, 30);
+  const 波 = list.length >= 3 ? playDiscardWaveFor(list) : null; // 【続き1183】3枚以上は、衝撃波が通った順に砕ける
   let shown = 0;
   for (let i = 0; i < list.length; i++) {
     const v = list[i];
@@ -8756,7 +8854,7 @@ function spawnBoardCardDiscardBurst(victims, options = {}) {
     const w = s.right - s.left;
     const h = s.bottom - s.top;
     const tone = discardBurstToneFor(v);
-    const delay = Math.min(360, shown * 55); // 一斉に消さず、端から順に散らす
+    const delay = 波 ? 波(s) : Math.min(360, shown * 55); // 一斉に消さず、端から順に散らす
     shown++;
     const ghost = document.createElement("div");
     ghost.className = `board-discard-ghost is-${tone.kind}`;
@@ -8912,7 +9010,19 @@ function maybeAnnounceContactStandoff() {
 }
 
 const DECK_REFILL_MS = 780;
-async function playDeckRefillEffect() {
+async function 山へ戻る渦(from, to, cell, squash, count, topFace) {
+  const 読む = (src) => {
+    if (!src) return null;
+    const img = new Image();
+    img.src = src;
+    return Promise.race([img.decode().then(() => img, () => null), wait(350).then(() => null)]);
+  };
+  const [img, face] = await Promise.all([読む(cardBackSetImagePath("normal", getCardBackSetIndex())), 読む(topFace.replace(/^url\(|\)$/g, "").replaceAll('"', ""))]);
+  if (!img) return false;
+  playRefillWhirl({ from, to, cell, squash, img, face, count, ms: DECK_REFILL_MS });
+  return true;
+}
+async function playDeckRefillEffect(count = 14) {
   if (isArrivalEffectDisabled() || isFlightAnimationDisabled()) return;
   const table = document.getElementById("game-table");
   const discardEl = table?.querySelector('.stack[data-pile="discard"]');
@@ -8932,7 +9042,10 @@ async function playDeckRefillEffect() {
 
   beginBoardAnimation();
   try {
+    // 【続き1184】捨て札が渦を巻いて山へ戻る。絵がまだ無い・平面表示の時は、今までどおり1枚がめくれて動く。
+    const 渦 = canPlayBoardScene() && (await 山へ戻る渦(from, to, w, impactSquash(b), count, topFace));
     const outer = document.createElement("div");
+    outer.style.visibility = 渦 ? "hidden" : "";
     outer.className = "card-flip-ghost deck-refill-ghost";
     outer.style.width = `${w}px`;
     outer.style.height = `${h}px`;
@@ -8982,8 +9095,27 @@ async function playDeckRefillEffect() {
   }
 }
 
+// 【続き1184】石畳が一瞬沈み、砂ぼこりが低く広がる。続けて動いている時は軽い版。出せない時は下の輪。
+let 前の着地 = 0;
+function 駒の着地(hostEl, color) {
+  if (!canPlayBoardScene()) return false;
+  try {
+    const at = locationOfCellEl(hostEl);
+    const spot = at && boardSpot(at);
+    if (!spot) return false;
+    const now = performance.now();
+    const quick = now - 前の着地 < 2000;
+    前の着地 = now;
+    playFootfall({ ...spot, squash: impactSquash(hostEl.getBoundingClientRect()), color: impactColors(color)[0], quick, track: () => boardSpot(at) });
+    return true;
+  } catch (err) {
+    console.warn("駒の着地を出せなかった", err);
+    return false;
+  }
+}
 function spawnPieceLandingRing(hostEl, color) {
   if (!hostEl || isArrivalEffectDisabled()) return;
+  if (駒の着地(hostEl, color)) return;
   const ring = document.createElement("div");
   ring.className = "piece-land-ring";
   ring.style.setProperty("--land-ring-color", color === "rainbow" ? "#f6c945" : `var(--color-${color})`);
@@ -11128,7 +11260,9 @@ async function requestCellChoiceForEffect(...args) {
   if (空の選択を断る("cell", Array.isArray(args[0]) ? args[0].length : 0)) return null;
   await cameraHomeForPicking();
   if (args[2]?.stillNeeded && !args[2].stillNeeded()) return null; // 【#1091】待っている間に要らなくなった
-  return requestCellChoiceForEffect__inner(...args);
+  const 選んだ = await requestCellChoiceForEffect__inner(...args);
+  紋章を飛ばす(選んだ?.zone ? 選んだ : null);
+  return 選んだ;
 }
 async function requestCellChoiceForEffect__inner(candidates, hint, options = {}) {
   // 🔴【#578・2026-11-11】**自動で選ぶ席には、既に選んだマスを候補に出さない。**
@@ -11527,8 +11661,13 @@ function buildPlayerPickModal(entries, hint, onPick) {
   return modal;
 }
 
-function requestPlayerChoiceForEffect(candidates, hint, options = {}) {
-  if (空の選択を断る("player", Array.isArray(candidates) ? candidates.length : 0)) return Promise.resolve(null);
+async function requestPlayerChoiceForEffect(candidates, hint, options = {}) {
+  if (空の選択を断る("player", Array.isArray(candidates) ? candidates.length : 0)) return null;
+  const 選んだ = await requestPlayerChoiceForEffect__inner(candidates, hint, options);
+  紋章を飛ばす(typeof 選んだ === "string" ? 選んだ : null);
+  return 選んだ;
+}
+function requestPlayerChoiceForEffect__inner(candidates, hint, options = {}) {
   return new Promise((resolve) => {
     // 🔴【#720・2026-11-18】**盤面に要素が無い席を、候補から外さない。**
     //   ここは以前 `.filter((e) => e.el)` と書いてあり、「盤面にアバターの要素が在る席」
@@ -11781,6 +11920,25 @@ async function flyBoardCardToHand(tokenId, player) {
 // ⚠ 長さは 500 → 560ms（12%）。弧とめくりと金の線を入れるため。**連続で引く効果**
 //   （2枚引く等）は1枚ずつ待つので、2枚で 1.12秒。
 const CARD_DRAW_FLY_MS = 560;
+// 【続き1184】引いた札の後ろに、引いた人の色の光の尾を付ける（札の色は使わない＝裏向きの札の色がばれる）。
+let 前に引いた時刻 = 0;
+function 引く光の尾(player, from, mid, to, w, flight, ms) {
+  if (!canPlayBoardScene()) return;
+  try {
+    const now = performance.now();
+    const quick = now - 前に引いた時刻 < 1300; // 続けて引く時は軽い版
+    前に引いた時刻 = now;
+    const at = () => { // 札と同じ折れ線の上の、いまの位置
+      const e = flight.effect.getComputedTiming().progress;
+      if (e === null) return null;
+      const [a, b, k] = e < 0.5 ? [from, mid, e * 2] : [mid, to, e * 2 - 1];
+      return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    };
+    playDrawTrail({ from, to, w, color: seatHex(player), at, ms, quick });
+  } catch (err) {
+    console.warn("引く光を出せなかった", err);
+  }
+}
 async function flyDrawnCardToHand(player, cardId) {
   if (isFlightAnimationDisabled()) return;
   const deckEl = document.querySelector('.stack[data-pile="deck"]');
@@ -11854,7 +12012,7 @@ async function flyDrawnCardToHand(player, cardId) {
   const MS = CARD_DRAW_FLY_MS;
   await new Promise((resolve) => {
     requestAnimationFrame(() => {
-      ghost.animate(
+      const 飛行 = ghost.animate(
         [
           { offset: 0, transform: `translate(${from.x}px, ${from.y}px) translate(-50%, -50%) scale(1) rotate(-7deg)` },
           { offset: 0.5, transform: `translate(${中.x}px, ${中.y}px) translate(-50%, -50%) scale(${(1 + scale) / 2}) rotate(3deg)` },
@@ -11862,6 +12020,7 @@ async function flyDrawnCardToHand(player, cardId) {
         ],
         { duration: MS, easing: "ease-in-out", fill: "forwards" },
       );
+      引く光の尾(player, from, 中, to, w, 飛行, MS);
       if (表に返す) {
         // 180deg＝裏が見えている状態から 0deg＝表へ。上空に居る間にめくる。
         flip.animate(
@@ -14529,7 +14688,7 @@ function triggerCardArrival(cardId, location, onFullyResolved, opts = {}) {
     if (hostEl) {
       arrivalIsExposureNow = !!opts.fromExposure; // 【③】「N コンボ」と出すかどうか
       // 色が分からない札（伏せ情報）でも落とさない。演出の色が無いだけ。
-      spawnArrivalBurst(hostEl, getCardDefinition(cardId)?.color);
+      spawnArrivalBurst(hostEl, getCardDefinition(cardId)?.color, location);
       arrivalIsExposureNow = false;
     }
     // ユーザー要望「到達アニメが完全終了して一息ついた後に効果モーダルを出すように
@@ -14600,7 +14759,7 @@ function triggerCardArrival(cardId, location, onFullyResolved, opts = {}) {
   const hostEl = findLocationElement(table, location);
   if (!hostEl) return;
   const color = getCardDefinition(cardId)?.color;
-  spawnArrivalBurst(hostEl, color);
+  spawnArrivalBurst(hostEl, color, location);
 }
 
 // カードの中心を起点に、ロック画像がカードよりも大きく拡大しながらフェードアウトする
@@ -14630,8 +14789,28 @@ const BLACK_SEAL_MS = 1250;
 //   ロックの演出（鎖＝刻印）が出ているように見えていた。
 //   ⚠ ルール上の扱いは**何も変えていない**（白黒は今までどおりロックに数えない）。
 //   ⚠ 黒の烙印と同じ骨組みを使い、クラス1つで色だけ変える（演出を2つ書かない）。
-function spawnWhiteSealEffect(hostEl) {
+// 【続き1183】白＝音の消えるような閃光、黒＝光を吸う渦（effect-fx.js）。長さは今までと同じ。出せなければ false。
+function playRiteAt(play, hostEl, at) {
+  if (!at || !canPlayBoardScene()) return false;
+  try {
+    const track = () => boardSpot({ ...at });
+    const spot = track();
+    if (!spot || !play({ ...spot, squash: impactSquash(hostEl.getBoundingClientRect()), life: BLACK_SEAL_MS, track })) return false;
+    beginBoardAnimation();
+    setTimeout(endBoardAnimation, BLACK_SEAL_MS);
+    return true;
+  } catch (err) {
+    console.warn("置く演出を出せなかった", err);
+    return false;
+  }
+}
+function spawnWhiteSealEffect(hostEl, at = null) {
   if (isArrivalEffectDisabled()) return;
+  if (playRiteAt(playWhiteRite, hostEl, at)) {
+    playWhiteHush();
+    setTimeout(() => playSound("lock"), 420);
+    return;
+  }
   const el = document.createElement("div");
   el.className = "black-seal is-white";
   el.appendChild(Object.assign(document.createElement("div"), { className: "black-seal-smoke" }));
@@ -14649,8 +14828,13 @@ function spawnWhiteSealEffect(hostEl) {
   }, 520);
 }
 
-function spawnBlackSealEffect(hostEl) {
+function spawnBlackSealEffect(hostEl, at = null) {
   if (isArrivalEffectDisabled()) return;
+  if (playRiteAt(playBlackRite, hostEl, at)) {
+    playBlackSwallow();
+    setTimeout(() => playSound("lock"), 900);
+    return;
+  }
   const el = document.createElement("div");
   el.className = "black-seal";
   el.appendChild(Object.assign(document.createElement("div"), { className: "black-seal-smoke" }));
@@ -14746,11 +14930,11 @@ function maybeAnnounceSpecialLockPlacement() {
     if (!hostEl) continue;
     if (def.color === "black") {
       fired.add(slot);
-      spawnBlackSealEffect(hostEl);
+      spawnBlackSealEffect(hostEl, token.location);
     } else if (def.color === "white") {
       // 【#708】白も「置く」だけ＝ロックではない。黒と対になる演出を出す。
       fired.add(slot);
-      spawnWhiteSealEffect(hostEl);
+      spawnWhiteSealEffect(hostEl, token.location);
     } else if (token.cardId === "rainbow-shard") {
       // 2枚そろって初めて「2枚ロック」。1枚目が置かれた瞬間には出さない。
       const pair = [...now].filter(([oid, oslot]) => oslot === slot && tokensById.get(oid)?.cardId === "rainbow-shard");
@@ -18811,6 +18995,17 @@ function playReachScene(seat) {
 }
 // ⓘ 使っていない: 実測の台から攻防の見せ場を1つずつ起こす口（アプリからは呼ばない）。
 export function debugDuelScene(kind, a, b, c) {
+  const el = a?.zone ? findLocationElement(document.getElementById("game-table"), a) : null;
+  if (kind === "arrive") return spawnArrivalBurst(el, b, a);
+  if (kind === "white") return spawnWhiteSealEffect(el, a);
+  if (kind === "black") return spawnBlackSealEffect(el, a);
+  if (kind === "discard") return spawnBoardCardDiscardBurst(a);
+  if (kind === "hand") return b ? playHandEffectUseV5(a, null, b) : playHandEffectUseV4(a, null);
+  if (kind === "fly") return 紋章を飛ばす(a);
+  if (kind === "draw") return flyDrawnCardToHand(a, b);
+  if (kind === "turn") return announceTurnChange(a, null, turnAnnounceLook(a)), 手番の光(a);
+  if (kind === "foot") return spawnPieceLandingRing(el, b);
+  if (kind === "refill") return playDeckRefillEffect(a);
   if (kind === "block") return playBlockedEffect(a, b);
   if (kind === "interrupt") return playInterruptDeclaration(a, b);
   if (kind === "steal") return playStealBeam(a, b);
@@ -27435,7 +27630,39 @@ function announceTurnChangeWhenCenterIsFree(player) {
     .catch(() => {})
     .then(() => {
       announceTurnChange(player, releasePhase, look);
+      手番の光(player);
     });
+}
+// 【続き1184】前の人の席から、次の人の色の光が盤の縁を両回りに走り、次の人の席で立ちのぼる。
+let 前の手番の席 = null;
+function 手番の光(player) {
+  const 前 = 前の手番の席;
+  前の手番の席 = player;
+  if (!canPlayBoardScene()) return;
+  try {
+    const 辺 = (seat) => ["top", "right", "bottom", "left"].indexOf(SEAT_TO_SIDE[seat]);
+    const 測る = () => 盤の平面();
+    const plane = 測る();
+    const mid = boardSpot({ zone: "cell", row: 3, col: 3 });
+    if (!plane || !mid || 辺(player) < 0) return;
+    playTurnRun({ plane, from: 前 && 前 !== player ? 辺(前) : null, to: 辺(player), color: seatHex(player), cell: mid.cell, track: () => { const c = boardSpot({ zone: "cell", row: 3, col: 3 }); return c && { ...c, ...測る()?.(0, 0) }; } });
+  } catch (err) {
+    console.warn("手番の光を出せなかった", err);
+  }
+}
+// 盤の上の点（中心が0・1マス=1・奥が負）→ 画面。四隅のマスの中心4つから求める（どの角度でも・席の回転があっても合う）。
+function 盤の平面() {
+  const [p0, p1, p2, p3] = [[0, 0], [0, 6], [6, 6], [6, 0]].map(([row, col]) => boardSpot({ zone: "cell", row, col }));
+  if (!p0 || !p1 || !p2 || !p3) return null;
+  const dx1 = p1.x - p2.x, dy1 = p1.y - p2.y, dx2 = p3.x - p2.x, dy2 = p3.y - p2.y;
+  const sx = p0.x - p1.x + p2.x - p3.x, sy = p0.y - p1.y + p2.y - p3.y;
+  const den = dx1 * dy2 - dx2 * dy1;
+  if (!den) return null;
+  const g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+  return (u, v) => {
+    const s = (u + 3) / 6, t = (v + 3) / 6, w = g * s + h * t + 1;
+    return { x: ((p1.x - p0.x + g * p1.x) * s + (p3.x - p0.x + h * p3.x) * t + p0.x) / w, y: ((p1.y - p0.y + g * p1.y) * s + (p3.y - p0.y + h * p3.y) * t + p0.y) / w };
+  };
 }
 
 let prevTurnPlayerForAnnouncement = null;

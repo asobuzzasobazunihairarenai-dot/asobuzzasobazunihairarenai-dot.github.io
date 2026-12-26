@@ -6168,26 +6168,19 @@ body.reduce-glow .gate-break-flash {
 }
 /* 【ユーザー要望2026-09-05】自分の持ち時間が残りわずかな時、画面のふちを自分の色で脈打たせる。
    盤面の一番外側に薄い内向きの光を敷くだけなので、操作は一切邪魔しない。 */
-body.time-critical::after {
-  content: "";
+/* 【続き1184】鼓動の1拍ごとに turn-timer.js が濃さを動かす。端は暗く、内側に自分の色がにじむ。 */
+.time-critical-veil {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 2000;
-  box-shadow: inset 0 0 5rem 1rem var(--time-critical-color, #ef4444);
-  animation: time-critical-edge 1.1s ease-in-out infinite;
+  opacity: 0.3;
+  background:
+    radial-gradient(ellipse 70% 70% at 50% 50%, transparent 66%, color-mix(in srgb, var(--time-critical-color, #ef4444) 75%, transparent) 104%, transparent 132%),
+    radial-gradient(ellipse 70% 70% at 50% 50%, transparent 58%, rgba(3, 3, 8, 0.95) 126%);
 }
-@keyframes time-critical-edge {
-  0%, 100% {
-    opacity: 0.18;
-  }
-  50% {
-    opacity: 0.6;
-  }
-}
-body.reduce-glow.time-critical::after {
-  animation: none;
-  opacity: 0.35;
+body.reduce-glow .time-critical-veil {
+  opacity: 0.45;
 }
 
 .label {
@@ -35508,3 +35501,7 @@ body.so7-final-lock-hush .scene-vignette {
   from { opacity: 0.35; }
   to { opacity: 1; }
 }
+
+/* 【続き1183】到達の見せ場（effect-fx.js の canvas）が出ている時は、今までの枠・炎・輪を隠す。「N 連鎖」の札だけ残す。 */
+.arrival-effect-burst.is-scene > :not(.arrival-chain-badge) { display: none; }
+.arrival-effect-burst.is-scene { filter: none; }

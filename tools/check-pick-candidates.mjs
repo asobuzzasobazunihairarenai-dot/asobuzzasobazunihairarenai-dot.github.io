@@ -34,12 +34,13 @@ const 表 = {
   requestCellChoiceForEffectOnce: ["record", "マスの選択。findLocationElement が知らない zone は null になる", 1],
   requestHandCardChoiceForEffect__inner: ["record", "手札の選択。候補そのものを DOM から作る", 2],
   requestHandCardsOrderedForEffect: ["record", "手札を順番付きで選ぶ。候補そのものを DOM から作る", 2],
-  requestPlayerChoiceForEffect: ["nodrop", "#720 で候補を落とさない形にした。絞る形が戻ったら同じ不具合"],
+  requestPlayerChoiceForEffect__inner: ["nodrop", "#720 で候補を落とさない形にした。絞る形が戻ったら同じ不具合"],
   reapplyEffectPickerHighlights: ["view", "光を塗り直すだけ。候補は activeEffectPicker が持っている"],
   shouldWaitForCenterBeforeCpuHandEffect: ["view", "カメラを中央へ寄せて待つかの判断だけ。ルールの候補ではない"],
   measureHandCardsExtent: ["view", "手札の幅を測るだけ"],
   measureHandFanExtent: ["view", "手札の扇の幅を測るだけ"],
   animateHandShuffle: ["view", "手札をシャッフルする演出だけ"],
+  紋章を飛ばす: ["view", "選んだ人の所へ光を飛ばす演出だけ（続き1183）。選び終わった後に呼ぶ"],
   applyHandInsertMotion: ["view", "手札に差し込む演出だけ"],
 };
 
@@ -89,7 +90,7 @@ const 型 = [
 
 function 包む関数(i) {
   for (let j = i; j >= 0; j -= 1) {
-    const m = 行たち[j].match(/^(?:async )?function ([A-Za-z_$][\w$]*)\s*\(/);
+    const m = 行たち[j].match(/^(?:async )?function ([\p{L}_$][\p{L}\p{N}_$]*)\s*\(/u); // 日本語の関数名も数える
     if (m) return m[1];
   }
   return "(トップレベル)";
@@ -101,7 +102,7 @@ function 本文(名) {
   if (始 < 0) return null;
   let 終 = 行たち.length;
   for (let j = 始 + 1; j < 行たち.length; j += 1) {
-    if (/^(?:async )?function [A-Za-z_$][\w$]*\s*\(/.test(行たち[j])) { 終 = j; break; }
+    if (/^(?:async )?function [\p{L}_$][\p{L}\p{N}_$]*\s*\(/u.test(行たち[j])) { 終 = j; break; }
   }
   return 行たち.slice(始, 終).join("\n");
 }

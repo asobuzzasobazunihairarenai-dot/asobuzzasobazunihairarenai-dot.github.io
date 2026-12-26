@@ -57,6 +57,9 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "カードの効果が、色ごとに違う光の動きで現れるようになりました",
+      "手札の効果・まとめて捨てる時・白と黒を置く時・エターナルの演出も新しくなりました",
+      "カードを引く・ターンが変わる・駒が着地するなど、毎ターンの動きに光と手ごたえが付きました",
       "攻防の5つの場面が、迫力のある見せ場になりました",
       "スマホの不具合報告が、書いている文字を見ながら打てるようになりました",
       "あと1色になった瞬間に、6つの光が最後の枠へ集まる演出が入りました",
@@ -74,6 +77,9 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "Card effects now appear with a different motion of light for each color",
+      "New scenes for hand effects, mass discards, placing white and black cards, and Eternal effects",
+      "Everyday moments such as drawing, changing turns, and landing pieces now have more light and weight",
       "Five moments of attack and defense now have dramatic scenes",
       "On phones, you can now see what you type in a bug report",
       "When you are one color away, six lights now race to your last empty slot",
@@ -91,6 +97,9 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "マスに到達すると、その色のキューブに刻まれた紋章が床に焼き付き、光が動きます。鋭くはじける・ゆったり広がる・速く瞬く・弧を描いてほどけるなど、動き方と音の高さが色ごとに少しずつ違います。連鎖の2回目からは短くなるので、テンポは変わりません。",
+      "手札の効果を使うと、カードが砕けてその色の紋章になり、選んだマスや相手へ飛んで刻まれます。盤のカードをまとめて捨てる時は衝撃波が走り、通った順に砕けます。白のカードを置くと静かな閃光が、黒のカードを置くと光を吸う渦が現れます。エターナルの効果には、7色が集まって弾ける専用の登場が付きました。",
+      "引いたカードは、引いた人の色の光の尾を引きます。ターンが変わると、次の人の色の光が盤の縁を走って、その人の席に届きます。駒の着地では石畳が沈んで砂ぼこりが舞い、捨て札は渦を巻いて山札に戻ります。自分の残り時間がわずかになると、鼓動の音に合わせて画面の端が脈打ちます。長さはどれも今までと同じです。",
       "「防いだ！」では、守る人の色の光の盾が突進を受け止めて弾き返します。割り込みでは世界が一瞬止まり、カードが斬り込んできます。最後のロックを宣言すると、まわりが暗くなって錠前が震え、全員が息をのむ間が生まれます。ロックを奪う時は鎖がちぎれて錠前が砕け、カードが鎖を引きずって相手へ飛びます。手札を奪う時は、影の手が裏向きのままつかんで戻ります（中身は見えません）。どれも待ち時間は今までと変わりません。",
       "入力欄を押してキーボードが出ると、入力欄と「送信する」だけが、キーボードの上に大きく出ます。「入力を閉じる」を押すと元の画面に戻り、書いた文は残ります。縦向きでは、「送信する」がいつも下に見えるようになりました。",
       "6色目をロックすると、そろった6つの枠から順に光が立ち、残った1つの枠へ飛び込みます。足りない色の光の柱が立ち上がりかけて、崩れて消えます。約2秒で、その間も対戦は止まりません。相手があと1色になった時も同じように見えるので、見逃しにくくなります。専用の音も鳴ります。",
@@ -108,6 +117,9 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "When you arrive on a space, the crest engraved on that color's cube burns into the floor and light moves around it. It may burst sharply, spread slowly, flicker quickly, or unwind in arcs: the motion and the pitch of the sound differ a little for each color. From the second effect in a chain onward the scene is shorter, so the pace stays the same.",
+      "When you use a hand effect, the card breaks apart into a crest that flies to the space or player you chose and marks it. When many board cards are discarded at once, a shockwave crosses the board and they shatter in the order it reaches them. Placing a white card brings a quiet flash of light, and placing a black card opens a vortex that swallows light. Eternal effects now have their own entrance in which seven colors gather and burst.",
+      "A drawn card leaves a trail of light in the color of the player who drew it. When the turn changes, light in the next player's color runs along the edge of the board to their seat. Pieces press into the stone and raise dust when they land, and the discard pile whirls back into the deck. When your own time is nearly out, the edges of the screen pulse with a heartbeat. None of these take longer than before.",
       "When a block succeeds, a shield of light in the defender's color catches the charge and throws it back. When someone interrupts, the world freezes and the card slashes in. Declaring the final lock darkens the surroundings while the padlock trembles, giving everyone a breathless pause. When a lock is stolen, the chains snap, the padlock shatters, and the card flies off dragging its chain. When a hand card is stolen, a shadowy hand grabs it face down (its contents stay hidden). None of these make you wait any longer than before.",
       "When the keyboard opens, just the text box and the Send button fill the space above it. Press “Done typing” to go back to the full window; your text is kept. When you hold the phone upright, the Send button now always stays visible at the bottom.",
       "When you lock your sixth color, light rises from each of your six filled slots in turn and flies into the one that is still empty. A pillar in the missing color begins to rise, then crumbles away. It takes about two seconds and the match does not stop. You will see it for your opponents too, so it is harder to miss when someone is close to winning. New sounds were added as well.",
@@ -193,6 +205,7 @@ export const CHANGELOG = [
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "effect-fx.js（効果）と turn-fx.js（毎ターン）を追加。色ごとの動きは MOTIONS に1色ずつ。色に属性は無いので、物に見える形は描かない",
       "duel-fx.js を追加。ロック・手札の強奪は state の差分から拾う形にして、入口ごとの呼び出しをやめた",
       "#1091: 動けない時の「1枚置く場所選び」が開く直前に時間切れの自動処理が先に置き、残った場所選びを押すともう一度ターンが終わっていた。自分の番でなければ終わらせない守りも足した",
       "#1090: iOS は押し上げた量が2か所に出るので、2回数えていた。押した瞬間に窓を上へ置く形にし、実機の値を次の報告に残す",
@@ -203,6 +216,7 @@ export const CHANGELOG = [
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "Added effect-fx.js (effects) and turn-fx.js (every turn). Per-color motion lives in MOTIONS. Colors have no element, so nothing is drawn that looks like a real object",
       "Added duel-fx.js. Lock and hand theft are now detected from state changes instead of being called at each entry point",
       "#1091: the timeout handler placed a card just before the cell picker opened; pressing the leftover picker ended the turn again. A turn can no longer be ended by someone who does not hold it",
       "#1090: iOS reports the page shift in two places and it was counted twice. The box now sits at the top from the first tap, and real device values are logged",
