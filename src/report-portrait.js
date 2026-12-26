@@ -19,6 +19,8 @@
 //
 // ⚠ **指で押す端末だけ。** 条件は「横向きにしてください」の覆いとまったく同じメディアクエリに
 //    そろえてある——PC で窓を縦長にしただけの時に作りが変わると、誰も望んでいない。
+import { logAction } from "./action-log.js";
+
 export function 報告の縦向きを見直す() {
   if (報告を打っている間は据え置く()) return; // キーボードで縦が縮んだのを「横向きになった」と読まない
   try {
@@ -38,6 +40,11 @@ export function 報告の縦向きを見直す() {
 //   ⇒ 打っている間は ①盤面の大きさを変えない ②窓を**見えている所ぴったり**に置き、
 //     入力欄とボタンだけにする。打ち終えたら元の窓に戻る。
 // ⚠ 見えている所は visualViewport。窓は body（倍率つき）の子なので、body の座標へ直してから置く。
+// 🔴【#1090・続き1181】実機（iPhone・横）では、窓が画面の下半分に落ちてキーボードの裏に入った。
+//   iOS は入力欄を見せようとページを押し上げるが、その量が **visualViewport.offsetTop と
+//   getBoundingClientRect の両方に入る**ことがあり、足すと2回ぶん下がる（添付の絵のずれ 144px と一致）。
+//   ⇒ ①押した瞬間に窓を上へ置き、そもそも押し上げさせない ②押し上げ量は、同じ値が両方に出ていれば1回だけ数える
+//     ③キーボードの上に浮く「∧ ∨ ✓」の帯の下には何も置かない。
 let 打ち始めの幅 = 0;
 export function 報告を打っている間は据え置く() {
   return 打ち始めの幅 > 0 && window.innerWidth === 打ち始めの幅; // 幅が変わった＝端末を回した。その時は合わせ直す
@@ -46,8 +53,12 @@ export function 打つ画面を付ける(modal, textarea) {
   const vv = window.visualViewport;
   if (!vv || !window.matchMedia("(hover: none) and (pointer: coarse)").matches) return () => {};
   const 置いた値 = ["left", "top", "width", "height", "maxHeight", "transform"];
+  const 帯 = /iPhone|iPad|Macintosh/.test(navigator.userAgent); // iOS だけ、キーボードの上に帯が浮く
   let 見張り = 0;
   let 戻す予約 = 0;
+  let 始めた時 = 0;
+  let 元の上 = 0; // 押し上げられる前の body の上端
+  let 記録した = false;
   const 戻す = () => {
     clearInterval(見張り);
     見張り = 0;
@@ -63,7 +74,9 @@ export function 打つ画面を付ける(modal, textarea) {
     // screen の縦横は、iOS では端末を回しても入れ替わらない。⇒ 幅が短い辺より広ければ横向き。
     const 短辺 = Math.min(screen.width, screen.height);
     const 横長 = window.innerWidth > 短辺 * 1.05;
-    const 出ている = vv.height < (横長 ? 短辺 : Math.max(screen.width, screen.height)) * 0.7; // キーボードが出た
+    const 高さ = 横長 ? 短辺 : Math.max(screen.width, screen.height);
+    const 縮んだ = vv.height < 高さ * 0.7; // キーボードが出た
+    const 出ている = 縮んだ || Date.now() - 始めた時 < 1200; // 出てくる前から、上へ置いておく
     modal.classList.toggle("is-typing", 出ている);
     document.body.classList.toggle("so7-report-typing", 出ている);
     if (!出ている) {
@@ -73,14 +86,27 @@ export function 打つ画面を付ける(modal, textarea) {
     const b = document.body.getBoundingClientRect();
     const 倍 = b.width / document.body.offsetWidth || 1;
     const 余白 = 6;
+    const 動いた = Math.max(0, 元の上 - b.top);
+    const 押し上げ = Math.abs(動いた - vv.offsetTop) < 4 ? vv.offsetTop : 動いた + vv.offsetTop;
+    // 横向きは、帯まで含めると画面の約43%しか残らない（添付の絵を測った）。縦は帯のぶんだけ空ける。
+    let 使える = 縮んだ ? vv.height : 高さ * 0.5;
+    if (帯) 使える = 横長 ? Math.min(使える, 高さ * 0.43) : 使える - 52;
+    if (縮んだ && !記録した && Date.now() - 始めた時 > 1200) {
+      記録した = true; // 台では iPhone のキーボードを出せない。次の報告に実物の値を残す
+      logAction("diag-typing-viewport", { vvH: Math.round(vv.height), vvTop: Math.round(vv.offsetTop), bodyTop: Math.round(b.top), bodyTop0: Math.round(元の上), scrollY: Math.round(window.scrollY), innerH: window.innerHeight, screenH: 高さ });
+    }
     modal.style.left = (vv.offsetLeft + 余白 - b.left) / 倍 + "px";
-    modal.style.top = (vv.offsetTop + 余白 - b.top) / 倍 + "px";
+    modal.style.top = (押し上げ + 余白 - 元の上) / 倍 + "px";
     modal.style.width = (vv.width - 余白 * 2) / 倍 + "px";
-    modal.style.height = modal.style.maxHeight = (vv.height - 余白 * 2) / 倍 + "px";
+    modal.style.height = modal.style.maxHeight = (使える - 余白 * 2) / 倍 + "px";
     modal.style.transform = "none";
   };
   const 始める = () => {
     clearTimeout(戻す予約);
+    if (!見張り) {
+      始めた時 = Date.now();
+      元の上 = document.body.getBoundingClientRect().top;
+    }
     打ち始めの幅 = window.innerWidth;
     置く();
     if (!見張り) 見張り = setInterval(置く, 200); // iOS は大きさの変化を知らせないことがある（#204 の家族）

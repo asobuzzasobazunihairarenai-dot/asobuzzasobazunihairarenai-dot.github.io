@@ -10997,6 +10997,7 @@ function 空の選択を断る(種類, 件数) {
 async function requestCellChoiceForEffect(...args) {
   if (空の選択を断る("cell", Array.isArray(args[0]) ? args[0].length : 0)) return null;
   await cameraHomeForPicking();
+  if (args[2]?.stillNeeded && !args[2].stillNeeded()) return null; // 【#1091】待っている間に要らなくなった
   return requestCellChoiceForEffect__inner(...args);
 }
 async function requestCellChoiceForEffect__inner(candidates, hint, options = {}) {

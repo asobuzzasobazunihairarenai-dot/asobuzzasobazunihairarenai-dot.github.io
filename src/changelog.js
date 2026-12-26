@@ -121,6 +121,8 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "CPUの番で止まり、次の自分の番が飛ぶことがあったのを直しました",
+      "iPhoneで、不具合報告の入力欄がキーボードの裏に入るのを直しました",
       "「バッドバーガー」で手札を置く時、重ねる順番と表裏を自分で選べなかったのを直しました",
       "「盗賊の技 -スティール-」で、奪える手札が1枚もないのに相手を選ばされるのを直しました",
       "カードの詳細で、「もっと詳しく」と×が重なることがあるのを直しました",
@@ -151,6 +153,8 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed a stall on a CPU turn that could then skip your own turn",
+      "Fixed the bug report text box sliding behind the keyboard on iPhone",
       "Fixed Bad Burger not letting you choose the order and facing of the cards you place",
       "Fixed Thief’s Art -Steal- asking you to pick a player when nobody has a card to take",
       "Fixed the “more details” button sometimes overlapping the × in card details",
@@ -181,6 +185,8 @@ export const CHANGELOG = [
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "#1091: 動けない時の「1枚置く場所選び」が開く直前に時間切れの自動処理が先に置き、残った場所選びを押すともう一度ターンが終わっていた。自分の番でなければ終わらせない守りも足した",
+      "#1090: iOS は押し上げた量が2か所に出るので、2回数えていた。押した瞬間に窓を上へ置く形にし、実機の値を次の報告に残す",
       "背景は background.js の ONLY_WORLD_BACKGROUND の1か所で隠している（false で全部戻る）。リーチの見せ場は card-impact.js の playReachGather。対戦の進行は待たせない。",
       "【続き1178】ターンが変わった瞬間にフェイズの開始を止める（main.js の holdPhaseForTurnAnnounce。上限つき）。配っている間の描き直しは setup-animation.js の shouldHoldRenderForDealing が待たせる。",
       "【続き1177】盤の3Dの材質は、次の1枚を描いてから捨てる（board-3d.js の drawScene）。描く前に捨てると、three.js が描画プログラムごと消して毎回組み立て直す。",
@@ -188,6 +194,8 @@ export const CHANGELOG = [
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "#1091: the timeout handler placed a card just before the cell picker opened; pressing the leftover picker ended the turn again. A turn can no longer be ended by someone who does not hold it",
+      "#1090: iOS reports the page shift in two places and it was counted twice. The box now sits at the top from the first tap, and real device values are logged",
       "Backgrounds are hidden by one flag, ONLY_WORLD_BACKGROUND in background.js. The one-away scene is playReachGather in card-impact.js and never blocks the match.",
       "[1178] Phase start is held from the moment the turn changes (holdPhaseForTurnAnnounce in main.js, with a time limit). Redraws while dealing are held by shouldHoldRenderForDealing in setup-animation.js.",
       "Board 3D materials are now disposed after the next frame is drawn (drawScene in board-3d.js). Disposing them first made three.js delete and rebuild every shader program.",

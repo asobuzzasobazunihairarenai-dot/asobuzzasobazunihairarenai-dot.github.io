@@ -147,6 +147,9 @@ export function registerPhaseAutomationHelpers({ render, findTopCardAt, pickLoca
 let pickLocationHelper = null;
 // 救済ピック中の二重発火防止（reconcileMovePhaseは何度も呼ばれるため）。
 let awaitingFallbackPick = false;
+// 🔴【#1091・続き1181】いま有効な「置き先選び」の番号。時間切れの自動処理が先に置いたら進めて、
+//   まだ開いていない選びを無かったことにする（残ると、押した時にもう一度ターンが終わる）。
+let fallbackPickRun = 0;
 
 // ⚠ **同じ名前の PHASES が phase-guide.js にもあるが、別物。**
 //   こちら: フェイズidの**文字列**の配列（順番＝進む順）。
@@ -2117,17 +2120,20 @@ function reconcileMovePhase(player) {
         performMoveFallbackAndEndTurn(player, emptyCells[0]);
       } else {
         awaitingFallbackPick = true;
+        const run = ++fallbackPickRun;
+        const stillNeeded = () => run === fallbackPickRun && getState().turnPlayer === player;
         Promise.resolve()
           .then(async () => {
             const dest = await pickLocationHelper(
               emptyCells,
-              t("phaseautomation.L1050")
+              t("phaseautomation.L1050"),
+              { owner: player, stillNeeded }
             );
-            if (dest) await performMoveFallbackAndEndTurn(player, dest);
+            if (dest && stillNeeded()) await performMoveFallbackAndEndTurn(player, dest);
           })
           .catch((err) => console.error("move fallback pick failed", err))
           .finally(() => {
-            awaitingFallbackPick = false;
+            if (run === fallbackPickRun) awaitingFallbackPick = false;
           });
       }
     }
@@ -2145,6 +2151,8 @@ function reconcileMovePhase(player) {
 // マスにカードが無い、ということなので空きマスは必ずあるはず。それでも0件だった時は、こちらの
 // 想定が誤っているか別の不具合なので、**握りつぶさず記録**して調べられるようにする。
 export async function runMoveFallbackNow(player) {
+  fallbackPickRun++;
+  awaitingFallbackPick = false;
   const piece = getSelfPiece(player);
   const emptyCells = piece && piece.location.zone === "cell" ? getAdjacentEmptyCells(piece.location) : [];
   if (emptyCells.length > 0) {
@@ -2188,6 +2196,12 @@ function forgetTurnEnd() {
 
 async function performMoveFallbackAndEndTurn(player, location) {
   if (isWaitingForTurnEnd()) return;
+  // 🔴【#1091・続き1181】**もう自分の番でなければ何もしない。** NEXT_TURN は「今の手番の次へ」なので、
+  //   遅れて届いた終わり方をそのまま通すと、次の人の番が丸ごと飛ぶ（報告の記録で実際に飛んでいた）。
+  if (getState().turnPlayer !== player) {
+    logAction("diag-move-fallback-late", { player, turnPlayer: getState().turnPlayer });
+    return;
+  }
   if (isOnlineMode()) {
     endedOnlineTurn = { game: getCurrentGameId(), turn: getState().turnNumber ?? null, at: Date.now() };
     setTimeout(scheduleReconcileRetry, FALLBACK_RESEND_MS + 500); // 何も届かなかった時に、止まったままにしない
