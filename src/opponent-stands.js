@@ -138,6 +138,26 @@ function gap(quad, px, py) {
   return inside ? 0 : best;
 }
 
+// 凸な図形を [lo, hi] の正方形で切る（切り抜きの型紙を、絵の大きさに収めるため）
+function crop(points, lo, hi) {
+  let out = points;
+  for (const [axis, edge, sign] of [["x", lo, 1], ["x", hi, -1], ["y", lo, 1], ["y", hi, -1]]) {
+    const src = out;
+    out = [];
+    src.forEach((a, i) => {
+      const b = src[(i + 1) % src.length];
+      const da = (a[axis] - edge) * sign;
+      const db = (b[axis] - edge) * sign;
+      if (da >= 0) out.push(a);
+      if (da * db < 0) {
+        const u = da / (da - db);
+        out.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
+      }
+    });
+  }
+  return out;
+}
+
 const SIDE = { left: [-1, 0], right: [1, 0], top: [0, -1] };
 
 // カメラが動いた時と、描き直しの時に呼ぶ
@@ -220,11 +240,25 @@ export function placeOpponentStands() {
     s.root.style.setProperty("--turn", `${(a * -0.28).toFixed(1)}deg`);
     s.root.style.setProperty("--shift", `${(a * 0.7).toFixed(1)}px`);
     if (quad.every(Boolean)) {
-      const q = quad.map((c) => `${((c.x - x) / k).toFixed(1)} ${((c.y - y) / k).toFixed(1)}`).join("L");
-      s.fig.style.clipPath = `path(evenodd, "M-400 -400H${SIZE + 400}V${SIZE + 400}H-400Z M${q}Z")`;
-      s.over.style.clipPath = `path("M${q}Z")`;
-    } else s.fig.style.clipPath = "";
-    s.over.style.opacity = quad.every(Boolean) ? (0.3 * (1 - far)).toFixed(2) : 0; // 奥の人は盤の向こうなので映さない
+      // 🔴【続き1174】型紙は必ず絵の大きさに収める。ブラウザは型紙の外枠と同じ大きさの描画面を作るので、
+      //   盤の四隅をそのまま書いていた時は、3人で描画メモリの約半分を使っていた。重ならない時は型紙ごと要らない。
+      const local = quad.map((c) => ({ x: (c.x - x) / k, y: (c.y - y) / k }));
+      const d = (points) => `M${points.map((c) => `${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join("L")}Z`;
+      const m = s.wide ? 400 : 90; // 光と影がはみ出すぶん。覚醒の光が広がる間だけ広く
+      const hole = crop(local, -m, SIZE + m);
+      const cover = crop(local, 0, SIZE);
+      s.fig.style.clipPath = hole.length > 2 ? `path(evenodd, "M${-m} ${-m}H${SIZE + m}V${SIZE + m}H${-m}Z ${d(hole)}")` : "";
+      // 奥の人は盤の向こうなので映さない
+      const shown = cover.length > 2 && far < 0.95;
+      s.over.style.display = shown ? "" : "none";
+      if (shown) {
+        s.over.style.clipPath = `path("${d(cover)}")`;
+        s.over.style.opacity = (0.3 * (1 - far)).toFixed(2);
+      }
+    } else {
+      s.fig.style.clipPath = "";
+      s.over.style.display = "none";
+    }
   }
 }
 
@@ -236,7 +270,13 @@ function react(s, kind) {
       [{ opacity: 0, transform: "scale(0.4)" }, { opacity: 1, transform: "scale(0.95)", offset: 0.25 }, { opacity: 0, transform: "scale(1.7)" }],
       { duration: 1100, easing: "ease-out" }
     );
-    setTimeout(() => f.remove(), 1150);
+    s.wide = true;
+    placeOpponentStands();
+    setTimeout(() => {
+      f.remove();
+      s.wide = false;
+      placeOpponentStands();
+    }, 1150);
     s.move.animate([{ transform: "none" }, { transform: "scale(1.12)", offset: 0.25 }, { transform: "none" }], { duration: 900, easing: "ease-out" });
     return;
   }

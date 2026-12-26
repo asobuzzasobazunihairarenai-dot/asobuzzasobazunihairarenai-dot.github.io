@@ -28346,6 +28346,11 @@ body.is-tablet-device #options-menu-back {
   display: none;
 }
 body.board-3d-on .piece.is-jewel-piece .piece-glow { display: block; }
+/* 【続き1174】光は駒の輪郭の外側だけに出す。面ごとの光は、となりの面の上にも掛かるので、
+   駒の手前の面と天面が白っぽくなっていた（絵は WebGL、光は DOM で手前に出るため）。
+   天面は手前側、壁は上側（＝駒の内側へ向かう方）を切る。 */
+body.board-3d-on .piece:not(.is-jewel-piece):is(.is-my-turn-glow, .is-effect-target-piece, .hover-active, .is-contact-attacker, .is-contact-defender) > .piece-top { clip-path: inset(-3rem -3rem 0 -3rem); }
+body.board-3d-on .piece:not(.is-jewel-piece):is(.is-my-turn-glow, .is-effect-target-piece, .hover-active, .is-contact-attacker, .is-contact-defender) > [class*="piece-wall"] { clip-path: inset(0 -3rem -3rem -3rem); }
 body.board-3d-on .piece.is-jewel-piece .piece-face {
   /* !important が要る: 光はアニメーションで box-shadow を書くので、
      ふつうの宣言では勝てない。 */
@@ -34191,6 +34196,12 @@ body.is-phone-device .bug-report-actions {
 .daily-puzzle-hud-retry:hover {
   border-color: rgba(176, 141, 63, 0.9);
 }
+/* 【続き1174】上の「いま何をする時か」の1行と重なっていた。詰め7の間だけ、帯の下へ下げる */
+body:has(#daily-puzzle-hud) #turn-hint-bar { top: 3.6rem; }
+/* スマホは字が小さすぎ、上端の「オンライン」にも重なっていた。1人用なのでその表示は要らない */
+body.is-phone-device:has(#daily-puzzle-hud) #option-area #self-status-online { display: none !important; }
+body.is-phone-device #daily-puzzle-hud { left: 41%; top: 0.7rem; font-size: 1.6rem; }
+body.is-phone-device .daily-puzzle-hud-retry { font-size: 1.45rem; }
 #daily-puzzle-hud.is-last .daily-puzzle-hud-turn {
   color: #f0b45a; /* 最後の1ターンだけ色を変える（音も揺れも足さない） */
 }
@@ -35030,10 +35041,12 @@ body.table-bg-dark #turn-round-counter {
 body.table-bg-world .scene {
   background: #131416 url("../assets/backgrounds/gray-world2.webp") center / 135% 135% no-repeat;
 }
-body.table-bg-world.gray-world-on .scene,
 body.table-bg-world.diagnostic-flatten-3d .scene {
   background-image: none;
 }
+/* 【続き1174】立体の世界が出ている間は地の色も敷かない。キャンバスが全面を塗るので見えないのに、
+   画面1枚ぶんの描画メモリを使っていた。 */
+body.table-bg-world.gray-world-on .scene { background: none; }
 
 /* 【続き1158】札が叩きつけられた瞬間の演出（card-impact.js）。飛んでいる札（9998）のすぐ下。 */
 .card-impact-canvas {
@@ -35192,7 +35205,7 @@ body {
 }
 body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
   #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, #cell-confirm-modal,
-  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, #card-effect-picker-hint) {
+  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, #card-effect-picker-hint, #cpu-step-hint) {
   background: none !important;
   border-color: transparent !important;
   border-image: var(--so7-band) 1 0 fill / 1px 0 / 0 var(--so7-band-out) !important;
@@ -35211,6 +35224,11 @@ body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-
    掛からないよう main.js の「効果の段を置く」が空きから決める。枠の点滅（ユーザー要望）は、帯の金の光で続ける。 */
 body #card-effect-picker-hint { --so7-band: var(--so7-band-short); --so7-band-out: var(--effect-hint-out, 3rem); padding: 0.55rem 1rem; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 body #card-effect-picker-hint.show { animation-name: so7-band-blink; }
+/* 【続き1174】下の案内（「画面をクリックして次へ」）も同じ帯に */
+body #cpu-step-hint { --so7-band: var(--so7-band-short); --so7-band-out: 6rem; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+body #cpu-step-hint.show { animation-name: so7-band-blink; }
+/* スマホは舞台ごと縮むので字が読めず、下のボタンにも重なっていた */
+body.is-phone-device #cpu-step-hint { font-size: 1.9rem; bottom: 10.5rem; }
 @keyframes so7-band-blink { 50% { filter: brightness(1.2) drop-shadow(0 0 0.45rem rgba(250, 204, 21, 0.75)); } }
 /* マスの隣に出る確認は、盤面を隠さないよう短い帯に */
 body #cell-confirm-modal { --so7-band: var(--so7-band-short); --so7-band-out: 2.6rem; }

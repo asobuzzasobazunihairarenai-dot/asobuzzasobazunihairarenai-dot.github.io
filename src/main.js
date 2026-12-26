@@ -1760,13 +1760,14 @@ function flushPendingCardFlipOpens() {
 }
 function playCardFlipOpenGhost(rect, item) {
   const c = stageClientToLocal(rect.left + rect.width / 2, rect.top + rect.height / 2);
-  const w = stageDelta(rect.width);
-  const h = stageDelta(rect.height);
   const 角度 = 盤の角度();
+  // 🔴【続き1174】カードは正方形。盤の傾きで縦がつぶれた高さをそのまま使うと、絵の上下が切れたうえに、
+  //   傾きがもう1回かかって平たくなる（#1044・#1075 と同じ家族）。
+  const size = `${stageDelta(rect.width) / 角度.k}px`;
   const outer = document.createElement("div");
   outer.className = "card-flip-ghost";
-  outer.style.width = `${w / 角度.k}px`;
-  outer.style.height = `${h / 角度.k}px`;
+  outer.style.width = size;
+  outer.style.height = size;
   outer.style.transform = `translate(${c.x}px, ${c.y}px) translate(-50%, -50%)`;
   const inner = document.createElement("div");
   inner.className = "card-flip-inner";

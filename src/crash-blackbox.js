@@ -219,6 +219,7 @@ function scan3dLayers() {
   const n = Math.min(all.length, LAYER_SCAN_MAX_ELEMENTS);
   let threeMB = 0;
   let promoted = 0;
+  let clipMB = 0;
   // 🔴【続き755】**いちばん大きい1枚の名前**も覚える。
   //   peakLayersMB は #663 で 33MB（ピーク **79MB**）だったが、**数字しか残らないので
   //   「何が倍にしたのか」が分からない**（peakTag が合計にだけ在って、レイヤーには無かった）。
@@ -232,6 +233,15 @@ function scan3dLayers() {
     const el = all[i];
     const cs = window.getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden") continue;
+    // 🔴【続き1174】切り抜き（clip-path）の型紙。ブラウザは**型紙の外枠**と同じ大きさの描画面を作るので、
+    //   小さい要素でも型紙が大きいと何十MBにもなる（相手の立ち絵3人で描画メモリの約半分を使っていた。
+    //   3D の要素ではないので、この計器には1MBも写っていなかった）。座標の幅から見積もる。
+    const cp = cs.clipPath;
+    if (cp && cp.startsWith("path") && el.offsetWidth > 0) {
+      const ns = (cp.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+      const side = ((Math.max(...ns) - Math.min(...ns)) * el.getBoundingClientRect().width) / el.offsetWidth;
+      clipMB += (side * side * dpr * dpr * 4) / 1048576;
+    }
     const tr = cs.transform;
     const is3d = !!tr && tr !== "none" && (tr.indexOf("matrix3d") >= 0 || tr.indexOf("3d") >= 0);
     const pre3d = cs.transformStyle === "preserve-3d";
@@ -275,6 +285,7 @@ function scan3dLayers() {
     layersRootMB: Math.round(rootMB),
     layersNested: nested,
     promotedCount: promoted,
+    clipMB: Math.round(clipMB),
     layerTop: 最大名,
     layerTopSize: 最大寸,
     layerTopMB: Math.round(最大MB),
@@ -319,6 +330,7 @@ function layerWeight() {
       layersRootMB: Math.round((three.layersRootMB || 0) + bdMB),
       layersNested: three.layersNested ?? null,
       promotedCount: three.promotedCount,
+      clipMB: three.clipMB,
       // 🔴【続き755】いちばん大きい1枚（何が量を作っているのか）。
       layerTop: three.layerTop ?? null,
       layerTopSize: three.layerTopSize ?? null,
@@ -513,6 +525,7 @@ function writeRecord(extra) {
       peakBackdropMB,
       backdropCount: weight.backdropCount ?? null,
       promotedCount: weight.promotedCount ?? null,
+      clipMB: weight.clipMB ?? null,
       audioEls: weight.audioEls ?? null,
       rankedWait: weight.rankedWait ?? null,
       // 🔴【#976・続き1009】不具合報告を書いている最中だったか（bug-report.js が登録する計器）。
@@ -757,6 +770,7 @@ function init() {
       prevPeakBackdropMB: prev.peakBackdropMB ?? null,
       prevBackdropCount: prev.backdropCount ?? null,
       prevPromotedCount: prev.promotedCount ?? null,
+      prevClipMB: prev.clipMB ?? null,
       prevLastError: prev.lastError ?? null, // 直前の未捕捉エラー（あれば）
       // 🔴【#972・#974・続き997】**裏に回ったまま捨てられたのか、見えている最中に落ちたのか。**
       //   前者なら iOS のタブ破棄（打つ手はメモリを減らすこと）、後者ならその場の負荷。

@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "スマホでの対戦が、軽くなりました",
       "対戦相手が、盤の向こうに大きく立つようになりました",
       "画面の上の案内も、枠のない暗い帯になりました",
       "スマホで、色者の見せ場が大きく見やすくなりました",
@@ -65,6 +66,7 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "Matches now use much less memory on phones",
       "Your opponents now stand tall around the board",
       "The prompts at the top of the screen are now frameless dark bands too",
       "The Shikija scene is now much larger on phones",
@@ -73,6 +75,7 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "見た目はそのままで、対戦中に使うメモリを大きく減らしました（こちらの計測で、画面を重ねるためのメモリが約半分）。もし対戦の途中でアプリが閉じてしまうことがあれば、虫のマークからぜひ教えてください。",
       "相手のアバターが、盤の左右と奥に大きく立ちます。駒の色の光を背負い、手番の人は明るく、待っている人は少し暗くなります。接触されるとのけぞり、覚醒や激昂の瞬間には光が噴き上がります。それぞれの席の真ん中に立ち、盤と重なる所は薄くぼけるので、ロックエリアやカードは読めるままです。平面表示では今までどおりです。",
       "「マスを選択してください」など、画面の上に出る案内から茶色の箱をなくし、左右がすっと消える暗い帯にしました。右に大きなカードが出ている時は、重ならない長さに縮みます。",
       "ターンの終わりに色者が動く場面で、円盤・捨て色のカード・色者のカードを、どの端末でも画面の縦の約半分の大きさで見せるようにしました（以前のスマホでは2割ほどでした）。",
@@ -81,6 +84,7 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "Matches look the same but use far less memory (about half for layering the screen, in our measurements). If the app ever closes in the middle of a match, please let us know from the bug icon.",
       "Opponents' avatars now stand large at the sides and far end of the board, lit by the color of their piece. The player whose turn it is glows brighter while the others dim slightly. They recoil when contacted, and light bursts out when they awaken or become enraged. Each one stands at the center of their side, and any part that overlaps the board fades and blurs, so lock areas and cards stay readable. The flat view is unchanged.",
       "Prompts such as “Choose a square” no longer sit in a brown box. They appear on a dark band that fades out at both ends, and it shortens itself so it never covers the large card on the right.",
       "When a Shikija moves at the end of a turn, the dial, the discarded card and the Shikija card now fill about half the height of the screen on every device (on phones it used to be about a fifth).",
@@ -89,6 +93,10 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "盤の上でカードがめくれる時、絵の上下が切れるのを直しました",
+      "光っている駒の手前の面が、白っぽくかすむのを直しました",
+      "詰め7シェイズで、上の案内の文字が重なるのを直しました",
+      "スマホで、「画面をクリックして次へ」の文字が小さすぎるのを直しました",
       "ロックしたカードが無いのに「ロックチェンジ」の手札効果を使えてしまうのを直しました",
       "ひび割れなどの演出が、カメラが動くと隣のマスへずれるのを直しました",
       "リーチキャンセルを持っていても「割り込み」の入／切ボタンが出ないのを直しました",
@@ -99,6 +107,10 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed the top and bottom of cards being cut off as they flip on the board",
+      "Fixed the front of glowing pieces looking washed out",
+      "Fixed overlapping text at the top of the screen in Seven Puzzle",
+      "Fixed the very small “click to continue” text on phones",
       "Fixed Lock Change’s hand effect being usable with no locked cards",
       "Fixed cracks and other effects sliding to the next square when the camera moved",
       "Fixed the Interrupt on/off button not appearing while holding Reach Cancel",
