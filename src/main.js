@@ -306,7 +306,7 @@ import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js"
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
-import { playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash } from "./card-impact.js";
+import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
 import { rectCenter, flyGhost } from "./ghost-flight.js";
 import { showCardArrivalModal, hideCardArrivalModalImmediately } from "./card-arrival.js";
@@ -547,6 +547,8 @@ import {
   playVictoryChime,
   playPulseThump,
   playLockForge,
+  playGateBreak,
+  playEternalDawnSound,
   getDecodedSoundInfo,
 } from "./sound.js";
 import { initScreenWakeLock } from "./wake-lock.js";
@@ -7891,8 +7893,32 @@ function playGateBreakEffect(attacker, defender) {
     appendEffectHost(hostEl, el, ttl);
   };
 
+  // 【続き1177】石の門がせり上がって砕ける（card-impact.js の canvas）。描けない時（平面表示・動きを控える設定・
+  //   絵がまだ読めていない）は、今までの DOM の層（衝撃波・亀裂・光柱・破片）を出す。
+  const zoom = gateBreakVar("--gb-zoom", 1.75);
+  const 寄る = zoom > 1.001 && cinematicAllows("highlight");
+  let 砕けた = false;
+  try {
+    const rect = hostEl.getBoundingClientRect();
+    if (rect.width > 4 && !document.body.classList.contains("diagnostic-flatten-3d") && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      const 色 = (seat) => impactColors(getState().tokens.find((tk) => tk.kind === "piece" && tk.player === seat)?.color ?? null)[0];
+      const loc = { zone: "cell", row: gate.row, col: gate.col };
+      const 真ん中 = boardSpot({ zone: "cell", row: 3, col: 3 });
+      const here = boardSpot(loc);
+      砕けた = playGateShatter({
+        ...here, squash: impactSquash(rect), attack: 色(attacker), defend: 色(defender), sharp: 寄る ? Math.min(1.75, zoom) : 1,
+        away: 真ん中 ? Math.atan2((here.y - 真ん中.y) / impactSquash(rect), here.x - 真ん中.x) : 0, track: () => boardSpot(loc),
+      });
+      if (砕けた) setTimeout(() => sendWorldWave(findLocationElement(document.getElementById("game-table"), loc) ?? hostEl, [色(attacker)]), GATE_SHATTER_MS);
+    }
+  } catch (err) {
+    console.warn("門の演出を出せなかった", err); // 飾りなので、侵攻そのものは止めない
+  }
+  playGateBreak(砕けた ? GATE_HITS : [], 砕けた ? GATE_SHATTER_MS : 0);
+  setTimeout(() => playSound("gateInvasion"), 砕けた ? GATE_SHATTER_MS - 40 : 0);
+
   // ① 衝撃波（3枚・時間差）
-  if (gateBreakVar("--gb-shock", 1) > 0) {
+  if (!砕けた && gateBreakVar("--gb-shock", 1) > 0) {
     for (const d of [0, 0.13, 0.27]) {
       const ring = document.createElement("div");
       ring.className = "gate-break-shock";
@@ -7901,7 +7927,7 @@ function playGateBreakEffect(attacker, defender) {
     }
   }
   // ② 亀裂
-  if (gateBreakVar("--gb-cracks", 1) > 0) {
+  if (!砕けた && gateBreakVar("--gb-cracks", 1) > 0) {
     GATE_BREAK_CRACK_ANGLES.forEach((a, i) => {
       const c = document.createElement("div");
       c.className = "gate-break-crack";
@@ -7912,13 +7938,13 @@ function playGateBreakEffect(attacker, defender) {
     });
   }
   // ③ 光柱
-  if (gateBreakVar("--gb-pillar", 1) > 0) {
+  if (!砕けた && gateBreakVar("--gb-pillar", 1) > 0) {
     const p = document.createElement("div");
     p.className = "gate-break-pillar";
     put(p, 2100);
   }
   // ④ 破片（守る側の色）
-  if (gateBreakVar("--gb-shards", 1) > 0) {
+  if (!砕けた && gateBreakVar("--gb-shards", 1) > 0) {
     for (let i = 0; i < 12; i++) {
       const s = document.createElement("div");
       s.className = "gate-break-shard";
@@ -7934,6 +7960,7 @@ function playGateBreakEffect(attacker, defender) {
   // ⑤ 画面のふちの閃光と横断幕（盤面の 3D の外）
   const overlay = document.createElement("div");
   overlay.id = "gate-break-overlay";
+  overlay.classList.toggle("is-after-shatter", 砕けた); // 閃光と横断幕は、砕けた後に出す
   overlay.style.setProperty("--gb-color", attackCss);
   if (gateBreakVar("--gb-flash", 1) > 0) {
     const f = document.createElement("div");
@@ -7958,11 +7985,10 @@ function playGateBreakEffect(attacker, defender) {
   }
   if (overlay.childElementCount > 0) {
     document.body.appendChild(overlay);
-    setTimeout(() => overlay.remove(), 2400);
+    setTimeout(() => overlay.remove(), 2700);
   }
   // ⑥ カメラ。壊れたゲートへ寄る（決め所なので、その設定が入っている時だけ）。
-  const zoom = gateBreakVar("--gb-zoom", 1.75);
-  if (zoom > 1.001 && cinematicAllows("highlight")) {
+  if (寄る) {
     void focusCameraOnElement(hostEl, { zoom, ms: 420, yaw: 6, tilt: 5 });
     scheduleCameraHome(1900);
   }
@@ -15990,9 +16016,17 @@ async function playEternalAcquisitionAnim__inner(attacker, cardId, cardDef, onDo
   inner.appendChild(frontFace);
   reveal.appendChild(inner);
   document.body.appendChild(reveal);
-  await wait(getContactAnimSeconds("--eternal-anim-suspense-duration", 1.5) * 1000);
+  const suspenseMs = getContactAnimSeconds("--eternal-anim-suspense-duration", 1.5) * 1000;
+  const flipMs = getContactAnimSeconds("--eternal-anim-flip-duration", 1) * 1000;
+  const holdMs = getContactAnimSeconds("--eternal-anim-hold-duration", 2) * 1000;
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    playEternalDawn({ ...revealLocalCenter, size: revealLocalW, color: impactColors(cardDef.color)[0], flipAt: suspenseMs + flipMs / 2, life: suspenseMs + flipMs + holdMs + 260 });
+    reveal.classList.add("has-dawn");
+  }
+  await wait(suspenseMs);
 
   // ④横回転（scaleX）で表向きに反転。反転と同時にそのカードの色でバースト演出＋効果音。
+  // 【続き1177】その後ろの光（playEternalDawn）は③の頭から出ていて、表が見える瞬間にこの色で弾ける。
   // ユーザー報告2026-08-07「スマホでフリップしても表にならず裏向きのまま」。原因は
   // rotateY＋backface-visibility＋preserve-3dの3Dフリップが一部モバイルで効かない
   // （bodyにステージ変形が掛かっていることも相まってpreserve-3dがフラット化し、裏面が
@@ -16000,9 +16034,8 @@ async function playEternalAcquisitionAnim__inner(attacker, cardId, cardDef, onDo
   // 差し替える→横幅を戻す」方式に変更し、全端末で確実に表向きになるようにした。
   reveal.classList.remove("is-suspense");
   reveal.style.setProperty("--eternal-reveal-color", `var(--color-${cardDef.color})`);
-  playSound("arrivalEffect");
+  if (!playEternalDawnSound(colorIndex + 1)) playSound("arrivalEffect");
   reveal.classList.add("is-bursting");
-  const flipMs = getContactAnimSeconds("--eternal-anim-flip-duration", 1) * 1000;
   const halfFlip = flipMs / 2;
   inner.style.transition = `transform ${halfFlip}ms ease-in`;
   inner.style.transform = "scaleX(0)";
@@ -16017,7 +16050,7 @@ async function playEternalAcquisitionAnim__inner(attacker, cardId, cardDef, onDo
 
   // ⑤その色でしばらく脈打つように光る。
   reveal.classList.add("is-revealed");
-  await wait(getContactAnimSeconds("--eternal-anim-hold-duration", 2) * 1000);
+  await wait(holdMs);
 
     // ⑥自分のロックエリアへ向けて飛んでいく。ロックスロットのDOMが見当たらない
     // （通常起きないはずだが念のため）場合は、その場でフェードせずそのまま消す。
@@ -16032,7 +16065,14 @@ async function playEternalAcquisitionAnim__inner(attacker, cardId, cardDef, onDo
     if (lockElNow) {
       const lockRect = lockElNow.getBoundingClientRect();
       const returnMs = getContactAnimSeconds("--eternal-anim-return-duration", 1) * 1000;
-      const { done: returnDone } = flyGhost(centerRect, lockRect, getCardImagePath(cardId), "setup-fly-card", returnMs, { cardId });
+      const { done: returnDone, ghost } = flyGhost(centerRect, lockRect, getCardImagePath(cardId), "setup-fly-card", returnMs, { cardId });
+      // 【続き1177】エターナルも「ロック」なので、着いた瞬間に鎖と錠前を打つ。
+      //   returnDone は着いてから0.3秒ほど遅れて終わる。それを待つと、次の告知の幕の下になってしまう。
+      setTimeout(() => {
+        if (ghost) ghost.style.zIndex = "9996"; // 鎖は札の上に掛かる
+        playLockLight("brand", { zone: "lock", side, index: colorIndex }, cardDef.color, true);
+      }, returnMs);
+      setTimeout(() => playLockForge({ step: getLockedCount(attacker), hitAfterMs: 400 }), Math.max(0, returnMs - 400)); // 鎖の走る音は、着く少し前から
       await returnDone;
     }
   } finally {

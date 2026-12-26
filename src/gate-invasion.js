@@ -70,6 +70,7 @@ function showBonusStepModal(text, onOk, attacker) {
   const backdrop = document.createElement("div");
   backdrop.style.cssText = "position: fixed; inset: 0; z-index: 10001; background: rgba(0, 0, 0, 0.55); cursor: pointer;"; // #380: 押せることを見た目でも示す
   const modal = document.createElement("div");
+  modal.className = "so7-gate-notice"; // 【続き1177】箱ではなく、左右が消える暗い帯で出す（style.css の続き1165）
   const skin = neutralModalSkin();
   modal.style.cssText = `
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -300,7 +301,7 @@ function runBonusFor(attacker, defender, done) {
   // 頭で1回だけ鳴らす（この後に続く「奪う」「エターナル」「帰還」の各段には既存の音が
   // 付いているので、ここで重ねない）。複数人が同時に侵攻した場合は人数ぶん鳴る＝
   // 1件ずつ順に処理するので重ならない（続き626 で処理順をターンプレイヤーからに直した）。
-  try { playSound("gateInvasion"); } catch (err) { console.error("gateInvasion sound failed", err); }
+  // 【続き1177】演出が出た時は、演出の側が砕ける瞬間に合わせて鳴らす。
   // 【続き674】音だけだと寂しいので、同じ瞬間に「GATE BREAK」の演出を出す。
   // ⚠ 失敗しても侵攻の処理は止めない（演出は進行の前提ではない）。
   // 🔴【#564】演出を見せ終わってから次の段（奪う）へ進む。同時に出すとモーダルが盤面を覆って
@@ -316,7 +317,10 @@ function runBonusFor(attacker, defender, done) {
     });
   };
   if (演出の待ち > 0) setTimeout(次の段へ, 演出の待ち);
-  else 次の段へ();
+  else {
+    try { playSound("gateInvasion"); } catch (err) { console.error("gateInvasion sound failed", err); }
+    次の段へ();
+  }
 }
 
 // 不具合#32: ローカル（CPU戦含む）のゲート侵攻フローが進行中かどうかのフラグ。

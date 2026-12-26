@@ -854,7 +854,8 @@ const QUAD = new THREE.PlaneGeometry(1, 1);
 // roughness を高め・metalness を0にしてあるのは、紙のカードと樹脂の駒が主役だから
 // （金属のようにギラつかせない）。
 function makeQuadMaterial() {
-  const common = { transparent: true, depthWrite: false, side: THREE.DoubleSide };
+  // forceSinglePass: 平らな板なので、裏と表の2回に分けて描く必要が無い（分けると、板1枚ごとに毎回準備をやり直す）
+  const common = { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true };
   return isBoard3dLit()
     ? new THREE.MeshStandardMaterial({ ...common, roughness: 0.72, metalness: 0.0 })
     : new THREE.MeshBasicMaterial(common);
@@ -1255,27 +1256,27 @@ function rebuild() {
   for (const [el, mesh] of solidMeshByElement) {
     if (seenSolids.has(el)) continue;
     rootGroup.remove(mesh);
-    mesh.material.dispose(); // 形は全部の駒で使い回すので捨てない
+    retiredMaterials.push(mesh.material); // 形は全部の駒で使い回すので捨てない
     solidMeshByElement.delete(el);
   }
   releasePieceTextures(liveArts);
   for (const [el, mesh] of jewelMeshByElement) {
     if (seenJewels.has(el)) continue;
     rootGroup.remove(mesh);
-    mesh.material.dispose(); // 🔴 形（geometry）は色ごとに使い回すので捨てない
+    retiredMaterials.push(mesh.material); // 🔴 形（geometry）は色ごとに使い回すので捨てない
     jewelMeshByElement.delete(el);
   }
   // 消えた要素のメッシュを片付ける（カードが手札へ戻った等）。
   for (const [el, mesh] of meshByElement) {
     if (seen.has(el)) continue;
     rootGroup.remove(mesh);
-    mesh.material.dispose();
+    retiredMaterials.push(mesh.material);
     meshByElement.delete(el);
   }
   for (const [el, mesh] of shapeMeshByElement) {
     if (seenShapes.has(el)) continue;
     rootGroup.remove(mesh);
-    mesh.material.dispose();
+    retiredMaterials.push(mesh.material);
     shapeMeshByElement.delete(el);
   }
   pruneShapeTextures(); // 【#275】使われていないテクスチャだけを片付ける
@@ -1503,6 +1504,15 @@ function maybeLogStats() {
 // frame() を待たずにその場で板を作り直して描く——実機のログでは1フレームが 60〜200ms あるので、
 // 次のフレームまで待つと「箱はあるが絵が無い」瞬間がはっきり見えてしまう。
 // 中身は frame() と同じ（作り直し→カメラ→並べ替え→描く）。失敗しても演出は止めない。
+// 🔴【続き1177】要らなくなった材質は、**次の1枚を描いてから**捨てる。
+//   盤のDOMは render() のたびに全部作り直されるので、板も材質も毎回全部入れ替わる。描く前に捨てると、
+//   three.js は「もう誰も使っていない」と見て描画プログラムまで消し、直後に同じ物を組み立て直していた
+//   （実測: 盤が組み直されるたびに5本・約0.35秒の停止）。描いた後なら、新しい材質が引き継いでいる。
+const retiredMaterials = [];
+function drawScene() {
+  renderer.render(scene, camera);
+  for (const m of retiredMaterials.splice(0)) m.dispose();
+}
 function flushNow() {
   if (!active || !renderer) return;
   try {
@@ -1510,7 +1520,7 @@ function flushNow() {
     rebuild();
     if (!syncCamera()) return;
     sortByDepth();
-    renderer.render(scene, camera);
+    drawScene();
   } catch (err) {
     console.warn("board-3d: 即時の描き直しに失敗", err?.message || err);
   }
@@ -1801,7 +1811,7 @@ function frame() {
   // "shaderSource must be an instance of WebGLShader" が未捕捉例外として出ていた）。
   // 未捕捉のまま出すと本物のエラーが埋もれるので、ここで受けて復帰の流れに合流させる。
   try {
-    renderer.render(scene, camera);
+    drawScene();
   } catch (err) {
     console.warn("board-3d: 描画に失敗", err?.message || err);
     handleContextLost();
@@ -2371,7 +2381,7 @@ export function probeBoard3dPixels(色があれば十分 = false) {
     if (!active || board3dSuspended || !renderer || !scene || !camera) return null;
     const gl = renderer.getContext?.();
     if (!gl || gl.isContextLost?.() === true) return { 読めた: false, 理由: "文脈が無い" };
-    renderer.render(scene, camera);
+    drawScene();
     const W = renderer.domElement.width;
     const H = renderer.domElement.height;
     if (!W || !H) return { 読めた: false, 理由: "画素が0" };

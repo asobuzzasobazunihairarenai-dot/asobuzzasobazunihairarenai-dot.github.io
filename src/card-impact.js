@@ -44,6 +44,16 @@ function sprite(key, size, paint) {
   }
   return c;
 }
+// ふちのぼけた暗がり
+const shade = () =>
+  sprite("shade", 128, (g, n) => {
+    const r = g.createRadialGradient(n / 2, n / 2, n * 0.1, n / 2, n / 2, n / 2);
+    r.addColorStop(0, "rgba(4,4,9,1)");
+    r.addColorStop(0.6, "rgba(4,4,9,0.75)");
+    r.addColorStop(1, "rgba(4,4,9,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, n, n);
+  });
 // 煙のかたまり: 重ねた値ノイズを丸くぼかして切り抜く。左上が明るく右下が暗い＝光が当たって見える。
 function smoke(i, color = null) {
   if (color) {
@@ -94,6 +104,7 @@ const glow = (color) =>
 (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 4000)))(() => {
   [0, 1, 2].forEach((i) => smoke(i));
   loadCrest();
+  loadGate();
 }, { timeout: 8000 }); // timeout が無いと、忙しい画面では一度も呼ばれない
 
 // 札の縁から外へ走る折れ線。盤の平面の上の座標（1.0＝マスの幅）で持つ。
@@ -159,13 +170,14 @@ const thin = (list) => (slow ? list.filter((_, i) => i % 2 === 0) : list);
 
 // ---- 1枚の canvas を出して、終わったら必ず片づける ----
 // box: 中心から [左右, 上, 下] へ何マスぶん描くか。draw(ctx, ms, onBoard, upright) を毎コマ呼ぶ。
+// sharp: 細かさの倍率（カメラが寄る演出は大きく、ぼけた光だけの演出は小さく）。
 // track: いまの {x, y, cell} を返す関数（任意）。演出の途中でカメラが動いても、盤に貼り付いたままにする。
-function stage({ x, y, cell, squash, box: [side, up, down], life, track }, draw) {
+function stage({ x, y, cell, squash, box: [side, up, down], life, track, sharp = 1 }, draw) {
   const w = Math.ceil(cell * side * 2);
   const h = Math.ceil(cell * (up + down));
   const canvas = document.createElement("canvas");
   canvas.className = "card-impact-canvas";
-  const dpr = effectCanvasDpr();
+  const dpr = effectCanvasDpr() * sharp;
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   canvas.style.width = `${w}px`;
@@ -867,6 +879,337 @@ export function playShuffleAura({ x, y, cell, squash = 0.74, colors, from, whirl
       const size = m.s * (5 + 2 * Math.sin(ms / 60 + m.a * 9));
       ctx.globalAlpha = t * 0.85;
       put(ctx, glow(m.color), Math.cos(a) * r, Math.sin(a) * r * squash - m.up * t * (1 - pull * 0.8), size);
+    }
+  });
+}
+
+// ---- ゲート侵攻（続き1177）----
+// 門の絵は tools/make-gate.py が描いたもの（1枚目＝石の門 / 2枚目＝彫り込みの線だけ。守る側の色を掛けて使う）。
+const gateArt = { stone: new Image(), rune: new Image() };
+function loadGate() {
+  if (gateArt.stone.src) return;
+  gateArt.stone.src = new URL("../assets/world/gate.webp", import.meta.url).href;
+  gateArt.rune.src = new URL("../assets/world/gate-rune.webp", import.meta.url).href;
+}
+const gateRune = (color) =>
+  sprite(`gateRune${color}`, 320, (g, n) => {
+    g.drawImage(gateArt.rune, 0, 0, n, n);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = color;
+    g.fillRect(0, 0, n, n);
+  });
+const GATE_W = 2.7; // 門の絵の幅（マス何個ぶん）
+const GATE_FOOT = 0.8; // 絵の中で地面に当たる高さ（上から）
+/** 打つ時刻と砕ける時刻（ミリ秒）。音（sound.js の playGateBreak）も同じ値を使う */
+export const GATE_HITS = [470, 650];
+export const GATE_SHATTER_MS = 830;
+
+// 門の絵を、すき間なく並ぶ不ぞろいの多角形に割る（座標は 0〜1）。中身が無い所は捨てる。
+function cutGate() {
+  const n = 6;
+  const probe = document.createElement("canvas");
+  probe.width = probe.height = n;
+  const g = probe.getContext("2d", { willReadFrequently: true });
+  g.drawImage(gateArt.stone, 0, 0, n, n);
+  const alpha = g.getImageData(0, 0, n, n).data;
+  probe.width = probe.height = 0;
+  const grid = Array.from({ length: n + 1 }, (_, y) =>
+    Array.from({ length: n + 1 }, (_, x) => [(x + (x % n ? rnd(-0.33, 0.33) : 0)) / n, (y + (y % n ? rnd(-0.33, 0.33) : 0)) / n]));
+  const out = [];
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const solid = alpha[(y * n + x) * 4 + 3];
+      if (solid < 24) continue;
+      const q = [grid[y][x], grid[y][x + 1], grid[y + 1][x + 1], grid[y + 1][x]];
+      // 四角のままだと「切り分けた絵」に見えるので、半分は斜めに2つへ割る
+      const parts = Math.random() < 0.55 ? (Math.random() < 0.5 ? [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] : [[q[0], q[1], q[3]], [q[1], q[2], q[3]]]) : [q];
+      for (const pts of parts) {
+        const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+        const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+        out.push({ pts, cx, cy, solid: solid > 215 });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * ゲート侵攻の成功。石の門が盤からせり上がり、二度打たれて割れ目から攻める側の光が漏れ、砕けて盤に降る。
+ * x, y: 門のあるマスの中心 / attack・defend: それぞれの色 / away: 盤の外へ向かう角度（破片はそちらへ多く飛ぶ）
+ * sharp: 演出中にカメラが寄る倍率（そのぶん細かく描く）。 描けたら true（絵がまだなら false＝呼ぶ側が別の演出を出す）
+ */
+export function playGateShatter({ x, y, cell, squash = 0.74, attack, defend, away = 0, sharp = 1, track }) {
+  loadGate();
+  if (!(cell > 4) || !gateArt.stone.naturalWidth || !gateArt.rune.naturalWidth) return false;
+  const life = 2500;
+  const any = () => rnd(0, TAU);
+  const toward = () => away + (Math.random() + Math.random() - 1) * 2.6;
+  const mix = (i) => (i % 3 === 2 ? defend : i % 7 === 0 ? "#ffd9a0" : attack);
+  const heart = [0.5, 0.48]; // 打つ所（扉の真ん中）
+  const shards = cutGate().map((s) => {
+    const dx = s.cx - heart[0], dy = s.cy - heart[1];
+    const far = Math.hypot(dx, dy);
+    const push = rnd(2.6, 5.4) * (1.25 - far);
+    const dir = Math.atan2(dy, dx) + rnd(-0.35, 0.35);
+    return {
+      ...s,
+      vx: Math.cos(dir) * push + Math.cos(away) * rnd(0, 1.7), up: 3.2 - dy * 6 + rnd(-0.6, 3), depth: rnd(-0.7, 1.5) * squash,
+      spin: rnd(-6, 6), grow: rnd(-0.1, 0.45),
+    };
+  });
+  const rise = makeSmoke(16, (i) => (TAU * i) / 16 + rnd(-0.2, 0.2), [0.7, 1.5], [0.8, 1.5], 0.8, [520, 900], () => defend);
+  const burst = [...makeSmoke(18, toward, [0.9, 3], [1.3, 2.5], 0.85, [750, 1450], () => attack), ...makeSmoke(10, any, [0.5, 1.6], [1, 1.9], 0.7, [650, 1200], () => attack)];
+  const sparks = [...makeSparks(90, toward, [4, 16], [1, 8], [0.35, 1], mix), ...makeSparks(46, any, [2, 9], [3, 10], [0.4, 1], mix)];
+  const chips = GATE_HITS.map(() => makeStones(8, any, [1, 3.4], [2.4, 5], [0.03, 0.06]));
+  const rubble = makeStones(38, toward, [1.6, 6.6], [2.4, 7], [0.035, 0.1]);
+  const cracks = Array.from({ length: 13 }, (_, i) => ({ lines: makeCrack((TAU * i) / 13 + rnd(-0.2, 0.2), rnd(1.1, 3)), color: attack }));
+  // 扉の真ん中から門の全体へ走る割れ目（makeCrack は札の縁から始まるので、そのぶん内へ寄せる）
+  const veins = Array.from({ length: 9 }, (_, i) => makeCrack((TAU * i) / 9 + rnd(-0.25, 0.25), rnd(1.1, 1.9)).map((line) =>
+    line.map(([px, py]) => {
+      const r = Math.hypot(px, py) || 1;
+      return [(px / r) * Math.max(0, r - 0.5), (py / r) * Math.max(0, r - 0.5) + (heart[1] - GATE_FOOT) * GATE_W];
+    })));
+  let shook = 0;
+  const path = (ctx, pts, ox = 0, oy = 0) => {
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => ctx[i ? "lineTo" : "moveTo"]((px - 0.5) * GATE_W + ox, (py - GATE_FOOT) * GATE_W + oy));
+    ctx.closePath();
+  };
+  const gate = (ctx, img) => ctx.drawImage(img, -GATE_W / 2, -GATE_FOOT * GATE_W, GATE_W, GATE_W);
+  shakeBoard(cell * 0.06, 380);
+
+  stage({ x, y, cell, squash, box: [4.4, 5, 3.4], life, track, sharp }, (ctx, ms, onBoard, upright) => {
+    const after = ms - GATE_SHATTER_MS;
+    const beats = [...GATE_HITS, GATE_SHATTER_MS];
+    while (shook < beats.length && ms >= beats[shook]) shakeBoard(cell * [0.07, 0.1, 0.2][shook], shook++ < 2 ? 150 : 420);
+    onBoard();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 0.85 * Math.min(1, ms / 260) * clamp01(1 - after / 260);
+    put(ctx, shade(), 0.12, 0.05, 4.2, 2.3); // 門の足元の影
+    if (after >= 0) {
+      drawCracks(ctx, cracks, after, life - GATE_SHATTER_MS, 0.1, 130);
+      for (let k = 0; k < 3; k++) {
+        const p = (after - k * 95) / 680;
+        drawRing(ctx, p, 0.6 + (1 - (1 - p) ** 3) * 3.7, k === 1 ? defend : attack, 0.15, k ? 0.6 : 1);
+      }
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = clamp01(1 - after / 900) ** 2 * 0.9;
+      put(ctx, glow(attack), 0, 0, 7.4);
+    }
+    upright();
+    drawSmoke(ctx, rise, ms, squash);
+
+    if (after < 0) {
+      // せり上がる（最後に少し行き過ぎて、どすんと収まる）
+      const t = clamp01(ms / 400);
+      const u = t - 1;
+      const up = 1 + 2.1 * u ** 3 + 1.1 * u ** 2;
+      const hit = GATE_HITS.reduce((v, at) => (ms >= at ? Math.exp(-(ms - at) / 55) : v), 0);
+      const swell = clamp01((ms - GATE_HITS[1]) / (GATE_SHATTER_MS - GATE_HITS[1])); // 砕ける直前、内側から光がふくらむ
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-4, -5, 8, 5.2);
+      ctx.clip();
+      const jolt = hit * 0.07 + swell * 0.025;
+      ctx.translate(rnd(-1, 1) * jolt, (1 - up) * GATE_W * 0.86 + rnd(-1, 1) * jolt);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.35 + swell * 0.6;
+      put(ctx, glow(swell > 0 ? attack : defend), 0, -1.1, 3.4 + swell * 1.6);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      gate(ctx, gateArt.stone);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = (0.55 + 0.45 * Math.sin(ms / 45) ** 2) * (1 - swell); // 守る側の紋が明滅する
+      gate(ctx, gateRune(defend));
+      ctx.globalAlpha = hit * 0.55;
+      gate(ctx, gateArt.stone);
+      // 割れ目: 打つたびに真ん中から広がり、向こう側の光が漏れる
+      const reach = ms < GATE_HITS[0] ? 0 : ms < GATE_HITS[1] ? 0.5 * clamp01((ms - GATE_HITS[0]) / 50) : 0.5 + 0.5 * clamp01((ms - GATE_HITS[1]) / 60);
+      if (reach > 0) {
+        for (const [op, style, width, a] of [["source-over", "#08080b", 0.15, 0.95], ["lighter", attack, 0.3 + swell * 0.35, 0.4], ["lighter", attack, 0.12 + swell * 0.08, 1], ["lighter", "#ffffff", 0.05 + swell * 0.07, 1]]) {
+          ctx.globalCompositeOperation = op;
+          ctx.globalAlpha = a;
+          ctx.fillStyle = style;
+          ctx.beginPath();
+          for (const lines of veins) for (const line of lines) taper(ctx, line, reach, width);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      if (hit > 0.02) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = hit;
+        put(ctx, glow(attack), 0, -0.85, 3.2);
+      }
+    } else {
+      // 砕けた瞬間の光（柱と閃光）
+      ctx.globalCompositeOperation = "lighter";
+      const beam = after < 60 ? after / 60 : clamp01(1 - (after - 60) / 900);
+      for (const [w, a] of [[2.7, 0.4], [1.3, 0.7], [0.45, 0.9]]) {
+        ctx.globalAlpha = beam ** 1.5 * a;
+        put(ctx, glow(attack), 0, -1.7, w * (0.4 + beam * 0.6), 8);
+      }
+      ctx.globalAlpha = clamp01(1 - after / 330) ** 1.6;
+      put(ctx, glow(attack), 0, -0.9, 8);
+      if (after < 420) {
+        ctx.save();
+        ctx.translate(0, -0.6);
+        ctx.globalAlpha = (1 - after / 420) * (Math.random() < 0.25 ? 0.3 : 1);
+        drawBolts(ctx, 6, 0.4, 1.6, 3.6, mix);
+        ctx.restore();
+      }
+      drawSmoke(ctx, burst, after, squash);
+      // 門のかけら。放物線を描いて盤に落ち、一度弾んで転がり、薄れて消える
+      const sec = after / 1000;
+      const fade = clamp01((life - ms) / 420);
+      for (const s of shards) {
+        const high = (GATE_FOOT - s.cy) * GATE_W; // 割れた時の高さ
+        const g = 15;
+        const land = (s.up + Math.sqrt(Math.max(0, s.up * s.up + 2 * g * high))) / g;
+        const fly = Math.min(sec, land);
+        const roll = Math.max(0, sec - land);
+        const vy = Math.max(1, (g * land - s.up) * 0.28);
+        const z = roll > 0 ? Math.max(0, vy * roll - (g / 2) * roll * roll) : high + s.up * fly - (g / 2) * fly * fly;
+        const px = (s.cx - 0.5) * GATE_W + s.vx * (fly + 0.3 * (1 - Math.exp(-3 * roll)));
+        const py = s.depth * Math.min(1, sec / land) - z;
+        const turn = s.spin * (fly + 0.25 * (1 - Math.exp(-4 * roll)));
+        const size = 0.92 + s.grow * Math.min(1, sec * 2.4);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 0.45 * fade * clamp01(1 - z / 2.4);
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.ellipse(px + z * 0.2, s.depth * Math.min(1, sec / land) + 0.1, 0.24, 0.1, 0, 0, TAU);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(turn);
+        ctx.scale(size, size);
+        const ox = -(s.cx - 0.5) * GATE_W, oy = -(s.cy - GATE_FOOT) * GATE_W;
+        ctx.globalAlpha = fade;
+        if (s.solid) {
+          path(ctx, s.pts, ox + 0.035, oy + 0.07); // 石の厚み
+          ctx.fillStyle = "#25262c";
+          ctx.fill();
+        }
+        path(ctx, s.pts, ox, oy);
+        if (after < 700 && s.solid) {
+          ctx.globalCompositeOperation = "lighter"; // 割れ口はまだ光っている
+          ctx.globalAlpha = (1 - after / 700) * 0.9;
+          ctx.strokeStyle = attack;
+          ctx.lineWidth = 0.07;
+          ctx.stroke();
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = fade;
+        }
+        ctx.clip();
+        ctx.translate(ox, oy);
+        gate(ctx, gateArt.stone);
+        ctx.restore();
+      }
+      drawStones(ctx, rubble, sec, squash, fade);
+      drawSparks(ctx, sparks, sec, squash);
+    }
+    GATE_HITS.forEach((at, i) => ms >= at && drawStones(ctx, chips[i], (ms - at) / 1000, squash, clamp01(2 - (ms - at) / 420)));
+  });
+  return true;
+}
+
+// 放射状の光の筋。1枚だけ作って、向きを変えて2枚重ねる
+const rays = (color) =>
+  sprite(`rays${color}`, 256, (g, n) => {
+    g.translate(n / 2, n / 2);
+    let a = 0;
+    while (a < TAU) {
+      const w = rnd(0.04, 0.2);
+      const r = g.createRadialGradient(0, 0, n * 0.08, 0, 0, n * rnd(0.34, 0.5));
+      r.addColorStop(0, color);
+      r.addColorStop(1, "rgba(0,0,0,0)");
+      g.globalAlpha = rnd(0.35, 0.9);
+      g.fillStyle = r;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, n / 2, a, a + w);
+      g.fill();
+      a += w + rnd(0.05, 0.24);
+    }
+  });
+
+/**
+ * エターナルカードが光の中から現れる（続き1177）。画面の中央に出すカードの**後ろ**に敷く。
+ * x, y: カードの中心（ステージ座標） / size: カードの幅 / color: そのカードの色 / flipAt: 表が見える時刻 / life: 全体
+ * 🔴 表が見えるまでは7色だけを使う（色を先に見せない）。
+ */
+export function playEternalDawn({ x, y, size, color, flipAt, life }) {
+  if (!(size > 20) || !(life > flipAt)) return;
+  const seven = ["#e8364f", "#ee781f", "#fabe00", "#22ac38", "#1bb8ce", "#f19ec2", "#a56bbd"];
+  const motes = Array.from({ length: 60 }, (_, i) => ({ a: rnd(0, TAU), r: rnd(1, 1.9), wait: rnd(0, 0.6), s: rnd(0.02, 0.05), color: seven[i % 7] }));
+  const sparks = Array.from({ length: 90 }, () => ({ a: rnd(0, TAU), v: rnd(1.4, 5.4), s: rnd(0.006, 0.014), life: rnd(0.4, 1.1) }));
+  const dust = Array.from({ length: 34 }, () => ({ x: rnd(-1.3, 1.3), y: rnd(-0.4, 0.95), v: rnd(0.12, 0.4), w: rnd(1, 4), s: rnd(0.02, 0.05), at: rnd(0, 0.5) }));
+  // 光はぼけていてよいので、半分の細かさで描く（画面いっぱいの絵はメモリを食う）
+  stage({ x, y, cell: size, squash: 1, box: [1.65, 1.02, 1.02], life, sharp: 0.6 }, (ctx, ms, onBoard, upright) => {
+    upright();
+    const t = clamp01(ms / flipAt);
+    const after = ms - flipAt;
+    const show = Math.min(1, ms / 260) * clamp01((life - ms) / 300);
+    ctx.globalAlpha = 0.86 * show;
+    put(ctx, shade(), 0, 0, 3.3, 2.04); // 後ろを落として、カードと光を浮かせる
+    ctx.globalCompositeOperation = "lighter";
+    const spin = (img, turn, w, a) => {
+      ctx.save();
+      ctx.rotate(turn);
+      ctx.globalAlpha = a * show;
+      put(ctx, img, 0, 0, w);
+      ctx.restore();
+    };
+    if (after < 0) {
+      for (const m of motes) {
+        const q = clamp01((t - m.wait) / (1 - m.wait));
+        if (q <= 0 || q >= 1) continue;
+        const r = m.r * (1 - q ** 1.7);
+        const a = m.a + q * 1.6;
+        ctx.globalAlpha = Math.min(1, q * 5) * 0.9 * show;
+        put(ctx, glow(m.color), Math.cos(a) * r, Math.sin(a) * r, m.s * 2.4);
+      }
+      seven.forEach((c, i) => {
+        const a = (TAU * i) / 7 + ms / 700;
+        ctx.globalAlpha = t * 0.75 * show;
+        put(ctx, glow(c), Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.75 + t * 0.35);
+      });
+      spin(rays("#fff3dc"), ms / 2600, 1.4 + t * 0.9, t * t * 0.8);
+      return;
+    }
+    const burst = clamp01(1 - after / 620);
+    const open = 1 - (1 - clamp01(after / 520)) ** 3;
+    spin(rays(color), after / 5200, 1.2 + open * 1.9, 0.95);
+    spin(rays("#fff3dc"), -after / 7400, 0.9 + open * 1.3, 0.32 + burst * 0.6);
+    ctx.globalAlpha = (0.55 + 0.1 * Math.sin(after / 170)) * show;
+    put(ctx, glow(color), 0, 0, 2.1);
+    ctx.globalAlpha = burst ** 1.7;
+    put(ctx, glow(color), 0, 0, 3.2);
+    for (let k = 0; k < 2; k++) {
+      const p = (after - k * 120) / 760;
+      drawRing(ctx, p, 0.5 + (1 - (1 - p) ** 3) * 1.1, k ? "#fff3dc" : color, 0.03, 1);
+    }
+    for (const s of thin(sparks)) {
+      const q = after / 1000 / s.life;
+      if (q >= 1) continue;
+      const at = (k) => 0.42 + (s.v * (1 - Math.exp(-3 * Math.max(0, k)))) / 3;
+      const [r0, r1] = [at(after / 1000 - 0.05), at(after / 1000)];
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(s.a) * r0, Math.sin(s.a) * r0);
+      ctx.lineTo(Math.cos(s.a) * r1, Math.sin(s.a) * r1);
+      for (const [style, w] of [[color, 2.6], ["#ffffff", 1]]) {
+        ctx.globalAlpha = (1 - q) * 0.95;
+        ctx.strokeStyle = style;
+        ctx.lineWidth = s.s * w;
+        ctx.stroke();
+      }
+    }
+    for (const d of dust) {
+      const q = (after / 1000 - d.at) / 1.9;
+      if (q <= 0 || q >= 1) continue;
+      ctx.globalAlpha = Math.sin(q * Math.PI) * 0.9 * show;
+      put(ctx, glow(color), d.x + Math.sin(q * d.w * 2) * 0.05, d.y - d.v * q * 2, d.s * 2);
     }
   });
 }

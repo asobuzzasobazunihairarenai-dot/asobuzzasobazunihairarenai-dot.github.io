@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "ゲート侵攻の成功が、石の門が砕け散る演出になりました",
       "ロックの瞬間が、鎖と錠前の演出になりました",
       "長い説明を短くし、続きは「ⓘ 詳しく」に畳みました",
       "「盤面を見る」の間も、ズームや移動ができるようになりました",
@@ -69,6 +70,7 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "A successful gate invasion now shatters a stone gate",
       "Locking a card now binds it with chains and a padlock",
       "Long explanations are now short, with the rest under “Details”",
       "You can now zoom and move the board while using “Look at the board”",
@@ -81,6 +83,7 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "ゲート侵攻が決まると、相手の紋が光る石の門が盤からせり上がり、二度の打撃でひびから光が漏れて、砕け散ります。かけらは盤の上に降り、専用の音も鳴ります。続いて獲得するエターナルカードは、7色の光の中から、そのカードの色の光を放って現れ、ロックエリアに着くと鎖と錠前で留められます。侵攻の流れの長さは変わっていません。侵攻の告知も、枠のない暗い帯になり、スマホで字が大きくなりました。",
       "カードをロックすると、まわりの石から4本の鉄の鎖が飛び出してカードの上で交わり、鍵穴のついた錠前がガシャンと打ち付けられます。鎖はその色に赤熱し、ひびと火花が走り、灰色の世界にも一瞬だけ色の波が広がります。鎖の音も新しく付けました。かかる時間は今までと同じで、続けてロックした時は2回目から控えめになります。",
       "「ノワールに切り替えますか？」の長い文を2行にして、黒いキューブと黒のファーストカードの絵を載せました。続きは「ⓘ 詳しく」を押すと開きます。ランク戦の相手探し・2D表示の案内・不具合報告・マイ山札・初めて遊ぶ時の案内なども、同じように短くしました。",
       "カードの効果を選んでいる時に「盤面を見る」を押すと、2本指（パソコンはホイールとドラッグ）で、盤を拡大したり、動かしたり、回したりできます。選択に戻る時は「戻す」を押してください。",
@@ -93,6 +96,7 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "When a gate invasion succeeds, a stone gate glowing with the defender’s crest rises from the board, takes two heavy blows that leak light through its cracks, and shatters. The pieces rain down on the board, with new sounds. The Eternal Card you gain then appears out of seven-colored light, bursts into its own color, and is chained and padlocked when it reaches your Lock Area. The sequence takes no longer than before. The invasion notices are now frameless dark bands, with larger text on phones.",
       "When you lock a card, four iron chains burst from the surrounding stone, cross over the card, and a padlock with a keyhole slams down on them. The chains glow in that card’s color, cracks and sparks fly, and a brief wave of color runs through the gray world. New chain sounds were added too. It takes no longer than before, and repeated locks use a lighter version.",
       "“Switch to Noir?” is now two lines long, with pictures of the black cube and the black First card. Tap “Details” to read the rest. The ranked opponent search, the 2D view tip, bug reports, My deck recipe and the first-time tips are shorter in the same way.",
       "While choosing a card effect, press “Look at the board” to zoom, move and turn the board with two fingers (or the wheel and mouse drag on a computer). Press “Put it back” to return to your choices.",
@@ -105,6 +109,7 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "対戦中、カードや駒が動くたびに画面が一瞬止まることがあったのを直しました",
       "対戦中、2秒ごとに画面がわずかに引っかかることがあったのを直しました",
       "ペットが駒の上を歩いているように見えるのを直しました",
       "スマホを横にしている時、「不具合報告」の画面の文字がつぶれるのを直しました",
@@ -122,6 +127,7 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed brief freezes that could happen whenever cards or pieces moved during a match",
       "Fixed a tiny hitch that could happen every two seconds during a match",
       "Fixed pets appearing to walk on top of pieces",
       "Fixed squashed text in the bug report window on phones held sideways",
@@ -139,10 +145,12 @@ export const CHANGELOG = [
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "【続き1177】盤の3Dの材質は、次の1枚を描いてから捨てる（board-3d.js の drawScene）。描く前に捨てると、three.js が描画プログラムごと消して毎回組み立て直す。",
       "【続き1167】画面に重ねた演出は board-pin.js の pinToBoard でマスに貼り付ける。【続き1168】立体ペットは #piece-pet-layer の小さな canvas へ写す（盤面のキャンバスの中には置かない）。",
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "Board 3D materials are now disposed after the next frame is drawn (drawScene in board-3d.js). Disposing them first made three.js delete and rebuild every shader program.",
       "[1167] Screen-space effects are pinned to cells with pinToBoard (board-pin.js). [1168] 3D pets are copied to small canvases in #piece-pet-layer instead of living inside the board canvas.",
       "[1165] The band is drawn with border-image outset (--so7-band at the end of style.css). Dialog size, position and hit areas are unchanged.",
     ],

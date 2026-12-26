@@ -1298,6 +1298,57 @@ export function scheduleLockForge(ctx, t, volume, step, hitAfterMs) {
   }
 }
 
+// ゲート侵攻の音（続き1177）。石がせり上がる地鳴り → 二度の打撃 → 石が砕けて降る。
+// 録音の「ゲート侵攻」音（playSound("gateInvasion")）は砕ける瞬間に鳴り、これはその前後に重ねる。
+export function playGateBreak(hits, shatterMs) {
+  if (!canPlaySynth()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+  scheduleGateBreak(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.gateInvasion.cssVar), hits, shatterMs);
+}
+export function scheduleGateBreak(ctx, t, volume, hits, shatterMs) {
+  if (volume <= 0) return;
+  const v = volume;
+  // 地鳴り: 低い石のこすれを、せり上がる間だけ
+  for (let i = 0; i < 9; i++) scheduleAirPuff(ctx, t + i * 0.045, (0.1 + i * 0.014) * v, 0.17, 300 + (i % 3) * 170, { type: "bandpass", q: 0.9, hold: true });
+  scheduleWhump(ctx, t + 0.36, 70, 0.2 * v, 0.28); // どすんと収まる
+  hits.forEach((ms, i) => {
+    const h = t + ms / 1000;
+    schedulePartial(ctx, h, 92, (0.26 + i * 0.06) * v, 0.26);
+    schedulePartial(ctx, h, 430, 0.16 * v, 0.09);
+    scheduleAirPuff(ctx, h, 0.3 * v, 0.1, 2400, { type: "bandpass", q: 0.7 }); // ひびの「バキッ」
+    scheduleAirPuff(ctx, h + 0.05, 0.14 * v, 0.07, 3600, { type: "bandpass", q: 1.2 });
+  });
+  const s = t + shatterMs / 1000;
+  scheduleWhump(ctx, s, 58, 0.2 * v, 0.7); // この瞬間は録音の音が主役なので控えめに
+  scheduleAirPuff(ctx, s, 0.22 * v, 0.5, 3200);
+  // 石くずが盤に降る: 1つずつ高さの違う「コツッ」を、だんだんまばらに
+  for (let i = 0; i < 22; i++) {
+    const at = s + 0.32 + 1.0 * (i / 22) ** 1.5 + Math.random() * 0.05;
+    const peak = 0.12 * (1 - i / 26) * v;
+    schedulePartial(ctx, at, 260 + Math.random() * 620, peak, 0.05 + Math.random() * 0.05);
+    scheduleAirPuff(ctx, at, peak * 0.9, 0.05, 1500 + Math.random() * 2400, { type: "bandpass", q: 1.4, hold: true });
+  }
+}
+
+// エターナルカードが表を見せる瞬間の音（続き1177）。色ごとに音の高さが1段ずつ違う。鳴らせたら true。
+export function playEternalDawnSound(step = 1) {
+  if (!canPlaySynth()) return false;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return false;
+  scheduleEternalDawn(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.arrivalEffect.cssVar), step);
+  return true;
+}
+export function scheduleEternalDawn(ctx, t, volume, step) {
+  if (volume <= 0) return;
+  const root = VICTORY_SCALE[Math.max(0, Math.min(6, step - 1))];
+  scheduleAirPuff(ctx, t, 0.2 * volume, 0.42, 5200, { type: "bandpass", q: 0.6 }); // めくれる風
+  const h = t + 0.4; // 表が見える頃
+  scheduleWhump(ctx, h, 98, 0.24 * volume, 0.5);
+  [1, 1.25, 1.5, 2, 3].forEach((r, i) => scheduleBellPartial(ctx, h + i * 0.055, root * r, (0.15 - i * 0.02) * volume, 1.9 - i * 0.15));
+  for (let i = 0; i < 9; i++) scheduleBellPartial(ctx, h + 0.25 + i * 0.09 + Math.random() * 0.04, root * [4, 5, 6][i % 3], 0.022 * volume, 0.5); // きらめき
+}
+
 // 勝利演出：白く弾ける瞬間の一撃（低い衝撃＋高く抜ける残響）。
 export function playVictoryImpact() {
   if (!canPlaySynth()) return;

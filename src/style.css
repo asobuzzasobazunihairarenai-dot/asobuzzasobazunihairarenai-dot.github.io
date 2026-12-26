@@ -6153,6 +6153,10 @@ body.reduce-glow .piece.is-effect-target-piece :is(.piece-face, .piece-glow) {
   letter-spacing: 0.12em;
   color: #e6edf6;
 }
+/* 【続き1177】石の門が砕けた時（0.83秒）に合わせて出す。前に出すと、いちばんの見せ場を幕が隠す */
+#gate-break-overlay.is-after-shatter { z-index: 9998; } /* 降ってくる破片（9997）より手前。文字を隠さない */
+.is-after-shatter .gate-break-flash { animation-delay: 0.83s; }
+.is-after-shatter .gate-break-banner { animation-duration: 1.5s; animation-delay: 1.12s; }
 /* 「ずっと光り続ける演出をやめる」設定では、動きを短くして光を落とす。 */
 body.reduce-glow .gate-break-shock,
 body.reduce-glow .gate-break-crack,
@@ -16193,6 +16197,9 @@ body.is-phone-device .center-reveal-next-btn {
     filter: blur(0.7rem) hue-rotate(360deg);
   }
 }
+/* 【続き1177】後ろに光を敷いた時は、四角い虹のにじみと丸い光はいらない */
+.eternal-reveal-card.has-dawn::before,
+.eternal-reveal-card.has-dawn::after { display: none; }
 .eternal-reveal-card.is-bursting::after {
   content: "";
   position: absolute;
@@ -35206,7 +35213,7 @@ body {
 }
 body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
   #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, #cell-confirm-modal,
-  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, #card-effect-picker-hint, #cpu-step-hint) {
+  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, #card-effect-picker-hint, #cpu-step-hint, .so7-gate-notice) {
   background: none !important;
   border-color: transparent !important;
   border-image: var(--so7-band) 1 0 fill / 1px 0 / 0 var(--so7-band-out) !important;
@@ -35218,7 +35225,7 @@ body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-
 }
 body :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
   #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, #cell-confirm-modal,
-  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal)::after {
+  .hand-effect-option-picker, .declare-colors-modal, .phase-skip-modal, .so7-gate-notice)::after {
   display: none !important; /* 四隅のかぎ（囲う箱が無い） */
 }
 /* 【続き1171】上の案内（「マスを選択してください」）も同じ帯に。はみ出す長さは、右のカードや左の丸いボタンに
@@ -35238,7 +35245,13 @@ body :is(.hand-effect-option-picker, .declare-colors-modal).is-peeking.is-peekin
 /* スマホは窓ごと約2倍に拡大されるので、そのぶん短くしないと端が画面の外で消える */
 body.is-phone-device :is(#contact-confirm-modal, #contact-approval-modal, #touch-action-confirm-modal, #generic-confirm-modal,
   #player-pick-modal, #anytime-interrupt-modal, #resign-confirm-modal, .hand-effect-option-picker, .declare-colors-modal,
-  .phase-skip-modal) { --so7-band-out: 14rem; }
+  .phase-skip-modal, .so7-gate-notice) { --so7-band-out: 14rem; }
+/* 【続き1177】ゲート侵攻の告知。文字色は明暗テーマで変えない（後ろは必ず暗い） */
+body .so7-gate-notice > div:first-of-type { color: #f0d699 !important; font-size: 1.05rem; }
+body .so7-gate-notice > button:last-child { background: rgba(148, 163, 184, 0.28) !important; color: #f6efdc !important; }
+body .so7-gate-notice .gate-invasion-modal-cards { justify-content: center; }
+body .so7-gate-notice :is(.gate-invasion-modal-card-name, .gate-invasion-modal-hidden-note) { color: #cfc6b0 !important; }
+body.is-phone-device .so7-gate-notice { transform: translate(-50%, -50%) scale(var(--center-modal-scale-phone, 1)) !important; }
 /* この2つだけスマホの拡大から漏れていて、字とボタンがとても小さかった */
 body.is-phone-device #resign-confirm-modal { transform: translate(-50%, -50%) scale(var(--center-modal-scale-phone, 1)); }
 body.is-phone-device #anytime-interrupt-modal { transform-origin: 50% 0; transform: translate(-50%, 0) scale(var(--center-modal-scale-phone, 1)); }
