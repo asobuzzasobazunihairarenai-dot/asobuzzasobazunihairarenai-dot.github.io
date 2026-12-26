@@ -34164,6 +34164,8 @@ body.is-phone-device .bug-report-actions {
   text-overflow: ellipsis;
   box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.35);
 }
+/* 【続き1179】スマホでは画面ごと縮むので、この一行が読めない大きさだった（「あと1色！」「〇〇が前へ移動」等） */
+body.is-phone-device .action-ticker { font-size: 1.6rem; top: 5.6rem; }
 .action-ticker.is-in {
   opacity: 1;
   transform: translateX(-50%) translateY(0);

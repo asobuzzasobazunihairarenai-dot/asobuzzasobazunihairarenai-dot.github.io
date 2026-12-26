@@ -11,7 +11,7 @@
 import { getSkinShopItems } from "./piece-skins.js";
 import { getCardBackShopItems } from "./card-back-skins.js";
 import { getPlaymatShopItems } from "./playmat.js";
-import { getBackgroundShopItems } from "./background.js";
+import { getBackgroundShopItems, ONLY_WORLD_BACKGROUND } from "./background.js";
 import { getPetShopItems } from "./pet-skins.js";
 import { getAvatarShopItems } from "./player-identity.js";
 import { isItemUnlocked } from "./online.js";
@@ -32,7 +32,8 @@ export const SHOP_CATEGORIES = [
   { key: "piece-skin", labelKey: "shop.cat.pieceSkin", items: getSkinShopItems() },
   { key: "card-back", labelKey: "shop.cat.cardBack", items: getCardBackShopItems() },
   { key: "playmat", labelKey: "shop.cat.playmat", items: getPlaymatShopItems() },
-  { key: "background", labelKey: "shop.cat.background", items: getBackgroundShopItems() },
+  // 【続き1179】背景は1つだけにしたので、棚ごと出さない（戻す時は background.js の印を変える）
+  ...(ONLY_WORLD_BACKGROUND ? [] : [{ key: "background", labelKey: "shop.cat.background", items: getBackgroundShopItems() }]),
   // ユーザー要望「ペットをショップに。全て有料・初期は未所持・少し高め（500→300）」。
   { key: "pet", labelKey: "shop.cat.pet", items: getPetShopItems() },
   // ユーザー要望「国王アバターはショップで200で有料に」。色アバターは無料のまま、

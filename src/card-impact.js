@@ -1213,3 +1213,130 @@ export function playEternalDawn({ x, y, size, color, flipAt, life }) {
     }
   });
 }
+
+export const REACH_BURST_MS = 1180; // 光がそろって、足りない色が立ち上がる時刻
+
+/**
+ * リーチ（あと1色）になった瞬間（続き1179）。1回だけ・約2秒・進行は止めない。
+ * そろった6つの枠から順に光の柱が立ち、光が**空いている1枠へ**飛び込む → 足りない色の柱が立ちかけて、崩れて消える。
+ * spots: いまの各枠の位置を [{x, y, cell}] で返す関数（ステージ座標。並びは colors と同じ。0番が空いている枠）
+ * colors: 0番が足りない色、1番から先がそろった色（光る順） / strong: false なら2回目以降の短い版
+ * 🔴 柱は最後まで立ち切らせない（7色そろった勝利の見せ場と区別する。「色が戻った」とは見せない）。
+ */
+export function playReachGather({ spots, colors, squash = 0.74, strong = true }) {
+  const base = spots()?.[0];
+  const all = spots();
+  if (!(base?.cell > 4) || all.length !== colors.length) return false;
+  const rel = (p, o) => ({ x: (p.x - o.x) / o.cell, y: (p.y - o.y) / o.cell, k: p.cell / o.cell });
+  const first = all.map((p) => rel(p, base));
+  const reach = (f) => Math.max(0, ...first.map(f));
+  const box = [reach((p) => Math.abs(p.x)) + 1.6, reach((p) => -p.y) + 4.1, reach((p) => p.y) + 1.5];
+  const burst = strong ? REACH_BURST_MS : 260;
+  const n = colors.length - 1;
+  const fly = 470;
+  const step = (burst - fly - 60) / Math.max(1, n - 1);
+  const missing = colors[0];
+  const motes = Array.from({ length: strong ? 46 : 18 }, () => ({ a: rnd(0, TAU), r: rnd(0.1, 0.5), v: rnd(1.2, 3.6), out: rnd(0.2, 1.1), s: rnd(0.05, 0.13), life: rnd(0.35, 0.72) }));
+  const shards = Array.from({ length: 13 }, (_, i) => ({ h: i / 13, x: rnd(-0.12, 0.12), v: rnd(-0.9, 0.9), w: rnd(0.1, 0.24), at: rnd(0, 0.16) }));
+  const life = burst + (strong ? 820 : 640);
+  const area = box[0] * (box[1] + box[2]) * base.cell * base.cell; // 横に長いので、大きすぎる時は細かさを落とす
+  stage({ x: base.x, y: base.y, cell: base.cell, squash, box, life, sharp: area > 180000 ? 0.6 : 0.85, track: () => spots()?.[0] }, (ctx, ms, onBoard, upright) => {
+    const now = spots();
+    const at = now?.length === colors.length ? now.map((p) => rel(p, now[0])) : first; // カメラが動いても枠から離れない
+    upright();
+    ctx.globalCompositeOperation = "lighter";
+    const got = [];
+    if (strong) {
+      for (let i = 1; i <= n; i++) {
+        const t = ms - (i - 1) * step;
+        if (t <= 0) continue;
+        const s = at[i];
+        // 枠から立つ光の柱（すぐ細くなって消える）
+        const up = 1 - (1 - clamp01(t / 170)) ** 3;
+        const off = clamp01(1 - (t - 120) / 520);
+        if (off > 0) {
+          ctx.globalAlpha = 0.9 * off * Math.min(1, t / 60);
+          put(ctx, glow(colors[i]), s.x, s.y, 1.7 * s.k);
+          put(ctx, glow(colors[i]), s.x, s.y - 0.85 * up, 0.42 * off + 0.1, 2.9 * up);
+          ctx.globalAlpha = 0.85 * off * off;
+          put(ctx, glow("#ffffff"), s.x, s.y - 0.55 * up, 0.16, 1.9 * up);
+        }
+        // 空いた枠へ飛ぶ光。高く弧を描いて、最後に加速する
+        const q = clamp01((t - 60) / fly);
+        if (q > 0 && q < 1) {
+          const arc = (u) => {
+            const e = u * u * (1.6 - 0.6 * u);
+            return [s.x * (1 - e), s.y * (1 - e) - Math.sin(Math.PI * u) * (0.75 + Math.abs(s.x) * 0.12)];
+          };
+          const line = [0, 1, 2, 3, 4, 5].map((k) => arc(Math.max(0, q - 0.26 * (1 - k / 5))));
+          for (const [style, w, a] of [[colors[i], 0.2, 0.6], ["#ffffff", 0.06, 0.95]]) {
+            ctx.strokeStyle = style;
+            for (let k = 1; k <= 5; k++) {
+              ctx.globalAlpha = a * (k / 5) ** 1.5;
+              ctx.lineWidth = w * (k / 5);
+              ctx.beginPath();
+              ctx.moveTo(...line[k - 1]);
+              ctx.lineTo(...line[k]);
+              ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 1;
+          put(ctx, glow(colors[i]), ...line[5], 0.75);
+        } else if (q >= 1) got.push([colors[i], t - 60 - fly]);
+      }
+    }
+    // 空いた枠のまわりを、届いた光が回って待つ
+    const after = ms - burst;
+    if (after < 0) {
+      got.forEach(([c, age], i) => {
+        const a = (TAU * i) / n + ms / 210;
+        const r = 0.62 - 0.4 * clamp01(1 + after / 200);
+        ctx.globalAlpha = 0.95;
+        put(ctx, glow(c), Math.cos(a) * r, Math.sin(a) * r * squash, 0.5);
+        ctx.globalAlpha = clamp01(1 - age / 260) * 0.9;
+        put(ctx, glow("#ffffff"), 0, 0, 1.3);
+      });
+      ctx.globalAlpha = (got.length / Math.max(1, n)) * 0.6;
+      put(ctx, glow(missing), 0, 0, 1.5);
+      return;
+    }
+    const flash = clamp01(1 - after / 240);
+    const cool = clamp01(1 - after / (life - burst));
+    onBoard();
+    for (let k = 0; k < 2; k++) {
+      const p = (after - k * 110) / 620;
+      drawRing(ctx, p, 0.4 + (1 - (1 - p) ** 3) * (strong ? 1.7 : 1.1), k ? "#ffffff" : missing, 0.05, 1);
+    }
+    upright();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = flash;
+    put(ctx, glow("#ffffff"), 0, 0, 2.6);
+    ctx.globalAlpha = cool * 0.95;
+    put(ctx, glow(missing), 0, 0, 2.6);
+    put(ctx, glow(missing), 0, 0, 1.5);
+    // 足りない色の柱: 立ちかけて、途中で切れ切れに崩れる
+    const rise = 1 - (1 - clamp01(after / 210)) ** 3;
+    const crack = clamp01((after - 230) / 420);
+    const tall = strong ? 3.5 : 1.9;
+    if (crack === 0) {
+      ctx.globalAlpha = 0.95;
+      for (const w of [1.5, 0.95, 0.6]) put(ctx, glow(missing), 0, -tall * 0.47 * rise, w, tall * 1.25 * rise); // 足りない色をはっきり見せる
+      ctx.globalAlpha = 0.6;
+      put(ctx, glow("#ffffff"), 0, -tall * 0.36 * rise, 0.13, tall * 0.8 * rise);
+    } else {
+      for (const d of shards) {
+        const q = clamp01((crack - d.at) / (1 - d.at));
+        ctx.globalAlpha = (1 - q) ** 1.5 * 0.95;
+        for (const w of [4.6, 2.6]) put(ctx, glow(missing), d.x + d.v * q * 0.7, -tall * d.h + q * q * 0.8, d.w * w * (1 - q * 0.4), 0.66 * (1 - q * 0.6));
+      }
+    }
+    for (const m of thin(motes)) {
+      const q = after / 1000 / m.life;
+      if (q >= 1) continue;
+      const r = m.r + m.out * q;
+      ctx.globalAlpha = (1 - q) * 0.95;
+      put(ctx, glow(missing), Math.cos(m.a) * r, Math.sin(m.a) * r * squash - m.v * q * (1 - q * 0.45), m.s * (1.6 - q));
+    }
+  });
+  return true;
+}

@@ -306,7 +306,7 @@ import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js"
 import { isLockColorVisible } from "./lock-color.js";
 import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
-import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash } from "./card-impact.js";
+import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash, playReachGather, REACH_BURST_MS } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
 import { rectCenter, flyGhost } from "./ghost-flight.js";
 import { showCardArrivalModal, hideCardArrivalModalImmediately } from "./card-arrival.js";
@@ -549,6 +549,7 @@ import {
   playLockForge,
   playGateBreak,
   playEternalDawnSound,
+  playReachRise,
   getDecodedSoundInfo,
 } from "./sound.js";
 import { initScreenWakeLock } from "./wake-lock.js";
@@ -18627,8 +18628,41 @@ subscribe(() => {
 // ⚠ 呼吸の光は**1ミリも触っていない**（ずっと続く控えめな表示はあちらの役目）。
 // ⚠ 数え方は `getLockedCount`（続き1083 の葉が正）＝無色・ノワール・呪いの枠の1枚目を
 //   外した正しい色数。ここで自分で数えると、CPU が同じ所で3回間違えたのと同じ轍を踏む。
+// 【続き1179】リーチの見せ場。そろった6枠の光が、空いた1枠へ飛び込む（card-impact.js の playReachGather）。
+// ⚠ **待たせない**: withBoardAnimation で包まない（進行もタイマーも今までどおり動く）。
+// ⚠ 奪われてから戻った時（同じ対局で2回目以降）は短い版。出したら true。
+const リーチを見せた席 = new Set();
+function playReachScene(seat) {
+  if (isArrivalEffectDisabled() || document.body.classList.contains("diagnostic-flatten-3d")) return false;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  try {
+    const side = SEAT_TO_SIDE[seat];
+    const 空き = COLORS.findIndex((_, i) => !isColorSlotStillFilled(seat, i));
+    if (!side || 空き < 0) return false;
+    const 並び = [空き, ...COLORS.map((_, i) => i).filter((i) => i !== 空き).sort((a, b) => Math.abs(b - 空き) - Math.abs(a - 空き))];
+    const spots = () => {
+      const list = 並び.map((index) => boardSpot({ zone: "lock", side, index }));
+      return list.every(Boolean) ? list : [];
+    };
+    const rect = findLocationElement(document.getElementById("game-table"), { zone: "lock", side, index: 空き })?.getBoundingClientRect();
+    if (!rect || spots().length === 0) return false;
+    const strong = !リーチを見せた席.has(seat);
+    if (!playReachGather({ spots, colors: 並び.map((i) => impactColors(COLORS[i])[0]), squash: impactSquash(rect), strong })) return false;
+    リーチを見せた席.add(seat);
+    playReachRise({ burstMs: strong ? REACH_BURST_MS : 260, strong });
+    return strong ? REACH_BURST_MS : 260;
+  } catch (err) {
+    console.warn("リーチの光を出せなかった", err); // 飾りなので、対局は止めない
+    return false;
+  }
+}
+// ⓘ 使っていない: 実測の台からリーチの見せ場だけを起こす口（アプリからは呼ばない）。
+export function debugReachScene(seat) {
+  return playReachScene(seat);
+}
 let 前のリーチ = null;
 subscribe(() => {
+  if (!getState().turnPlayer) リーチを見せた席.clear(); // 次の対局では、また最初から見せる
   const いま = new Set();
   for (const seat of SEAT_ORDER) {
     if (getLockedCount(seat) === COLORS.length - 1) いま.add(seat);
@@ -18640,10 +18674,18 @@ subscribe(() => {
   const 自分 = getSelfSeat();
   for (const seat of いま) {
     if (前.has(seat)) continue; // もうリーチだった人は数えない
-    showActionTicker(
-      seat === 自分 ? t("game.ticker.oneAwaySelf") : t("game.ticker.oneAway", { name: getPlayerName(seat) }),
-      2600
-    );
+    void (async () => {
+      // ロックの演出（鎖と錠前）が終わってから。その間に奪われた・勝負がついた時は出さない。
+      await wait(120);
+      await waitForBoardAnimation(4000);
+      if (getLockedCount(seat) !== COLORS.length - 1 || hasAnyoneWon() || getState().pendingFinalLock) return;
+      const 立ち上がり = playReachScene(seat);
+      if (立ち上がり) await wait(立ち上がり); // 一行は、光がそろう瞬間に合わせる
+      showActionTicker(
+        seat === 自分 ? t("game.ticker.oneAwaySelf") : t("game.ticker.oneAway", { name: getPlayerName(seat) }),
+        2600
+      );
+    })();
   }
 });
 

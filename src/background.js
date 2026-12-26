@@ -31,6 +31,18 @@ export const BACKGROUND_OPTIONS = [
   { id: "3", labelKey: "bg.n", labelParams: { n: 3 }, path: "assets/backgrounds/3.webp", hidden: true },
 ];
 
+// 🔴【続き1179】**背景は「色を失った世界」だけにする**（ユーザー指示 2026-12-26「背景設定している
+//   ユーザー達も強制的にこの3D背景に…一旦他の背景はラインナップから一旦なくそう！持ち物からも非表示」）。
+//   「一旦」なので、消さずに**ここ1つで隠している**。false に戻せば、ほかの背景とショップの棚が全部戻る。
+//   ⚠ **変える入口（マイページ・左下・右クリック）は残す**（同日の続き「後々変えれるようにするから、
+//     マイページで変更できるようにはしておいて」）。選択画面には、いま選べる1種類だけが並ぶ。
+// ⚠ アカウントに保存された選択（background_id）と購入の記録には**触らない**＝戻した時に、その人が
+//   選んでいた背景と買った背景がそのまま戻る。
+export const ONLY_WORLD_BACKGROUND = true;
+function isBackgroundOffered(option) {
+  return !option.hidden && (!ONLY_WORLD_BACKGROUND || option.world);
+}
+
 // 【2026-12-25・続き1155】**既定を暗い方（背景1）にした。** 明るい灰色の石畳だと盤と明るさが
 // ほぼ同じで、盤が浮かず色も負けていた（実測の絵で確認）。1-hq の方が綺麗だが **2.5MB ＝他の
 // 10〜15倍**あるので、既定には軽い方（167KB・ほぼ同じ構図）を置く。
@@ -79,7 +91,7 @@ export function backgroundLabel(option) {
   return option?.labelKey ? t(option.labelKey, option.labelParams || {}) : option?.label || "";
 }
 export function getBackgroundShopItems() {
-  return BACKGROUND_OPTIONS.filter((b) => !b.hidden).map((b) => ({
+  return BACKGROUND_OPTIONS.filter(isBackgroundOffered).map((b) => ({
     itemKey: `background:${b.id}`,
     label: backgroundLabel(b),
     cost: getBackgroundCost(b.id),
@@ -90,6 +102,7 @@ export function getBackgroundShopItems() {
 // ログイン直後、アカウントに保存済みの選択を読み込んで適用する時にも使う
 // （online.jsのloadMyPreferences経由、registerAppearanceApplier参照）。
 export function setSelectedBackgroundId(id) {
+  if (ONLY_WORLD_BACKGROUND) return; // 前に選んだ背景が届いても、いまは切り替えない
   if (!BACKGROUND_OPTIONS.some((b) => b.id === id)) return;
   selectedBackgroundId = id;
   applyBackgroundTone();
@@ -123,7 +136,7 @@ export function openBackgroundPicker() {
   const grid = document.createElement("div");
   grid.className = "piece-skin-modal-grid";
   for (const option of BACKGROUND_OPTIONS) {
-    if (option.hidden) continue; // 上記 id:"3"（gray と同じ絵）
+    if (!isBackgroundOffered(option)) continue;
     const swatch = document.createElement("button");
     swatch.className = "piece-skin-swatch";
     if (selectedBackgroundId === option.id) swatch.classList.add("is-selected");
@@ -151,7 +164,8 @@ export function openBackgroundPicker() {
         return;
       }
       setSelectedBackgroundId(option.id);
-      saveMyPreference({ background_id: option.id }).catch((err) => console.error("saveMyPreference failed", err));
+      // 1種類しか無い間は保存しない（ほかの背景を戻した時に、前の選択が消えていないように）
+      if (!ONLY_WORLD_BACKGROUND) saveMyPreference({ background_id: option.id }).catch((err) => console.error("saveMyPreference failed", err));
       close();
     });
     grid.appendChild(swatch);
@@ -160,6 +174,12 @@ export function openBackgroundPicker() {
   modal.appendChild(createModalCloseX(close));
   modal.appendChild(title);
   modal.appendChild(grid);
+  if (ONLY_WORLD_BACKGROUND) {
+    const note = document.createElement("p");
+    note.className = "background-picker-note";
+    note.textContent = t("bg.onlyOne");
+    modal.appendChild(note);
+  }
   document.body.appendChild(backdrop);
   document.body.appendChild(modal);
 }

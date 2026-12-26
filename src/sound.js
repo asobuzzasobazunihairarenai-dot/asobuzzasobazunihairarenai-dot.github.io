@@ -1349,6 +1349,29 @@ export function scheduleEternalDawn(ctx, t, volume, step) {
   for (let i = 0; i < 9; i++) scheduleBellPartial(ctx, h + 0.25 + i * 0.09 + Math.random() * 0.04, root * [4, 5, 6][i % 3], 0.022 * volume, 0.5); // きらめき
 }
 
+// リーチになった瞬間の音（続き1179）。6つの光が順に届く鈴（ひとつずつ高く）→ burstMs で低い一撃と、
+// **わざと解決しない和音**（7音目が鳴らないまま消える＝あと1色）。音量は「ロック」の設定に従う。
+export function playReachRise({ burstMs = 1180, strong = true } = {}) {
+  if (!canPlaySynth()) return false;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return false;
+  scheduleReachRise(ctx, ctx.currentTime + 0.01, masterVolume * getPerSoundVolume(SOUND_DEFS.lock.cssVar), burstMs / 1000, strong);
+  return true;
+}
+export function scheduleReachRise(ctx, t, volume, burst, strong = true) {
+  if (volume <= 0) return;
+  if (strong) {
+    for (let i = 0; i < 6; i++) {
+      const at = t + 0.5 + ((burst - 0.56) * i) / 6;
+      scheduleBellPartial(ctx, at, VICTORY_SCALE[i], (0.07 + i * 0.012) * volume, 0.55);
+      scheduleBellPartial(ctx, at, VICTORY_SCALE[i] * 2, 0.03 * volume, 0.35);
+    }
+    scheduleAirPuff(ctx, t + burst - 0.42, 0.13 * volume, 0.42, 3200, { type: "bandpass", q: 0.7 }); // 吸い込まれる
+  }
+  scheduleWhump(ctx, t + burst, 82, (strong ? 0.3 : 0.18) * volume, 0.5);
+  [523.25, 783.99, 880, 987.77].forEach((f, i) => scheduleBellPartial(ctx, t + burst + i * 0.018, f, (0.12 - i * 0.015) * volume, 1.3));
+}
+
 // 勝利演出：白く弾ける瞬間の一撃（低い衝撃＋高く抜ける残響）。
 export function playVictoryImpact() {
   if (!canPlaySynth()) return;

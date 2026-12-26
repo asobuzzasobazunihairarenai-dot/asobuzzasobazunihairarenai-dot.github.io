@@ -57,6 +57,8 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "あと1色になった瞬間に、6つの光が最後の枠へ集まる演出が入りました",
+      "盤のまわりの背景が、全員「色を失った世界」になりました",
       "ゲート侵攻の成功が、石の門が砕け散る演出になりました",
       "ロックの瞬間が、鎖と錠前の演出になりました",
       "長い説明を短くし、続きは「ⓘ 詳しく」に畳みました",
@@ -70,6 +72,8 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "When you are one color away, six lights now race to your last empty slot",
+      "Everyone now plays in the “Colorless World” background",
       "A successful gate invasion now shatters a stone gate",
       "Locking a card now binds it with chains and a padlock",
       "Long explanations are now short, with the rest under “Details”",
@@ -83,6 +87,8 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "6色目をロックすると、そろった6つの枠から順に光が立ち、残った1つの枠へ飛び込みます。足りない色の光の柱が立ち上がりかけて、崩れて消えます。約2秒で、その間も対戦は止まりません。相手があと1色になった時も同じように見えるので、見逃しにくくなります。専用の音も鳴ります。",
+      "背景を「色を失った世界」の1つにそろえました。別の背景を選んでいた方も、この背景に変わります。マイページの背景の欄はそのままですが、いま選べるのはこの1種類です。買った背景の記録は消えていません。",
       "ゲート侵攻が決まると、相手の紋が光る石の門が盤からせり上がり、二度の打撃でひびから光が漏れて、砕け散ります。かけらは盤の上に降り、専用の音も鳴ります。続いて獲得するエターナルカードは、7色の光の中から、そのカードの色の光を放って現れ、ロックエリアに着くと鎖と錠前で留められます。侵攻の流れの長さは変わっていません。侵攻の告知も、枠のない暗い帯になり、スマホで字が大きくなりました。",
       "カードをロックすると、まわりの石から4本の鉄の鎖が飛び出してカードの上で交わり、鍵穴のついた錠前がガシャンと打ち付けられます。鎖はその色に赤熱し、ひびと火花が走り、灰色の世界にも一瞬だけ色の波が広がります。鎖の音も新しく付けました。かかる時間は今までと同じで、続けてロックした時は2回目から控えめになります。",
       "「ノワールに切り替えますか？」の長い文を2行にして、黒いキューブと黒のファーストカードの絵を載せました。続きは「ⓘ 詳しく」を押すと開きます。ランク戦の相手探し・2D表示の案内・不具合報告・マイ山札・初めて遊ぶ時の案内なども、同じように短くしました。",
@@ -96,6 +102,8 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "When you lock your sixth color, light rises from each of your six filled slots in turn and flies into the one that is still empty. A pillar in the missing color begins to rise, then crumbles away. It takes about two seconds and the match does not stop. You will see it for your opponents too, so it is harder to miss when someone is close to winning. New sounds were added as well.",
+      "There is now a single background, “Colorless World”. If you had chosen another one, it has been switched. The background setting is still on My Page, but this is the only choice for now. Your record of purchased backgrounds has not been deleted.",
       "When a gate invasion succeeds, a stone gate glowing with the defender’s crest rises from the board, takes two heavy blows that leak light through its cracks, and shatters. The pieces rain down on the board, with new sounds. The Eternal Card you gain then appears out of seven-colored light, bursts into its own color, and is chained and padlocked when it reaches your Lock Area. The sequence takes no longer than before. The invasion notices are now frameless dark bands, with larger text on phones.",
       "When you lock a card, four iron chains burst from the surrounding stone, cross over the card, and a padlock with a keyhole slams down on them. The chains glow in that card’s color, cracks and sparks fly, and a brief wave of color runs through the gray world. New chain sounds were added too. It takes no longer than before, and repeated locks use a lighter version.",
       "“Switch to Noir?” is now two lines long, with pictures of the black cube and the black First card. Tap “Details” to read the rest. The ranked opponent search, the 2D view tip, bug reports, My deck recipe and the first-time tips are shorter in the same way.",
@@ -109,6 +117,7 @@ export const CHANGELOG = [
       "Short questions during a match (use this card?, choose this space?, picking a player, declaring colors, confirming contact and more) no longer sit in a white box. They appear on a dark band that fades out on both sides, so they blend with the board and stay easy to read.",
     ],
     fixes: [
+      "スマホで、「〇〇はあと1色」などの一行が小さすぎるのを直しました",
       "オンライン対戦の始まりで、配る前のカードが一度に全部見えてしまうことがあったのを直しました",
       "オンライン対戦で、相手が宣言した色の表示が次のターンまで残ることがあったのを直しました",
       "「〇〇のターン」より先に次のフェイズの案内が出たり、重なって読めなくなったりするのを直しました",
@@ -135,6 +144,7 @@ export const CHANGELOG = [
       "一部の画面で、カードの角がまだ丸かったのを直しました",
     ],
     fixesEn: [
+      "Fixed one-line notices such as “one colour away” being too small on phones",
       "Fixed all cards sometimes appearing at once before being dealt at the start of an online match",
       "Fixed an opponent’s declared colors sometimes staying on screen until the next turn in online matches",
       "Fixed phase banners appearing before, or on top of, the “turn” announcement",
@@ -161,12 +171,14 @@ export const CHANGELOG = [
       "Fixed cards still having rounded corners on some screens",
     ],
     devItems: [
+      "背景は background.js の ONLY_WORLD_BACKGROUND の1か所で隠している（false で全部戻る）。リーチの見せ場は card-impact.js の playReachGather。対戦の進行は待たせない。",
       "【続き1178】ターンが変わった瞬間にフェイズの開始を止める（main.js の holdPhaseForTurnAnnounce。上限つき）。配っている間の描き直しは setup-animation.js の shouldHoldRenderForDealing が待たせる。",
       "【続き1177】盤の3Dの材質は、次の1枚を描いてから捨てる（board-3d.js の drawScene）。描く前に捨てると、three.js が描画プログラムごと消して毎回組み立て直す。",
       "【続き1167】画面に重ねた演出は board-pin.js の pinToBoard でマスに貼り付ける。【続き1168】立体ペットは #piece-pet-layer の小さな canvas へ写す（盤面のキャンバスの中には置かない）。",
       "【続き1165】帯は border-image の outset で描く（style.css 末尾の --so7-band）。箱の大きさ・位置・当たり判定は変えていない。",
     ],
     devItemsEn: [
+      "Backgrounds are hidden by one flag, ONLY_WORLD_BACKGROUND in background.js. The one-away scene is playReachGather in card-impact.js and never blocks the match.",
       "[1178] Phase start is held from the moment the turn changes (holdPhaseForTurnAnnounce in main.js, with a time limit). Redraws while dealing are held by shouldHoldRenderForDealing in setup-animation.js.",
       "Board 3D materials are now disposed after the next frame is drawn (drawScene in board-3d.js). Disposing them first made three.js delete and rebuild every shader program.",
       "[1167] Screen-space effects are pinned to cells with pinToBoard (board-pin.js). [1168] 3D pets are copied to small canvases in #piece-pet-layer instead of living inside the board canvas.",
