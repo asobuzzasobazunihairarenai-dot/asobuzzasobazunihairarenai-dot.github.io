@@ -493,7 +493,7 @@ const GROUPS = [
       { key: "--sound-volume-victory-title", label: "勝利: あなたの勝ち", unit: "%", min: 0, max: 100, step: 5, default: 45 },
       // 【#440・2026-11-03】ゲート侵攻成功（既定値の根拠は style.css の同名の変数のコメント）。
       { key: "--sound-volume-gate-invasion", label: "ゲート侵攻成功", unit: "%", min: 0, max: 100, step: 5, default: 85 },
-      { key: "--sound-volume-scene", label: "見せ場（防いだ・割り込み・対戦紹介・あと1色）", unit: "%", min: 0, max: 100, step: 5, default: 80 },
+      { key: "--sound-volume-scene", label: "見せ場（防いだ・割り込み・対戦紹介・あと1色・覚醒）", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       // ユーザー要望「『勝利時.mp3』をBGMフォルダへ移した。音量調整ではBGMとして
       // 扱ってほしい」への対応で、専用のCSS変数（-bgm接尾辞、オープニングBGMと
       // 同じ命名規則）に切り替えた（sound.jsのplayVictoryBgm参照）。

@@ -361,6 +361,7 @@ const SOUND_DEFS = {
   shieldBlock: { path: "assets/sounds/shield-block.mp3", cssVar: "--sound-volume-scene" },
   timeStop: { path: "assets/sounds/time-stop.mp3", cssVar: "--sound-volume-scene" },
   versusClash: { path: "assets/sounds/versus-clash.mp3", cssVar: "--sound-volume-scene" },
+  awakenAura: { path: "assets/sounds/awaken-aura.mp3", cssVar: "--sound-volume-scene" },
 };
 
 // オープニングBGM（ユーザー提供、音声/BGM/オープニング.mp3）。効果音(playSound)と違い
@@ -1276,7 +1277,7 @@ const SCENE_SOUNDS = {
   reach: { name: "matchPoint", lead: 535 }, // だんだん高まって、光がそろう瞬間に山が来る
   lockSnap: { name: "lock", rate: 0.8 },
   shadow: { name: "cardDraw", rate: 0.8 },
-  faceCut: { name: "victoryPulse", rate: 0.8 },
+  faceCut: { name: "awakenAura", lead: 100 }, // 覚醒・激昂。オーラが立ちのぼる音（ユーザー選択・続き1191）
   versus: { name: "versusClash", lead: 140 },
   shield: { name: "shieldBlock" },
   timeStop: { name: "timeStop", lead: 260 },

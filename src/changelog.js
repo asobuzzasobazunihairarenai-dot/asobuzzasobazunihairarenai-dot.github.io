@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-26",
     summary: [
+      "覚醒と激昂の音が新しくなりました",
       "「あと1色！」と、ゲートの光の門が破れる音を新しくしました",
       "ゲート侵攻の門が、キューブの光のオーラでできた門になりました",
       "見せ場の音を5つ新しくしました",
@@ -85,6 +86,7 @@ export const CHANGELOG = [
       "対戦中の「使いますか？」などの問いが、枠のない暗い帯になりました",
     ],
     summaryEn: [
+      "New sound when a player awakens or becomes enraged",
       "New sounds for \"One color to go!\" and for the gate of light breaking",
       "The gate in a Gate Invasion is now made of your cube's glowing aura",
       "Five big moments have new sound effects",
@@ -113,6 +115,7 @@ export const CHANGELOG = [
       "In-match questions now appear on a dark, frameless band",
     ],
     items: [
+      "ロックが4色・6色そろって顔が大きく出る瞬間に、オーラが立ちのぼるような音が鳴るようになりました。",
       "6色そろって残り1色になった時は、だんだん高まって、光がそろう瞬間に一撃が来る音になりました。ゲートの光の門が破れる時は、光がはじけて散っていく音になりました。",
       "ゲートに侵攻すると、守る人のキューブと同じ色の光が湯気のように立ちのぼって門の形になり、真ん中にキューブの紋章が浮かびます。2度打たれて光が漏れ、破れると色のついた湯気になって散っていきます。",
       "ロックした時の鎖、ゲートが破れる時、「防いだ！」、割り込みのカードが出る時、対戦カードの紹介の音を、新しく作った音に入れ替えました。どれも絵がぶつかる瞬間に音の山が来るように合わせてあります。",
@@ -141,6 +144,7 @@ export const CHANGELOG = [
       "対戦中に出る短い質問（使いますか？・このマスでいいですか？・相手を選ぶ・色の宣言・接触の確認など）から白い箱をなくし、左右がすっと消えていく暗い帯の上に出すようにしました。後ろの盤面となじみ、文字もはっきり読めます。",
     ],
     itemsEn: [
+      "When a player locks 4 or 6 colors and their face fills the screen, you now hear an aura surging upward.",
       "When you are one color away from winning, the sound now builds up and lands exactly as the lights come together. When a gate of light breaks, you hear it burst and scatter.",
       "When a gate is invaded, light in the defender's cube color rises like steam and takes the shape of a gate, with the cube's crest glowing in the middle. It is struck twice, light leaks through, and it breaks apart into drifting colored mist.",
       "The chains of a lock, a gate breaking, a blocked attack, an interrupt card and the match introduction all have newly made sounds, timed to peak at the moment of impact.",
