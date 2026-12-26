@@ -318,7 +318,7 @@ function runBonusFor(attacker, defender, done) {
   };
   if (演出の待ち > 0) setTimeout(次の段へ, 演出の待ち);
   else {
-    try { playSound("gateInvasion"); } catch (err) { console.error("gateInvasion sound failed", err); }
+    try { playSound("gateBreak"); } catch (err) { console.error("gateBreak sound failed", err); }
     次の段へ();
   }
 }

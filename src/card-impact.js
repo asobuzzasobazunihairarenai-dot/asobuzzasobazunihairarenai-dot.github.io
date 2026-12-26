@@ -104,7 +104,6 @@ const glow = (color) =>
 (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 4000)))(() => {
   [0, 1, 2].forEach((i) => smoke(i));
   loadCrest();
-  loadGate();
 }, { timeout: 8000 }); // timeout が無いと、忙しい画面では一度も呼ばれない
 
 // 札の縁から外へ走る折れ線。盤の平面の上の座標（1.0＝マスの幅）で持つ。
@@ -886,151 +885,271 @@ export function playShuffleAura({ x, y, cell, squash = 0.74, colors, from, whirl
   });
 }
 
-// ---- ゲート侵攻（続き1177）----
-// 門の絵は tools/make-gate.py が描いたもの（1枚目＝石の門 / 2枚目＝彫り込みの線だけ。守る側の色を掛けて使う）。
-const gateArt = { stone: new Image(), rune: new Image() };
-function loadGate() {
-  if (gateArt.stone.src) return;
-  gateArt.stone.src = new URL("../assets/world/gate.webp", import.meta.url).href;
-  gateArt.rune.src = new URL("../assets/world/gate-rune.webp", import.meta.url).href;
+// ---- ゲート侵攻（続き1177・1188）----
+// 門は石ではなく、**守る人のキューブの力が光の湯気になって形をとったもの**（ユーザー指定・続き1188）。
+// 色は守る人のキューブの色。真ん中に、そのキューブの紋章が浮かぶ（呼ぶ側が mark で渡す）。
+// 以前の石の門の絵（assets/world/gate.webp / gate-rune.webp）は、古い版を持つ端末のために置いてある。
+const GATE_H = 2.2; // 門の高さ（マス何個ぶん）
+const GATE_R = 0.98; // 柱の芯までの幅（真ん中から）
+const GATE_BOX = 3.4; // 門を描く下絵の一辺（マス何個ぶん。地面は下から GATE_LOW の所）
+const GATE_LOW = 0.25;
+/** 打つ時刻と破れる時刻（ミリ秒）。音も同じ値を使う */
+export const GATE_HITS = [780, 960];
+export const GATE_SHATTER_MS = 1150;
+
+// 門の輪郭の上の点。q=0 が左の柱の足元、0.5 が頂上、1 が右の柱の足元。返すのは [横, 高さ]
+const GATE_POST = GATE_H - GATE_R; // 柱のまっすぐな所の高さ
+const GATE_LINE = 2 * GATE_POST + Math.PI * GATE_R; // 輪郭の長さ
+function gateEdge(q, r = GATE_R) {
+  const s = q * GATE_LINE;
+  if (s < GATE_POST) return [-r, s];
+  if (s > GATE_LINE - GATE_POST) return [r, GATE_LINE - s];
+  const a = Math.PI - (s - GATE_POST) / GATE_R;
+  return [Math.cos(a) * r, GATE_POST + Math.sin(a) * r];
 }
-const gateRune = (color) =>
-  sprite(`gateRune${color}`, 320, (g, n) => {
-    g.drawImage(gateArt.rune, 0, 0, n, n);
+function gatePath(g, r) {
+  g.beginPath();
+  g.moveTo(-r, 0);
+  g.lineTo(-r, GATE_POST);
+  g.arc(0, GATE_POST, r, Math.PI, 0, true);
+  g.lineTo(r, 0);
+}
+const gateSpace = (g, n) => g.setTransform(n / GATE_BOX, 0, 0, -n / GATE_BOX, n / 2, n * (1 - GATE_LOW / GATE_BOX)); // 高さは上が正
+// 立ちのぼる湯気の地模様（縦に長い筋。上下も左右もつながるので、流し続けられる）
+const vapor = (color) =>
+  sprite(`vapor${color}`, 128, (g, n) => {
+    const grid = Array.from({ length: 256 }, Math.random);
+    const at = (x, y, w, h) => grid[(((y % h) + h) % h) * 16 + (((x % w) + w) % w)];
+    const noise = (x, y, w, h) => {
+      const xi = Math.floor(x), yi = Math.floor(y);
+      let u = x - xi, v = y - yi;
+      u = u * u * (3 - 2 * u);
+      v = v * v * (3 - 2 * v);
+      return (at(xi, yi, w, h) * (1 - u) + at(xi + 1, yi, w, h) * u) * (1 - v) + (at(xi, yi + 1, w, h) * (1 - u) + at(xi + 1, yi + 1, w, h) * u) * v;
+    };
+    const img = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const bend = Math.sin((y / n) * TAU) * 5;
+        const f = noise(((x + bend) / n) * 8, (y / n) * 3, 8, 3) * 0.6 + noise(((x - bend) / n) * 16, (y / n) * 6, 16, 6) * 0.4;
+        img.data[(y * n + x) * 4 + 3] = 255 * clamp01((f - 0.18) * 1.35);
+      }
+    }
+    g.putImageData(img, 0, 0);
     g.globalCompositeOperation = "source-in";
     g.fillStyle = color;
     g.fillRect(0, 0, n, n);
   });
-const GATE_W = 2.7; // 門の絵の幅（マス何個ぶん）
-const GATE_FOOT = 0.8; // 絵の中で地面に当たる高さ（上から）
-/** 打つ時刻と砕ける時刻（ミリ秒）。音（sound.js の playGateBreak）も同じ値を使う */
-export const GATE_HITS = [470, 650];
-export const GATE_SHATTER_MS = 830;
-
-// 門の絵を、すき間なく並ぶ不ぞろいの多角形に割る（座標は 0〜1）。中身が無い所は捨てる。
-function cutGate() {
-  const n = 6;
-  const probe = document.createElement("canvas");
-  probe.width = probe.height = n;
-  const g = probe.getContext("2d", { willReadFrequently: true });
-  g.drawImage(gateArt.stone, 0, 0, n, n);
-  const alpha = g.getImageData(0, 0, n, n).data;
-  probe.width = probe.height = 0;
-  const grid = Array.from({ length: n + 1 }, (_, y) =>
-    Array.from({ length: n + 1 }, (_, x) => [(x + (x % n ? rnd(-0.33, 0.33) : 0)) / n, (y + (y % n ? rnd(-0.33, 0.33) : 0)) / n]));
-  const out = [];
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const solid = alpha[(y * n + x) * 4 + 3];
-      if (solid < 24) continue;
-      const q = [grid[y][x], grid[y][x + 1], grid[y + 1][x + 1], grid[y + 1][x]];
-      // 四角のままだと「切り分けた絵」に見えるので、半分は斜めに2つへ割る
-      const parts = Math.random() < 0.55 ? (Math.random() < 0.5 ? [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] : [[q[0], q[1], q[3]], [q[1], q[2], q[3]]]) : [q];
-      for (const pts of parts) {
-        const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
-        const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-        out.push({ pts, cx, cy, solid: solid > 215 });
-      }
+// 門の形の型紙（扉はうすく、柱と弓なりの所は濃く、ふちはぼける）
+const gateMask = () =>
+  sprite("gateMask", 256, (g, n) => {
+    gateSpace(g, n);
+    g.lineCap = g.lineJoin = "round";
+    g.globalAlpha = 0.6;
+    gatePath(g, GATE_R);
+    g.fill();
+    g.globalAlpha = 0.3; // うすい線を重ねて、ふちをぼかす（canvas の filter は iPhone で効かない）
+    for (const w of [0.72, 0.62, 0.52, 0.42, 0.32, 0.22]) {
+      gatePath(g, GATE_R);
+      g.lineWidth = w;
+      g.stroke();
     }
-  }
-  return out;
-}
+  });
+// 門の骨組みの光の線
+const gateLines = (color) =>
+  sprite(`gateLines${color}`, 512, (g, n) => {
+    gateSpace(g, n);
+    g.lineCap = g.lineJoin = "round";
+    const draw = () => {
+      for (const [r, w] of [[GATE_R + 0.15, 1], [GATE_R - 0.13, 1.5]]) {
+        gatePath(g, r);
+        g.lineWidth = g.unit * w;
+        g.stroke();
+      }
+      g.lineWidth = g.unit;
+      g.beginPath(); // 扉の合わせ目（紋章の所は空ける）と、柱の足元
+      g.moveTo(0, 0); g.lineTo(0, 0.6);
+      g.moveTo(0, 1.62); g.lineTo(0, GATE_H - 0.13);
+      for (const s of [-1, 1]) { g.moveTo(s * (GATE_R - 0.24), 0.02); g.lineTo(s * (GATE_R + 0.27), 0.02); }
+      g.stroke();
+      g.beginPath();
+      g.arc(0, 1.11, 0.52, 0, TAU);
+      g.stroke();
+    };
+    for (const [style, unit, a] of [[color, 0.17, 0.16], [color, 0.08, 0.4], [color, 0.036, 1], ["#ffffff", 0.014, 0.95]]) {
+      g.strokeStyle = style;
+      g.unit = unit;
+      g.globalAlpha = a;
+      draw();
+    }
+  });
 
 /**
- * ゲート侵攻の成功。石の門が盤からせり上がり、二度打たれて割れ目から攻める側の光が漏れ、砕けて盤に降る。
- * x, y: 門のあるマスの中心 / attack・defend: それぞれの色 / away: 盤の外へ向かう角度（破片はそちらへ多く飛ぶ）
- * sharp: 演出中にカメラが寄る倍率（そのぶん細かく描く）。 描けたら true（絵がまだなら false＝呼ぶ側が別の演出を出す）
+ * ゲート侵攻の成功。守る人のキューブの光が湯気のように立ちのぼって門になり、二度打たれて裂け目から攻める側の光が漏れ、
+ * 破れて、ちぎれた光と湯気になって散る。
+ * x, y: 門のあるマスの中心 / attack・defend: それぞれの色 / away: 盤の外へ向かう角度（光はそちらへ多く飛ぶ）
+ * mark: 守る人の紋章の絵を返す関数（色を渡す。無ければ紋章なし） / sharp: 演出中にカメラが寄る倍率（そのぶん細かく描く）
  */
-export function playGateShatter({ x, y, cell, squash = 0.74, attack, defend, away = 0, sharp = 1, track }) {
-  loadGate();
-  if (!(cell > 4) || !gateArt.stone.naturalWidth || !gateArt.rune.naturalWidth) return false;
-  const life = 2500;
+export function playGateShatter({ x, y, cell, squash = 0.74, attack, defend, away = 0, sharp = 1, track, mark = null }) {
+  if (!(cell > 4)) return false;
+  const life = 3000;
+  const pale = "#eef2ff"; // 湯気の白み（色だけだと炎に見える。色に属性は付けない）
   const any = () => rnd(0, TAU);
   const toward = () => away + (Math.random() + Math.random() - 1) * 2.6;
-  const mix = (i) => (i % 3 === 2 ? defend : i % 7 === 0 ? "#ffd9a0" : attack);
-  const heart = [0.5, 0.48]; // 打つ所（扉の真ん中）
-  const shards = cutGate().map((s) => {
-    const dx = s.cx - heart[0], dy = s.cy - heart[1];
-    const far = Math.hypot(dx, dy);
-    const push = rnd(2.6, 5.4) * (1.25 - far);
-    const dir = Math.atan2(dy, dx) + rnd(-0.35, 0.35);
-    return {
-      ...s,
-      vx: Math.cos(dir) * push + Math.cos(away) * rnd(0, 1.7), up: 3.2 - dy * 6 + rnd(-0.6, 3), depth: rnd(-0.7, 1.5) * squash,
-      spin: rnd(-6, 6), grow: rnd(-0.1, 0.45),
-    };
+  const mix = (i) => (i % 2 ? defend : i % 7 === 0 ? "#ffffff" : attack);
+  const heart = 1.11; // 打つ所（紋章の高さ）
+  const VEIL = 384;
+  const veil = document.createElement("canvas");
+  veil.width = veil.height = VEIL;
+  const vg = veil.getContext("2d");
+  const haze = document.createElement("canvas"); // 揺らした後の絵（段の継ぎ目が出ないよう、画素の位置をそろえて切る）
+  haze.width = haze.height = VEIL;
+  const hg = haze.getContext("2d");
+  if (!vg || !hg) return false;
+
+  // 門のふちと足元から立ちのぼる湯気。同じ粒が何度も生まれ直す
+  const steam = Array.from({ length: 84 }, (_, i) => {
+    const floor = i % 4 === 3;
+    const [ex, ez] = floor ? [rnd(-1.25, 1.25), 0] : gateEdge(rnd(0, 1), GATE_R + rnd(-0.1, 0.16));
+    return { x: ex, z: ez, up: rnd(0.35, 0.95), sway: rnd(0.1, 0.3), t: rnd(0, 1), life: rnd(1100, 2000), s: rnd(0.7, 1.4), a: rnd(0.12, 0.27), k: rnd(0, TAU), i: i % 3, white: i % 5 < 2 };
   });
-  const rise = makeSmoke(16, (i) => (TAU * i) / 16 + rnd(-0.2, 0.2), [0.7, 1.5], [0.8, 1.5], 0.8, [520, 900], () => defend);
-  const burst = [...makeSmoke(18, toward, [0.9, 3], [1.3, 2.5], 0.85, [750, 1450], () => attack), ...makeSmoke(10, any, [0.5, 1.6], [1, 1.9], 0.7, [650, 1200], () => attack)];
-  const sparks = [...makeSparks(90, toward, [4, 16], [1, 8], [0.35, 1], mix), ...makeSparks(46, any, [2, 9], [3, 10], [0.4, 1], mix)];
-  const chips = GATE_HITS.map(() => makeStones(8, any, [1, 3.4], [2.4, 5], [0.03, 0.06]));
-  const rubble = makeStones(38, toward, [1.6, 6.6], [2.4, 7], [0.035, 0.1]);
-  const cracks = Array.from({ length: 13 }, (_, i) => ({ lines: makeCrack((TAU * i) / 13 + rnd(-0.2, 0.2), rnd(1.1, 3)), color: attack }));
-  // 扉の真ん中から門の全体へ走る割れ目（makeCrack は札の縁から始まるので、そのぶん内へ寄せる）
-  const veins = Array.from({ length: 9 }, (_, i) => makeCrack((TAU * i) / 9 + rnd(-0.25, 0.25), rnd(1.1, 1.9)).map((line) =>
+  // 破れた後の湯気（門のあった所から外へ押し出され、ゆっくり昇って消える）
+  const torn = Array.from({ length: 64 }, (_, i) => {
+    const [ex, ez] = i % 2 ? gateEdge(rnd(0, 1)) : [rnd(-0.85, 0.85), rnd(0.1, 1.9)];
+    const dir = Math.atan2(ez - heart, ex) + rnd(-0.4, 0.4);
+    const push = rnd(0.7, 2.5);
+    return { x: ex, z: ez, vx: Math.cos(dir) * push + Math.cos(away) * rnd(0, 0.9), vz: Math.sin(dir) * push * 0.7, up: rnd(0.35, 1.2), s: rnd(0.7, 1.5), a: rnd(0.25, 0.55), life: rnd(900, 1850), k: rnd(0, TAU), i: i % 3, color: i % 5 === 0 ? attack : i % 5 === 3 ? pale : defend };
+  });
+  // ちぎれた門の輪郭（短い光の弧）
+  const bits = Array.from({ length: 26 }, (_, i) => {
+    const q = (i + 0.5) / 26;
+    const r = GATE_R + (i % 2 ? 0.15 : -0.13);
+    const pts = Array.from({ length: 7 }, (_, k) => gateEdge(clamp01(q + ((k - 3) / 6) * 0.034), r));
+    const [cx, cz] = pts[3];
+    const dir = Math.atan2(cz - heart, cx) + rnd(-0.3, 0.3);
+    const push = rnd(2, 4.6);
+    return { pts: pts.map(([a, b]) => [a - cx, b - cz]), cx, cz, vx: Math.cos(dir) * push + Math.cos(away) * rnd(0, 1.2), vz: Math.sin(dir) * push * 0.75 + rnd(0, 0.8), spin: rnd(-5, 5), life: rnd(620, 1300) };
+  });
+  const sparks = [...makeSparks(80, toward, [3, 13], [1, 7], [0.4, 1.1], mix), ...makeSparks(46, any, [1.5, 7], [2, 8], [0.4, 1.2], mix)];
+  // 裂け目（makeCrack は札の縁から始まるので、そのぶん内へ寄せる）
+  const veins = Array.from({ length: 9 }, (_, i) => makeCrack((TAU * i) / 9 + rnd(-0.25, 0.25), rnd(1, 1.75)).map((line) =>
     line.map(([px, py]) => {
       const r = Math.hypot(px, py) || 1;
-      return [(px / r) * Math.max(0, r - 0.5), (py / r) * Math.max(0, r - 0.5) + (heart[1] - GATE_FOOT) * GATE_W];
+      return [(px / r) * Math.max(0, r - 0.5), (py / r) * Math.max(0, r - 0.5) - heart];
     })));
-  let shook = 0;
-  const path = (ctx, pts, ox = 0, oy = 0) => {
-    ctx.beginPath();
-    pts.forEach(([px, py], i) => ctx[i ? "lineTo" : "moveTo"]((px - 0.5) * GATE_W + ox, (py - GATE_FOOT) * GATE_W + oy));
-    ctx.closePath();
+
+  // 門の下絵を1枚作る: 湯気の地模様を上へ流し、門の形に抜き、光の線と紋章を重ねる
+  const paintVeil = (ms, lines, dim) => {
+    vg.setTransform(1, 0, 0, 1, 0, 0);
+    vg.globalCompositeOperation = "source-over";
+    vg.globalAlpha = 1;
+    vg.clearRect(0, 0, VEIL, VEIL);
+    const tile = VEIL / 2;
+    for (const [speed, a, shift] of [[0.07, 0.75, 0], [0.13, 0.55, tile / 3]]) {
+      const off = (ms * speed) % tile;
+      vg.globalAlpha = a * dim;
+      for (let ty = -off; ty < VEIL; ty += tile) for (let tx = -shift; tx < VEIL; tx += tile) vg.drawImage(vapor(defend), tx, ty, tile, tile);
+    }
+    vg.globalAlpha = 0.12 * dim; // 筋の間も、うっすら色で満たす
+    vg.fillStyle = defend;
+    vg.fillRect(0, 0, VEIL, VEIL);
+    vg.globalCompositeOperation = "destination-in";
+    vg.globalAlpha = 1;
+    vg.drawImage(gateMask(), 0, 0, VEIL, VEIL);
+    vg.globalCompositeOperation = "lighter";
+    vg.globalAlpha = lines;
+    vg.drawImage(gateLines(defend), 0, 0, VEIL, VEIL);
+    const art = mark?.(defend);
+    if (art) {
+      const s = (0.8 / GATE_BOX) * VEIL;
+      const cy = VEIL * (1 - (GATE_LOW + heart) / GATE_BOX);
+      for (const [img, grow, a] of [[art, 1.12, 0.5], [art, 1, 1], [mark("#ffffff"), 1, 0.55]]) {
+        vg.globalAlpha = a * lines;
+        put(vg, img, VEIL / 2, cy, s * grow);
+      }
+    }
   };
-  const gate = (ctx, img) => ctx.drawImage(img, -GATE_W / 2, -GATE_FOOT * GATE_W, GATE_W, GATE_W);
-  shakeBoard(cell * 0.06, 380);
+  // 下絵を横に細く切り、1段ずつ左右へ揺らして重ねる＝湯気越しのゆらぎ。上ほど大きく揺れる
+  const drawVeil = (ctx, ms, wave, top, jolt) => {
+    const row = 4;
+    hg.clearRect(0, 0, VEIL, VEIL);
+    const shift = rnd(-1, 1) * jolt;
+    for (let py = 0; py < VEIL; py += row) {
+      const z = GATE_BOX * (1 - py / VEIL) - GATE_LOW; // この段の高さ
+      const show = clamp01((top - z) / 0.35 + 0.5) * clamp01((z + 0.14) / 0.16); // 形になっていく先端と足元は、すっと薄れる
+      if (show <= 0) continue;
+      const amp = wave * (0.25 + 0.75 * clamp01(z / GATE_H));
+      const dx = Math.sin(z * 3.4 - ms / 210) * amp + Math.sin(z * 7.5 - ms / 120) * amp * 0.4 + shift;
+      hg.globalAlpha = show;
+      hg.drawImage(veil, 0, py, VEIL, row, (dx / GATE_BOX) * VEIL, py, VEIL, row);
+    }
+    ctx.drawImage(haze, -GATE_BOX / 2, GATE_LOW - GATE_BOX, GATE_BOX, GATE_BOX);
+  };
+  let shook = 0;
+  shakeBoard(cell * 0.03, 300);
 
   stage({ x, y, cell, squash, box: [4.4, 5, 3.4], life, track, sharp }, (ctx, ms, onBoard, upright) => {
     const after = ms - GATE_SHATTER_MS;
     const beats = [...GATE_HITS, GATE_SHATTER_MS];
-    while (shook < beats.length && ms >= beats[shook]) shakeBoard(cell * [0.07, 0.1, 0.2][shook], shook++ < 2 ? 150 : 420);
+    while (shook < beats.length && ms >= beats[shook]) shakeBoard(cell * [0.06, 0.09, 0.18][shook], shook++ < 2 ? 150 : 420);
+    const born = clamp01(ms / 520);
     onBoard();
+    // 足元の光だまり
     ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 0.85 * Math.min(1, ms / 260) * clamp01(1 - after / 260);
-    put(ctx, shade(), 0.12, 0.05, 4.2, 2.3); // 門の足元の影
+    ctx.globalAlpha = 0.7 * Math.min(1, ms / 200) * clamp01(1 - after / 500);
+    put(ctx, shade(), 0, 0, 4.4, 2.8);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.75 * Math.min(1, ms / 160) * clamp01(1 - after / 420);
+    put(ctx, glow(defend), 0, 0, 3.6, 1.5);
     if (after >= 0) {
-      drawCracks(ctx, cracks, after, life - GATE_SHATTER_MS, 0.1, 130);
       for (let k = 0; k < 3; k++) {
-        const p = (after - k * 95) / 680;
-        drawRing(ctx, p, 0.6 + (1 - (1 - p) ** 3) * 3.7, k === 1 ? defend : attack, 0.15, k ? 0.6 : 1);
+        const p = (after - k * 95) / 700;
+        drawRing(ctx, p, 0.6 + (1 - (1 - p) ** 3) * 3.7, k === 1 ? defend : attack, 0.13, k ? 0.6 : 1);
       }
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = clamp01(1 - after / 900) ** 2 * 0.9;
+      ctx.globalAlpha = clamp01(1 - after / 900) ** 2 * 0.8;
       put(ctx, glow(attack), 0, 0, 7.4);
     }
     upright();
-    drawSmoke(ctx, rise, ms, squash);
+    // 立っている湯気（門がある間は生まれ続け、破れたら消えていく）
+    const steaming = Math.min(1, ms / 180) * clamp01(1 - after / 380);
+    const top = born ** 0.8 * (GATE_H + 0.7); // 下から上へ、ここまで形になった
+    const drawSteam = (half) => {
+      if (steaming <= 0.01) return;
+      ctx.globalCompositeOperation = "lighter";
+      for (const p of thin(steam)) {
+        if ((p.i === 0) !== half || p.z > top) continue;
+        const q = (ms / p.life + p.t) % 1;
+        const size = p.s * (0.5 + 0.9 * q);
+        ctx.globalAlpha = steaming * p.a * Math.sin(Math.PI * q) ** 0.8;
+        put(ctx, smoke(p.i, p.white ? pale : defend), p.x + Math.sin(p.k + q * 3) * p.sway, -p.z - p.up * q, size, size * 1.05);
+      }
+    };
 
     if (after < 0) {
-      // せり上がる（最後に少し行き過ぎて、どすんと収まる）
-      const t = clamp01(ms / 400);
-      const u = t - 1;
-      const up = 1 + 2.1 * u ** 3 + 1.1 * u ** 2;
-      const hit = GATE_HITS.reduce((v, at) => (ms >= at ? Math.exp(-(ms - at) / 55) : v), 0);
-      const swell = clamp01((ms - GATE_HITS[1]) / (GATE_SHATTER_MS - GATE_HITS[1])); // 砕ける直前、内側から光がふくらむ
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-4, -5, 8, 5.2);
-      ctx.clip();
-      const jolt = hit * 0.07 + swell * 0.025;
-      ctx.translate(rnd(-1, 1) * jolt, (1 - up) * GATE_W * 0.86 + rnd(-1, 1) * jolt);
+      const hit = GATE_HITS.reduce((v, at) => (ms >= at ? Math.exp(-(ms - at) / 60) : v), 0);
+      const swell = clamp01((ms - GATE_HITS[1]) / (GATE_SHATTER_MS - GATE_HITS[1])); // 破れる直前、内側から光がふくらむ
+      ctx.globalCompositeOperation = "source-over"; // 後ろを少し暗くして、明るい盤の上でも色が立つように
+      ctx.globalAlpha = 0.72 * Math.min(1, ms / 260);
+      put(ctx, shade(), 0, -1.05, 3.9, 3.9);
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.35 + swell * 0.6;
-      put(ctx, glow(swell > 0 ? attack : defend), 0, -1.1, 3.4 + swell * 1.6);
-      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 0.28 + 0.4 * swell;
+      put(ctx, glow(swell > 0 ? attack : defend), 0, -heart, 3 + swell * 1.6);
+      drawSteam(true);
+      paintVeil(ms, 0.75 + 0.25 * Math.sin(ms / 70), 1 - swell * 0.35);
+      ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 1;
-      gate(ctx, gateArt.stone);
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = (0.55 + 0.45 * Math.sin(ms / 45) ** 2) * (1 - swell); // 守る側の紋が明滅する
-      gate(ctx, gateRune(defend));
-      ctx.globalAlpha = hit * 0.55;
-      gate(ctx, gateArt.stone);
-      // 割れ目: 打つたびに真ん中から広がり、向こう側の光が漏れる
+      drawVeil(ctx, ms, 0.035 + (1 - born) * 0.16 + hit * 0.1, top, hit * 0.03);
+      if (born < 1) { // 形になっていく先端の光
+        ctx.globalAlpha = 1 - born;
+        put(ctx, glow(defend), 0, -Math.min(top, GATE_H), 2.7, 0.55);
+      }
+      drawSteam(false);
+      // 打たれた所から光の幕が裂け、向こう側の光が漏れる
       const reach = ms < GATE_HITS[0] ? 0 : ms < GATE_HITS[1] ? 0.5 * clamp01((ms - GATE_HITS[0]) / 50) : 0.5 + 0.5 * clamp01((ms - GATE_HITS[1]) / 60);
       if (reach > 0) {
-        for (const [op, style, width, a] of [["source-over", "#08080b", 0.15, 0.95], ["lighter", attack, 0.3 + swell * 0.35, 0.4], ["lighter", attack, 0.12 + swell * 0.08, 1], ["lighter", "#ffffff", 0.05 + swell * 0.07, 1]]) {
-          ctx.globalCompositeOperation = op;
+        ctx.globalCompositeOperation = "lighter";
+        for (const [style, width, a] of [[attack, 0.34 + swell * 0.4, 0.35], [attack, 0.14 + swell * 0.1, 0.9], ["#ffffff", 0.05 + swell * 0.08, 1]]) {
           ctx.globalAlpha = a;
           ctx.fillStyle = style;
           ctx.beginPath();
@@ -1038,81 +1157,74 @@ export function playGateShatter({ x, y, cell, squash = 0.74, attack, defend, awa
           ctx.fill();
         }
       }
+      ctx.save();
+      ctx.translate(0, -heart);
+      GATE_HITS.forEach((at) => { // 幕に広がる波紋
+        const p = (ms - at) / 300;
+        drawRing(ctx, p, 0.15 + p * 1.25, attack, 0.07, 0.9);
+      });
       ctx.restore();
       if (hit > 0.02) {
         ctx.globalCompositeOperation = "lighter";
         ctx.globalAlpha = hit;
-        put(ctx, glow(attack), 0, -0.85, 3.2);
+        put(ctx, glow(attack), 0, -heart, 3.2);
       }
     } else {
-      // 砕けた瞬間の光（柱と閃光）
+      // 破れた瞬間の光（柱と閃光）
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 0.6 * clamp01(1 - after / 800);
+      put(ctx, shade(), 0, -1.05, 4.6, 4.6);
       ctx.globalCompositeOperation = "lighter";
       const beam = after < 60 ? after / 60 : clamp01(1 - (after - 60) / 900);
-      for (const [w, a] of [[2.7, 0.4], [1.3, 0.7], [0.45, 0.9]]) {
+      for (const [w, a] of [[2.7, 0.36], [1.3, 0.6], [0.45, 0.85]]) {
         ctx.globalAlpha = beam ** 1.5 * a;
         put(ctx, glow(attack), 0, -1.7, w * (0.4 + beam * 0.6), 8);
       }
-      ctx.globalAlpha = clamp01(1 - after / 330) ** 1.6;
-      put(ctx, glow(attack), 0, -0.9, 8);
-      if (after < 420) {
+      // 門だった光の幕が、大きく揺らいでほどける
+      if (after < 360) {
+        const q = after / 360;
+        paintVeil(ms, 1 - q, 1);
         ctx.save();
-        ctx.translate(0, -0.6);
-        ctx.globalAlpha = (1 - after / 420) * (Math.random() < 0.25 ? 0.3 : 1);
-        drawBolts(ctx, 6, 0.4, 1.6, 3.6, mix);
+        ctx.translate(0, -heart);
+        ctx.scale(1 + q * 0.7, 1 + q * 0.45);
+        ctx.translate(0, heart);
+        ctx.globalAlpha = (1 - q) ** 1.4;
+        drawVeil(ctx, ms, 0.12 + q * 0.75, 9, q * 0.05);
         ctx.restore();
       }
-      drawSmoke(ctx, burst, after, squash);
-      // 門のかけら。放物線を描いて盤に落ち、一度弾んで転がり、薄れて消える
-      const sec = after / 1000;
-      const fade = clamp01((life - ms) / 420);
-      for (const s of shards) {
-        const high = (GATE_FOOT - s.cy) * GATE_W; // 割れた時の高さ
-        const g = 15;
-        const land = (s.up + Math.sqrt(Math.max(0, s.up * s.up + 2 * g * high))) / g;
-        const fly = Math.min(sec, land);
-        const roll = Math.max(0, sec - land);
-        const vy = Math.max(1, (g * land - s.up) * 0.28);
-        const z = roll > 0 ? Math.max(0, vy * roll - (g / 2) * roll * roll) : high + s.up * fly - (g / 2) * fly * fly;
-        const px = (s.cx - 0.5) * GATE_W + s.vx * (fly + 0.3 * (1 - Math.exp(-3 * roll)));
-        const py = s.depth * Math.min(1, sec / land) - z;
-        const turn = s.spin * (fly + 0.25 * (1 - Math.exp(-4 * roll)));
-        const size = 0.92 + s.grow * Math.min(1, sec * 2.4);
-        ctx.globalCompositeOperation = "source-over";
-        ctx.globalAlpha = 0.45 * fade * clamp01(1 - z / 2.4);
-        ctx.fillStyle = "#000000";
+      drawSteam(true);
+      drawSteam(false);
+      ctx.globalCompositeOperation = "lighter";
+      for (const p of thin(torn)) {
+        const q = after / p.life;
+        if (q >= 1) continue;
+        const out = 1 - Math.exp(-3.2 * (after / 1000));
+        const size = p.s * (0.6 + 1.3 * q);
+        ctx.globalAlpha = p.a * Math.min(1, q * 10) * (1 - q) ** 1.5;
+        put(ctx, smoke(p.i, p.color), p.x + p.vx * out * 0.62 + Math.sin(p.k + q * 4) * 0.2 * q, -(p.z + p.vz * out * 0.5 + p.up * q), size, size * 1.05);
+      }
+      for (const b of bits) {
+        const q = after / b.life;
+        if (q >= 1) continue;
+        const sec = after / 1000;
+        const out = (1 - Math.exp(-2.6 * sec)) / 2.6;
+        ctx.save();
+        ctx.translate(b.cx + b.vx * out, -(b.cz + b.vz * out + 0.25 * sec));
+        ctx.rotate(b.spin * out);
         ctx.beginPath();
-        ctx.ellipse(px + z * 0.2, s.depth * Math.min(1, sec / land) + 0.1, 0.24, 0.1, 0, 0, TAU);
-        ctx.fill();
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(turn);
-        ctx.scale(size, size);
-        const ox = -(s.cx - 0.5) * GATE_W, oy = -(s.cy - GATE_FOOT) * GATE_W;
-        ctx.globalAlpha = fade;
-        if (s.solid) {
-          path(ctx, s.pts, ox + 0.035, oy + 0.07); // 石の厚み
-          ctx.fillStyle = "#25262c";
-          ctx.fill();
-        }
-        path(ctx, s.pts, ox, oy);
-        if (after < 700 && s.solid) {
-          ctx.globalCompositeOperation = "lighter"; // 割れ口はまだ光っている
-          ctx.globalAlpha = (1 - after / 700) * 0.9;
-          ctx.strokeStyle = attack;
-          ctx.lineWidth = 0.07;
+        b.pts.forEach(([a, c], k) => ctx[k ? "lineTo" : "moveTo"](a, -c));
+        for (const [style, w, a] of [[defend, 0.2, 0.3], [defend, 0.075, 0.95], ["#ffffff", 0.026, 1]]) {
+          ctx.globalAlpha = (1 - q) ** 1.3 * a;
+          ctx.strokeStyle = style;
+          ctx.lineWidth = w * (1 - q * 0.6);
           ctx.stroke();
-          ctx.globalCompositeOperation = "source-over";
-          ctx.globalAlpha = fade;
         }
-        ctx.clip();
-        ctx.translate(ox, oy);
-        gate(ctx, gateArt.stone);
         ctx.restore();
       }
-      drawStones(ctx, rubble, sec, squash, fade);
-      drawSparks(ctx, sparks, sec, squash);
+      ctx.globalAlpha = clamp01(1 - after / 260) ** 2 * 0.8;
+      put(ctx, glow(attack), 0, -0.9, 7);
+      drawSparks(ctx, sparks, after / 1000, squash);
     }
-    GATE_HITS.forEach((at, i) => ms >= at && drawStones(ctx, chips[i], (ms - at) / 1000, squash, clamp01(2 - (ms - at) / 420)));
   });
   return true;
 }

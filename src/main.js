@@ -308,7 +308,7 @@ import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-pre
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
 import { playFaceCut, FACE_CUT_MS, playVersusClash } from "./climax-fx.js";
 import { playDrawTrail, playTurnRun, playFootfall, playRefillWhirl } from "./turn-fx.js";
-import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS } from "./effect-fx.js";
+import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS, crestMark } from "./effect-fx.js";
 import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab } from "./duel-fx.js";
 import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash, playReachGather, REACH_BURST_MS } from "./card-impact.js";
 import { playCardDissolve, isCardDissolvePlaying, getCardDissolveLoad } from "./card-dissolve.js";
@@ -8065,8 +8065,8 @@ function playGateBreakEffect(attacker, defender) {
     appendEffectHost(hostEl, el, ttl);
   };
 
-  // 【続き1177】石の門がせり上がって砕ける（card-impact.js の canvas）。描けない時（平面表示・動きを控える設定・
-  //   絵がまだ読めていない）は、今までの DOM の層（衝撃波・亀裂・光柱・破片）を出す。
+  // 【続き1177・1188】守る人のキューブの光でできた門が立ちのぼり、破れる（card-impact.js の canvas）。描けない時
+  //   （平面表示・動きを控える設定）は、今までの DOM の層（衝撃波・亀裂・光柱・破片）を出す。
   const zoom = gateBreakVar("--gb-zoom", 1.75);
   const 寄る = zoom > 1.001 && cinematicAllows("highlight");
   let 砕けた = false;
@@ -8074,11 +8074,13 @@ function playGateBreakEffect(attacker, defender) {
     const rect = hostEl.getBoundingClientRect();
     if (rect.width > 4 && !document.body.classList.contains("diagnostic-flatten-3d") && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       const 色 = (seat) => impactColors(getState().tokens.find((tk) => tk.kind === "piece" && tk.player === seat)?.color ?? null)[0];
+      const 守る色 = getState().tokens.find((tk) => tk.kind === "piece" && tk.player === defender)?.color ?? null;
+      const 守る側の紋章 = (c) => crestMark(守る色, c);
       const loc = { zone: "cell", row: gate.row, col: gate.col };
       const 真ん中 = boardSpot({ zone: "cell", row: 3, col: 3 });
       const here = boardSpot(loc);
       砕けた = playGateShatter({
-        ...here, squash: impactSquash(rect), attack: 色(attacker), defend: 色(defender), sharp: 寄る ? Math.min(1.75, zoom) : 1,
+        ...here, squash: impactSquash(rect), attack: 色(attacker), defend: 色(defender), mark: 守る側の紋章, sharp: 寄る ? Math.min(1.75, zoom) : 1,
         away: 真ん中 ? Math.atan2((here.y - 真ん中.y) / impactSquash(rect), here.x - 真ん中.x) : 0, track: () => boardSpot(loc),
       });
       if (砕けた) setTimeout(() => sendWorldWave(findLocationElement(document.getElementById("game-table"), loc) ?? hostEl, [色(attacker)]), GATE_SHATTER_MS);
@@ -8087,7 +8089,6 @@ function playGateBreakEffect(attacker, defender) {
     console.warn("門の演出を出せなかった", err); // 飾りなので、侵攻そのものは止めない
   }
   playGateBreak(砕けた ? GATE_HITS : [], 砕けた ? GATE_SHATTER_MS : 0);
-  setTimeout(() => playSound("gateInvasion"), 砕けた ? GATE_SHATTER_MS - 40 : 0);
 
   // ① 衝撃波（3枚・時間差）
   if (!砕けた && gateBreakVar("--gb-shock", 1) > 0) {
@@ -8157,19 +8158,19 @@ function playGateBreakEffect(attacker, defender) {
   }
   if (overlay.childElementCount > 0) {
     document.body.appendChild(overlay);
-    setTimeout(() => overlay.remove(), 2700);
+    setTimeout(() => overlay.remove(), 3050);
   }
   // ⑥ カメラ。壊れたゲートへ寄る（決め所なので、その設定が入っている時だけ）。
   if (寄る) {
     void focusCameraOnElement(hostEl, { zoom, ms: 420, yaw: 6, tilt: 5 });
-    scheduleCameraHome(1900);
+    scheduleCameraHome(砕けた ? 2220 : 1900);
   }
   try {
     logAction("diag-gate-break", { attacker, defender, zoom });
   } catch (e) {
     /* ログが書けなくても演出は進む */
   }
-  return GATE_BREAK_WATCH_MS; // 【#564】呼び出し側はこのぶん待ってからモーダルを出す
+  return GATE_BREAK_WATCH_MS + (砕けた ? 320 : 0); // 光の門は、形になった姿を見せるぶん長い（続き1188）【#564】呼び出し側はこのぶん待ってからモーダルを出す
 }
 
 // 【2026-09-07】ゲート侵攻③「自ゲートへ帰還」の演出。①手札を半分奪う（光の筋）・
@@ -8572,8 +8573,9 @@ function playInterruptDeclaration(cardId, declareText) {
     } catch (err) {
       console.warn("時が止まる演出を出せなかった", err);
     }
+  } else {
+    try { playSound("arrivalEffect"); } catch { /* 音が出せなくても演出は続ける */ }
   }
-  try { playSound("arrivalEffect"); } catch { /* 音が出せなくても演出は続ける */ }
   return new Promise((resolve) => {
     setTimeout(() => { root.remove(); resolve(); }, gomennasaiDeclareMs());
   });
@@ -15035,7 +15037,7 @@ function triggerLockEffect__inner(cardId, location, opts = {}) {
   if (opts.placedOnly) return Promise.resolve();
   return new Promise((resolve) => {
     setTimeout(() => {
-      playSound("lock");
+      // 音は、この瞬間に山が来るように playLockForge が先に鳴らし始めている（続き1188）
       // 刻印（ロック画像）は、鎖に打ち付ける錠前として光の側で描く。出せない時（平面表示・動きを控える設定）だけ今までの刻印
       if (!playLockLight("brand", location, color, strong)) spawnLockStamp(findLocationElement(document.getElementById("game-table"), location) || hostEl);
       setTimeout(resolve, LOCK_STAMP_DURATION_MS);

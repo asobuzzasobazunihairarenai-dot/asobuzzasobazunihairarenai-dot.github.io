@@ -3686,6 +3686,9 @@ body.theme-light .card-note-section-label {
    モーダル本体がposition:fixedのため、この絶対配置はモーダルを基準にできる。 */
 .modal-close-x {
   position: absolute;
+  /* 🔴【続き1188】見出しは position を持つので、✕ より後に作られると ✕ の上に重なり、✕ の上の縁しか押せなくなる
+     （8つの窓で当たりが40〜56%だった）。必ず見出しより手前に置く。 */
+  z-index: 5;
   top: 0.6rem;
   right: 0.6rem;
   width: 1.8rem;
@@ -3704,6 +3707,15 @@ body.theme-light .card-note-section-label {
 .modal-close-x:hover {
   background: rgba(255, 255, 255, 0.2);
 }
+/* 見た目の大きさは変えずに、押せる範囲だけ周りへ広げる（続き1188） */
+.modal-close-x::before {
+  content: "";
+  position: absolute;
+  inset: -0.55rem;
+}
+/* スマホは✕が実画面で18pxほどの窓もあるので、窓の内側（下と左）へ多めに広げる。
+   ⚠ 右と上は 0.6rem まで。それより外へ出すと、中を巻く窓に横の巻きが生まれる。 */
+:is(body.is-phone-device, body.is-tablet-device) .modal-close-x::before { inset: -0.6rem -0.6rem -1.5rem -1.5rem; }
 
 /* フェイズ案内板。以前は画面最下部中央にテキストラベル3項目を表示していたが、ユーザー
    提供のアイコン画像（ロック/ハンド/ムーブフェイズ.webp）に合わせて、他のアイコンボタン
@@ -6153,10 +6165,10 @@ body.reduce-glow .piece.is-effect-target-piece :is(.piece-face, .piece-glow) {
   letter-spacing: 0.12em;
   color: #e6edf6;
 }
-/* 【続き1177】石の門が砕けた時（0.83秒）に合わせて出す。前に出すと、いちばんの見せ場を幕が隠す */
+/* 【続き1177・1188】光の門が破れた時（1.15秒）に合わせて出す。前に出すと、いちばんの見せ場を幕が隠す */
 #gate-break-overlay.is-after-shatter { z-index: 9998; } /* 降ってくる破片（9997）より手前。文字を隠さない */
-.is-after-shatter .gate-break-flash { animation-delay: 0.83s; }
-.is-after-shatter .gate-break-banner { animation-duration: 1.5s; animation-delay: 1.12s; }
+.is-after-shatter .gate-break-flash { animation-delay: 1.15s; }
+.is-after-shatter .gate-break-banner { animation-duration: 1.5s; animation-delay: 1.44s; }
 /* 「ずっと光り続ける演出をやめる」設定では、動きを短くして光を落とす。 */
 body.reduce-glow .gate-break-shock,
 body.reduce-glow .gate-break-crack,
@@ -17977,6 +17989,8 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
      ⚠ admin.js の同じつまみの default も同じ値にしてある（片方だけ直すと管理者モードの
      「戻す」で別の値に戻る＝続き608・627 で2回起きた事故。tools/check-css.mjs が照合する）。 */
   --sound-volume-gate-invasion: 85%;
+  /* 見せ場の音（防いだ・割り込み・対戦紹介。続き1188） */
+  --sound-volume-scene: 80%;
   /* 🔴【続き627】勝利時だけ 40% ではなく 20%。ユーザー報告「勝利時の音がでかすぎる」。
      音源そのものの大きさを測ったら、**勝利時だけ 5.6〜7.3 dB 大きかった**
      （統合ラウドネス: 勝利 -8.3 LUFS / 対局 -13.9 / オープニング -15.6 / 待機 -15.2。
@@ -20841,6 +20855,10 @@ body.is-phone-device #piece-skin-modal,
 body.is-phone-device #card-back-skin-modal,
 body.is-phone-device #playmat-picker-modal,
 body.is-phone-device #pet-picker-modal,
+/* 【続き1188】同じ家族の取り残し（贈る相手・フレンド・段位の説明。字が実画面で6px前後だった） */
+body.is-phone-device #gift-picker-modal,
+body.is-phone-device #friends-modal,
+body.is-phone-device #rank-explain-modal,
 /* ロビーは入れ物（pointer-events: none）で、見えている札は .online-lobby-card。
    入れ物を拡大すれば中身ごと大きくなる。max-height は札の側を割る（下）。 */
 body.is-phone-device #online-lobby-modal,
@@ -20874,7 +20892,10 @@ body.is-phone-device #piece-skin-modal,
 body.is-phone-device #card-back-skin-modal,
 body.is-phone-device #playmat-picker-modal,
 body.is-phone-device #pet-picker-modal,
-body.is-phone-device #background-picker-modal {
+body.is-phone-device #background-picker-modal,
+body.is-phone-device #gift-picker-modal,
+body.is-phone-device #friends-modal,
+body.is-phone-device #rank-explain-modal {
   max-height: calc(47.813rem / var(--center-modal-scale-phone, 1));
 }
 body.is-phone-device .online-lobby-card {
@@ -24884,11 +24905,14 @@ body.is-tablet-device .start-player-announce {
    見た目そのものが無くなる（my-page.js 側はもう inline で持っていない）。
    共通の ✕ だけは全モーダル向けの拡大（2.6rem）が効いてしまうので、ヘルプと同じ形で
    このパネルの中だけ元の大きさに戻す。 */
+/* 🔴【続き1188】1.8rem は実画面で12pxしかなく、しかも上半分が右上のアイコン列に隠れて、押すと設定が開いていた。
+   実画面26px・アイコン列の下（題の行の右）に置く。 */
 body.is-phone-device #my-page-panel .modal-close-x,
 body.is-tablet-device #my-page-panel .modal-close-x {
-  width: 1.8rem;
-  height: 1.8rem;
-  font-size: 1.1rem;
+  top: calc(0.7rem / var(--stage-scale, 1));
+  right: calc(0.8rem / var(--stage-scale, 1));
+  width: calc(1.6rem / var(--stage-scale, 1));
+  height: calc(1.6rem / var(--stage-scale, 1));
 }
 
 /* 【訂正2】ヘルプのパネルは**元から2倍**（実効倍率0.956）なので、共通の ✕ の拡大が効いて

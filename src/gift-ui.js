@@ -64,7 +64,7 @@ export function openGiftPicker(品, opts = {}) {
 
   const 値段の行 = document.createElement("div");
   値段の行.className = "gift-picker-price";
-  setTextWithCoin(値段の行, String(贈る値段));
+  setTextWithCoin(値段の行, "{icon} " + 贈る値段); // 数字だけだと値段と読めない（#1055 と同じ）
   modal.appendChild(値段の行);
 
   const 但し書き = document.createElement("div");
@@ -128,10 +128,10 @@ export function openGiftPicker(品, opts = {}) {
       行.className = "gift-picker-row";
       const 名 = document.createElement("span");
       名.className = "gift-picker-name";
-      名.textContent = f.displayName || "";
+      名.textContent = f.name || "";
       行.appendChild(名);
 
-      if (持ち主.has(f.friendId)) {
+      if (持ち主.has(f.userId)) {
         const 済 = document.createElement("span");
         済.className = "gift-picker-owned";
         済.textContent = t("gift.ownedByFriend");
@@ -145,11 +145,11 @@ export function openGiftPicker(品, opts = {}) {
           btn.disabled = true;
           伝える(t("gift.sending"));
           try {
-            if (品.pack) await giftPacks(f.friendId, 品.qty || 1);
-            else await giftItem(品.itemKey, f.friendId);
+            if (品.pack) await giftPacks(f.userId, 品.qty || 1);
+            else await giftItem(品.itemKey, f.userId);
             音("cardPlace", { rate: 1.15 });
             setTimeout(() => 音("victoryColor", { rate: 1.2, gain: 0.9 }), 150);
-            伝える(t("gift.sent", { name: f.displayName || "" }));
+            伝える(t("gift.sent", { name: f.name || "" }));
             if (typeof opts.onSent === "function") await opts.onSent();
             setTimeout(() => close(), 1200);
           } catch (err) {

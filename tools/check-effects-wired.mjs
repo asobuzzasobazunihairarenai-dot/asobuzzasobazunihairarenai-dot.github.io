@@ -91,6 +91,25 @@ console.log("── ① 音（SOUND_DEFS に在る音が、本当に鳴らされ
     }
   }
 
+  // (c) 場面の表 SCENE_SOUNDS（続き1188）… 表に在るだけでは数えない。その場面を playSceneSound("場面") が呼んでいる時だけ
+  {
+    const a = 生.indexOf("const SCENE_SOUNDS = {");
+    const b = 生.indexOf("\n};", a);
+    const 表 = a < 0 || b < 0 ? [] : [...生.slice(a, b).matchAll(/^\s{2}(\w+):\s*\{\s*name:\s*"(\w+)"/gm)];
+    if (表.length < 5) {
+      console.log("❌ sound.js の SCENE_SOUNDS が読めない（検査の読み方が合っていない）");
+      process.exit(2);
+    }
+    const 呼ぶ場面 = new Set();
+    for (const [f, 素f] of 素たち) {
+      for (const m of 素f.matchAll(/\bplaySceneSound\s*\(\s*["']/g)) 呼ぶ場面.add(文字列を読む(生たち.get(f), m.index + m[0].length - 1));
+    }
+    for (const [, 場面, n] of 表) {
+      if (!呼ぶ場面.has(場面)) 問題.push("場面の音 " + 場面 + " は表に在るのに、どこからも鳴らしていない");
+      else if (!鍵.includes(n)) 問題.push("場面の音 " + 場面 + " が SOUND_DEFS に無い名前を指している: " + n);
+      else if (!鳴らす.has(n)) 鳴らす.set(n, "src/sound.js:1");
+    }
+  }
   console.log("  ⓘ SOUND_DEFS の音: " + 鍵.length + " 種 ／ 鳴らす所が在る: " + 鍵.filter((k) => 鳴らす.has(k)).length + " 種");
   if (鍵.length < 15) {
     console.log("❌ 検査そのものが怪しい: 音が " + 鍵.length + " 種しか読めない");

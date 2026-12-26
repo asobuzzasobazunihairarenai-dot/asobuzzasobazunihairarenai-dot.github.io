@@ -353,6 +353,12 @@ const SOUND_DEFS = {
   //     （続き641 の S5＝脈動が「低音に全振りでスマホでほぼ聞こえない」になった失敗の対策）。
   //     -15 LUFS / 真のピーク -3 dBFS に整えてある（2.20秒）。
   gateInvasion: { path: "assets/sounds/gate-invasion.mp3", cssVar: "--sound-volume-gate-invasion" },
+  // 【続き1188】見せ場の音（ElevenLabs で4つずつ作り、ユーザーが聞き比べて選んだ物）。-15 LUFS・ピーク -3dB 台
+  lockChain: { path: "assets/sounds/lock-chain.mp3", cssVar: "--sound-volume-lock" },
+  gateBreak: { path: "assets/sounds/gate-break.mp3", cssVar: "--sound-volume-gate-invasion" },
+  shieldBlock: { path: "assets/sounds/shield-block.mp3", cssVar: "--sound-volume-scene" },
+  timeStop: { path: "assets/sounds/time-stop.mp3", cssVar: "--sound-volume-scene" },
+  versusClash: { path: "assets/sounds/versus-clash.mp3", cssVar: "--sound-volume-scene" },
 };
 
 // オープニングBGM（ユーザー提供、音声/BGM/オープニング.mp3）。効果音(playSound)と違い
@@ -1249,9 +1255,11 @@ export function playVictoryChimeChord() {
 // 続き1158〜1185 で足した合成音は全部やめ、**録音した音だけ**にした。どの場面で何を鳴らすかはこの表の1か所。
 // 🔴 見せ場に音を足す時は、合成せずに録音を用意して、ここに1行足す。
 //    null ＝ その瞬間に別の録音（ロック・到達・ゲート侵攻・勝利の音）が鳴っているので、何も重ねない。
+// lead: 音の頭から山までの長さ（ミリ秒）。そのぶん早く鳴らし始め、山を絵の衝突に合わせる。
 const SCENE_SOUNDS = {
-  lockForge: null, // 「ロック」が鳴る
-  gateBreak: null, // 「ゲート侵攻」が鳴る
+  lockForge: { name: "lockChain", lead: 130 },
+  gateBreak: { name: "gateBreak", lead: 90 },
+  gateHit: { name: "shieldBlock", rate: 0.85, gain: 0.55, lead: 70 }, // 光の門を打つ2回
   pillarRise: null, // 「勝利: 7色が同時に灯る」が鳴る
   colorTone: null, // 「到達効果」が鳴る
   whiteHush: null, // 「ロック」が鳴る
@@ -1262,22 +1270,29 @@ const SCENE_SOUNDS = {
   lockSnap: { name: "lock", rate: 0.8 },
   shadow: { name: "cardDraw", rate: 0.8 },
   faceCut: { name: "victoryPulse", rate: 0.8 },
-  versus: { name: "victoryPulse", rate: 0.7 },
-  shield: { name: "lock", rate: 0.7 },
-  timeStop: { name: "victoryPulse", rate: 0.7 },
+  versus: { name: "versusClash", lead: 140 },
+  shield: { name: "shieldBlock" },
+  timeStop: { name: "timeStop", lead: 260 },
   heart: { name: "victoryPulse", rate: 0.9 }, // 残り時間わずか・最後のロックの鼓動
 };
 export function playSceneSound(scene, { delayMs = 0, gain = 1 } = {}) {
   const def = SCENE_SOUNDS[scene];
   if (!def) return false;
   const go = () => playSound(def.name, { rate: def.rate, gain: (def.gain ?? 1) * gain });
-  if (delayMs > 0) setTimeout(go, delayMs);
+  const wait = delayMs - (def.lead ?? 0) / (def.rate ?? 1);
+  if (wait > 0) setTimeout(go, wait);
   else go();
   return true;
 }
 // 呼ぶ側の名前は変えていない（利用者の端末に古い main.js が残っていても、読み込みに失敗しないように）。
-export const playLockForge = () => playSceneSound("lockForge");
-export const playGateBreak = () => playSceneSound("gateBreak");
+// hitAfterMs: 錠前を打ち付けるまで（null ＝ 置いただけなので鳴らさない）/ soft: 続けてロックした時の軽い版
+export const playLockForge = ({ hitAfterMs = null, soft = false } = {}) =>
+  hitAfterMs == null ? false : playSceneSound("lockForge", { delayMs: hitAfterMs, gain: soft ? 0.75 : 1 });
+// hits: 打つ時刻 / shatterMs: 破れる時刻
+export const playGateBreak = (hits = [], shatterMs = 0) => {
+  for (const at of hits) playSceneSound("gateHit", { delayMs: at });
+  return playSceneSound("gateBreak", { delayMs: shatterMs });
+};
 export const playEternalDawnSound = () => playSceneSound("eternalDawn", { delayMs: 400 }); // 表が見える頃
 export const playReachRise = ({ burstMs = 1180, strong = true } = {}) => playSceneSound("reach", { delayMs: burstMs, gain: strong ? 1 : 0.6 });
 export const playLockSnap = ({ snapMs = 230 } = {}) => playSceneSound("lockSnap", { delayMs: snapMs });
