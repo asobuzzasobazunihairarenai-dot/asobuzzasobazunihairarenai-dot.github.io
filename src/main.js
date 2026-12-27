@@ -311,6 +311,7 @@ import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画�
 import { playFaceCut, FACE_CUT_MS, playVersusClash } from "./climax-fx.js";
 import { playDrawTrail, playTurnRun, playFootfall, playRefillWhirl } from "./turn-fx.js";
 import { playCardScene, hasCardScene } from "./card-scenes.js";
+import { verbOf, playVerbScene } from "./verb-scenes.js";
 import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS, crestMark } from "./effect-fx.js";
 import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab, playCardSlip } from "./duel-fx.js";
 import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash, playReachGather, REACH_BURST_MS } from "./card-impact.js";
@@ -2044,9 +2045,16 @@ function playArrivalSceneAt(hostEl, color, at, quick) {
     return false;
   }
 }
-function spawnArrivalBurst(hostEl, color, at = null) {
+function spawnArrivalBurst(hostEl, color, at = null, cardId = null) {
   const burst = spawnArrivalBurst__inner(hostEl, color);
-  if (burst && playArrivalSceneAt(hostEl, color, at, burst.classList.contains("is-chained"))) burst.classList.add("is-scene");
+  const 早回し = !!burst?.classList.contains("is-chained");
+  if (burst && playArrivalSceneAt(hostEl, color, at, 早回し)) {
+    burst.classList.add("is-scene");
+    // 【続き1216】色の光の終わりに、その札が「していること」の形を重ねる（待ち時間は足していない）
+    // 端末が重くて遅れた時は出さない（効果の画面に重なるため）
+    const 始まり = performance.now();
+    if (cardId) setTimeout(() => performance.now() - 始まり < 1100 && することの見せ場(cardId, "arrive", { ...at }), 早回し ? 300 : 640);
+  }
   if (burst) {
     beginBoardAnimation();
     setTimeout(endBoardAnimation, ARRIVAL_BURST_DURATION_MS);
@@ -4009,7 +4017,22 @@ const マスを選ぶ見せ場 = new Set(["first-orange", "eternal-red", "eterna
 const カードの見せ場を見た = new Set(); // 同じ対局の2回目からは早回し
 function 使う見せ場を続ける(done, cardId, seat) {
   if (seat && hasCardScene(cardId) && !マスを選ぶ見せ場.has(cardId) && cardId !== "eternal-pink") void Promise.resolve(done).then(() => カードの見せ場(cardId, { seat }));
+  else if (seat && verbOf(cardId, "hand")) void Promise.resolve(done).then(() => することの見せ場(cardId, "hand", pieceOfSeat(seat)?.location));
   return done;
+}
+// 【続き1216】通常カード。カードごとではなく「していること」ごとの短い形（verb-scenes.js）を、使った人の足元に出す。
+function することの見せ場(cardId, from, at) {
+  const verb = verbOf(cardId, from);
+  if (!verb || at?.zone !== "cell" || !canPlayBoardScene()) return false;
+  try {
+    const track = () => boardSpot(at), spot = track();
+    if (!spot) return false;
+    const squash = impactSquash(findLocationElement(document.getElementById("game-table"), at).getBoundingClientRect());
+    return playVerbScene(verb, { ...spot, squash, track, color: impactColors(getCardDefinition(cardId)?.color)[0], seven: COLORS.map((c) => impactColors(c)[0]) });
+  } catch (err) {
+    console.warn("していることの見せ場を出せなかった", err); // 飾りなので、対局は止めない
+    return false;
+  }
 }
 // seat: 使った人 / at: 選んだマス / from: 引き寄せる相手が居たマス
 function カードの見せ場(cardId, { seat, at, from } = {}) {
@@ -14961,7 +14984,7 @@ function triggerCardArrival(cardId, location, onFullyResolved, opts = {}) {
     if (hostEl) {
       arrivalIsExposureNow = !!opts.fromExposure; // 【③】「N コンボ」と出すかどうか
       // 色が分からない札（伏せ情報）でも落とさない。演出の色が無いだけ。
-      spawnArrivalBurst(hostEl, getCardDefinition(cardId)?.color, location);
+      spawnArrivalBurst(hostEl, getCardDefinition(cardId)?.color, location, cardId);
       arrivalIsExposureNow = false;
     }
     // ユーザー要望「到達アニメが完全終了して一息ついた後に効果モーダルを出すように
@@ -19301,6 +19324,7 @@ export function debugDuelScene(kind, a, b, c) {
   if (kind === "discard") return spawnBoardCardDiscardBurst(a);
   if (kind === "hand") return b ? playHandEffectUseV5(a, null, b) : playHandEffectUseV4(a, null);
   if (kind === "card") return カードの見せ場(a, b);
+  if (kind === "verb") return することの見せ場(a, b, { zone: "cell", row: 5, col: 3 });
   if (kind === "fly") return 紋章を飛ばす(a);
   if (kind === "draw") return flyDrawnCardToHand(a, b);
   if (kind === "turn") return announceTurnChange(a, null, turnAnnounceLook(a)), 手番の光(a);
