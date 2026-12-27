@@ -604,6 +604,16 @@ export function broadcastEffectReason(payload) {
   }
 }
 
+// 【続き1199】カード専用の見せ場のうち、選んだマスに出る物を全員の画面へ届ける合図（状態は変えない見た目だけ）。
+// 🔴 hand_effect_use に相乗りさせない: 知らない mode を受けた古い版は「手札効果を使った」と見て霧散をもう一度出す。
+let cardSceneListeners = [];
+export function onCardSceneEvents(fn) {
+  cardSceneListeners.push(fn);
+}
+export function broadcastCardScene(payload) {
+  broadcastChannel?.send({ type: "broadcast", event: "card_scene", payload });
+}
+
 // 試練の儀式で「踏んだカード」の中央じらしフリップ演出を全員に配信する（ユーザー要望2026-08-08:
 // 踏んだカードは公開情報なので、実行者だけでなく全プレイヤーが同じ演出を見られるように）。
 // hand_effect_use/effect_reasonと同じ「状態は変えない見た目だけの合図」パターン。
@@ -4665,6 +4675,9 @@ function subscribeToGame(gameId, { announceJoin = false } = {}) {
     // 効果の結果理由モーダルの通知（broadcastEffectReason参照）。
     .on("broadcast", { event: "effect_reason" }, ({ payload }) => {
       for (const fn of effectReasonEventListeners) fn(payload);
+    })
+    .on("broadcast", { event: "card_scene" }, ({ payload }) => {
+      for (const fn of cardSceneListeners) fn(payload);
     })
     // 試練の儀式「踏んだカード」の中央じらしフリップ演出の通知（broadcastSteppedCardReveal参照）。
     .on("broadcast", { event: "stepped_card_reveal" }, ({ payload }) => {

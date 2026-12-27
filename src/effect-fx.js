@@ -84,7 +84,7 @@ function sigil(name, colors) {
 // 🔴 このゲームに「緑は植物・赤は炎」のような色ごとの属性は無い（ユーザー指定）。葉・炎・水・雷など、
 //    物に見える形は描かない。どの色も同じ光の筋・粒・輪で、違うのは動き方の雰囲気だけ。
 // at(e): 道のりの e（0〜1）の所の [x, y]。q まで進んだ光の筋を、尾を引いて描く
-function streak(ctx, color, at, q, len, w, alpha, n = 7) {
+export function streak(ctx, color, at, q, len, w, alpha, n = 7) {
   for (const [style, k, al] of [[color, 2.6, 0.25], [color, 1, 0.85], ["#ffffff", 0.36, 0.9]]) {
     ctx.strokeStyle = style;
     for (let i = 1; i <= n; i++) {

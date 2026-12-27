@@ -56,13 +56,15 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-27",
-    summary: ["ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
-    summaryEn: ["The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
+    summary: ["ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
+    summaryEn: ["Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
     items: [
+      "リメイク版のファーストカード7種とエターナルカード7種の手札効果に、1枚ずつ違う演出がつきました。選んだマスに紅い光が降りそそぐ、足元から光の輪が浮かび上がる、山札から光の道が渡るなど、効果でしていることに合わせた動きです。演出のために待つ時間は増えていません。同じ対局で2回目からは短くなります",
       "ホーム画面を作り直しました。荒野の石の台に7色のキューブが浮かび、それぞれがそのまま入口になっています。フリーマッチ（ランク戦）・フレンドリーマッチ・CPU戦・図鑑・ショップ・物語チュートリアル・詰め7シェイズは、キューブか名前を押すと始まります。マイページ・ランキング・お知らせは左、いまのランクは右上です",
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "In the remake set, the hand effects of the seven First Cards and seven Eternal Cards now each play their own scene: red light raining onto the chosen space, rings of light rising from your feet, a path of light crossing from the deck, and more. The scenes do not add any waiting time, and they play faster from the second time in the same match",
       "The home screen has been rebuilt. Seven coloured cubes float above a stone platform in the wasteland, and each one is an entrance. Press a cube or its name for Free Match (Ranked), Friendly Match, Play vs CPU, Codex, Shop, Story Tutorial or Seven Puzzle. My Page, Ranks and News are on the left, and your current rank is at the top right",
       "The title screen has been rebuilt. Touch the HUERISE screen and a short film flies you to a temple in a wasteland that has lost its colour, where seven lights come down and become the logo. Touch again to skip it. The story text that used to play every time can now be read whenever you like from Story on the title screen",
     ],

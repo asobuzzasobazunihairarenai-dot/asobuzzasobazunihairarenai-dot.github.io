@@ -309,6 +309,7 @@ import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-pre
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
 import { playFaceCut, FACE_CUT_MS, playVersusClash } from "./climax-fx.js";
 import { playDrawTrail, playTurnRun, playFootfall, playRefillWhirl } from "./turn-fx.js";
+import { playCardScene, hasCardScene } from "./card-scenes.js";
 import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS, crestMark } from "./effect-fx.js";
 import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab, playCardSlip } from "./duel-fx.js";
 import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash, playReachGather, REACH_BURST_MS } from "./card-impact.js";
@@ -487,6 +488,8 @@ import {
   onCardReceivedEvents,
   broadcastHandEffectUse,
   onHandEffectUseEvents,
+  broadcastCardScene,
+  onCardSceneEvents,
   broadcastEffectReason,
   onEffectReasonEvents,
   broadcastSteppedCardReveal,
@@ -3089,8 +3092,8 @@ onHandEffectUseEvents(({ fromPlayer, cardId, cardIds, forPlayer, optionLabel, mo
   }
   // 続き218: 相手の手札使用も、Canvas霧散演出→右の使用モーダルで見せる。追色使用(mode:v5)は
   // 追色カードの吸い込みも見せる（受信側は正確な手札位置が無いのでカード左下から吸い込む既定）。
-  if (mode === "v5" && costCardId) playHandEffectUseV5(cardId, optionLabel, costCardId, null);
-  else playHandEffectUseV4(cardId, optionLabel);
+  if (mode === "v5" && costCardId) playHandEffectUseV5(cardId, optionLabel, costCardId, null, fromPlayer);
+  else playHandEffectUseV4(cardId, optionLabel, fromPlayer);
   playSound("arrivalEffect");
   // ユーザー要望（続き76）「手札効果使用宣言の直後にも割り込みモーダルを出す」。
   // オンライン中、この宣言をした本人以外の全クライアントにもこの経路で届くため、
@@ -3697,6 +3700,10 @@ function locationOfCellEl(el) {
 }
 function playKonohanaPull(fromLocation, toLocation) {
   if (isArrivalEffectDisabled() || isFlightAnimationDisabled()) return;
+  if (カードの見せ場を全員に("eternal-pink", toLocation, fromLocation)) { // 【続き1199】出せない設定の時は、下の前からの版
+    try { playSound("swap"); } catch (e) {}
+    return;
+  }
   // 実画面座標のままだとステージ変形が二重にかかる（#197/#198の教訓）。必ずローカルへ直す。
   const target = cellCenterLocal(fromLocation); // 引き寄せられる側（相手の駒）
   const anchor = cellCenterLocal(toLocation); // 引き寄せ先（発動者の隣）
@@ -3990,11 +3997,73 @@ function playHandEffectUseBurn(cardId) {
 // 霧散し切る頃に右の使用モーダルを出す（onShowModal）。演出はpointer-events:noneで下の操作を
 // 妨げない（続き214の方針を維持）。演出OFF時（isArrivalEffectDisabled）はモジュール側で即モーダル。
 // V4（追色なし）
-function playHandEffectUseV4(cardId, optionLabel) {
+function playHandEffectUseV4(cardId, optionLabel, seat) {
   playEternalEntrance(cardId, 380);
   // 演出の完了で解決する Promise をそのまま返す（呼び出し側が待てるように。【#274】）。
-  return playCardDissolve(cardId, { onShowModal: () => { showHandEffectUseModal(cardId, optionLabel); 紋章を結ぶ(cardId); } });
+  return 使う見せ場を続ける(playCardDissolve(cardId, { onShowModal: () => { showHandEffectUseModal(cardId, optionLabel); 紋章を結ぶ(cardId); } }), cardId, seat);
 }
+// 【続き1199】ファースト・エターナルだけの見せ場（card-scenes.js）。対象を選ばない物は、霧散が終わって効果が始まる
+// 瞬間に出す（全員の画面で）。選ぶ物は、選んだ瞬間にそのマスへ（選んだ人の画面から合図を送る）。待ち時間は足さない。
+const マスを選ぶ見せ場 = new Set(["first-orange", "eternal-red", "eternal-blue", "eternal-purple"]);
+const カードの見せ場を見た = new Set(); // 同じ対局の2回目からは早回し
+function 使う見せ場を続ける(done, cardId, seat) {
+  if (seat && hasCardScene(cardId) && !マスを選ぶ見せ場.has(cardId) && cardId !== "eternal-pink") void Promise.resolve(done).then(() => カードの見せ場(cardId, { seat }));
+  return done;
+}
+// seat: 使った人 / at: 選んだマス / from: 引き寄せる相手が居たマス
+function カードの見せ場(cardId, { seat, at, from } = {}) {
+  if (!canPlayBoardScene()) return false;
+  try {
+    const table = document.getElementById("game-table");
+    const 中心 = (el, k = 0.5) => { const r = el?.getBoundingClientRect(); return r?.width > 1 ? stageClientToLocal(r.left + r.width / 2, r.top + r.height * k) : null; };
+    const 盤 = { zone: "cell", row: 3, col: 3 };
+    const 基準 = boardSpot(盤);
+    if (!基準) return false;
+    const 山 = (pile) => { const p = 中心(table.querySelector(`.stack[data-pile="${pile}"]`)); return p && { ...p, cell: 基準.cell }; };
+    const 手札 = (s) => { const p = 中心(document.querySelector(`.hand-area[data-player="${s}"]`)); return p && { ...p, cell: 基準.cell }; };
+    const 足元 = pieceOfSeat(seat)?.location;
+    const 席 = [...new Set(getState().tokens.filter((tk) => tk.kind === "piece" && tk.player && tk.player !== seat).map((tk) => tk.player))];
+    let spots; // どこに出すか（関数なら、盤が動いても付いていく）
+    if (at) spots = [() => boardSpot(at)];
+    else if (cardId === "first-red") spots = [() => 山("discard")];
+    else if (cardId === "first-blue") spots = 席.filter((s) => getState().tokens.filter((tk) => tk.kind === "card" && tk.location?.zone === "hand" && tk.location.player === s).length >= 2).map((s) => () => 手札(s));
+    else spots = [() => (足元?.zone === "cell" ? boardSpot(足元) : 手札(seat))];
+    const cells = [];
+    if (cardId === "first-yellow" || cardId === "first-purple") {
+      if (足元?.zone !== "cell") return false;
+      for (let row = 0; row < 7; row++) for (let col = 0; col < 7; col++) {
+        const d = Math.abs(row - 足元.row) + Math.abs(col - 足元.col), p = d > 0 && d <= 2 ? boardSpot({ zone: "cell", row, col }) : null;
+        if (p) cells.push({ ...p, d });
+      }
+    }
+    const name = getCardDefinition(cardId)?.color;
+    const 前 = `${seat}/${cardId}`;
+    const quick = カードの見せ場を見た.has(前);
+    カードの見せ場を見た.add(前);
+    const squash = impactSquash(findLocationElement(table, 盤).getBoundingClientRect());
+    let 出た = false;
+    for (const track of spots) {
+      const spot = track();
+      if (!spot) continue;
+      出た = playCardScene(cardId, {
+        ...spot, squash, name, color: impactColors(name)[0], track, quick, cells,
+        seats: 席.map(手札).filter(Boolean), from: from ? boardSpot(from) : 山("deck") ?? spot,
+      }) || 出た;
+    }
+    return 出た;
+  } catch (err) {
+    console.warn("カードの見せ場を出せなかった", err); // 飾りなので、対局は止めない
+    return false;
+  }
+}
+function カードの見せ場を全員に(cardId, at, from) {
+  const seat = getState().turnPlayer ?? getSelfSeat();
+  if (isOnlineMode()) broadcastCardScene({ fromPlayer: getSelfSeat(), cardId, seat, at, from });
+  return カードの見せ場(cardId, { seat, at, from });
+}
+onCardSceneEvents(({ fromPlayer, cardId, seat, at, from }) => {
+  if (!isSelfAction(fromPlayer) && hasCardScene(cardId) && at) カードの見せ場(cardId, { seat, at, from });
+});
 // 【続き1183】カードが砕けて紋章になり、選んだ相手（マス・人）へ飛んで刻まれる。待ち時間は足していない
 // （結ぶのは霧散の残りに、飛ぶのは選んだ後の処理に重ねる）。飛ばすのは選んだ本人の画面だけ。
 let 飛ばす紋章 = null;
@@ -4012,6 +4081,8 @@ function 紋章を結ぶ(cardId) {
 function 紋章を飛ばす(target) {
   const 印 = 飛ばす紋章;
   飛ばす紋章 = null;
+  const 効果 = currentEffectCardIdForReason;
+  if (target?.zone === "cell" && マスを選ぶ見せ場.has(効果) && カードの見せ場を全員に(効果, { zone: "cell", row: target.row, col: target.col })) return;
   if (!印 || !target || 印.cardId !== currentEffectCardIdForReason || !canPlayBoardScene()) return;
   try {
     const at = target.zone ? { ...target } : null;
@@ -4041,10 +4112,10 @@ function playEternalEntrance(cardId, flipAt) {
   }
 }
 // V5（追色あり）。costStart＝追色カードの飛び出し元（ステージ座標、省略時はカード左下）。
-function playHandEffectUseV5(cardId, optionLabel, costCardId, costStart) {
+function playHandEffectUseV5(cardId, optionLabel, costCardId, costStart, seat) {
   // 演出の完了で解決する Promise をそのまま返す（呼び出し側が待てるように）。
   playEternalEntrance(cardId, 1900); // 追色が吸い込まれ、2回脈打った後
-  return playCardDissolve(cardId, { costCardId, costStart, onShowModal: () => { showHandEffectUseModal(cardId, optionLabel); 紋章を結ぶ(cardId); } });
+  return 使う見せ場を続ける(playCardDissolve(cardId, { costCardId, costStart, onShowModal: () => { showHandEffectUseModal(cardId, optionLabel); 紋章を結ぶ(cardId); } }), cardId, seat);
 }
 
 // ユーザー要望「カード効果を使用するために手札から使用するカードをドロップした時は、
@@ -4080,7 +4151,7 @@ function announceHandEffectUseForEffect(cardId, optionLabel, player, opts) {
   // 続き218（V4）: 中央の霧散演出→その後に右の使用モーダル。
   // 演出が万一終わらなくても効果の処理が止まらないよう、上限（8秒）を付けて待つ。
   const done = Promise.race([
-    Promise.resolve(playHandEffectUseV4(cardId, optionLabel)).catch(() => {}),
+    Promise.resolve(playHandEffectUseV4(cardId, optionLabel, player ?? getSelfSeat())).catch(() => {}),
     new Promise((r) => setTimeout(r, 8000)),
   ]);
   // ユーザー要望「手札効果の使用が宣言されたときの効果音が欲しい。到達時の効果音を
@@ -4103,7 +4174,8 @@ function announceHandEffectUseForEffect(cardId, optionLabel, player, opts) {
 // runHandEffectOption）で await する。演出OFF・タップでのスキップ時も必ず解決するので、
 // ここで待っても止まることはない。
 function playAdditionalColorUseForEffect(cardId, optionLabel, costTokenId) {
-  const costCardId = getState().tokens.find((t) => t.id === costTokenId)?.cardId || null;
+  const costToken = getState().tokens.find((t) => t.id === costTokenId);
+  const costCardId = costToken?.cardId || null;
   const rect = cardElRectForToken(costTokenId);
   let costStart = null;
   if (rect) costStart = stageClientToLocal(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -4115,7 +4187,7 @@ function playAdditionalColorUseForEffect(cardId, optionLabel, costTokenId) {
   const costEl = document.querySelector(`.hand-card[data-token-id="${costTokenId}"], .hand-reveal-card[data-token-id="${costTokenId}"]`);
   if (costEl) costEl.style.visibility = "hidden";
   flushBoard3d(); // 【#301/#302】隠した/見せたことをWebGL描画へ即座に反映（board-3d-setting.js 参照）
-  const done = playHandEffectUseV5(cardId, optionLabel, costCardId, costStart);
+  const done = playHandEffectUseV5(cardId, optionLabel, costCardId, costStart, costToken?.location?.player ?? getSelfSeat());
   void Promise.resolve(done).finally(() => {
     // 演出が終わった時点でまだ同じ要素が残っていれば戻す（通常は捨てられて消えている）。
     if (costEl?.isConnected) costEl.style.visibility = "";
@@ -19226,6 +19298,7 @@ export function debugDuelScene(kind, a, b, c) {
   if (kind === "black") return spawnBlackSealEffect(el, a);
   if (kind === "discard") return spawnBoardCardDiscardBurst(a);
   if (kind === "hand") return b ? playHandEffectUseV5(a, null, b) : playHandEffectUseV4(a, null);
+  if (kind === "card") return カードの見せ場(a, b);
   if (kind === "fly") return 紋章を飛ばす(a);
   if (kind === "draw") return flyDrawnCardToHand(a, b);
   if (kind === "turn") return announceTurnChange(a, null, turnAnnounceLook(a)), 手番の光(a);
@@ -19301,6 +19374,7 @@ export const debugAwakenCut = (seat, rage) => playAwakenCut(seat, rage);
 
 let 前のリーチ = null;
 subscribe(() => {
+  if (!getState().turnPlayer) カードの見せ場を見た.clear();
   if (!getState().turnPlayer) リーチを見せた席.clear(); // 次の対局では、また最初から見せる
   const いま = new Set();
   for (const seat of SEAT_ORDER) {
