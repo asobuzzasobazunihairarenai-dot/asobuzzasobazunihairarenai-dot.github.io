@@ -75,13 +75,15 @@ const srv = http.createServer((req, res) => {
   res.end(fs.readFileSync(fp));
 });
 await new Promise((r) => srv.listen(PORT, r));
+// evaluate には時間切れが無いので、遅い端末では黙って待ち続ける（続き1210 で45分流れ続けた）。
+setTimeout(() => { console.error("🔴 8分たっても終わらないので止めた（検査そのものの失敗）"); process.exit(2); }, 480000).unref();
 
 const 問題 = [];
 let 見た要素 = 0, 開けたページ = 0;
 const 例外 = [];
 
 const 測る = async (ラベル, W, H, スマホ) => {
-  const br = await chromium.launch();
+  const br = await chromium.launch(process.env.CI ? {} : { channel: "chrome", args: ["--use-angle=d3d11"] });
   const ctx = await br.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
   // 通信は要らない（持ち物は下で差し込む）。本番へ触りにいかせない。
   await ctx.route((u) => /supabase\.co/.test(String(u)), (r) => r.abort());
@@ -90,6 +92,7 @@ const 測る = async (ラベル, W, H, スマホ) => {
       "so7-opening-setup-never", "so7-alpha-notice-never", "so7-tutorial-completed"]) {
       try { localStorage.setItem(k, "1"); } catch (e) {}
     }
+    try { localStorage.setItem("so7-board-3d-enabled", "0"); } catch (e) {} // 置き場所の点検に立体は要らない（裏で描き続けて、手元では終わらなかった）
   });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => 例外.push(ラベル + ": " + String(e.message).slice(0, 120)));

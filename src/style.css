@@ -33030,7 +33030,7 @@ body.theme-light .ranked-vote-btn:hover {
 body.theme-light .ranked-vote-btn.is-selected {
   color: #241a08;
 }
-body.is-phone-device .ranked-vote-btn,
+/* 🔴【#1104】スマホは続き1188 で窓ごと2倍になった。ここでも上げると二重に大きくなる（タブレットだけ） */
 body.is-tablet-device .ranked-vote-btn {
   font-size: 1.5rem;
   padding: 0.8rem 1.3rem;

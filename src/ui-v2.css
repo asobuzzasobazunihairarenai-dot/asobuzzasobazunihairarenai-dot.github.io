@@ -3527,3 +3527,74 @@ body.ui-v2 #online-lobby-modal :is(.lobby-start, .lobby-leave):not(#_) { grid-ro
 body.ui-v2 #online-lobby-modal .lobby-leave:not(#_) { grid-column: 1 / 3; background: none; border: 1px solid rgba(240, 207, 144, 0.55); color: #f0cf90; }
 body.ui-v2 #online-lobby-modal .lobby-start:not(#_) { grid-column: 3 / -1; background: linear-gradient(#f8e09c, #d9a93f); border: none; color: #2a1c05; font-size: calc(var(--lf) * 1.2); }
 body.ui-v2 #online-lobby-modal .lobby-start:disabled:not(#_) { background: rgba(255, 255, 255, 0.1); color: #cfc8b8; opacity: 1; }
+
+/* ═════════ 【続き1210】マイデッキの一覧・マイ山札 ═════════ */
+/* 一覧（src/my-deck-list.js）。立体の箱と装いの並びは続き716〜720 で決めた形のまま、字とボタンだけ大きく。 */
+body.ui-v2 #my-deck-list-page #mdl-grid:not(#_) { position: absolute; z-index: 3; left: 4rem; right: 4rem; top: calc(var(--page-top-safe) + 10rem); bottom: 0; width: auto; max-width: none; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center; gap: 2rem 2.4rem; padding: 1rem 0 4rem; overscroll-behavior: contain; scrollbar-width: none; }
+body.ui-v2 #my-deck-list-page .mdl-deck:not(#_) { width: 22rem; flex: none; overflow: visible; background: radial-gradient(closest-side at 50% 44%, color-mix(in srgb, var(--mdl-accent, #334155) 55%, transparent), transparent); border: none; border-radius: 0; box-shadow: none; color: #fff; font-family: inherit; }
+body.ui-v2 #my-deck-list-page .mdl-deck-art { background: none; }
+body.ui-v2 #my-deck-list-page .mdl-deck-cosmetics { order: 1; margin-top: -6.2rem; padding: 0 0 0.6rem; transform: none; } /* 箱の手前に重ねる（続き717）。名前には重ねない */
+body.ui-v2 #my-deck-list-page .pw-title #mdl-title:not(#_) { display: block; width: auto; text-align: left; }
+body.ui-v2 #my-deck-list-page :is(.mdl-deck-name, .mdl-deck-meta) { order: 2; }
+body.ui-v2 #my-deck-list-page .mdl-deck-name { padding: 0 0.4rem; color: #fff; font-size: 2.1rem; line-height: 1.4; }
+body.ui-v2 #my-deck-list-page .mdl-deck-meta { gap: 0.8rem; padding: 0; color: #f0cf90; font-size: 1.7rem; }
+body.ui-v2 #my-deck-list-page .mdl-deck-count { color: inherit; }
+body.ui-v2 #my-deck-list-page .mdl-deck-valid { margin-left: 0; }
+body.ui-v2 #my-deck-list-page .mdl-deck-chip { width: 1.2rem; height: 1.2rem; }
+body.ui-v2 #my-deck-list-page .mdl-deck-main-badge { top: 0.6rem; left: 0; padding: 0.2rem 1rem; border-radius: 0; background: linear-gradient(#f8e09c, #d9a93f); color: #2a1c05; font-size: 1.6rem; }
+body.ui-v2 #my-deck-list-page .mdl-deck-actions { top: 0.6rem; right: 0; z-index: 4; flex-direction: column; gap: 0.6rem; }
+body.ui-v2 #my-deck-list-page .mdl-deck-actions > button:not(#_) { width: 3.6rem; height: 3.6rem; padding: 0; background: rgba(9, 10, 14, 0.8); border: 1px solid rgba(240, 207, 144, 0.6); border-radius: 0; color: #f0cf90; font-size: 1.9rem; }
+@media not all and (hover: hover) and (pointer: fine) { body.ui-v2 #my-deck-list-page .mdl-deck-actions { opacity: 1; } } /* 指の画面には「乗せる」が無い。いつも出す */
+body.ui-v2 #my-deck-list-page .mdl-deck-new:not(#_) { align-self: flex-start; width: 14.6rem; min-height: 0; height: 14.6rem; margin: 3.8rem 0.6rem 0; background: rgba(9, 10, 14, 0.6); border: 0.15rem dashed rgba(240, 207, 144, 0.7); color: #f0cf90; }
+body.ui-v2 #my-deck-list-page .mdl-deck-new-plus { font-size: 5rem; }
+body.ui-v2 #my-deck-list-page .mdl-deck-new-label { padding: 0 1rem; font-size: 1.7rem; line-height: 1.4; }
+
+/* マイ山札（src/my-stack-editor.js）。カードを大きく並べ、その下で枚数を増減する。 */
+body.ui-v2 #my-stack-panel.is-world-page #my-stack-hint:not(#_) { position: absolute; z-index: 7; left: 45rem; right: 2rem; top: calc(var(--page-top-safe) + 1rem); max-width: none; margin: 0; color: #cfc8b8; font-size: 1.5rem; line-height: 1.45; opacity: 1; }
+body.ui-v2 #my-stack-panel #my-stack-hint details { display: inline-block; margin: 0 0 0 1rem; }
+body.ui-v2 #my-stack-panel #my-stack-hint details[open] > div { position: absolute; left: 0; right: 0; top: 100%; padding: 1.2rem 1.6rem; background: rgba(9, 10, 14, 0.96); color: #f3ead6; box-shadow: 0 1rem 3rem #000; }
+body.ui-v2 #my-stack-panel.is-world-page #my-stack-inner:not(#_) { position: absolute; z-index: 6; left: 3rem; right: 3rem; top: calc(var(--page-top-safe) + 9.4rem); bottom: 0; gap: 0.9rem; padding-bottom: 2rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#my-stack-panel.is-world-page #my-stack-inner::-webkit-scrollbar, #my-deck-list-page.is-world-page #mdl-grid::-webkit-scrollbar { display: none; }
+body.ui-v2 #my-stack-panel .my-stack-tabs { gap: 0.8rem; margin: 0; }
+body.ui-v2 #my-stack-panel :is(.my-stack-tab, .my-stack-tab-tool, .my-stack-toggle, .my-stack-action-btn):not(#_) { min-height: 3.8rem; padding: 0.4rem 1.5rem; background: rgba(9, 10, 14, 0.6); border: 1px solid rgba(240, 207, 144, 0.4); border-radius: 0; color: #f0cf90; font-family: inherit; font-size: 1.7rem; font-weight: 600; opacity: 1; }
+body.ui-v2 #my-stack-panel .my-stack-tab:not(#_) { max-width: 24rem; }
+body.ui-v2 #my-stack-panel :is(.my-stack-tab, .my-stack-toggle, .my-stack-action-btn).is-on:not(#_) { background: linear-gradient(#f8e09c, #d9a93f); border-color: transparent; color: #2a1c05; }
+body.ui-v2 #my-stack-panel :is(.my-stack-tabs-tools, .my-stack-actions) { gap: 0.8rem; margin-left: auto; }
+body.ui-v2 #my-stack-panel .my-stack-body { grid-template-columns: 22rem minmax(0, 1fr); gap: 3rem; }
+body.ui-v2 #my-stack-panel .my-stack-rail { gap: 0; }
+body.ui-v2 #my-stack-panel .my-stack-rail-btn:not(#_) { min-height: 3.1rem; gap: 0.8rem; padding: 0.2rem 0.8rem; border: none; white-space: nowrap; border-bottom: 1px solid rgba(240, 207, 144, 0.22); border-radius: 0; color: #f3ead6; font-family: inherit; font-size: 1.7rem; }
+body.ui-v2 #my-stack-panel .my-stack-rail-btn.is-on:not(#_) { background: linear-gradient(90deg, rgba(240, 207, 144, 0.32), transparent); color: #fff; }
+body.ui-v2 #my-stack-panel .my-stack-dot { width: 1.3rem; height: 1.3rem; }
+body.ui-v2 #my-stack-panel .my-stack-cards { flex-flow: row wrap; align-items: flex-start; gap: 1.4rem 2.6rem; max-width: none; }
+body.ui-v2 #my-stack-panel .my-stack-cards-head { flex: 1 0 100%; gap: 1rem; padding-bottom: 0.4rem; border-color: rgba(240, 207, 144, 0.4); }
+body.ui-v2 #my-stack-panel .my-stack-cards-head :is(.my-stack-cards-head-name, .my-stack-cards-head-n) { font-size: 2rem; }
+body.ui-v2 #my-stack-panel .my-stack-card-row:not(#_) { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; width: 17rem; padding: 0; background: none; border: none; }
+body.ui-v2 #my-stack-panel .my-stack-card-face { width: 13.4rem; height: 13.4rem; box-shadow: 0 1.2rem 1.8rem -0.6rem #000; }
+body.ui-v2 #my-stack-panel .my-stack-card-row.is-unused { opacity: 1; }
+body.ui-v2 #my-stack-panel .my-stack-card-row.is-unused .my-stack-card-face { filter: grayscale(0.7) brightness(0.55); }
+body.ui-v2 #my-stack-panel .my-stack-card-name { max-width: 100%; margin-top: 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 1.7rem; font-weight: 700; }
+body.ui-v2 #my-stack-panel .my-stack-card-max { color: #cfc8b8; font-size: 1.5rem; opacity: 1; }
+body.ui-v2 #my-stack-panel .my-stack-stepper { gap: 0.8rem; }
+body.ui-v2 #my-stack-panel .my-stack-step-btn:not(#_) { width: 4rem; height: 4rem; background: rgba(9, 10, 14, 0.7); border: 1px solid rgba(240, 207, 144, 0.6); border-radius: 0; color: #f0cf90; font-size: 2.2rem; }
+body.ui-v2 #my-stack-panel .my-stack-step-n { min-width: 3.4rem; color: #fff; font-size: 2.6rem; }
+body.ui-v2 #my-stack-panel .my-stack-note { flex: 1 0 100%; color: #cfc8b8; font-size: 1.6rem; opacity: 1; }
+body.ui-v2 #my-stack-panel .my-stack-note.is-warn { color: #ff9ec6; }
+
+/* ═════════ 【続き1210】物語の会話と物語メニュー ═════════ */
+/* 明るいテーマでも暗い地のまま（ホームと同じ荒野の世界）。紫の枠はやめ、金の細い線だけにする。 */
+body.ui-v2 #eidos-dialogue-panel:not(#_), body.ui-v2 .eidos-story-menu:not(#_) { font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+body.ui-v2 .eidos-dialogue-body:not(#_) { width: 100%; min-height: 0; padding: 1.6rem 14rem 1.4rem; background: linear-gradient(90deg, rgba(9, 10, 14, 0.7), rgba(9, 10, 14, 0.95) 20%, rgba(9, 10, 14, 0.95) 80%, rgba(9, 10, 14, 0.7)); border: none; border-top: 1px solid rgba(240, 207, 144, 0.6); border-radius: 0; box-shadow: 0 -2rem 4rem rgba(0, 0, 0, 0.5); }
+body.ui-v2 .eidos-dialogue-stage:not(#_) { height: 32rem; }
+body.ui-v2 .eidos-dialogue-portrait:not(#_) { width: 30rem; height: 32rem; max-width: none; max-height: none; }
+body.ui-v2 .eidos-dialogue-input:not(#_):focus { outline: 1px solid #f0cf90; }
+body.ui-v2 .eidos-dialogue-name:not(#_) { margin-bottom: 0.4rem; color: #f0cf90; font-size: 1.8rem; }
+body.ui-v2 .eidos-dialogue-text:not(#_) { min-height: 6.4rem; color: #f8f2e4; font-size: 2rem; line-height: 1.6; }
+body.ui-v2 .eidos-dialogue-hint:not(#_) { min-height: 4rem; margin-top: 0.4rem; color: #cfc8b8; font-size: 1.5rem; }
+body.ui-v2 .eidos-dialogue-choices:not(#_) { min-height: 4rem; margin-top: 0.4rem; gap: 1.4rem; }
+body.ui-v2 .eidos-dialogue-choice:not(#_) { min-height: 4rem; padding: 0.4rem 2.4rem; background: rgba(9, 10, 14, 0.7); border: 1px solid rgba(240, 207, 144, 0.6); border-radius: 0; color: #f0cf90; font-family: inherit; font-size: 1.8rem; }
+body.ui-v2 :is(.eidos-dialogue-choice:first-child, .eidos-story-menu-btn.is-primary):not(#_) { background: linear-gradient(#f8e09c, #d9a93f); border-color: transparent; color: #2a1c05; }
+body.ui-v2 .eidos-dialogue-input:not(#_) { max-width: none; width: 22rem; height: 4rem; padding: 0 1rem; background: rgba(0, 0, 0, 0.5); border: none; border-bottom: 1px solid #f0cf90; border-radius: 0; color: #fff; font-family: inherit; font-size: 1.8rem; }
+body.ui-v2 .eidos-story-menu:not(#_) { background: radial-gradient(closest-side, rgba(9, 10, 14, 0.94), rgba(9, 10, 14, 0.8)); }
+body.ui-v2 .eidos-story-menu-panel:not(#_) { width: 44rem; max-height: 52rem; gap: 1.1rem; padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; }
+body.ui-v2 .eidos-story-menu-title:not(#_) { margin-bottom: 1.2rem; color: #fff; font-family: inherit; font-size: 3.2rem; font-weight: 700; letter-spacing: 0.2em; }
+body.ui-v2 .eidos-story-menu-btn:not(#_) { min-height: 5rem; padding: 0.6rem 1.6rem; background: rgba(9, 10, 14, 0.7); border: 1px solid rgba(240, 207, 144, 0.5); border-radius: 0; color: #f0cf90; font-family: inherit; font-size: 1.9rem; font-weight: 600; }

@@ -57,6 +57,9 @@ export const CHANGELOG = [
   {
     date: "2026-12-27",
     summary: [
+      "新しい物語チュートリアルを、終わった人も何度でも遊べるようになりました",
+      "マイ山札で、カードを大きく見ながら枚数を決められるようになりました",
+      "マイデッキの一覧が、荒野の景色になりました",
       "フリーマッチのデッキ選びと、相手が見つかった時の画面を作り直しました",
       "フレンドリーマッチの待合室が、盤の見える横長の札になりました",
       "マイページから、自分の対戦の記録を見られるようになりました",
@@ -70,6 +73,9 @@ export const CHANGELOG = [
       "ランキングが、荒野の石の表彰台になりました",
       "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
     summaryEn: [
+      "You can now replay the new story tutorial as often as you like",
+      "My Stack now shows large cards while you set the numbers",
+      "The My Decks page now sits in the wasteland",
       "Free Match has new deck selection and opponent-found screens",
       "The Friendly Match lobby is now a wide panel that keeps the board in view",
       "You can now look back at your own matches from My Page",
@@ -82,8 +88,11 @@ export const CHANGELOG = [
       "My Page is now your own room",
       "Rankings now stand on a stone podium in the wasteland",
       "CPU ranks are now a staircase of stone pillars","The Story Tutorial has been rebuilt: you move your piece from the very first moment", "Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
-    kinds: ["look", "look", "play", "look", "look", "look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
+    kinds: ["play", "look", "look", "look", "look", "play", "look", "look", "look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
     items: [
+      "物語を最後まで終えた人の「物語メニュー」に、「チュートリアルをはじめから」が入りました。ホームから開く説明の画面の「チュートリアルを見る」も、新しいチュートリアルにつながります。エイドスとの会話の画面も、荒野の世界に合わせて描き直しました。",
+      "マイ山札の画面を作り直しました。左で色を選ぶと、右にカードが大きく並びます。カードの下のボタンで、入れる枚数を増やしたり減らしたりできます。",
+      "マイデッキの一覧で、デッキの箱が荒野に並びます。名前や枚数の字も大きくしました。",
       "フリーマッチを押すと、荒野の画面にあなたのデッキが大きなカードで並びます。押すとすぐ決まります。「おまかせ」と「新しく作る」も同じ列にあります。相手が見つかると、相手のアバターが大きく並んで現れます。",
       "フレンドリーマッチの待合室で、集まった人数が4つのキューブの灯りで分かります。山札・タイマーなどの設定と、始める・離れるボタンが、ひと目で全部見えます。",
       "マイページの「対戦の記録」を押すと、あなたが遊んだオンライン対戦が新しい順に並びます。左で相手を選ぶと、その人との対戦だけを見られます。1戦を押すと、終わった時の盤面とみんなのコメントが開きます。ランキングで名前を押しても、その人とあなたの対戦を見られます。",
@@ -102,6 +111,9 @@ export const CHANGELOG = [
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "The story menu for players who have finished the story now has Play the tutorial again. View the tutorial, on the help screen opened from Home, also leads to the new tutorial. Conversations with Eidos have been redrawn to match the wasteland.",
+      "The My Stack screen has been rebuilt. Pick a color on the left and its cards appear at full size on the right. Use the buttons under each card to change how many go in.",
+      "Your deck boxes now line up in the wasteland on the My Decks page, with larger names and card counts.",
       "Tap Free Match and your decks line up as large cards in the wasteland. Tap one to choose it right away. Auto and Build a new one are in the same row. When opponents are found, their avatars appear at full size.",
       "In the Friendly Match lobby, four cubes light up to show how many players have joined. The card set, the options, and the start and leave buttons all fit in one view.",
       "Tap Match history on My Page to see the online matches you played, newest first. Pick someone on the left to see only your matches with them. Tap a match to see the final board and everyone’s comments. Tapping a name in Rankings also shows your matches with that player.",
@@ -120,6 +132,8 @@ export const CHANGELOG = [
       "The title screen has been rebuilt. Touch the HUERISE screen and a short film flies you to a temple in a wasteland that has lost its colour, where seven lights come down and become the logo. Touch again to skip it. The story text that used to play every time can now be read whenever you like from Story on the title screen",
     ],
     fixes: [
+      "スマホで、ランク戦の説明のボタンが大きすぎたのを直しました",
+      "スマホで、マイデッキの「メインにする・複製・削除」のボタンが出なかったのを直しました",
       "スマホの待合室で、「この部屋を離れる」ボタンが隠れていたのを直しました",
       "スマホで相手を探している時の「お知らせをONにする」の字が小さすぎたのを直しました",
       "ホームで、デイリーチャレンジの窓が画面の外へ見切れていたのを直しました",
@@ -130,6 +144,8 @@ export const CHANGELOG = [
       "「ゴメンナサイッ！」で奪うカードを選ぶ時、説明がロックエリアに重なって選びづらかったのを直しました",
     ],
     fixesEn: [
+      "Buttons in the ranked match guide are no longer oversized on phones",
+      "The set as main, copy and delete buttons on My Decks now appear on phones",
       "The Leave this room button in the lobby is no longer hidden on phones",
       "Made the notification prompt shown while searching for opponents readable on phones",
       "The daily challenge window on Home no longer runs off the screen",

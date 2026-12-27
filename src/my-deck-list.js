@@ -4,6 +4,8 @@
 
 import { syncFullScreenPageActive } from "./option-area.js";
 import { setIconLabel } from "./ui-icons.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js"; // 【続き1210】荒野のページ
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 import { getCardImagePath, getCardIllustPath } from "./cards-data.js";
 import { getAllDecks, createDeck, deleteDeck, duplicateDeck, validateDeck, deckTotal, maxDeckSlots, getSelectedDeckId, setSelectedDeckId, saveDeck } from "./my-deck.js";
@@ -349,8 +351,11 @@ function renderGrid() {
   const decks = getAllDecks();
   const limit = currentDeckSlotLimit();
   // 上限未満のときだけ「＋新規作成」を出す。上限到達時はロック案内箱に差し替える。
-  gridEl.appendChild(decks.length < limit ? buildNewBox() : buildLimitReachedBox(limit));
+  // 新しい見た目では自分のデッキが先、足す箱は最後（デッキ選びの画面と同じ順）。
+  const 足す箱 = decks.length < limit ? buildNewBox() : buildLimitReachedBox(limit);
+  if (!isUiV2()) gridEl.appendChild(足す箱);
   for (const deck of decks) gridEl.appendChild(buildDeckBox(deck));
+  if (isUiV2()) gridEl.appendChild(足す箱);
   // ペットのサムネ用に pet-skins を遅延ロード（読み込めたら一覧を描き直して差し替え）。
   if (!petMod) {
     import("./pet-skins.js")
@@ -391,7 +396,8 @@ export function openMyDeckList(onClose) {
   title.id = "mdl-title";
   title.textContent = t("mydecklist.L306");
   header.appendChild(title);
-  overlayEl.appendChild(header);
+  if (isUiV2()) dressPageWorld(overlayEl, { キューブ: 5, 戻る: backBtn, 題: title, 添え書き: t("mdl.sub") });
+  else overlayEl.appendChild(header);
 
   gridEl = document.createElement("div");
   gridEl.id = "mdl-grid";

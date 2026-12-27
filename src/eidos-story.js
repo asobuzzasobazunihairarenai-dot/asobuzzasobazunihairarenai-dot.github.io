@@ -433,6 +433,12 @@ async function handleStoryResult({ winnerSeat, stage }) {
 // 操作チュートリアルを最後まで完了した時に tutorial-battle.js から呼ばれる。完了シーンSCENE2を
 // 出し、「挑戦する」なら易しいエイドス戦へ、「あとで」ならホームへ。
 async function onOperationTutorialComplete() {
+  if (振り返り中) {
+    振り返り中 = false;
+    if (isEidosProgress("sept_awarded")) showStoryMenu();
+    else goHome();
+    return;
+  }
   setEidosProgress("tutorial_completed", true);
   // 【2026-09-11】通常チュートリアル（tutorial.js）の「見た」印も付ける。付けないと、この後の
   // エイドス戦が始まった瞬間に通常チュートリアルが自動でもう一度出ていた（ユーザー報告）。
@@ -450,7 +456,8 @@ async function onOperationTutorialComplete() {
 
 // ホームの「🎓 チュートリアルCPU戦（物語）」タイルから呼ぶ入口。進捗に応じて出し分ける。
 // openHome: 操作チュートリアルを終了/中断した時、および各分岐でホームへ戻る時の戻り先。
-export async function startEidosStory({ openHome } = {}) {
+// はじめから: 終わった人が、操作チュートリアルをもう一度見る時（説明の画面の「チュートリアルを見る」）。
+export async function startEidosStory({ openHome, はじめから = false } = {}) {
   homeOpener = () => openHome?.();
   // 🔴【#1025・2026-12-14】**前の対局の盤面を、ここで畳む。** 報告「CPU戦を一戦やった後に
   //   物語チュートリアルをやると前の戦いの盤面になってる」。導入の会話(SCENE1)も、再開の
@@ -477,6 +484,11 @@ export async function startEidosStory({ openHome } = {}) {
   registerTutorialHomeOpener(homeOpener);
   registerTutorialCompleteHandler(onOperationTutorialComplete);
   registerEidosStoryResultHandler(handleStoryResult);
+  振り返り中 = false;
+  if (はじめから && isEidosProgress("tutorial_completed")) {
+    await replayTutorial();
+    return;
+  }
   // 進捗に応じて出し分ける（ユーザー要望2026-08-15「エイドス戦まで進んでいるなら、再度開いた時は
   // エイドス戦から始めたい」。以前は tutorial_completed でも常に操作チュートリアルから始まっていた）。
   if (!isEidosProgress("tutorial_completed")) {
@@ -536,10 +548,20 @@ function closeStoryOverlay(overlay) {
   setTimeout(() => overlay.remove(), 260);
 }
 
+// 【続き1210】終わった人が、操作チュートリアルを導入の会話からもう一度遊ぶ。進捗は動かさない。
+// 以前のメニューには会話の名場面とエイドス戦しか無く、作り直した新しいチュートリアルへ入る道が無かった。
+let 振り返り中 = false;
+async function replayTutorial() {
+  振り返り中 = true;
+  await playSceneChain(EIDOS_SCENE.FIRST_ENCOUNTER, { preview: true });
+  startTutorialBattle();
+}
+
 // 物語メニュー（全クリ後）。名場面の追体験／エイドスと再戦（易しい・本気）／ホーム。
 function showStoryMenu() {
   buildStoryOverlay(t("es.L491"), [
-    { label: t("es.L492"), primary: true, onClick: (o) => { closeStoryOverlay(o); showChapterSelect(); } },
+    { label: t("es.replay"), primary: true, onClick: (o) => { closeStoryOverlay(o); replayTutorial(); } },
+    { label: t("es.L492"), onClick: (o) => { closeStoryOverlay(o); showChapterSelect(); } },
     { label: t("es.L493"), onClick: (o) => { closeStoryOverlay(o); startStoryBattle("intermediate", { practice: true }); } },
     { label: t("es.L494"), onClick: (o) => { closeStoryOverlay(o); startStoryBattle("advanced", { practice: true }); } },
     { label: t("es.L495"), onClick: (o) => { closeStoryOverlay(o); goHome(); } },

@@ -6,7 +6,7 @@
 // しかも、まねたデータが「普通の人」だけで、運営の人の長い文（集計対象外…）で押し出されるのに
 // 気づけなかった。⇒ ここでは**わざと長い・多い・無いデータ**を入れてある。
 //
-//   node tools/check-windows.mjs [PC|SP] [ページ名,…]   SHOTS=フォルダ を付けると絵も残す
+//   node tools/check-windows.mjs [PC|SP] [ページ名,…]   SHOTS=フォルダ を付けると絵も残す・ONLY=文字 でその所だけ押す
 // 終了コード: 0=合格 / 1=問題あり / 2=検査そのものが失敗
 import { chromium } from "playwright";
 import http from "node:http";
@@ -31,6 +31,7 @@ const 差替 = {
     fetchMyTitleKey: "null",
     fetchRankedWaitingCount: "{waitingCount:12,myStatus:null}",
     fetchOpenRoomCount: "3",
+    getRankedVoteSets: '["remake","ex0","1st","0th"]',
   },
   "/src/stats-profile.js": {
     // 運営枠・承認待ちの人は順位が無い（#1101 はこれで出た）
@@ -57,6 +58,8 @@ const ページたち = [
   ["shop", "shop-panel", '(await import("/src/shop.js")).openShopPanel()'],
   ["codex", "codex-page", '(await import("/src/codex-page.js")).openCodexPage(()=>{})'],
   ["friendly", "online-panel", '(await import("/src/online-ui.js")).openOnlinePanel()'],
+  ["mydeck", "my-deck-list-page", 'const D=await import("/src/my-deck.js");D.createDeck("とても長い名前のマイデッキその二");D.createDeck("b");(await import("/src/my-deck-list.js")).openMyDeckList(()=>{})'],
+  ["stack", "my-stack-panel", '(await import("/src/my-stack-editor.js")).openMyStackEditor()'],
   ["news", "changelog-modal", '(await import("/src/news-world.js")).openNewsWorld({})'],
 ];
 // 押すとページごと離れる・通信が要る所（押しても窓は開かない）
@@ -65,7 +68,7 @@ const 押さない = /ログアウト|再読み込み|更新する|全画面|管
 // ── ページの中で走る測る部分 ──
 const 測る = async (根たち) => {
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 4000))]);
-  const 出 = { 見切れ: [], 薄い: [], 重なり: [] };
+  const 出 = { 見切れ: [], 薄い: [], 重なり: [], 大きすぎ: [] };
   const 台 = document.body.getBoundingClientRect();
   const 色 = (s) => { const m = s.match(/[\d.]+/g)?.map(Number); return m ? [m[0], m[1], m[2], m[3] ?? 1] : null; };
   const 明 = ([r, g, b]) => { const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -113,7 +116,13 @@ const 測る = async (根たち) => {
         const 実 = [0, 1, 2].map((i) => t[i] * t[3] + b[i] * (1 - t[3])), x = 明(実), y = 明(b), 比 = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
         if (比 < 2.2 && !e.closest(":disabled, [aria-disabled=true]")) 出.薄い.push(名 + " " + 比.toFixed(1));
       }
-      字.push({ 名, r, e });
+      const 倍 = e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1;
+      字.push({ 名, r, e, 高: parseFloat(c.fontSize) * 倍 });
+    }
+    // 押すボタンの字が、同じ窓のどの文（見出しも）より大きい＝拡大が二重に掛かっている（#1104）
+    if (!根.matches(".is-world-page, #home-screen")) {
+      const 文 = Math.max(0, ...字.filter((v) => !v.e.closest("button")).map((v) => v.高));
+      for (const v of 字) if (文 && v.名.length >= 4 && v.e.closest("button") && v.高 > 文 * 1.1) 出.大きすぎ.push(v.名 + " " + v.高.toFixed(0) + "px＞" + 文.toFixed(0) + "px");
     }
     for (let i = 0; i < 字.length; i++) for (let j = i + 1; j < 字.length; j++) {
       const a = 字[i], b = 字[j];
@@ -193,7 +202,7 @@ async function 一つの端末(型) {
     await 開き直す();
     if (!(await p.evaluate((i) => !!document.getElementById(i)?.checkVisibility(), id))) { console.error("開けない: " + 名); process.exit(2); }
     await 記す("(ページ)", await p.evaluate(`(${測る})([document.getElementById(${JSON.stringify(id)})])`));
-    const 的 = await p.evaluate(([i, 源]) => {
+    const 的 = await p.evaluate(([i, 源, だけ]) => {
       const 否 = new RegExp(源);
       const 見た = new Set();
       return [...document.getElementById(i).querySelectorAll("button, [role=button], .my-page-rank-group, .my-page-bg-avatar, .my-page-bg-pet, .daily-ring-ring, #home-screen-rank")].map((b, n) => {
@@ -203,9 +212,9 @@ async function 一つの端末(型) {
         const 種 = b.className;
         const 数 = [...見た].filter((v) => v.startsWith(種 + "|")).length;
         見た.add(種 + "|" + n);
-        return { n, 字: 字 || 種.split(" ")[0] || "絵", 可: b.checkVisibility() && !b.disabled && !否.test(字) && 数 < 8 };
-      }).filter((v) => v.可);
-    }, [id, 押さない.source]);
+        return { n, 種: b.id + " " + 種, 字: 字 || 種.split(" ")[0] || "絵", 可: b.checkVisibility() && !b.disabled && !否.test(字) && 数 < 8 };
+      }).filter((v) => v.可 && (!だけ || v.字.includes(だけ) || v.種.includes(だけ)));
+    }, [id, 押さない.source, process.env.ONLY || ""]);
     for (const m of 的) {
       const 押せた = await p.evaluate(([i, n]) => {
         const b = [...document.getElementById(i)?.querySelectorAll("button, [role=button], .my-page-rank-group, .my-page-bg-avatar, .my-page-bg-pet, .daily-ring-ring, #home-screen-rank") ?? []][n];

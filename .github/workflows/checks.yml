@@ -200,7 +200,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pages: ["home", "mypage,ranking", "shop", "codex,friendly,news"]
+        pages: ["home", "mypage,ranking", "shop", "codex,friendly,news", "mydeck,stack"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

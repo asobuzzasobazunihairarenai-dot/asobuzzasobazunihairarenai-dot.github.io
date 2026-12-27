@@ -83,8 +83,11 @@ const 開始 = 部屋.slice(0, 部屋.length);
   "🔴 指で押す端末で大きくする上書きが在る（ステージごと縮むため）",
   // ⚠ 末尾を縛る——`-btn` だけで探すと **`-btn-x` のような別の名前にも当たって
   //   素通りする（A/B で実際に素通りした＝続き798「名前が在るかで合格にしない」の家族）。
-  /body\.is-phone-device \.ranked-vote-btn[,\s{]/.test(css) && /body\.is-tablet-device \.ranked-vote-btn[,\s{]/.test(css),
+  // 🔴【#1104】スマホは窓ごと2倍（#rank-explain-modal が一覧に在る）。ボタンにも掛けると二重になる。
+  /body\.is-tablet-device \.ranked-vote-btn[,\s{]/.test(css) &&
+    /body\.is-phone-device #rank-explain-modal,[^{}]*\{\s*transform:[^}]*--center-modal-scale-phone/.test(css.replace(/\/\*[\s\S]*?\*\//g, "")),
 );
+行("🔴 スマホで拡大が二重に掛かっていない（#1104）", !/body\.is-phone-device \.ranked-vote-btn[,\s{]/.test(css));
 行("明るいテーマの上書きが在る（片方で字が沈まない）", /body\.theme-light \.ranked-vote-btn\s*\{/.test(css));
 
 // ── 進み具合（版が増えたら分かるように毎回出す）──────────────────────

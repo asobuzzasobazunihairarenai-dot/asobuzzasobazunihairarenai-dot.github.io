@@ -184,6 +184,14 @@ function buildPanel(close) {
     //   ⚠ ホームが開いていない時は何も起きない（closeHomeScreen は空振りに強い）。
     try {
       const h = await import("./home-screen.js");
+      // 【続き1210】ホームから開いた時は、新しい物語チュートリアルを見せる。対戦中は盤面を崩せないので、
+      //   いまの盤を指しながら説明する今までの案内のまま。
+      if (document.getElementById("home-screen")) {
+        const { startEidosStory } = await import("./eidos-story.js");
+        h.closeHomeScreen?.();
+        startEidosStory({ openHome: () => h.openHomeScreen(), はじめから: true });
+        return;
+      }
       h.closeHomeScreen?.();
     } catch (e) { /* 閉じられなくてもチュートリアルは始める */ }
     startTutorial();

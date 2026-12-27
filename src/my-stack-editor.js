@@ -42,6 +42,8 @@ import { openStackSkinPicker } from "./my-stack-skin-picker.js";
 import { createModalCloseX, createBackdrop, setFoldText } from "./ui-helpers.js";
 import { getCardName } from "./card-text.js";
 import { t } from "./ui-text.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js"; // 【続き1210】荒野のページ
 import { showCardFace } from "./card-face-display.js";
 // 【続き737】候補の札も、ホバー（スマホは長押し）で拡大して読めるように。
 import { attachCardHoverPreview } from "./card-hover-preview.js";
@@ -484,10 +486,14 @@ function buildPanel(close) {
   title.textContent = t("mystack.title");
   p.appendChild(title);
 
-  const closeX = createModalCloseX(close);
-  // この画面は全画面＋縦スクロールなので、✕ は貼り付けたままにする（#641 と同じ）。
-  closeX.style.position = "fixed";
-  p.appendChild(closeX);
+  if (isUiV2()) {
+    dressPageWorld(p, { キューブ: 4, 戻る: back, 題: title });
+  } else {
+    const closeX = createModalCloseX(close);
+    // この画面は全画面＋縦スクロールなので、✕ は貼り付けたままにする（#641 と同じ）。
+    closeX.style.position = "fixed";
+    p.appendChild(closeX);
+  }
 
   const hint = document.createElement("div");
   hint.id = "my-stack-hint";
@@ -518,8 +524,11 @@ export function openMyStackEditor() {
   if (!panel) {
     const close = () => {
       if (!panel) return;
-      panel.style.display = "none";
-      backdrop.style.display = "none";
+      // 隠すだけだと「荒野の上に居る」と見なされ続け、対戦の窓まで暗くなる（admin.js の 荒野の上か）。取り外す。
+      panel.remove();
+      backdrop.remove();
+      panel = null;
+      backdrop = null;
     };
     // 🔴【続き734】パネル(2661)と一緒に上げる。覆いだけ下に残すと、マイページが
     //   覆いの上に出てしまい「後ろに開いた」のと同じ見え方になる。
