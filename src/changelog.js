@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-27",
     summary: [
+      "スタートプレイヤーを、席を駆けめぐる光が決めるようになりました",
       "対戦が始まる時、キューブの光へ飛び込んで盤に着くようになりました",
       "対戦中やホームの窓を、ぜんぶ荒野の世界の装いにそろえました",
       "マイデッキを組む画面が、荒野の景色になりました",
@@ -76,6 +77,7 @@ export const CHANGELOG = [
       "ランキングが、荒野の石の表彰台になりました",
       "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
     summaryEn: [
+      "A light now races around the seats to choose the starting player",
       "Matches now begin with a dive through a cube of light onto the board",
       "Every window in matches and on the home screen now shares the wasteland look",
       "The deck building screen now has the wasteland scenery",
@@ -97,8 +99,10 @@ export const CHANGELOG = [
     kinds: [
       "look",
       "look",
+      "look",
       "look","play", "look", "look", "look", "look", "play", "look", "look", "look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
     items: [
+      "対戦の最初に、7色の尾を引く光が席から席へ駆けめぐり、だんだんゆっくりになって、スタートプレイヤーの所で止まります。選ばれた人は大きく現れます。待つ時間は今までより短くなり、画面に触ると飛ばせます。動きを控える設定や平面表示では、今までの表示のままです。",
       "CPU戦とフリーマッチが始まる時の切り替わりを作りました。キューブが目の前まで近づき、光を抜けると、7色の輪の向こうに盤が現れます。あわせて、CPU戦が始まる前に画面が一瞬固まっていたのを短くし、ホームやほかのページを開いている間の動きも軽くしました。動きを控える設定では、今までどおりすぐに盤へ移ります。",
       "お誘い、設定、ヘルプ、対戦の結果、「はい」「いいえ」の確認など、白い紙のままだった窓を、暗い地に金の文字の装いへそろえました。スマホでは、小さくて読みにくかった字も大きくしました。山札一覧は、広いページになりました。",
       "左の持っているカードを押すと、右のデッキに入ります。ファーストの色・駒・ペット・カード裏も、同じ画面で選べます。",
@@ -123,6 +127,7 @@ export const CHANGELOG = [
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "At the start of a match, a light with a seven-color trail races from seat to seat, slows down, and stops at the starting player, who then appears large on screen. The wait is shorter than before, and you can tap to skip it. With reduced motion or the flat board view, the previous display is kept.",
       "CPU battles and free matches now open with a new transition. A cube rushes toward you, and as you pass through its light the board appears beyond a ring of seven colors. The short freeze before a CPU battle is also shorter, and Home and other pages run lighter. If you prefer reduced motion, you go straight to the board as before.",
       "Invitations, settings, help, match results and yes/no questions no longer look like plain white paper: they all use a dark background with gold lettering. Text that was too small on phones is larger, and the deck list is now a full page.",
       "Press a card on the left to add it to the deck on the right. You can also choose the First card color, piece, pet and card back on the same screen.",

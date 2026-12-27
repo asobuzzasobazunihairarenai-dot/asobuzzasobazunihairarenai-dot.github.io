@@ -30,6 +30,8 @@ import { animateFirstCardsDealt, animateBoardFilled } from "./setup-animation.js
 import { playMatchOpenCamera } from "./match-open-camera.js";
 import { applyAvatarContent } from "./avatar-render.js";
 import { getSelfSeat } from "./online.js";
+import { isUiV2 } from "./ui-v2.js";
+import { canRevealStartPlayer, revealStartPlayer } from "./start-player-reveal.js";
 import { setSetupRevealActive } from "./phase-automation.js";
 import { maybeShowGameStartIntros } from "./game-intros.js";
 
@@ -121,7 +123,18 @@ function buildSimpleModal({ widthRem = 24, fadeIn = false, autoDismissMs = null,
   return { backdrop, modal, close };
 }
 
-export function showStartPlayerModal(player, { onClose = null, autoDismissMs = 8000 } = {}) {
+export function showStartPlayerModal(player, { onClose = null, autoDismissMs = null } = {}) {
+  // 【続き1214】光が席を回って決まる見せ場。出せない時と、管理者の見え方の確認（autoDismissMs を渡す）は今までの窓
+  if (autoDismissMs == null && isUiV2() && canRevealStartPlayer()) {
+    try {
+      revealStartPlayer(player, { onClose });
+      return;
+    } catch (err) {
+      console.warn("スタートプレイヤーの見せ場を出せなかった", err);
+      document.getElementById("start-player-reveal")?.remove();
+    }
+  }
+  autoDismissMs ??= 8000;
   const { modal, close } = buildSimpleModal({ widthRem: 20, fadeIn: true, autoDismissMs, onClose, blocksInput: false });
   // ユーザー要望2026-08-08「スタートプレイヤー決定モーダルを適当な場所クリックで閉じたい」。
   // このモーダルはお知らせ的（blocksInput:false）で背景クリックは盤面へ素通しする設計のため、
