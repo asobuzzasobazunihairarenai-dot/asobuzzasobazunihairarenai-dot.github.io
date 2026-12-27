@@ -32,6 +32,8 @@ import { getCollection } from "./card-packs.js";
 import { isAdminUser } from "./online.js";
 import { showCardFace } from "./card-face-display.js";
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js"; // 【続き1211】荒野のページ
 import { getCardName, getCardNote } from "./card-text.js"; // UI英語化フェーズ12: 表示用のカード名・補足
 import { t } from "./ui-text.js"; // UI英語化フェーズ12
 // 【続き722】対局中かどうか（席が決まっていれば対局中）。state.js は葉なので循環しない。
@@ -431,6 +433,10 @@ function buildPanel(close) {
   const body = document.createElement("div");
   body.id = "deck-viewer-body";
   panel.appendChild(body);
+  if (isUiV2()) {
+    closeX.remove(); // 戻る所は左上の1つだけ
+    dressPageWorld(panel, { キューブ: 3, 戻る: backBtn, 題: titleEl });
+  }
 
   return panel;
 }

@@ -371,6 +371,18 @@ let 重なり照合 = 0;
   }
 }
 
+// 🔴【続き1211】**注釈の途中に「*/」を書くと、直後の規則が丸ごと無視される。**
+//   「final-lock-approval-*/ timer-…」と書いた覚え書きがその場で閉じ、続きの日本語が選択子の一部になって、
+//   自動処理の承認の帯が画面の外（ページのいちばん下）に置かれたままだった。エラーは出ない。
+for (const 名 of ["style.css", "ui-v2.css"]) {
+  const 残り = fs.readFileSync(path.join(HERE, "..", "src", 名), "utf8").replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+  for (const m of 残り.matchAll(/([^{};]+)\{/g)) {
+    if (/\*\/|[。、「」（）]/.test(m[1])) {
+      problems.push(名 + ":" + 残り.slice(0, m.index + m[1].search(/\S/)).split("\n").length + " 注釈が途中で閉じていて、次の規則が効いていない: " + m[1].trim().slice(0, 50));
+    }
+  }
+}
+
 if (problems.length) {
   console.error("❌ CSS に問題 " + problems.length + " 件");
   for (const p of problems) console.error("  ・" + p);

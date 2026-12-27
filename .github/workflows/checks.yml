@@ -211,3 +211,24 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: スマホ横で開いて測る
         run: node tools/check-windows.mjs SP "${{ matrix.pages }}" || (echo '1回目が転んだのでやり直す' && node tools/check-windows.mjs SP "${{ matrix.pages }}")
+
+  hidden-windows:
+    name: ふだん出ない窓・対戦中の窓
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        where: ["home", "game"]
+        part: ["1/2", "2/2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: スマホ横で1つずつ開いて測る
+        env:
+          PART: ${{ matrix.part }}
+        run: node tools/check-hidden-windows.mjs SP "${{ matrix.where }}" || (echo '1回目が転んだのでやり直す' && node tools/check-hidden-windows.mjs SP "${{ matrix.where }}")

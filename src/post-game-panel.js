@@ -127,6 +127,7 @@ function minimizePanel() {
 function showMinimizeNoticeThenMinimize() {
   const nb = createBackdrop(() => {}, { dim: true, zIndex: 10610 });
   const m = document.createElement("div");
+  m.id = "post-game-minimize-notice";
   // 【#271】このモーダルだけインラインstyleで暗い色を直に書いていたため、ライトモードでも
   // ダークのまま残っていた（CSS側のライト上書きはインラインstyleには届かない）。他のモーダルと
   // 同じアイボリー地＋濃い文字（続き338/339で決めた配色）に切り替える。
@@ -143,6 +144,7 @@ function showMinimizeNoticeThenMinimize() {
   txt.style.cssText = "margin-bottom: 1rem; line-height: 1.6; font-size: 0.9rem;";
   const ok = document.createElement("button");
   ok.type = "button";
+  ok.className = "pgp-main";
   ok.textContent = "OK";
   ok.style.cssText = "padding: 0.4rem 1.4rem; background: #0891b2; border: none; border-radius: 0.3rem; color: #fff; cursor: pointer;";
   ok.addEventListener("click", () => {
@@ -212,6 +214,7 @@ function buildButtonsSection(gameId) {
 
   const statsBtn = document.createElement("button");
   statsBtn.type = "button";
+  statsBtn.className = "pgp-sub";
   statsBtn.textContent = t("postgamepanel.L159");
   statsBtn.disabled = !STATS_SITE_URL;
   if (!STATS_SITE_URL) statsBtn.title = t("postgamepanel.L161");
@@ -226,6 +229,7 @@ function buildButtonsSection(gameId) {
 
   const rematchBtn = document.createElement("button");
   rematchBtn.type = "button";
+  rematchBtn.className = "pgp-main";
   rematchBtn.textContent = t("postgamepanel.L173");
   rematchBtn.style.cssText = `
     padding: 0.5rem 1rem; background: #15803d; border: none; border-radius: 0.3rem;
@@ -281,6 +285,7 @@ function buildButtonsSection(gameId) {
   // ユーザー要望「盤面を確認する」ボタン。押すと案内モーダル→最小化（左上の🏆アイコンから復元）。
   const boardBtn = document.createElement("button");
   boardBtn.type = "button";
+  boardBtn.className = "pgp-sub";
   boardBtn.textContent = t("postgamepanel.L210");
   boardBtn.style.cssText = `
     padding: 0.5rem 1rem; background: ${tone.infoBg};
@@ -296,6 +301,7 @@ function buildButtonsSection(gameId) {
   // URLの?room=消去は従来どおり。
   const leaveBtn = document.createElement("button");
   leaveBtn.type = "button";
+  leaveBtn.className = "pgp-sub";
   leaveBtn.textContent = t("postgamepanel.L225");
   leaveBtn.style.cssText = `
     padding: 0.5rem 1rem; background: ${tone.secBg};
@@ -365,6 +371,7 @@ function buildCommentSection(onFinish) {
 
   const submitBtn = document.createElement("button");
   submitBtn.type = "button";
+  submitBtn.className = "pgp-main";
   submitBtn.textContent = t("postgamepanel.L282");
   submitBtn.style.cssText = `
     padding: 0.4rem 0.9rem; background: #be185d; border: none; border-radius: 0.3rem;
@@ -373,6 +380,7 @@ function buildCommentSection(onFinish) {
 
   const passBtn = document.createElement("button");
   passBtn.type = "button";
+  passBtn.className = "pgp-sub";
   passBtn.textContent = t("postgamepanel.L290");
   passBtn.style.cssText = `
     padding: 0.4rem 0.9rem; background: ${tone.secBg};
@@ -625,6 +633,7 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
 
   backdropEl = createBackdrop(() => {}, { dim: true, zIndex: 10600 }); // 外側クリックでは閉じない
   panelEl = document.createElement("div");
+  panelEl.id = "post-game-panel";
   panelEl.style.cssText = `
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: min(24rem, 92vw); border-radius: 0.6rem;
@@ -692,6 +701,7 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
 
   const rematchBtn = document.createElement("button");
   rematchBtn.type = "button";
+  rematchBtn.className = "pgp-main";
   rematchBtn.textContent = t("postgamepanel.L402");
   rematchBtn.style.cssText =
     "padding: 0.5rem 1rem; background: #15803d; border: none; border-radius: 0.3rem; color: white; cursor: pointer; font-size: 0.85rem;";
@@ -716,6 +726,7 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
 
   const boardBtn = document.createElement("button");
   boardBtn.type = "button";
+  boardBtn.className = "pgp-sub";
   boardBtn.textContent = t("postgamepanel.L424");
   boardBtn.style.cssText =
     `padding: 0.5rem 1rem; background: ${tone.infoBg}; border: 1px solid ${tone.infoBorder}; border-radius: 0.3rem; color: ${tone.infoText}; cursor: pointer; font-size: 0.85rem;`;
@@ -725,6 +736,7 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
 
   const homeBtn = document.createElement("button");
   homeBtn.type = "button";
+  homeBtn.className = "pgp-sub";
   homeBtn.textContent = t("postgamepanel.L433");
   homeBtn.style.cssText =
     `padding: 0.5rem 1rem; background: ${tone.secBg}; border: 1px solid ${tone.secBorder}; border-radius: 0.3rem; color: ${tone.secText}; cursor: pointer; font-size: 0.85rem;`;
@@ -782,6 +794,7 @@ export function showPostGamePanel({ activePlayers, winnerSeat }) {
 
   backdropEl = createBackdrop(() => {}, { dim: true, zIndex: 10600 });
   panelEl = document.createElement("div");
+  panelEl.id = "post-game-panel";
   panelEl.style.cssText = `
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: min(26rem, 92vw); border-radius: 0.6rem;

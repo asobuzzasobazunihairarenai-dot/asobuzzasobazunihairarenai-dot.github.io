@@ -2799,7 +2799,7 @@ body.ui-v2 {
 }
 
 /* ① 流れない窓 ── ::after で描く（content の上に乗るので、文字より手前） */
-body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(#season-reward-modal):not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
+body.ui-v2 :is([id$="-modal"], [class$="-modal"], [class*="-modal "]):not(#victory-modal):not(#sleight-ritual-modal):not(#online-lobby-modal):not(#ranked-result-modal):not(#season-reward-modal):not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal):not(#avatar-picker-modal):not(#daily-puzzle-result-modal):not(#first-login-profile-modal):not(#friend-invite-modal):not(#game-intro-modal):not(#pwa-install-modal):not(#rank-reveal-modal):not(#ranking-info-modal)::after,
 body.ui-v2 .online-lobby-card:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
 body.ui-v2 .hand-effect-option-picker:not(.is-peeking):not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
 body.ui-v2 #emote-picker:not(#account-menu-modal):not(#action-log-info-modal):not(#alpha-notice-modal):not(#announcement-modal):not(#background-picker-modal):not(#bug-report-modal):not(#bug-thanks-modal):not(#card-back-skin-modal):not(#card-note-modal):not(#cpu-ranked-prompt-modal):not(#deck-viewer-card-modal):not(#first-run-bgm-modal):not(#friends-modal):not(#gift-picker-modal):not(#help-item-modal):not(#icon-action-detail-modal):not(#legal-consent-modal):not(#lock-pick-modal):not(#match-personal-result-modal):not(#opening-setup-modal):not(#pet-picker-modal):not(#phase-guide-modal):not(#piece-skin-modal):not(#playmat-picker-modal):not(#priority-transfer-modal):not(#so7-confirm-modal):not(#so7-notice-modal):not(#stack-modal):not(#title-collection-modal)::after,
@@ -2844,8 +2844,7 @@ body.ui-v2 :is(
   #so7-confirm-modal,
   #so7-notice-modal,
   #stack-modal,
-  #title-collection-modal
-) {
+  #title-collection-modal, #avatar-picker-modal, #daily-puzzle-result-modal, #first-login-profile-modal, #friend-invite-modal, #game-intro-modal, #pwa-install-modal, #rank-reveal-modal, #ranking-info-modal) {
   background-image: var(--so7-dress-corner-image);
   background-position: var(--so7-dress-corner-position);
   background-size: var(--so7-dress-corner-size);
@@ -3598,3 +3597,220 @@ body.ui-v2 .eidos-story-menu:not(#_) { background: radial-gradient(closest-side,
 body.ui-v2 .eidos-story-menu-panel:not(#_) { width: 44rem; max-height: 52rem; gap: 1.1rem; padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; }
 body.ui-v2 .eidos-story-menu-title:not(#_) { margin-bottom: 1.2rem; color: #fff; font-family: inherit; font-size: 3.2rem; font-weight: 700; letter-spacing: 0.2em; }
 body.ui-v2 .eidos-story-menu-btn:not(#_) { min-height: 5rem; padding: 0.6rem 1.6rem; background: rgba(9, 10, 14, 0.7); border: 1px solid rgba(240, 207, 144, 0.5); border-radius: 0; color: #f0cf90; font-family: inherit; font-size: 1.9rem; font-weight: 600; }
+
+/* ═══════════ 【続き1211】奥の窓ぜんぶを、荒野の世界の同じ装いに ═══════════
+   ユーザー「もう新しくAAA級に直さないといけない窓はないですか？総点検を！」。100近い窓を1つずつ開いて絵で見比べた。
+   🔴 地の色・枠・影は**ここ1か所**。窓を足したら --窓 の名簿（下の :is）に足すだけで揃う。
+   ⚠ background は書かない（四隅のかぎを background-image で描く窓がある）。色だけを替える。 */
+body.ui-v2 #friends-modal:not(#_) { --friends-modal-bg: none; }
+body.ui-v2 :is(#account-menu-modal, #friends-modal, #gift-picker-modal, #friend-invite-modal, #background-picker-modal,
+  #playmat-picker-modal, #card-back-skin-modal, #piece-skin-modal, #pet-picker-modal, #avatar-picker-modal,
+  #first-login-profile-modal, #rank-explain-modal, #ranking-info-modal, #rank-reveal-modal, #rank-up-modal,
+  #currency-award-modal, #currency-about-panel, #currency-dropdown-menu, #daily-bonus-modal, #bug-report-modal,
+  #bug-thanks-modal, #bug-report-intro-modal, #announcement-modal, #alpha-notice-modal, #legal-consent-modal,
+  #opening-setup-modal, .game-intro-modal, #help-panel, #help-item-modal, .glossary-popup, #icon-action-detail-modal,
+  #summary-sheet-panel, #cpu-ranked-prompt-modal, #pwa-install-modal, #stack-skin-picker, #stats-player-link-panel,
+  #match-personal-result-modal, #daily-puzzle-result-modal, #emote-mute-menu, #card-context-menu,
+  #timer-toggle-approval-banner, #auto-processing-toggle-approval-banner, #update-available-banner,
+  #action-log-info-modal, #first-run-bgm-modal, #post-game-panel, #priority-transfer-modal,
+  #guest-login-confirm-modal, #opening-login-info-modal, #title-collection-modal, #emote-picker, #victory-modal):not(#_) {
+  background-color: rgba(14, 12, 10, 0.965) !important;
+  border: 1px solid rgba(214, 176, 96, 0.42) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 1.6rem 4rem rgba(0, 0, 0, 0.72), inset 0 0 6rem rgba(226, 164, 72, 0.075) !important;
+  color: #ece4d2 !important;
+}
+/* 自前の濃淡の絵を地に持っていた窓は、その絵を外す（かぎを描く窓は触らない） */
+body.ui-v2 :is(#friend-invite-modal, #rank-reveal-modal, #timer-toggle-approval-banner, #auto-processing-toggle-approval-banner,
+  #victory-modal, #currency-award-modal, #currency-about-panel, #rank-explain-modal, .glossary-popup, #emote-picker, #post-game-panel):not(#_) { background-image: none !important; }
+/* 見出し */
+body.ui-v2 :is(.friend-invite-modal-title, .game-intro-title, .pwa-install-modal-title, .stack-skin-title, .glossary-popup-title,
+  .rank-reveal-modal-title, .daily-puzzle-result-title, #emote-mute-menu-title, #post-game-panel > div:first-child,
+  #stats-player-link-panel > div:first-child):not(#_) {
+  color: #f0cf90 !important;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+/* 選ぶ札（駒・裏面・マット・ペット・アバター・背景）: 青い枠をやめ、選んでいる物は金で灯す */
+body.ui-v2 :is(#piece-skin-modal, #card-back-skin-modal, #playmat-picker-modal, #pet-picker-modal, #avatar-picker-modal,
+  #background-picker-modal, #first-login-profile-modal) button.is-selected:not(#_) {
+  border-color: #f0cf90 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 1px #f0cf90, 0 0 1.4rem rgba(240, 190, 90, 0.5) !important;
+}
+/* 決める金の板と、控えめな板 */
+body.ui-v2 :is(#help-panel-tutorial-btn, .friend-btn.is-primary, .timer-toggle-approval-yes, .auto-processing-toggle-approval-yes,
+  .update-banner-reload, .pgp-main, .so7-modal-main, #friend-invite-modal .is-primary):not(#_) {
+  background: linear-gradient(180deg, #f8e09c, #d9a93f) !important;
+  border: 1px solid #ffe9b0 !important;
+  border-radius: 0 !important;
+  color: #2a1c05 !important;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: none !important;
+}
+body.ui-v2 :is(.friend-btn:not(.is-primary), .timer-toggle-approval-no, .auto-processing-toggle-approval-no, .pgp-sub,
+  .emote-mute-menu-btn, .glossary-popup button, .so7-peek-btn, .hand-effect-option-picker-peek-btn, .player-pick-peek-btn):not(#_) {
+  background: rgba(240, 207, 144, 0.07) !important;
+  border: 1px solid rgba(240, 207, 144, 0.55) !important;
+  border-radius: 0 !important;
+  color: #f3e6c8 !important;
+}
+/* ✕ は白い札にしない */
+body.ui-v2 .modal-close-x:not(#_) { background: rgba(240, 207, 144, 0.07) !important; border: 1px solid rgba(240, 207, 144, 0.3) !important; border-radius: 0 !important; color: #f0cf90 !important; }
+body.ui-v2 #rank-up-modal > .modal-close-x:not(#_) { position: absolute; } /* 中身を前へ出す指定に巻き込まれ、左に流れていた */
+body.ui-v2 #update-available-banner .update-banner-close { color: #f0cf90; }
+body.ui-v2 :is(#card-context-menu, #currency-dropdown-menu) button:not(#_) { color: #ece4d2 !important; border-radius: 0; }
+body.ui-v2 :is(#card-context-menu, #currency-dropdown-menu) button:not(#_):hover { background: rgba(240, 207, 144, 0.16) !important; }
+/* 相手を選ぶ札は、緑の板をやめて金の枠に（押せる所だと分かるよう、淡く灯す） */
+body.ui-v2 #player-pick-modal .player-pick-btn:not(#_) {
+  background: rgba(240, 207, 144, 0.1) !important; border: 1px solid rgba(240, 207, 144, 0.75) !important; border-radius: 0 !important;
+  color: #fff6e0 !important; box-shadow: 0 0 1.2rem rgba(240, 190, 90, 0.28) !important;
+}
+/* ── スマホで、窓ごと2倍にする一覧から漏れていた物（字が実画面で3〜6pxだった） ── */
+body.ui-v2.is-phone-device :is(#friend-invite-modal, .game-intro-modal, #pwa-install-modal, #stack-skin-picker, #stats-player-link-panel,
+  #daily-puzzle-result-modal, #post-game-panel, #timer-toggle-approval-banner, #auto-processing-toggle-approval-banner):not(#_) {
+  transform: translate(-50%, -50%) scale(var(--center-modal-scale-phone, 2)) !important;
+}
+body.ui-v2.is-phone-device :is(#stack-skin-picker, #stats-player-link-panel, #post-game-panel, .game-intro-modal):not(#_) {
+  max-height: calc(50rem / var(--center-modal-scale-phone, 2)) !important; overflow-y: auto; box-sizing: border-box;
+}
+/* 押した所に出る小さな一覧は、位置がずれないよう字の方を大きくする */
+body.ui-v2.is-phone-device :is(#card-context-menu, #currency-dropdown-menu) button:not(#_) { font-size: 1.7rem; padding: 0.9rem 1.5rem; }
+body.ui-v2.is-phone-device #emote-mute-menu :is(#emote-mute-menu-title, .emote-mute-menu-btn):not(#_) { font-size: 1.6rem; }
+body.ui-v2.is-phone-device #bug-thanks-modal :is(.bug-thanks-gift, .bug-thanks-when, .bug-thanks-quote, .bug-thanks-fixed):not(#_) { font-size: 1.5rem; }
+body.ui-v2.is-phone-device :is(.season-reward-note, .season-reward-sub, .ranked-result-gauge-text, .ranked-result-note):not(#_) { font-size: 1.6rem; }
+body.ui-v2.is-phone-device :is(.season-reward-claim, .ranked-result-ok):not(#_) { font-size: 1.7rem; padding: 0.8rem 2.6rem; }
+
+/* ═════════ 【続き1211】デッキの中身を組む画面（src/my-deck-builder.js） ═════════ */
+/* 左＝持っているカード、右＝色・駒などの設定と、いまのデッキ。 */
+body.ui-v2 #my-deck-page #mdb-name-input:not(#_) { width: 27rem; max-width: none; padding: 0.3rem 0.4rem; background: none; border: none; border-bottom: 1px solid rgba(240, 207, 144, 0.6); border-radius: 0; color: #fff; font-size: 2.4rem; }
+body.ui-v2 #my-deck-page #mdb-header:not(#_) { position: absolute; z-index: 6; left: 49rem; right: 3rem; top: calc(var(--page-top-safe) + 1rem); height: 7rem; padding: 0; background: none; border: none; }
+body.ui-v2 #my-deck-page #mdb-summary { flex-direction: column; align-items: flex-end; justify-content: center; gap: 0.2rem; }
+body.ui-v2 #my-deck-page .mdb-summary-total { color: #e4dccb; }
+body.ui-v2 #my-deck-page .mdb-summary-total b { color: #f0cf90; font-size: 3rem; }
+body.ui-v2 #my-deck-page :is(.mdb-summary-total small, .mdb-summary-sub) { color: #cfc8b8; font-size: 1.6rem; }
+body.ui-v2 #my-deck-page :is(.mdb-summary-status, .mdb-summary-errors li) { font-size: 1.5rem; line-height: 1.35; text-align: right; }
+body.ui-v2 #my-deck-page .mdb-summary-status.is-ok { color: #9fe3b4; }
+body.ui-v2 #my-deck-page .mdb-summary-errors li { color: #ff9ec6; }
+body.ui-v2 #my-deck-page :is(#mdb-help, #mdb-save):not(#_) { min-height: 4rem; padding: 0.5rem 1.6rem; border-radius: 0; font-family: inherit; font-size: 1.7rem; font-weight: 700; white-space: nowrap; }
+body.ui-v2 #my-deck-page #mdb-help:not(#_) { background: rgba(9, 10, 14, 0.6); border: 1px solid rgba(240, 207, 144, 0.55); color: #f0cf90; }
+body.ui-v2 #my-deck-page #mdb-save:not(#_) { background: linear-gradient(#f8e09c, #d9a93f); border: none; color: #2a1c05; }
+body.ui-v2 #my-deck-page #mdb-save:disabled:not(#_) { background: rgba(60, 58, 54, 0.8); color: #a9a294; }
+body.ui-v2 #my-deck-page #mdb-hint:not(#_) { position: absolute; z-index: 3; left: 3rem; width: 51rem; bottom: 0.8rem; padding: 0; background: none; border: none; color: #cfc8b8; font-size: 1.5rem; line-height: 1.4; }
+body.ui-v2 #my-deck-page #mdb-collection:not(#_) { position: absolute; z-index: 3; left: 3rem; width: 51rem; top: calc(var(--page-top-safe) + 9.6rem); bottom: 6rem; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem 1.6rem; padding: 0.6rem 0.4rem 2rem; background: none; border: none; scrollbar-width: none; overscroll-behavior: contain; }
+body.ui-v2 #my-deck-page :is(#mdb-collection, #mdb-deck-list)::-webkit-scrollbar { display: none; }
+body.ui-v2 #my-deck-page .mdb-col-card-name { color: #fff; font-size: 1.6rem; line-height: 1.3; }
+body.ui-v2 #my-deck-page .mdb-col-card-count { padding: 0.1rem 0.7rem; border-radius: 0; font-size: 1.9rem; }
+body.ui-v2 #my-deck-page .mdb-col-card-sp { border-radius: 0; font-size: 1.5rem; }
+body.ui-v2 #my-deck-page .mdb-col-card-pips { gap: 0.5rem; min-height: 1rem; }
+body.ui-v2 #my-deck-page .mdb-col-card-pip { width: 0.8rem; height: 0.8rem; }
+body.ui-v2 #my-deck-page #mdb-settings:not(#_) { position: absolute; z-index: 3; left: 57rem; right: 3rem; top: calc(var(--page-top-safe) + 9.6rem); gap: 0.9rem; padding: 0; background: none; border: none; }
+body.ui-v2 #my-deck-page .mdb-setting-color { flex: 1 0 100%; flex-wrap: wrap; gap: 0.4rem; }
+body.ui-v2 #my-deck-page .mdb-setting-label { color: #e4dccb; font-size: 1.6rem; }
+body.ui-v2 #my-deck-page .mdb-setting-color > .mdb-setting-label { flex: 1 0 100%; }
+body.ui-v2 #my-deck-page .mdb-first-picks { flex-wrap: nowrap; gap: 0.5rem; }
+body.ui-v2 #my-deck-page .mdb-first-card { width: 3.8rem; height: 3.8rem; }
+body.ui-v2 #my-deck-page .mdb-first-pick-random:not(#_) { height: 3.8rem; padding: 0 0.7rem; border-radius: 0; color: #f0cf90; font-family: inherit; font-size: 1.5rem; white-space: nowrap; }
+body.ui-v2 #my-deck-page .mdb-first-pick.is-selected { border-color: #f8e09c; box-shadow: 0 0 1.2rem rgba(248, 224, 156, 0.8); }
+body.ui-v2 #my-deck-page .mdb-setting-btn:not(#_) { flex: 1 1 0; justify-content: center; min-height: 4rem; padding: 0.3rem 0.6rem; background: rgba(9, 10, 14, 0.6); border: 1px solid rgba(240, 207, 144, 0.45); border-radius: 0; font-family: inherit; }
+body.ui-v2 #my-deck-page :is(.mdb-setting-thumb, .mdb-setting-face) { flex: none; width: 3rem; height: 3rem; background: none; border-radius: 0; font-size: 2rem; }
+body.ui-v2 #my-deck-page #mdb-deck-panel:not(#_) { position: absolute; z-index: 3; left: 57rem; right: 3rem; top: calc(var(--page-top-safe) + 22.4rem); bottom: 0; height: auto; min-height: 0; background: none; border: none; }
+body.ui-v2 #my-deck-page #mdb-deck-panel-title:not(#_) { padding: 0 0 0.4rem; border-bottom: 1px solid rgba(240, 207, 144, 0.4); color: #f0cf90; font-size: 1.8rem; }
+body.ui-v2 #my-deck-page #mdb-deck-body { gap: 1.4rem; padding: 0.8rem 0 0; }
+body.ui-v2 #my-deck-page #mdb-deck-case:not(#_) { width: 13rem; padding: 0.6rem; border-color: rgba(240, 207, 144, 0.55); border-radius: 0; background: none; }
+body.ui-v2 #my-deck-page #mdb-deck-case-hint { color: #cfc8b8; font-size: 1.5rem; }
+body.ui-v2 #my-deck-page #mdb-deck-list:not(#_) { gap: 1rem; padding: 0 0 2.4rem; scrollbar-width: none; overscroll-behavior: contain; }
+body.ui-v2 #my-deck-page .mdb-deck-entry { width: 7.4rem; }
+body.ui-v2 #my-deck-page .mdb-deck-entry-name { color: #fff; font-size: 1.5rem; line-height: 1.3; }
+body.ui-v2 #my-deck-page .mdb-deck-entry-count { border-radius: 0; font-size: 1.6rem; }
+body.ui-v2 #my-deck-page .mdb-deck-entry-main { width: 2.8rem; height: 2.8rem; border-radius: 0; font-size: 1.8rem; }
+body.ui-v2 #my-deck-page .mdb-deck-empty { color: #cfc8b8; font-size: 1.6rem; }
+body.ui-v2 #my-deck-page #my-deck-page-toast { font-size: 1.7rem; }
+
+/* 「はい／いいえ」も、緑と赤の板をやめて金の板と細い枠に。断る方は、赤みを枠に残す（取り違え防止） */
+body.ui-v2 :is(.contact-approval-approve:not(.player-pick-btn), .final-lock-approval-approve, .rank-explain-ok, .ranked-result-ok, .season-reward-claim):not(#_) {
+  background: linear-gradient(180deg, #f8e09c, #d9a93f) !important; border: 1px solid #ffe9b0 !important; border-radius: 0 !important;
+  color: #2a1c05 !important; font-weight: 700; text-shadow: none !important; box-shadow: 0 0 1.1rem rgba(240, 190, 90, 0.28) !important;
+}
+body.ui-v2 :is(.contact-approval-reject, .final-lock-approval-reject):not(#_) {
+  background: rgba(60, 14, 16, 0.55) !important; border: 1px solid rgba(226, 128, 116, 0.75) !important; border-radius: 0 !important; color: #ffe3da !important; box-shadow: none !important;
+}
+body.ui-v2 #rank-explain-modal button:not(.modal-close-x):not(#_) { border-radius: 0; }
+/* ── 山札一覧・カード一覧（src/deck-viewer.js） ── */
+body.ui-v2 #deck-viewer-panel:not(#_) { padding: 0; overflow: hidden !important; background: #0b0a0c; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif !important; }
+body.ui-v2 #deck-viewer-panel #deck-viewer-title:not(#_) { margin: 0 !important; padding: 0 !important; font-size: 3rem; }
+body.ui-v2 #deck-viewer-panel #deck-viewer-body {
+  position: absolute; z-index: 3; left: 4rem; right: 4rem; top: calc(var(--page-top-safe) + 10rem); bottom: 0;
+  overflow-y: auto; overscroll-behavior: contain; padding: 0.4rem 0.6rem 4rem; scrollbar-width: none;
+}
+body.ui-v2 #deck-viewer-panel #deck-viewer-body::-webkit-scrollbar { display: none; }
+body.ui-v2 #deck-viewer-panel .deck-viewer-heading:not(#_) { border-color: rgba(240, 207, 144, 0.4) !important; color: #f0cf90 !important; font-size: 1.9rem !important; letter-spacing: 0.08em; }
+/* ── CPU戦を自由に設定する画面（ホームの #home-match-choice） ── */
+body.ui-v2 .home-match-choice-panel:not(#_) { background: rgba(14, 12, 10, 0.93); border: 1px solid rgba(214, 176, 96, 0.42); border-radius: 0; box-shadow: 0 1.6rem 4rem rgba(0, 0, 0, 0.72), inset 0 0 6rem rgba(226, 164, 72, 0.075); color: #ece4d2; }
+body.ui-v2 .home-match-choice-title:not(#_) { color: #f0cf90; font-size: 2.2rem; letter-spacing: 0.1em; }
+body.ui-v2 #home-match-choice :is(.home-match-choice-segment, .home-match-choice-segment-btn, .home-match-choice-rule-btn, .home-match-choice-cancel, .home-match-choice-details-toggle, .home-match-choice-rank-btn, .home-match-choice-stack-edit):not(#_) { border-color: rgba(240, 207, 144, 0.45); border-radius: 0; }
+body.ui-v2 #home-match-choice :is(.home-match-choice-segment-btn, .home-match-choice-rule-btn, .home-match-choice-cancel):not(.is-selected):not(#_) { background: rgba(240, 207, 144, 0.05); color: #e4dccb; }
+body.ui-v2 #home-match-choice :is(.home-match-choice-segment-btn, .home-match-choice-rule-btn).is-selected:not(#_) { background: linear-gradient(180deg, #f8e09c, #d9a93f); border-color: #ffe9b0; color: #2a1c05; box-shadow: none; }
+body.ui-v2.is-phone-device #home-match-choice :is(.home-match-choice-cpu-record, .home-match-choice-difficulty-hint, .home-match-choice-today, .home-match-choice-rank-btn, .home-match-choice-edition-now):not(#_) { font-size: 1.5rem; }
+
+/* デッキを組む画面: 下の説明に札の名前が重ならないよう、地を敷く。案内の窓はスマホでは2倍に */
+body.ui-v2 #my-deck-page #mdb-collection:not(#_) { bottom: 6.6rem; }
+body.ui-v2 #my-deck-page .mdb-summary-errors { max-width: 22rem; margin: 0; padding: 0; list-style: none; }
+body.ui-v2 #my-deck-page .mdb-summary-errors li:not(:first-child) { display: none; } /* 直す所は1つずつ見せる */
+body.ui-v2 #my-deck-page #mdb-summary { overflow: visible; }
+body.ui-v2 .mdb-tut-panel { border-radius: 0; border-color: rgba(214, 176, 96, 0.5); }
+body.ui-v2.is-phone-device #mdb-tutorial:not(#_) { width: 34rem; transform: translateX(-50%) scale(2); transform-origin: 50% 100%; }
+body.ui-v2 .contact-confirm-cancel:not(#_) { background: rgba(240, 207, 144, 0.07) !important; border: 1px solid rgba(240, 207, 144, 0.55) !important; border-radius: 0 !important; color: #f3e6c8 !important; }
+body.ui-v2.is-phone-device #update-available-banner:not(#_) { font-size: 1.7rem; }
+body.ui-v2.is-phone-device #update-available-banner .update-banner-reload:not(#_) { font-size: 1.7rem; padding: 0.7rem 1.6rem; }
+/* 初めてログインした人が名前と姿を決める窓。スマホでは縦に入り切らず「決定」が画面の外だったので、2列にする */
+body.ui-v2 .first-login-profile-avatar-preview:not(#_) { border-color: #f0cf90; }
+body.ui-v2 .first-login-profile-ok:not(#_) { border-radius: 0; }
+body.ui-v2.is-phone-device #first-login-profile-modal:not(#_) {
+  display: grid; grid-template-columns: 15rem 1fr; grid-template-rows: auto auto auto auto 1fr; column-gap: 1.4rem; align-items: start;
+  width: 44rem; max-height: 27rem; padding: 1rem 1.2rem; box-sizing: border-box; overflow-y: auto;
+}
+body.ui-v2.is-phone-device #first-login-profile-modal > * { grid-column: 1; }
+body.ui-v2.is-phone-device #first-login-profile-modal > .first-login-profile-title { grid-column: 1 / -1; }
+body.ui-v2.is-phone-device #first-login-profile-modal > .first-login-profile-avatar-grid { grid-column: 2; grid-row: 2 / span 5; margin: 0; }
+body.ui-v2.is-phone-device #first-login-profile-modal > .first-login-profile-body { margin-bottom: 0.5rem; line-height: 1.45; text-align: left; }
+body.ui-v2.is-phone-device #first-login-profile-modal > .first-login-profile-avatar-preview { justify-self: center; width: 4rem; height: 4rem; margin-bottom: 0.4rem; }
+body.ui-v2.is-phone-device #first-login-profile-modal > .first-login-profile-name-input { margin-bottom: 0.6rem; }
+body.ui-v2 .avatar-picker-swatch:not(#_) { display: flex; align-items: center; justify-content: center; }
+body.ui-v2 #my-deck-page .mdb-summary-errors:not(#_) { max-width: 23rem; max-height: none; overflow: visible; }
+body.ui-v2 #my-deck-page .mdb-summary-errors li:not(#_) { white-space: normal; overflow: visible; text-wrap: balance; }
+/* PC では、中身の少ない窓は字ごと少し大きく見せる（縦に長い窓は入れない＝画面からはみ出す） */
+body.ui-v2:not(.is-phone-device):not(.is-tablet-device) :is(#friend-invite-modal, #friends-modal, #account-menu-modal, #gift-picker-modal, .game-intro-modal,
+  #pwa-install-modal, #stats-player-link-panel, #daily-puzzle-result-modal, #rank-reveal-modal, #ranking-info-modal, #currency-about-panel, #icon-action-detail-modal,
+  #post-game-panel, #avatar-picker-modal, #timer-toggle-approval-banner, #auto-processing-toggle-approval-banner):not(#_) {
+  transform: translate(-50%, -50%) scale(1.25) !important; max-height: 42rem; overflow-y: auto;
+}
+body.ui-v2.is-phone-device #auto-processing-toggle-approval-banner:not(#_) { top: 60%; } /* 2倍にすると、元の 70% では下へ出る */
+
+/* ── 設定の画面 ── */
+body.ui-v2 #options-menu-panel:not(#_) { background: radial-gradient(70rem 24rem at 50% 0, rgba(226, 164, 72, 0.13), transparent 70%), rgba(13, 11, 9, 0.985); color: #ece4d2; }
+body.ui-v2 #options-menu-panel :is(.options-menu-section-title, .options-menu-details-title):not(#_) { color: #f0cf90; }
+body.ui-v2 #options-menu-panel :is(.options-menu-basic-row, .options-menu-details, .options-menu-detail-entry, .options-menu-item, .options-v3-tile):not(#_) { border-color: rgba(214, 176, 96, 0.34); border-radius: 0; background-color: rgba(240, 207, 144, 0.035); color: #ece4d2; box-shadow: none; }
+body.ui-v2 #options-menu-panel.is-basic-view > :is(.options-menu-item, .options-menu-detail-entry):not(#_)::after, body.ui-v2 #options-menu-panel.is-basic-view > .options-menu-details > summary:not(#_)::after { color: #f0cf90; }
+body.ui-v2 #options-menu-panel .options-menu-segment-btn:not(#_) { border-color: rgba(240, 207, 144, 0.45); background: rgba(240, 207, 144, 0.05); color: #e4dccb; }
+body.ui-v2 #options-menu-panel .options-menu-segment-btn:is(.is-selected, .is-active):not(#_) { background: linear-gradient(180deg, #f8e09c, #d9a93f); border-color: #ffe9b0; color: #2a1c05; box-shadow: none; }
+body.ui-v2 #options-menu-panel .options-menu-detail-entry-title:not(#_) { font-size: 1em; color: inherit; }
+body.ui-v2 #options-menu-panel .options-menu-detail-entry-hint:not(#_) { color: #cfc8b8; }
+body.ui-v2.is-phone-device #options-menu-panel .options-menu-detail-entry:not(#_) { min-height: 7rem; height: auto; justify-content: center; }
+body.ui-v2.is-phone-device #options-menu-panel .options-menu-detail-entry-title:not(#_) { line-height: 1.3; }
+/* PC の基本設定は、広い画面の真ん中に小さく固まっていたので、ひとまわり大きく */
+body.ui-v2:not(.is-phone-device):not(.is-tablet-device) #options-menu-panel.is-basic-view > :not(#options-menu-back):not(#_) { max-width: 54rem; }
+body.ui-v2:not(.is-phone-device):not(.is-tablet-device) #options-menu-panel.is-basic-view :is(.options-menu-section-title, .options-menu-details > summary, .options-menu-checkbox-row, .options-menu-item, .options-menu-basic-row, .options-menu-basic-row *, .options-menu-detail-entry):not(#_) { font-size: 1.15rem; }
+body.ui-v2:not(.is-phone-device):not(.is-tablet-device) #options-menu-panel.is-basic-view > :is(.options-menu-item, .options-menu-detail-entry, .options-menu-basic-row, .options-menu-details):not(#_) { padding: 0.75rem 1rem; }
+body.ui-v2:not(.is-phone-device):not(.is-tablet-device) #options-menu-panel.is-basic-view .options-menu-detail-entry-hint:not(#_) { font-size: 0.95rem; }
+body.ui-v2:not(.is-phone-device) #deck-viewer-panel:not(#_) { --dv-k: 0.62; } /* PC の札は5.2remと小さく、名前が読みにくかった */
+body.ui-v2 .anytime-interrupt-modal-row-use:not(#_) { background: linear-gradient(180deg, #f8e09c, #d9a93f) !important; border: 1px solid #ffe9b0 !important; border-radius: 0 !important; color: #2a1c05 !important; }
+body.ui-v2 #my-deck-page #mdb-deck-panel :is([class*="empty"], [id*="empty"]):not(#_) { text-wrap: balance; }
+body.ui-v2:not(.is-phone-device):not(.is-tablet-device) #options-menu-panel .options-v3-group :is(summary, label, button, .options-menu-checkbox-row, .options-menu-item, .options-menu-volume-row, .options-menu-inline-note):not(#_) { font-size: 1.1rem; }
+body.ui-v2:not(.is-phone-device):not(.is-tablet-device) #options-menu-panel .options-menu-section-title:not(#_) { font-size: 1.3rem; }
+body.ui-v2 #options-menu-panel .options-menu-details-title:not(#_)::before { color: #f0cf90; }
+body.ui-v2 #post-game-minimize-notice:not(#_) { background: rgba(14, 12, 10, 0.965) !important; border: 1px solid rgba(214, 176, 96, 0.42) !important; border-radius: 0 !important; color: #ece4d2 !important; }
+body.ui-v2.is-phone-device #post-game-minimize-notice:not(#_) { transform: translate(-50%, -50%) scale(2) !important; }

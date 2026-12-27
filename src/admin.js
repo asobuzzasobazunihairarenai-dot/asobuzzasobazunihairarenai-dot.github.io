@@ -1876,11 +1876,10 @@ let themeLightIngame = (() => {
 //   ⇒ 荒野のページが出ている間は、窓も暗い側の決まりで描く（対戦に入れば設定どおりに戻る）。
 //   窓ごとに直さず、ここ1か所で決める。ページや窓を足しても自動で効く。
 function 荒野の上か() {
-  if (!isUiV2()) return false;
-  if (document.body.classList.contains("shop-open")) return true;
-  return !!document.querySelector(
-    "#home-screen, #profile-page, #ranking-page, #codex-page, #my-deck-page, #my-deck-list-page, #my-deck-select, #ranked-waiting, .is-world-page:not(#shop-panel)"
-  );
+  // 【続き1211】対戦の盤も荒野になったので、新しい見た目ではどの画面も「荒野の上」。
+  //   前は対戦に入ると明るい配色へ戻していて、盤の上に出る窓だけが白い紙のままだった。
+  //   明るい配色が効くのは、前の見た目（?ui=0）の時だけ。
+  return isUiV2();
 }
 new MutationObserver(() => applyThemeMode()).observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
 function applyThemeMode() {

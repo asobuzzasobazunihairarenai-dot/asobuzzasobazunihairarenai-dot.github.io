@@ -11453,7 +11453,7 @@ body.diagnostic-flatten-3d .piece {
 }
 /* ユーザー報告（続き63・続き64で再報告、PCでも発生）「2D表示の時、山札や捨て場の
    カード、駒などが見えない」の根本原因と対策。実機スクリーンショットで確認したところ、
-   駒(.piece)・山(.stack)の「床+壁」の3D箱構築（壁は.piece-wall-*/.stack-front等、
+   駒(.piece)・山(.stack)の「床+壁」の3D箱構築（壁は .piece-wall- や .stack-front 等、
    rotateX/rotateZ等で90度回転させた面）は、perspectiveが無い・transform-styleが
    flat強制の環境下では「見えない」のではなく、回転が正しく機能せず縮退した奇妙な
    小さい塊として上面の下に紛れ込み、結果として山札・駒がまともな形に見えなくなって
@@ -12145,7 +12145,7 @@ body.reduce-glow #final-lock-approval-banner.is-visible {
   pointer-events: auto;
 }
 
-/* 自動処理モードのオン/オフ承認バナー（src/main.js、続き66）。final-lock-approval-*/
+/* 自動処理モードのオン/オフ承認バナー（src/main.js、続き66）。final-lock-approval- と
    timer-toggle-approval-bannerと同じ見た目・仕組みで、縦位置だけさらにずらす。 */
 #auto-processing-toggle-approval-banner {
   position: fixed;

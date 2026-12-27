@@ -4,6 +4,8 @@
 // （色順に並ぶ ×N のミニカード、クリックで1枚削除）、上部バーに合計・有効判定・「完了」。
 // 検証（7枚以上・同名7まで・所持超過・スペシャルの3:1税）と保存は my-deck.js のまま活かす。
 
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js"; // 【続き1211】荒野のページ
 import { getCardImagePath, getCardDefinition } from "./cards-data.js";
 import { setIconLabel } from "./ui-icons.js";
 import { getCardName, getCardNote } from "./card-text.js"; // UI英語化フェーズ10: 表示用のカード名
@@ -560,7 +562,8 @@ function buildSettingsRow() {
   const pieceBtn = document.createElement("button");
   pieceBtn.type = "button";
   pieceBtn.className = "mdb-setting-btn mdb-setting-piece";
-    `<span class="mdb-setting-thumb"><img alt=""></span><span class="mdb-setting-label">${t("mdb.setting.pieceSkin")}</span>`,
+  pieceBtn.innerHTML =
+    `<span class="mdb-setting-thumb"><img alt=""></span><span class="mdb-setting-label">${t("mdb.setting.pieceSkin")}</span>`;
   pieceBtn.addEventListener("click", async () => {
     const { openPieceSkinPicker } = await import("./piece-skins.js");
     openPieceSkinPicker({
@@ -580,7 +583,8 @@ function buildSettingsRow() {
   const petBtn = document.createElement("button");
   petBtn.type = "button";
   petBtn.className = "mdb-setting-btn mdb-setting-pet";
-    `<span class="mdb-setting-face"></span><span class="mdb-setting-label">${t("mdb.setting.pet")}</span>`,
+  petBtn.innerHTML =
+    `<span class="mdb-setting-face"></span><span class="mdb-setting-label">${t("mdb.setting.pet")}</span>`;
   petBtn.addEventListener("click", async () => {
     const { openPetPicker } = await import("./pet-skins.js");
     openPetPicker({
@@ -596,7 +600,8 @@ function buildSettingsRow() {
   const backBtn = document.createElement("button");
   backBtn.type = "button";
   backBtn.className = "mdb-setting-btn mdb-setting-back";
-    `<span class="mdb-setting-thumb"><img alt=""></span><span class="mdb-setting-label">${t("mdb.setting.cardBack")}</span>`,
+  backBtn.innerHTML =
+    `<span class="mdb-setting-thumb"><img alt=""></span><span class="mdb-setting-label">${t("mdb.setting.cardBack")}</span>`;
   backBtn.addEventListener("click", async () => {
     const { openCardBackSkinPicker } = await import("./card-back-skins.js");
     openCardBackSkinPicker({
@@ -753,6 +758,9 @@ export function openMyDeckBuilder(deckId, onClose) {
   deckBody.appendChild(deckListEl);
   deckPanel.appendChild(deckBody);
   overlayEl.appendChild(deckPanel);
+
+  // 名前の欄がそのまま題になる。残りの見出し（枚数・使い方・保存）は右上へ。
+  if (isUiV2()) dressPageWorld(overlayEl, { キューブ: 6, 戻る: backBtn, 題: nameInput });
 
   document.body.appendChild(overlayEl);
   syncFullScreenPageActive();

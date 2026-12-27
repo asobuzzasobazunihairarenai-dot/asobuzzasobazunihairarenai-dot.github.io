@@ -1217,13 +1217,6 @@ function buildLanguageRow() {
   }
   row.appendChild(group);
   wrap.appendChild(row);
-  const note = document.createElement("div");
-  note.className = "options-menu-lang-note";
-  note.classList.add("options-menu-inline-note"); // 【続き1134】大きさは CSS 側で決める
-  note.style.cssText = "color: #94a3b8; margin: 0.1rem 0 0.5rem; line-height: 1.5;";
-  note.style.setProperty("--note-size", "0.72rem"); // ⚠ もとの大きさはそのまま（PCの見た目は変わらない）
-  note.textContent = t("opt.langNote");
-  wrap.appendChild(note);
   refresh();
   return wrap;
 }
