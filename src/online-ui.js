@@ -45,6 +45,8 @@ import {
 // 【続き743】この対局の山札（公式の箱／みんなのマイ山札／おまかせ）。
 import { buildDeckChoiceSummary, closeDeckChooser } from "./deck-choice-ui.js";
 import { iconEl, setIconLabel } from "./ui-icons.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js"; // 【続き1206】
 import { setIcon } from "./ui-icons.js"; // 【#939・続き973】パスワードの目を線画に
 import { t } from "./ui-text.js"; // UI英語化フェーズ11
 // 🔴【#969・続き994】お試しの期間と終わりの日は noir-trial.js の1か所だけ（終われば勝手に消える）。
@@ -859,6 +861,7 @@ function buildPasswordDisplayRow(password) {
 // 入力欄を展開する（別ダイアログを開かず、一覧のその場で完結させる）。
 function buildRoomRow(room) {
   const row = document.createElement("div");
+  row.className = "online-room-row";
   row.style.cssText =
     "padding: 0.5rem 0.6rem; margin-bottom: 0.4rem; border: 1px solid rgba(148, 163, 184, 0.3); " +
     "border-radius: 0.3rem; cursor: pointer;";
@@ -936,6 +939,7 @@ async function renderRoomChoice(user, myGeneration) {
     if (myGeneration !== renderGeneration) return;
     if (activeGames.length > 0) {
       const resumeLabel = document.createElement("div");
+      resumeLabel.className = "online-resume-label";
       resumeLabel.style.cssText = "font-size: 0.85rem; margin-bottom: 0.3rem;";
       resumeLabel.textContent = t("oui.L660");
       contentEl.appendChild(resumeLabel);
@@ -943,6 +947,7 @@ async function renderRoomChoice(user, myGeneration) {
         // 「▶ 再開」と「✕ 抜ける」を横並びに。抜ける＝この部屋の自分の座席をサーバーから消す
         // （全員抜ければ部屋自体も片付く）。放棄した古い部屋がこの一覧に残り続ける件への対応。
         const row = document.createElement("div");
+        row.className = "online-resume-row";
         row.style.cssText = "display: flex; gap: 0.4rem; margin-bottom: 0.4rem;";
         const resumeBtn = textButton(t("oui.resume", { name: game.name }));
         resumeBtn.style.cssText = "flex: 1; box-sizing: border-box; min-width: 0;";
@@ -1187,6 +1192,7 @@ async function renderRoomChoice(user, myGeneration) {
     } else {
       for (const g of games) {
         const specRowEl = document.createElement("div");
+        specRowEl.className = "online-watch-item";
         specRowEl.style.cssText =
           "display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-top: 1px solid rgba(148,163,184,0.15);";
         const info = document.createElement("span");
@@ -1525,12 +1531,24 @@ export function openOnlinePanel() {
   homeBtn.type = "button";
   homeBtn.textContent = t("oui.L1200");
   homeBtn.addEventListener("click", () => {
+    // 【続き1206】対戦中・マイページから開いた時は、その場へ戻る（前の ✕ と同じ）。
+    const その場へ = isUiV2() && (Boolean(getState().turnPlayer) || document.getElementById("profile-page"));
     closePanel();
+    if (その場へ) return;
     openHomeScreen();
   });
   panelEl.appendChild(homeBtn);
   contentEl = document.createElement("div");
   panelEl.appendChild(contentEl);
+  if (isUiV2()) {
+    // 【続き1206】ホームと同じ荒野のページにする。戻る所は左上の1つだけ（✕ は出さない）。
+    panelEl.querySelector(".modal-close-x")?.remove();
+    contentEl.className = "om-content";
+    const 題 = document.createElement("div");
+    題.textContent = t("home.tile.friendly");
+    homeBtn.textContent = t("chg.back");
+    dressPageWorld(panelEl, { キューブ: 1, 戻る: homeBtn, 題, 添え書き: t("oui.pageSub") });
+  }
   document.body.appendChild(backdropEl);
   document.body.appendChild(panelEl);
   renderPanelContent();

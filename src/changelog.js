@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-27",
     summary: [
+      "フレンドリーマッチが、広い1画面になりました",
       "お知らせを、種類ごとに見られるようになりました",
       "図鑑が、荒野の景色になりました",
       "ショップで、品物を大きく飾って見られるようになりました",
@@ -64,14 +65,16 @@ export const CHANGELOG = [
       "ランキングが、荒野の石の表彰台になりました",
       "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
     summaryEn: [
+      "Friendly Match now fills the whole screen",
       "You can now view news by type",
       "The codex now sits in the wasteland",
       "The shop now shows each item at full size",
       "My Page is now your own room",
       "Rankings now stand on a stone podium in the wasteland",
       "CPU ranks are now a staircase of stone pillars","The Story Tutorial has been rebuilt: you move your piece from the very first moment", "Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
-    kinds: ["play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
+    kinds: ["look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
     items: [
+      "フレンドリーマッチの画面を、ホームと同じ荒野の景色に作り直しました。左で部屋を作り、右で参加できる部屋を選びます。下には観戦できる対局が並びます。",
       "お知らせの左に「すべて・新しい遊び・見た目と演出・プレゼント・不具合の直し」の札がつきました。押すと、その種類だけが並びます。気になる見出しを押すと、くわしい説明が開きます。",
       "図鑑の左にカード一覧、右に動画・基本ルール・用語集・よくある質問が並びます。字も大きくしました。",
       "ショップを、荒野の店に作り直しました。右の棚から選ぶと、左の台に大きく飾られます。駒スキンは7色をその場で見比べられ、ペットは押すと動きます。",
@@ -84,6 +87,7 @@ export const CHANGELOG = [
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "Friendly Match now shares the wasteland scene with the home screen. Create a room on the left, pick a room to join on the right, and find matches to watch below.",
       "News now has tabs on the left: All, New to play, Look & effects, Gifts and Fixes. Pick one to see only that type, and tap a headline to read more.",
       "The codex now shows the card list on the left, and videos, basic rules, the glossary and FAQ on the right, in larger text.",
       "The shop is now a stall in the wasteland. Pick something from the shelf on the right and it appears at full size on the left. You can compare piece skins in all seven colors, and pets move when you tap them.",
