@@ -28,6 +28,8 @@ import { getClearedCpuRank, getCpuRankStat, getTodayChallengeState } from "./cpu
 import { t } from "./ui-text.js";
 import { getLang } from "./i18n.js";
 import { createModalCloseX } from "./ui-helpers.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld, キューブの色 } from "./page-world.js";
 
 let 画面 = null;
 let 鍵を見る = null;
@@ -75,6 +77,88 @@ function 条件の文(r) {
     .join(" ・ ");
 }
 
+// 【続き1202】荒野の石の柱の階段。段が上がるほど柱が高く、越えた段のキューブだけ色が灯る。
+// ⚠ 柱を押せばそのままその段が始まる（今までの行と同じ＝1回で始まる）。右上の金のボタンは「次の段」への近道。
+// ⚠ 載せる中身は下の行の形（?ui=0）と同じ。足りない物を作らないこと（条件・増えた所・戦績・今日・頂点）。
+function 階段を作る({ cleared, 今日の段, 今日, 次の段, onPick, on自由 }) {
+  const 作 = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    if (tag === "button") e.type = "button";
+    return e;
+  };
+  const 始める = (r) => {
+    closeCpuRankScreen();
+    onPick?.(r);
+  };
+  const 題 = 作("div", "cr-title", t("cpurank.title"));
+  const 戻る = 作("button", "cr-back", t("common.back"));
+  戻る.addEventListener("click", () => closeCpuRankScreen());
+  dressPageWorld(画面, { キューブ: 2, 戻る, 題, 添え書き: t("cpurank.progress", { n: cleared, max: CPU_RANK_MAX }) });
+
+  const 右 = 作("div", "cr-actions");
+  const 挑む段 = CPU_RANKS.find((r) => r.n === (次の段 || 今日の段));
+  const 挑む = 作("button", "cr-go", t("cpurank.go", { name: rankLabel(挑む段.n) }));
+  挑む.addEventListener("click", () => 始める(挑む段));
+  右.append(挑む);
+  if (typeof on自由 === "function") {
+    const 自由 = 作("button", "cr-free", t("cpurank.free"));
+    自由.addEventListener("click", () => {
+      closeCpuRankScreen();
+      on自由();
+    });
+    右.append(自由);
+  }
+  const 今日の行 = 作("div", "cr-today", 今日.達成した
+    ? t("cputoday.done", { name: rankLabel(今日の段), n: 今日.streak })
+    : t("cputoday.todo", { name: rankLabel(今日の段) }));
+  右.append(今日の行);
+  画面.appendChild(右);
+
+  const 段々 = 作("div", "cr-stairs");
+  CPU_RANKS.forEach((r, i) => {
+    const 開 = isCpuRankOpen(r.n, cleared);
+    const 越えた = r.n <= cleared;
+    const 柱 = 作("button", "cr-step" + (越えた ? " is-cleared" : "") + (開 ? "" : " is-locked") + (r.n === 次の段 ? " is-next" : ""));
+    柱.dataset.rank = String(r.n);
+    柱.disabled = !開;
+    柱.style.setProperty("--i", String(i));
+    柱.style.setProperty("--m", キューブの色[i]);
+    const 絵 = 作("img", "cr-cube");
+    絵.src = `assets/home/cube-${i}.webp`;
+    絵.alt = "";
+    絵.draggable = false;
+    const 石 = 作("span", "cr-stone");
+    石.append(作("span", "cr-name", rankLabel(r.n)));
+    const 札 = [越えた ? "✓ " + t("cpurank.cleared") : "", r.n === 次の段 ? t("cpurank.next") : "", r.n === CPU_RANK_MAX && !越えた ? t("cpurank.top") : ""].filter(Boolean)[0];
+    if (札) 石.append(作("span", "cr-tag", 札));
+    const 増えた = rankDelta(r.n);
+    for (const x of 条件のパーツ(r)) 石.append(作("span", "cr-cond" + (x.k === 増えた ? " is-new" : ""), x.text));
+    const 戦 = getCpuRankStat(r.n);
+    if (戦.w || 戦.l) 石.append(作("span", "cr-stat", t("cpurank.stat", { w: 戦.w, l: 戦.l })));
+    柱.append(作("i", "cr-light"), 絵, 石);
+    柱.setAttribute("aria-label", [rankLabel(r.n), 条件の文(r), 札 || "", r.n === 今日の段 ? t("cputoday.tag") : ""].filter(Boolean).join(" "));
+    柱.addEventListener("click", () => 始める(r));
+    段々.appendChild(柱);
+  });
+  画面.appendChild(段々);
+}
+
+// 画面を出した後の片付け（ホームを隠す・Escで閉じる）。行の形と柱の形で同じ物を使う。
+function 画面を出す() {
+  document.body.appendChild(画面);
+  try {
+    document.body.classList.add("is-cpu-rank-open");
+  } catch (e) {
+    /* 見た目だけ */
+  }
+  鍵を見る = (e) => {
+    if (e.key === "Escape") closeCpuRankScreen();
+  };
+  document.addEventListener("keydown", 鍵を見る);
+}
+
 // opts.on自由 … 渡すと画面の下に「自由に設定して遊ぶ」が出る（押すと閉じてから呼ぶ）。
 // 🔴【#906・続き932】一般ユーザーはこの画面が **CPU戦の入口**になった。入口にする以上、
 //   **設定して遊ぶ道を必ず残す**——2人戦でのんびり、白黒カードだけ試す、といった遊び方の
@@ -90,6 +174,11 @@ export function openCpuRankScreen({ onPick, on自由 = null } = {}) {
 
   画面 = document.createElement("div");
   画面.id = "cpu-rank-screen";
+  if (isUiV2()) {
+    階段を作る({ cleared, 今日の段, 今日, 次の段, onPick, on自由 });
+    画面を出す();
+    return;
+  }
   画面.className = "deck-chooser";
 
   const 題 = document.createElement("div");
@@ -242,19 +331,9 @@ export function openCpuRankScreen({ onPick, on自由 = null } = {}) {
   }
 
   画面.appendChild(createModalCloseX(() => closeCpuRankScreen()));
-  document.body.appendChild(画面);
   // 🔴【#906・続き932】開いている間は**ホームを隠す**。幕は半透明なので、隠さないと
   //   後ろのホームの文字（CPU戦・フレンドリーマッチ…）が段の行に重なって読めなくなる
   //   （撮って分かった）。`#deck-chooser` がロビーに対して同じ手当てを持っている（続き832）。
   // ⚠ `visibility: hidden` なので、閉じた時にちらつかない（再描画が要らない）。
-  try {
-    document.body.classList.add("is-cpu-rank-open");
-  } catch (e) {
-    /* 見た目だけ */
-  }
-
-  鍵を見る = (e) => {
-    if (e.key === "Escape") closeCpuRankScreen();
-  };
-  document.addEventListener("keydown", 鍵を見る);
+  画面を出す();
 }

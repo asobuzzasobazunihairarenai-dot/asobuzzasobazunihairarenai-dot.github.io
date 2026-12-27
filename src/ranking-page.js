@@ -12,6 +12,9 @@ import { onLangChange } from "./i18n.js";
 import { getOptionArea, syncFullScreenPageActive } from "./option-area.js";
 import { closeShopPanel } from "./shop.js";
 import { closeProfilePage } from "./profile-page.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js";
+import { setThumbSrc } from "./image-thumbs.js";
 // 全画面ページを同時に1つだけにする（関数内でのみ使う遅延束縛なので循環importでも安全）。
 import { closeHelpPanel } from "./help.js";
 
@@ -29,6 +32,104 @@ const TABS = [
 ];
 
 let cachedLeaderboard = null;
+
+// ── 【続き1202】荒野の表彰台 ──
+// 左に上位3人の表彰台、右に4位から。右上の3つの札は、どれを選んでいても
+// 「3つのランキングの1位と自分の順位」が全部見えるようにしてある（ユーザー要望「3つのランキングを、
+// タブ切替ではなく横に同時表示に」を、表彰台にした後も残すため）。
+const 見せる人数 = 20;
+const 既定の姿 = "assets/avatars/protagonist-gray-front.webp";
+const 自分の行 = (rows) => rows.find((r) => r.matchesCount > 0 && r.playerId && r.playerId === cachedLeaderboard.myPlayerId) ?? null;
+
+function 姿を貼る(img, row, 大きく) {
+  const url = row.avatarUrl || 既定の姿;
+  // 切り抜いてある絵（立ち姿）はそのまま、写真は丸く切る。
+  const 立ち姿 = /assets\/avatars\//.test(url);
+  img.classList.toggle("is-photo", !立ち姿);
+  img.alt = "";
+  img.draggable = false;
+  img.addEventListener("error", () => {
+    if (img.dataset.fallback || (img.dataset.fullSrc && !img.src.endsWith(img.dataset.fullSrc))) return; // 小さい版が無いだけ＝原寸へ戻る
+    img.dataset.fallback = "1";
+    img.classList.remove("is-photo");
+    img.src = 既定の姿;
+    img.style.display = ""; // index.html の共通処理が、読めなかった絵を先に隠している
+  });
+  if (大きく || !立ち姿) img.src = url;
+  else setThumbSrc(img, url);
+}
+
+function 要素(cls, text, tag = "div") {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function renderWorld() {
+  if (!cachedLeaderboard || !listEl) return;
+  const tab = TABS.find((v) => v.key === activeTab);
+  const 全員 = cachedLeaderboard[tab.key] ?? [];
+  listEl.replaceChildren();
+
+  const 札たち = 要素("rk-cats");
+  for (const v of TABS) {
+    const rows = cachedLeaderboard[v.key] ?? [];
+    const b = 要素("rk-cat" + (v.key === activeTab ? " is-active" : ""), undefined, "button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(v.key === activeTab));
+    b.appendChild(要素("rk-cat-name", t(v.labelKey)));
+    if (rows[0]) {
+      const 上 = 要素("rk-cat-top");
+      上.append(要素("", t("rank.catTop", { name: rows[0].name }), "span"), 要素("", v.valueLabel(rows[0]), "span"));
+      b.appendChild(上);
+    }
+    const 私 = 自分の行(rows);
+    if (私) b.appendChild(要素("rk-cat-me", t("rank.catMe", { r: 私.rank })));
+    b.addEventListener("click", () => {
+      if (activeTab === v.key) return;
+      activeTab = v.key;
+      renderWorld();
+    });
+    札たち.appendChild(b);
+  }
+
+  if (!全員.length) {
+    listEl.append(札たち, 要素("rk-empty", t("rank.empty")));
+    return;
+  }
+
+  const 台 = 要素("rk-podium");
+  全員.slice(0, 3).forEach((row, i) => {
+    const p = 要素("rk-stand is-place" + (i + 1) + (row === 自分の行(全員) ? " is-self" : ""));
+    const img = 要素("rk-figure", undefined, "img");
+    姿を貼る(img, row, true);
+    const 石 = 要素("rk-stone");
+    石.append(要素("rk-stand-rank", String(row.rank)), 要素("rk-stand-name", row.name), 要素("rk-stand-value", tab.valueLabel(row)));
+    p.append(要素("rk-stand-light", undefined, "i"), img, 石);
+    台.appendChild(p);
+  });
+
+  const 行を作る = (row) => {
+    const e = 要素("rk-row" + (row === 自分の行(全員) ? " is-self" : ""));
+    const img = 要素("rk-row-face", undefined, "img");
+    姿を貼る(img, row, false);
+    e.append(要素("rk-row-rank", String(row.rank)), img, 要素("rk-row-name", row.name), 要素("rk-row-value", tab.valueLabel(row)));
+    return e;
+  };
+  const 列 = 要素("rk-list");
+  全員.slice(3, 見せる人数).forEach((row) => 列.appendChild(行を作る(row)));
+  const 欄 = 要素("rk-side");
+  欄.appendChild(列);
+  // 20位より下でも、自分の順位はいつも見える所に置く
+  const 私 = 自分の行(全員);
+  if (私 && 全員.indexOf(私) >= 見せる人数) {
+    const e = 行を作る(私);
+    e.classList.add("is-pinned");
+    欄.appendChild(e);
+  }
+  listEl.append(札たち, 台, 欄);
+}
 
 function buildRow(row, valueLabel) {
   const item = document.createElement("div");
@@ -209,6 +310,9 @@ export async function openRankingPage(onClose) {
   listEl.id = "ranking-page-list";
   overlayEl.appendChild(listEl);
 
+  const 世界 = isUiV2();
+  if (世界) dressPageWorld(overlayEl, { キューブ: 0, 戻る: backBtn, 題: title, 添え書き: t("rank.sub") });
+
   document.body.appendChild(overlayEl);
   // ユーザー要望（続き75）「ホーム画面やプロフ全画面でも上のオプションエリアのアイコン等は
   // 表示していてください」。full-screen-page-active共通クラス（style.css参照）。開いている
@@ -216,10 +320,14 @@ export async function openRankingPage(onClose) {
   syncFullScreenPageActive();
 
   try {
-    cachedLeaderboard = await fetchLeaderboard();
+    const ページ = overlayEl;
+    const 結果 = await fetchLeaderboard(世界 ? 9999 : undefined);
+    if (overlayEl !== ページ) return; // 読んでいる間に閉じられた
+    cachedLeaderboard = 結果;
     statusEl.remove();
     statusEl = null;
-    renderTab();
+    if (世界) renderWorld();
+    else renderTab();
   } catch (err) {
     console.error("fetchLeaderboard failed", err);
     if (statusEl) statusEl.textContent = t("rank.loadFail");

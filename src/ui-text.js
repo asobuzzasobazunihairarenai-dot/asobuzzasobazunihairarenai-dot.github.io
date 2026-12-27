@@ -244,6 +244,7 @@ const UI = {
     "cpurank.progress": "{n} / {max} 段",
     "cpurank.next": "次はここ",
     "cpurank.top": "頂点",
+    "cpurank.go": "{name}に挑む",
     "cpurank.free": "自由に設定して遊ぶ",
     "cpurank.stat": "{w}勝{l}敗",
     "cpurank.cleared": "越えました",
@@ -560,6 +561,9 @@ const UI = {
 
     // --- ランキング（ranking-page.js） ---
     "rank.title": "ランキング",
+    "rank.sub": "これまでの全ての対戦から",
+    "rank.catTop": "1位 {name}",
+    "rank.catMe": "あなたは {r}位",
     "rank.cat.winRate": "勝率",
     "rank.cat.wins": "勝利数",
     "rank.cat.matches": "対戦数",
@@ -3098,6 +3102,7 @@ const UI = {
     "cpurank.progress": "{n} / {max}",
     "cpurank.next": "next",
     "cpurank.top": "summit",
+    "cpurank.go": "Try {name}",
     "cpurank.free": "Custom game",
     "cpurank.stat": "{w}W {l}L",
     "cpurank.cleared": "cleared",
@@ -3402,6 +3407,9 @@ const UI = {
 
     // --- Rankings ---
     "rank.title": "Rankings",
+    "rank.sub": "Across every match so far",
+    "rank.catTop": "#1 {name}",
+    "rank.catMe": "You are #{r}",
     "rank.cat.winRate": "Win rate",
     "rank.cat.wins": "Wins",
     "rank.cat.matches": "Matches",

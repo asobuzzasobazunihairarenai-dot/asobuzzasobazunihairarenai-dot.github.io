@@ -3016,3 +3016,100 @@ body.ui-v2 #codex-page .help-index-item,
 body.ui-v2 #codex-page .help-video-text {
   font-size: 1.02rem;
 }
+
+/* ═══════════ 【2026-12-27・続き1202】全画面ページを荒野の世界に ═══════════
+   組み立ては src/page-world.js。ページの一番外に .is-world-page が付いた物だけに効く。
+   🔴 明るいテーマでも暗い地のまま。だから文字色は全部ここで決める。
+   ⚠ 寸法はステージ（100rem x 56.25rem）基準。読ませる文字は 1.6rem 以上（スマホの実画面で11px）。 */
+body.ui-v2 .is-world-page:not(#_) { display: block; padding: 0; overflow: hidden; background: #0b0c10; color: #f3ead6; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+body.ui-v2 .is-world-page:not(#_)::before, body.ui-v2 .is-world-page:not(#_)::after { display: none; }
+.pw-scene { position: absolute; inset: 0; background: center / cover no-repeat; pointer-events: none; }
+.pw-scene::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(85% 95% at 50% 45%, rgba(9, 10, 14, 0.1), rgba(9, 10, 14, 0.66)); }
+.pw-scene::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(9, 10, 14, 0.62), rgba(9, 10, 14, 0.34) 40%, rgba(9, 10, 14, 0.3) 74%, rgba(9, 10, 14, 0.7)); }
+.pw-head { position: absolute; z-index: 5; left: 0; top: calc(var(--page-top-safe) + 0.8rem); display: flex; align-items: center; pointer-events: none; }
+.pw-head > * { pointer-events: auto; }
+/* :not(#_) は、ページごとの id の決まり（真鍮の板・紙の上の字色）より強くするための物 */
+body.ui-v2 .is-world-page .pw-head > button:first-child:not(#_) { position: static; width: auto; height: auto; min-height: 5rem; align-self: center; margin: 0; padding: 0.9rem 1.4rem 0.9rem 2rem; background: none; border: none; box-shadow: none; color: #f0cf90; font-size: 1.7rem; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; text-shadow: 0 0.1rem 0.4rem #000; transform: none; }
+.pw-emblem { position: relative; flex: none; width: 7.4rem; height: 7.4rem; margin-left: 0.6rem; }
+.pw-emblem::before { content: ""; position: absolute; inset: -45%; background: radial-gradient(closest-side, var(--c), transparent); opacity: 0.5; }
+.pw-cube { position: relative; display: block; width: 100%; height: 100%; animation: home-cube-float 5.6s ease-in-out infinite alternate; }
+.pw-beam { position: absolute; left: 50%; bottom: 50%; width: 3.2rem; height: 20rem; margin-left: -1.6rem; opacity: 0.75; background: linear-gradient(90deg, transparent, var(--c) 40%, #fff 48.5% 51.5%, var(--c) 60%, transparent); }
+.pw-title { margin-left: 1.6rem; text-shadow: 0 0.1rem 0.6rem #000; }
+body.ui-v2 .is-world-page .pw-title > :first-child:not(#_) { justify-content: flex-start; text-align: left; flex-wrap: nowrap; white-space: nowrap; margin: 0; padding: 0; color: #fff; font-size: 3.2rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.12em; }
+body.ui-v2 .is-world-page .pw-title > :first-child:not(#_)::before { display: none; }
+.pw-sub { margin-top: 0.2rem; color: #f0cf90; font-size: 1.6rem; font-weight: 600; letter-spacing: 0.06em; }
+@media (prefers-reduced-motion: reduce) { .pw-cube { animation: none; } }
+
+/* ── ランキング: 荒野の表彰台 ── */
+body.ui-v2 .is-world-page #ranking-page-info-btn { color: #f0cf90; border-color: rgba(240, 207, 144, 0.7); width: 2.6rem; height: 2.6rem; font-size: 1.6rem; letter-spacing: 0; }
+body.ui-v2 .is-world-page #ranking-page-status { position: absolute; z-index: 4; left: 0; right: 0; top: 46%; color: #f3ead6; font-size: 2rem; }
+body.ui-v2 .is-world-page #ranking-page-list { position: absolute; z-index: 3; inset: 0; display: block; max-width: none; margin: 0; }
+.rk-cats { position: absolute; right: 2.4rem; top: calc(var(--page-top-safe) + 0.8rem); display: flex; gap: 1rem; }
+.rk-cat { width: 17.8rem; min-height: 7.6rem; padding: 0.5rem 0.9rem 0.7rem; text-align: left; color: #d9d2c3; background: rgba(9, 10, 14, 0.62); border: none; border-bottom: 0.2rem solid rgba(240, 207, 144, 0.3); border-radius: 0; cursor: pointer; }
+.rk-cat > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+.rk-cat-name { font-size: 1.9rem; font-weight: 700; letter-spacing: 0.08em; }
+.rk-cat-top { display: flex; gap: 0.6rem; font-size: 1.6rem; }
+.rk-cat-top > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rk-cat-top > span:last-child { flex: none; margin-left: auto; }
+.rk-cat-me { font-size: 1.6rem; color: #f0cf90; }
+.rk-cat.is-active { color: #fff; border-bottom-color: var(--c); background: linear-gradient(rgba(9, 10, 14, 0.62), rgba(9, 10, 14, 0.62)), var(--c); }
+.rk-podium { position: absolute; left: 3rem; bottom: 0; width: 46rem; height: 41rem; }
+.rk-stand { position: absolute; bottom: 0; width: 15.4rem; height: var(--h); --m: #ffd35a; left: 15.3rem; --h: 22rem; --f: 19rem; z-index: 2; }
+.rk-stand.is-place2 { left: 0; --h: 16.4rem; --f: 15.4rem; --m: #dfe6ef; z-index: 1; }
+.rk-stand.is-place3 { left: 30.6rem; --h: 14rem; --f: 14.6rem; --m: #e2a066; z-index: 1; }
+.rk-stand-light { position: absolute; left: 50%; bottom: calc(100% - 1.2rem); width: 11rem; height: 40rem; margin-left: -5.5rem; opacity: 0.3; background: linear-gradient(90deg, transparent, var(--m) 35%, #fff 50%, var(--m) 65%, transparent); -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000); }
+.rk-figure { position: absolute; left: 50%; bottom: calc(100% - 1.6rem); width: var(--f); height: var(--f); margin-left: calc(var(--f) / -2); object-fit: contain; object-position: 50% 100%; -webkit-mask: linear-gradient(#000 80%, transparent 99%); mask: linear-gradient(#000 80%, transparent 99%); }
+.rk-figure.is-photo { width: calc(var(--f) * 0.62); height: calc(var(--f) * 0.62); margin-left: calc(var(--f) * -0.31); bottom: calc(100% + 0.6rem); object-fit: cover; border-radius: 50%; border: 0.2rem solid var(--m); -webkit-mask: none; mask: none; }
+.rk-stone { position: absolute; inset: 0; padding: 2.5rem 1.2rem 0; text-align: center; background: linear-gradient(transparent 55%, rgba(9, 10, 14, 0.9)), url("../assets/home/pillar-v1.webp") top / 100% auto no-repeat; text-shadow: 0 0 0.6rem #000, 0 0.1rem 0.2rem #000; }
+.rk-stone::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2rem; background: var(--m); opacity: 0.42; clip-path: polygon(14.5% 0, 85.5% 0, 95% 100%, 5% 100%); }
+.rk-stand-rank { font-size: 3.6rem; font-weight: 700; line-height: 1.1; color: var(--m); }
+.is-place1 .rk-stand-rank { font-size: 4.8rem; }
+.rk-stand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 1.8rem; font-weight: 700; }
+.rk-stand-value { color: var(--m); font-size: 2.2rem; font-weight: 700; }
+.rk-stand.is-self .rk-stand-name { color: #ffe08a; text-decoration: underline; text-underline-offset: 0.3rem; }
+.rk-side { position: absolute; right: 2.4rem; top: calc(var(--page-top-safe) + 10.2rem); bottom: 1.6rem; width: 45rem; display: flex; flex-direction: column; }
+.rk-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(240, 207, 144, 0.5) transparent; }
+.rk-row { display: flex; align-items: center; gap: 1.2rem; height: 4.6rem; padding: 0 1.4rem; background: linear-gradient(90deg, transparent, rgba(240, 207, 144, 0.4) 12% 88%, transparent) bottom / 100% 1px no-repeat; text-shadow: 0 0.1rem 0.3rem #000; }
+.rk-row-rank { flex: none; width: 3.4rem; color: #f0cf90; font-size: 2.1rem; font-weight: 700; }
+.rk-row-face { flex: none; width: 3.8rem; height: 3.8rem; object-fit: contain; }
+.rk-row-face.is-photo { width: 3.2rem; height: 3.2rem; margin: 0 0.3rem; object-fit: cover; border-radius: 50%; }
+.rk-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 1.8rem; font-weight: 600; }
+.rk-row-value { flex: none; color: #fff; font-size: 2rem; font-weight: 700; }
+.rk-row.is-self { background: linear-gradient(90deg, rgba(240, 207, 144, 0.42), rgba(240, 207, 144, 0.08)); box-shadow: inset 0.3rem 0 0 #ffe08a; }
+.rk-row.is-self .rk-row-name { color: #ffe08a; }
+.rk-row.is-pinned { flex: none; margin-top: 0.6rem; }
+.rk-empty { position: absolute; z-index: 4; left: 0; right: 0; top: 48%; text-align: center; font-size: 2rem; }
+
+/* ── CPU戦の段位: 石の柱の階段（src/cpu-rank-ui.js の 階段を作る） ── */
+.cr-actions { position: absolute; z-index: 5; right: 2.4rem; top: calc(var(--page-top-safe) + 1rem); display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.6rem 1.6rem; width: 44rem; }
+.cr-go { padding: 0.8rem 2.8rem; color: #2a1c05; background: linear-gradient(#f8e09c, #d9a93f); border: none; border-radius: 0; box-shadow: 0 0 1.6rem rgba(232, 184, 74, 0.4); font-size: 2rem; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; }
+.cr-free { padding: 0.8rem 1.6rem; color: #f0cf90; background: rgba(9, 10, 14, 0.5); border: 1px solid rgba(240, 207, 144, 0.7); border-radius: 0; font-size: 1.7rem; font-weight: 600; cursor: pointer; }
+.cr-today { width: 100%; text-align: right; color: #f0cf90; font-size: 1.6rem; font-weight: 600; text-shadow: 0 0.1rem 0.4rem #000; }
+body.ui-v2 .is-world-page :is(.cr-go, .cr-free, .cr-step, .rk-cat) { font-family: inherit; }
+.cr-stairs { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+.cr-step { position: absolute; bottom: 0; left: calc(2.6rem + var(--i) * 13.7rem); width: 12.8rem; height: calc(15.5rem + var(--i) * 2.3rem); padding: 0; background: none; border: none; color: #fff; cursor: pointer; pointer-events: auto; }
+.cr-step:disabled { cursor: default; color: #fff; }
+.cr-stone { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 2rem 0.6rem 0; background: linear-gradient(transparent 60%, rgba(9, 10, 14, 0.85)), url("../assets/home/pillar-v1.webp") top / 100% auto no-repeat; text-shadow: 0 0 0.6rem #000, 0 0.1rem 0.2rem #000; line-height: 1.32; }
+.cr-stone::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1.66rem; background: var(--m); opacity: 0.5; clip-path: polygon(14.5% 0, 85.5% 0, 95% 100%, 5% 100%); }
+.cr-name { font-size: 2.4rem; font-weight: 700; letter-spacing: 0.06em; }
+.cr-tag { color: #ffe08a; font-size: 1.6rem; font-weight: 700; white-space: nowrap; }
+.cr-cond { max-width: 100%; text-align: center; font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.cr-cond.is-new { color: #ffcf6b; }
+.cr-stat { color: #d9d2c3; font-size: 1.6rem; white-space: nowrap; }
+.cr-cube { position: absolute; left: 50%; bottom: calc(100% - 1.5rem); width: 8rem; height: 8rem; margin-left: -4rem; }
+.cr-light { position: absolute; left: 50%; bottom: calc(100% + 1rem); width: 4rem; height: 44rem; margin-left: -2rem; opacity: 0.32; background: linear-gradient(90deg, transparent, var(--m) 36%, #fff 48% 52%, var(--m) 64%, transparent); -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000); }
+.cr-step.is-next .cr-light { opacity: 0.85; }
+.cr-step.is-next .cr-cube { width: 10.4rem; height: 10.4rem; margin-left: -5.2rem; animation: home-cube-float 2.8s ease-in-out infinite alternate; }
+.cr-step.is-next::before { content: ""; position: absolute; left: 50%; bottom: calc(100% - 6rem); width: 19rem; height: 19rem; margin-left: -9.5rem; background: radial-gradient(closest-side, var(--m), transparent); opacity: 0.45; }
+.cr-step.is-locked .cr-light { display: none; }
+.cr-step.is-locked .cr-cube { filter: grayscale(1) brightness(0.62); }
+.cr-step.is-locked .cr-stone::before { opacity: 0.08; }
+.cr-step.is-locked .cr-stone > span { opacity: 0.72; }
+.cr-step:focus-visible .cr-name { outline: 2px solid #f0cf90; }
+.cr-step:active:not(:disabled) .cr-cube { transform: scale(0.94); }
+@media (hover: hover) and (pointer: fine) { .cr-step:not(:disabled):hover .cr-light { opacity: 1; } .cr-go:hover { filter: brightness(1.08); } }
+@media (prefers-reduced-motion: reduce) { .cr-step.is-next .cr-cube { animation: none; } }
+/* ⓘ はスマホで18pxしか無いので、見た目はそのままに押せる範囲だけ広げる */
+.is-world-page #ranking-page-info-btn { position: relative; }
+.is-world-page #ranking-page-info-btn::before { content: ""; position: absolute; inset: -1.6rem; }

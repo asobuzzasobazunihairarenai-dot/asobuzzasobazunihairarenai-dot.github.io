@@ -56,15 +56,23 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-27",
-    summary: ["物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
-    summaryEn: ["The Story Tutorial has been rebuilt: you move your piece from the very first moment", "Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
+    summary: [
+      "ランキングが、荒野の石の表彰台になりました",
+      "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
+    summaryEn: [
+      "Rankings now stand on a stone podium in the wasteland",
+      "CPU ranks are now a staircase of stone pillars","The Story Tutorial has been rebuilt: you move your piece from the very first moment", "Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
     items: [
+      "ランキングの上位3人が、アバターの姿で石の表彰台に立ちます。勝率・勝利数・対戦数の1位とあなたの順位は、右上に3つともいつも出ています。20位より下でも、あなたの順位は一覧のいちばん下に出ます。",
+      "CPU戦の段位が、一段から七段までの石の柱になりました。越えた段のキューブには色が灯り、次に挑む段がひと目で分かります。柱を押すと、その段がすぐ始まります。",
       "物語チュートリアルを作り直しました。案内人エイドスが盤のそばで話しながら、動く・到達・ロック・手札・接触・侵攻・勝利の7つを、実際に触って覚えていきます。1つ覚えるたびに、画面の左上のキューブが1つ灯ります。触る所は光で示し、カメラも寄ります。スマホでも読めるように字を大きくし、かかる時間も短くなりました。",
       "リメイク版のファーストカード7種とエターナルカード7種の手札効果に、1枚ずつ違う演出がつきました。選んだマスに紅い光が降りそそぐ、足元から光の輪が浮かび上がる、山札から光の道が渡るなど、効果でしていることに合わせた動きです。演出のために待つ時間は増えていません。同じ対局で2回目からは短くなります",
       "ホーム画面を作り直しました。荒野の石の台に7色のキューブが浮かび、それぞれがそのまま入口になっています。フリーマッチ（ランク戦）・フレンドリーマッチ・CPU戦・図鑑・ショップ・物語チュートリアル・詰め7シェイズは、キューブか名前を押すと始まります。マイページ・ランキング・お知らせは左、いまのランクは右上です",
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "The top three players now stand on a stone podium as their avatars. First place and your own rank for win rate, wins and matches are always shown together at the top right, and your row stays at the bottom of the list even below 20th place.",
+      "CPU ranks one to seven are now stone pillars. The cube of every rank you have cleared lights up, and the next one to try stands out. Tap a pillar to start that rank right away.",
       "The Story Tutorial has been rebuilt. Eidos the Guide stands beside the board and teaches you seven things by letting you do them: move, arrive, lock, hand, contact, invade and win. Each time you learn one, a cube lights up at the top left. The place to touch glows, and the camera moves in on it. The text is large enough to read on a phone, and the whole thing takes less time.",
       "In the remake set, the hand effects of the seven First Cards and seven Eternal Cards now each play their own scene: red light raining onto the chosen space, rings of light rising from your feet, a path of light crossing from the deck, and more. The scenes do not add any waiting time, and they play faster from the second time in the same match",
       "The home screen has been rebuilt. Seven coloured cubes float above a stone platform in the wasteland, and each one is an entrance. Press a cube or its name for Free Match (Ranked), Friendly Match, Play vs CPU, Codex, Shop, Story Tutorial or Seven Puzzle. My Page, Ranks and News are on the left, and your current rank is at the top right",
