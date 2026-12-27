@@ -139,6 +139,8 @@ jobs:
         run: node tools/check-rule-manual.mjs
       - name: 易しいエイドス戦の説明の文と条件がそろっているか
         run: node tools/check-eidos-coach.mjs
+      - name: 表のカードが文字を描く道を通っているか
+        run: node tools/check-raw-card-face.mjs
       - name: CPU戦の持ち時間の表示の門番が1か所にまとまっているか
         run: node tools/check-timer-gate.mjs
       - name: 贈り物の値段（画面とサーバーで同じ割引か）

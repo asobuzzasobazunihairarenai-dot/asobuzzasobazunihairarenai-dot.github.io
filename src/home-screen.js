@@ -1017,7 +1017,7 @@ function applyV2Icon(el, key) {
 //   ・7つのキューブ … ランク戦／フレンドリー／CPU戦／図鑑／ショップ／物語／詰め7（遊ぶ・見る・買う）
 //   ・左の列 … マイページ・ランキング・お知らせ。その上にデイリーの輪（管理者だけ＝パックを売り出すまで）
 //   ・右上 … いまの段位
-//   ・下 … 「続きから」「次にやること」「パックを開ける」。在る時だけ出る
+//   ・下 … 「続きから」「次にやること」。在る時だけ出る（「パックを開ける」は左の列の最後＝管理者だけ）
 // 🔴 行き先を足す時は、TILES に書いただけでは出ない。home-cubes.js の キューブの並び か、下の一覧に足す。
 function buildHomeV2(overlayEl, parts) {
   overlayEl.classList.add("is-cubes");
@@ -1028,7 +1028,7 @@ function buildHomeV2(overlayEl, parts) {
     return tile ? buildTile(tile, 絵なし) : null;
   };
   // 文字の短い名前が在る物はそちら（キューブの下・列の中は幅が狭い）。
-  const 短い名 = { mypage: "home.rail.mypage", ranking: "home.rail.ranking", news: "home.rail.news", codex: "home.rail.codex", ranked: "home.cube.ranked" };
+  const 短い名 = { mypage: "home.rail.mypage", packs: "home.rail.packs", ranking: "home.rail.ranking", news: "home.rail.news", codex: "home.rail.codex", ranked: "home.cube.ranked" };
   const 名 = (key) => t(短い名[key] || "home.tile." + key);
 
   buildHomeCubes(overlayEl, {
@@ -1055,11 +1055,12 @@ function buildHomeV2(overlayEl, parts) {
     rail.classList.add("has-ring");
     rail.appendChild(輪);
   }
-  for (const key of ["mypage", "ranking", "news"]) {
+  // 【#1105】「パックを開ける」（管理者だけ）も、下ではなくこの列の最後へ。
+  for (const key of ["mypage", "ranking", "news", "packs"]) {
     const el = 作る(key);
     if (!el) continue;
     el.classList.add("is-rail");
-    applyV2Icon(el, key);
+    applyV2Icon(el, key === "packs" ? "shop" : key);
     const lab = el.querySelector(".home-screen-tile-label");
     if (lab) lab.textContent = 名(key);
     rail.appendChild(el);
@@ -1076,12 +1077,6 @@ function buildHomeV2(overlayEl, parts) {
     下.appendChild(parts.firstStep);
   }
   if (parts.cf) 下.appendChild(parts.cf);
-  // 【#1034】「パックを開ける」はスクロールせずに見える所へ（管理者だけ）。
-  const 袋 = 作る("packs");
-  if (袋) {
-    applyV2Icon(袋, "shop");
-    下.appendChild(袋);
-  }
   overlayEl.appendChild(下);
 }
 

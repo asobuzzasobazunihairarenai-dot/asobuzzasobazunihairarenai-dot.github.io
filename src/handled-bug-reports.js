@@ -1538,6 +1538,15 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
   1099, 1100, 1101, 1102, 1103,
   // 続き1210: #1104 ランク戦の説明のボタンが大きすぎる（スマホで拡大が二重に掛かっていた）
   1104,
+  // ── 2026-12-28（続き1220）── （#1115・#1117 は BUG_REPORT_FIX_NOTES に文面があるので、ここには書かない）
+  //   #1105 パックを左の列へ・#1106 フェイズだけを囲う・#1107 お知らせの NEW と、すべて既読。
+  1105, 1106, 1107,
+  //   #1108 #1109 効果文の無いカード（check-raw-card-face が見張る）・#1110 スタートプレイヤーの発表が一瞬。
+  1108, 1109, 1110,
+  //   #1111 CPUがロックだけで番を終える・#1114 紫のファーストの字が小さい・#1116 名前の食い違い。
+  1111, 1114, 1116,
+  //   #1112 #1113 #1118 iPhone で落ちた。対局の始まりと勝利の演出の重さを減らした（実機の結果待ち）。
+  1112, 1113, 1118,
   // ── 2026-12-26（続き1175）── いずれもユーザー本人の報告。
   //   #1085 ペットが駒の上を歩いて見えた。
   1085,
@@ -1827,6 +1836,15 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  // ── 2026-12-28（続き1220）──────────────────────────────────────
+  1115: {
+    ja: "うれしい感想を送ってくださって、ありがとうございます！これからも、もっと楽しく遊べるように良くしていきます。気になることがあれば、いつでも教えてください。",
+    en: "Thank you for the kind words! We will keep making the game more fun to play. If anything catches your eye, please let us know at any time.",
+  },
+  1117: {
+    ja: "直しました。先に使ったカードの効果でハンドフェイズが終わった後、画面が切り替わるまでの短い間、まだ使えるように見えていました。押しても使えず、理由も分からない状態でした。今は、終わった時点で使えない見た目に変わり、押すと理由が出ます。知らせてくださって、ありがとうございます！",
+    en: "Fixed. After a card you used had ended the hand phase, your other cards still looked usable for a short moment before the screen changed. Pressing one did nothing and gave no reason. Cards now stop looking usable as soon as the phase ends, and pressing one tells you why. Thank you for telling us!",
+  },
   // ── 2026-12-26（続き1192）──────────────────────────────────────
   1097: {
     ja:

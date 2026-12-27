@@ -89,7 +89,7 @@ export function buildDeckCaseArt(deck) {
     const img = document.createElement("img");
     // 箱の表面は「イラストのみ」版（テキスト無しで綺麗）。無いカードはgetCardIllustPath内で通常画像へ。
     img.src = getCardIllustPath(rep);
-    img.addEventListener("error", () => { img.src = getCardImagePath(rep); }, { once: true }); // 404保険
+    img.addEventListener("error", () => { img.remove(); }, { once: true }); // 読めない時は箱の表を無地に（効果文の空欄を見せない）
     img.alt = "";
     img.loading = "lazy";
     front.appendChild(img);

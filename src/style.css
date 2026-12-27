@@ -12077,7 +12077,7 @@ body.reduce-glow #final-lock-approval-banner.is-visible {
   height: 2.4rem;
   flex: 0 0 auto;
   border-radius: var(--card-corner);
-  object-fit: cover;
+  background: center / cover no-repeat;
   display: block;
   box-shadow: 0 0 0.4rem rgba(168, 85, 247, 0.75);
 }
@@ -14884,8 +14884,12 @@ body.victory-celebration-active #option-area {
      filter を外すと盤面が白の向こうに薄く透けてしまう（白は 88% で、残り 12% に盤面が出る）。
      見た目を今までどおり「一面の白」に保つため、幕の地の色そのものをほぼ不透明にして盤面を隠す。
      ただの塗りなので、毎フレーム画面全体を作り直す backdrop-filter とは負荷が桁違いに軽い。 */
-  background: rgba(3, 4, 8, 0.96);
+  background: rgb(3, 4, 8);
 }
+/* 【#1113/#1118・続き1220】白が覆った後は、下の盤を描かせない（札100枚ぶんの層が、結果の画面の間ずっと残っていた）。 */
+body:is(.vic-board-hidden, .match-intro-covering) :is(#scene, #scene *, #scene-vignette, #piece-pet-layer, #board-3d-canvas) { visibility: hidden !important; }
+/* 指の端末では、暗い幕の間、隅の陰りとペットの層も休ませる（どちらも画面1枚ぶん）。 */
+body.is-touch-device:is(.victory-celebration-active, .match-intro-active) :is(#scene-vignette, #piece-pet-layer) { visibility: hidden; }
 
 /* GATHER: 光の帯・霧を描くキャンバス（位置に依らない大量描画はここ） */
 #victory-celebration .vic-canvas {
@@ -15104,6 +15108,10 @@ body.victory-celebration-active #option-area {
 #victory-celebration.is-flash .vic-flash {
   animation: vic-flash-expand var(--vic-flash-ms, 560ms) cubic-bezier(0.3, 0, 0.15, 1) forwards;
 }
+/* 指の端末では、円で切り抜かずに明るさだけで広げ、残光も同じ板に描く（切り抜きと残光が、それぞれ画面より大きい板を足していた）。 */
+body.is-touch-device #victory-celebration.is-flash .vic-flash { animation-name: vic-flash-fade; }
+@keyframes vic-flash-fade { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: var(--vic-white-alpha, 0.88); } }
+body.is-touch-device #victory-celebration.is-flash .vic-flash::after { inset: 0; animation: none; }
 @keyframes vic-flash-expand {
   0% { opacity: 0; clip-path: circle(0% at var(--vic-flash-x, 50%) var(--vic-flash-y, 50%)); }
   35% { opacity: 1; }
@@ -22566,10 +22574,10 @@ body.is-tablet-device .mds-action {
   height: 2.7rem;
   line-height: 0;
 }
-.mdb-first-card img {
+.mdb-first-art {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  background: center / cover no-repeat;
   display: block;
 }
 .mdb-first-pick-random {
@@ -28036,26 +28044,7 @@ body.theme-light-ingame .ranking-choice-item {
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  background: conic-gradient(
-    from 0deg,
-    rgba(255, 64, 92, 0.5) 0deg 6deg, transparent 6deg 26deg,
-    rgba(255, 138, 50, 0.5) 26deg 32deg, transparent 32deg 52deg,
-    rgba(255, 216, 74, 0.5) 52deg 58deg, transparent 58deg 78deg,
-    rgba(66, 229, 138, 0.5) 78deg 84deg, transparent 84deg 104deg,
-    rgba(73, 168, 255, 0.5) 104deg 110deg, transparent 110deg 130deg,
-    rgba(255, 116, 200, 0.5) 130deg 136deg, transparent 136deg 156deg,
-    rgba(168, 117, 255, 0.5) 156deg 162deg, transparent 162deg 180deg,
-    rgba(255, 64, 92, 0.5) 180deg 186deg, transparent 186deg 206deg,
-    rgba(255, 138, 50, 0.5) 206deg 212deg, transparent 212deg 232deg,
-    rgba(255, 216, 74, 0.5) 232deg 238deg, transparent 238deg 258deg,
-    rgba(66, 229, 138, 0.5) 258deg 264deg, transparent 264deg 284deg,
-    rgba(73, 168, 255, 0.5) 284deg 290deg, transparent 290deg 310deg,
-    rgba(255, 116, 200, 0.5) 310deg 316deg, transparent 316deg 336deg,
-    rgba(168, 117, 255, 0.5) 336deg 342deg, transparent 342deg 360deg
-  );
-  /* 中心ほど薄く＝文字の下が濁らないように抜く。 */
-  mask-image: radial-gradient(circle, transparent 0%, transparent 14%, #000 42%, #000 100%);
-  -webkit-mask-image: radial-gradient(circle, transparent 0%, transparent 14%, #000 42%, #000 100%);
+  /* 絵は victory-celebration.js の drawRays（小さな canvas を引き伸ばす） */
   animation: vic-rays-in 900ms ease-out forwards, vic-rays-spin 26s linear infinite;
 }
 @keyframes vic-rays-in {
@@ -35409,6 +35398,8 @@ body #final-lock-approval-banner .final-lock-approval-title { color: #f0d699; }
 body:has(.so7-gate-notice) .hand-pickup-toast.is-flash { top: 22%; }
 /* 【続き1178】閉じる時は中身が先に空になるので、消えていく間に空の細い帯だけが見えていた。すぐ消す。 */
 body :is(#final-lock-approval-banner, #contact-approval-modal):not(.is-visible) { transition: none; }
+/* 【続き1220】透明なまま置いてあるだけで、画面1枚ぶんの絵のメモリを持っていた（続き1190 と同じ形）。 */
+body #contact-approval-modal:not(.is-visible) { visibility: hidden; }
 
 /* ⌨️【#1088・続き1180】スマホで不具合報告を**打っている間**（キーボードが出ている間）だけの形。
    見えている所いっぱいに、入力欄とボタンだけを出す。位置と大きさは report-portrait.js が入れる。

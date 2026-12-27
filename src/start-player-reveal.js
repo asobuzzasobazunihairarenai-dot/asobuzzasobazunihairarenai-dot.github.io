@@ -16,7 +16,9 @@ import { playSceneSound } from "./sound.js";
 import { t } from "./ui-text.js";
 
 const 走るMS = 2300; // 光が回り始めてから止まるまで
-const 見せるMS = 2300; // 止まってから、名前を見せておく長さ
+const 見せるMS = 2900; // 止まってから、名前を見せておく長さ
+const 読めるMS = 1500; // 止まってから、触っても閉じない長さ（【#1110】続けて触ると、名前が一瞬で消えていた）
+const 触れ始めMS = 600; // 出た直後は触っても飛ばさない（前の画面を押した指が、そのまま入る）
 const 消えるMS = 320;
 const 一周 = Math.PI * 2;
 // 席の中心（画面の幅・高さに対する割合）と、輪の上の角度。角度は増えるほど時計回り
@@ -132,8 +134,10 @@ export function revealStartPlayer(選ばれた人, { onClose = null, 見せる =
   };
   予約.push(setTimeout(着く, 走るMS + 120));
   幕.addEventListener("click", () => {
-    if (!着いた時) 着く();
-    else if (performance.now() - 着いた時 > 400) 終える(); // 続けて2回触っても、名前は必ず一度見える
+    if (!着いた時) {
+      if (performance.now() - 始 > 触れ始めMS) 着く();
+    }
+    else if (performance.now() - 着いた時 > 読めるMS) 終える(); // 続けて2回触っても、名前は必ず一度見える
   });
 
   const 光 = (x, y, r, 色, 濃) => {

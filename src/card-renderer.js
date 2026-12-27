@@ -147,13 +147,15 @@ function appendShapeSpacers(row, shape, slot) {
 // ファーストの手札効果を「【…】（…）」の部分（追色コスト）と、それ以降の効果本文に分ける。
 // 例:「【追色１】（これと同色の…得る。）捨て場の…加える。」→ { cost:"【追色１】（…）", rest:"捨て場の…" }
 // 括弧は全角（）でも半角()でも可（多言語対応：英語は 【Color Cost 1】(...) のようにASCII括弧を使う）。
-function splitFirstHandCost(text) {
+function splitFirstHandCost(text, 一つに置く = false) {
   text = String(text || "");
   const m = text.match(/^(【[^】]*】\s*[（(][^）)]*[）)])\s*([\s\S]*)$/);
   if (!m) return null;
   // 【続き1185】条件の後で改行している文（元祖1st）は、ひと続きのまま置く。分けると条件が2行に折り返して、
   //   すぐ下の効果文に重なる（続き1153 で文の形をそろえた時から、7枚とも読めなくなっていた）。
-  if (/^\s*\n/.test(text.slice(m[1].length))) return null;
+  // 🔴【#1114・続き1220】元祖1st だけ。リメイクの紫も条件の後で改行していて、7枚のうち紫だけ1か所に詰め込まれ、
+  //   収めるために字が78%まで縮んでいた。
+  if (一つに置く && /^\s*\n/.test(text.slice(m[1].length))) return null;
   return { cost: m[1], rest: m[2].trim() };
 }
 
@@ -402,7 +404,7 @@ export function buildCardFace(cardId, { showFlavor = true } = {}) {
     if ("basic" in slots && text.basic) face.appendChild(形付き(buildSection("basic", text.basic), slots.basic));
     if ("arrival" in slots && text.arrival) face.appendChild(形付き(buildSection("arrival", text.arrival), slots.arrival));
     if ("hand" in slots && text.hand) {
-      const split = ("handcost" in slots) ? splitFirstHandCost(text.hand) : null;
+      const split = ("handcost" in slots) ? splitFirstHandCost(text.hand, type === "first1st") : null;
       if (split) {
         // ■アイコンは独立要素（左位置調整）。テキスト（【追色】部分＋本文）はマーカー無し・中央。
         if ("handicon" in slots) {

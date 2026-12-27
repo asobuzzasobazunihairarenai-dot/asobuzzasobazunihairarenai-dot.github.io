@@ -289,7 +289,7 @@ const BONUS_RIGHT = { row: FRONT_CELL.row, col: FRONT_CELL.col + 1 }; // {5,4}
 const ARRIVAL_BONUS_CARD = "red-counter-lock"; // {4,3}に伏せてあり、ボーナス移動でオープン
 const cellSel = (c) => `.cell[data-row="${c.row}"][data-col="${c.col}"]`;
 const LOCK_AREA_SEL = ".lock-bottom";
-const PHASE_GUIDE_SEL = "#phase-guide-bar"; // 右下のフェイズ案内板（ロック/ハンド/ムーブ）
+const PHASE_GUIDE_SEL = "#phase-guide-bar button[data-phase]"; // 右下のロック・ハンド・ムーブの3つだけ（隣の設定ボタンは囲わない）
 const slotSel = (color) => `.lock-slot[data-side="${SEAT_TO_SIDE[SELF_SEAT]}"][data-index="${COLORS.indexOf(color)}"]`;
 const GREEN_SLOT_SEL = slotSel(WINNING_COLOR); // 緑（ターン2の最終ロック）
 const PURPLE_SLOT_SEL = slotSel(FIRST_TARGET_COLOR); // 紫（ターン1で入手）
@@ -475,7 +475,8 @@ function buildSteps() {
       text: t("tb.order"),
       note: { text: t("tb.orderNote") },
       side: "left", // 右下の案内板を隠さない
-      highlights: [{ selector: PHASE_GUIDE_SEL, strong: true }],
+      highlights: [{ selector: PHASE_GUIDE_SEL, strong: true, together: true }],
+      raise: "tb-raise-phases", // 暗い幕より手前へ
     },
     {
       kind: "playerAction",
@@ -604,7 +605,7 @@ function applyStepVisuals(step) {
   // highlights/bubbles は配列、または「現在の状態から配列を返す関数」（動的セレクタ用）。
   const hl = typeof step.highlights === "function" ? step.highlights(getState()) : (step.highlights ?? []);
   const bb = typeof step.bubbles === "function" ? step.bubbles(getState()) : (step.bubbles ?? []);
-  setHighlights(hl);
+  setHighlights(hl, step.raise);
   setBubbles(bb);
 }
 

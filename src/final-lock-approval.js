@@ -13,7 +13,7 @@ import { getState } from "./state.js";
 import { isOnlineMode, getSelfSeat, isSpectatingGame } from "./online.js";
 import { getPlayerName } from "./player-identity.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ6
-import { getCardImagePath } from "./cards-data.js";
+import { paintCardFace } from "./card-face-display.js";
 
 // 紫のキューブ「ゴメンナサイッ！」のカードID（ボタンに実物の絵を出すのに使う）。
 const GOMENNASAI_CARD_ID = "purple-sorry";
@@ -80,14 +80,10 @@ function buildInterruptCardButton(cardId, labelText, onClick) {
   const btn = document.createElement("button");
   btn.className = "final-lock-approval-reject final-lock-approval-gomennasai";
   btn.type = "button";
-  const img = document.createElement("img");
-  img.className = "final-lock-approval-gomennasai-card";
-  // ⚠ getCardImagePath は「文字を焼き込んだ絵を持たない札」（旧0th 等）では
-  //   文字なしの下地へ自分で振り替える＝404 にならない（cards-data.js 参照）。
-  img.src = getCardImagePath(cardId);
-  img.alt = "";
-  img.draggable = false;
-  btn.appendChild(img);
+  const 絵 = document.createElement("span");
+  絵.className = "final-lock-approval-gomennasai-card";
+  paintCardFace(絵, cardId, { illustOnly: true }); // 字の読めない大きさなので、絵だけ（効果文の空欄を見せない）
+  btn.appendChild(絵);
   const label = document.createElement("span");
   label.textContent = labelText;
   btn.appendChild(label);

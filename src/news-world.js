@@ -10,6 +10,7 @@ import { renderNoticeText } from "./notice-markup.js";
 import { dressPageWorld, キューブの色 } from "./page-world.js";
 import { getLang } from "./i18n.js";
 import { t } from "./ui-text.js";
+import { 印を読み込む, 新しいか, 読んだ, 全部読んだ, 新しい物が在るか } from "./news-read.js";
 
 const 札 = ["all", "play", "look", "gift", "fix"];
 const 一度に出す回数 = 14;
@@ -34,8 +35,10 @@ function 回をほどく(e) {
   const 種 = 有る(e.kinds) && e.kinds.length === e.items?.length ? e.kinds : null;
   return {
     日: e.date,
+    元: e,
     良い: 本文.map((文, i) => ({
       文,
+      鍵: `${e.date}|${e.items?.[i] ?? 文}`,
       見出し: 見出し?.length === 本文.length ? 見出し[i] : null,
       種: 種 ? 種[i] : 見当をつける(e.summary?.length === e.items.length ? e.summary[i] : e.items[i]),
     })),
@@ -63,15 +66,16 @@ function 箱(名, 種 = "div") {
 }
 
 // 押すと下に開く1行。見出しが無い古い回は、本文を1行に切って見せ、開くと全部出る。
-function 行を作る(見出し, 中身を作る, { 色 = null, 小さい = false } = {}) {
-  const 行 = 箱(`nw-item${小さい ? " is-quiet" : ""}`);
+// 新: まだ読んでいない物の鍵（在れば NEW を付け、開いたら消す）。
+function 行を作る(見出し, 中身を作る, { 色 = null, 小さい = false, 新 = [] } = {}) {
+  const 行 = 箱(`nw-item${小さい ? " is-quiet" : ""}${新.length ? " is-new" : ""}`);
   if (色) 行.style.setProperty("--d", 色);
   const 押す = 箱("nw-head", "button");
   押す.type = "button";
   const 字 = 箱("nw-text", "span");
   renderNoticeText(字, 見出し);
   const 詳 = 箱("nw-more", "span");
-  押す.append(字, 詳);
+  押す.append(...(新.length ? [新しい印()] : []), 字, 詳);
   const 中 = 箱("nw-detail");
   const 描く = (開) => {
     行.classList.toggle("is-open", 開);
@@ -82,6 +86,11 @@ function 行を作る(見出し, 中身を作る, { 色 = null, 小さい = fals
   押す.addEventListener("click", () => {
     const 開 = !行.classList.contains("is-open");
     if (開 && !中.firstChild) 中身を作る(中);
+    if (開 && 行.classList.contains("is-new")) {
+      読んだ(新);
+      行.classList.remove("is-new");
+      行.dispatchEvent(new CustomEvent("nw-read", { bubbles: true }));
+    }
     描く(開);
   });
   描く(false);
@@ -89,10 +98,17 @@ function 行を作る(見出し, 中身を作る, { 色 = null, 小さい = fals
   return 行;
 }
 
-function 並べる(親, 文たち) {
+function 新しい印() {
+  const 印 = 箱("nw-new", "span");
+  印.textContent = "NEW";
+  return 印;
+}
+
+function 並べる(親, 文たち, 新 = false) {
   for (const 文 of 文たち) {
-    const p = 箱("nw-line");
+    const p = 箱(`nw-line${新 ? " is-new" : ""}`);
     renderNoticeText(p, 文);
+    if (新) p.prepend(新しい印());
     親.appendChild(p);
   }
 }
@@ -111,15 +127,18 @@ function 回を描く(回, 選, admin) {
     注.textContent = t("chg.jaOnly");
     節.appendChild(注);
   }
+  const 新 = (鍵) => (新しいか(回.元, 鍵) ? [鍵] : []);
+  const 直しの新 = 新(`${回.日}|fixes|${回.直し.length}`);
   良い.forEach((x, i) => {
-    const 行 = 行を作る(x.見出し ?? x.文, (中) => 並べる(中, [x.文]), { 色: キューブの色[i % 7] });
+    const 行 = 行を作る(x.見出し ?? x.文, (中) => 並べる(中, [x.文]), { 色: キューブの色[i % 7], 新: 新(x.鍵) });
     if (!x.見出し) 行.classList.add("is-bare");
     節.appendChild(行);
   });
   if (選 === "fix") {
-    並べる(節, [...回.直し, ...古い直し.map((x) => x.見出し ?? x.文)]);
+    並べる(節, 回.直し, 直しの新.length > 0);
+    for (const x of 古い直し) 並べる(節, [x.見出し ?? x.文], 新(x.鍵).length > 0);
   } else if (直しを出す) {
-    節.appendChild(行を作る(t("chg.fixesLine"), (中) => 並べる(中, 回.直し), { 小さい: true }));
+    節.appendChild(行を作る(t("chg.fixesLine"), (中) => 並べる(中, 回.直し), { 小さい: true, 新: 直しの新 }));
   }
   if (裏を出す) 節.appendChild(行を作る(t("chg.devHead"), (中) => 並べる(中, 回.裏), { 小さい: true }));
   return 節;
@@ -129,6 +148,7 @@ let ページ = null;
 
 export function openNewsWorld({ admin = false } = {}) {
   if (ページ) return;
+  印を読み込む(CHANGELOG); // 🔴 markChangelogRead より前（前に読んだ所を、そこから引き継ぐ）
   markChangelogRead();
   ページ = document.createElement("div");
   ページ.id = "changelog-modal"; // 重なりの順番・上の帯の余白は、今までの画面の決まりをそのまま使う
@@ -177,7 +197,7 @@ export function openNewsWorld({ admin = false } = {}) {
     前の日 = "";
     紙.replaceChildren();
     紙.scrollTop = 0;
-    for (const b of 札の列.children) {
+    for (const b of 札の列.querySelectorAll(".nw-tab")) {
       b.classList.toggle("is-active", b.dataset.kind === k);
       b.setAttribute("aria-pressed", String(b.dataset.kind === k));
     }
@@ -194,6 +214,24 @@ export function openNewsWorld({ admin = false } = {}) {
     b.addEventListener("click", () => 選ぶ(k));
     札の列.appendChild(b);
   }
+  // 【#1107】まだ読んでいない物が在る時だけ出す
+  const 全部 = 箱("nw-readall", "button");
+  全部.type = "button";
+  全部.textContent = t("news.readAll");
+  const 出し入れ = () => {
+    全部.hidden = !新しい物が在るか(CHANGELOG, (e) => {
+      const 回 = 回をほどく(e);
+      return [...回.良い.map((x) => x.鍵), ...(回.直し.length ? [`${回.日}|fixes|${回.直し.length}`] : [])];
+    });
+  };
+  全部.addEventListener("click", () => {
+    全部読んだ(CHANGELOG);
+    ページ.querySelectorAll(".is-new").forEach((el) => el.classList.remove("is-new"));
+    出し入れ();
+  });
+  紙.addEventListener("nw-read", 出し入れ);
+  出し入れ();
+  札の列.appendChild(全部);
   ページ.append(札の列, 紙);
   選ぶ("all");
   document.body.appendChild(ページ);

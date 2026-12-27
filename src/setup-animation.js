@@ -72,8 +72,8 @@ function showSkipOverlay() {
 // ソース位置(fromRect)からターゲット位置(toRect)へ、カード用の見た目でゴーストを飛ばす
 // （実際の飛翔処理自体はghost-flight.jsのflyGhostへ切り出し済み。remote-move-animator.jsも
 // 同じ技法を使うため共有モジュールにした）。
-function flyCard(fromRect, toRect, imagePath, faceDown, durationMs) {
-  return flyGhost(fromRect, toRect, imagePath, `setup-fly-card${faceDown ? " is-facedown" : ""}`, durationMs);
+function flyCard(fromRect, toRect, imagePath, faceDown, durationMs, cardId = null) {
+  return flyGhost(fromRect, toRect, imagePath, `setup-fly-card${faceDown ? " is-facedown" : ""}`, durationMs, { cardId });
 }
 
 // 参加人数分（最大4枚）のファーストカードが、ファーストカードの山からロックエリアへ
@@ -149,7 +149,7 @@ async function dealFirstCards() {
     if (skipped) break;
     const fromRect = firstPileEl.getBoundingClientRect();
     const toRect = el.getBoundingClientRect();
-    const { ghost, done } = flyCard(fromRect, toRect, getCardImagePath(token.cardId), false, FLIGHT_MS);
+    const { ghost, done } = flyCard(fromRect, toRect, getCardImagePath(token.cardId), false, FLIGHT_MS, token.cardId);
     ghosts.push(ghost);
     await done;
     if (skipped) break;

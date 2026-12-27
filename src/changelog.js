@@ -55,6 +55,38 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-28",
+    summary: ["お知らせで、まだ読んでいないものが分かるようになりました"],
+    summaryEn: ["The news page now shows which items you have not read"],
+    kinds: ["play"],
+    items: [
+      "お知らせのページで、まだ開いていないものに1つずつ「NEW」が付きます。開いて読むと消えます。左の列の「すべて既読にする」を押すと、まとめて消せます。",
+    ],
+    itemsEn: [
+      "On the news page, each item you have not opened yet now has a NEW mark. Opening the item removes it. Press \"Mark all as read\" in the left column to clear them all at once.",
+    ],
+    fixes: [
+      "ハンドフェイズが終わった後も、ファーストカードがまだ使えるように見えていた",
+      "CPUが、ロックだけで番を終えることがあった",
+      "デッキを選ぶ画面などで、効果の書かれていないカードが出ていた",
+      "紫のファーストカードだけ、字が小さかった",
+      "スタートプレイヤーの発表が、一瞬で消えることがあった",
+      "物語チュートリアルで、フェイズの説明の光が設定のボタンまで囲んでいた",
+      "オンライン対戦で、相手の名前が場所によって違うことがあった",
+      "スマホで、対戦の始まりと勝利の演出の負担を大きく減らした",
+    ],
+    fixesEn: [
+      "First cards still looked usable after the hand phase had ended",
+      "The CPU sometimes ended its turn after only locking",
+      "Some screens, such as deck selection, showed cards without their effect text",
+      "The text on the purple first card was smaller than on the others",
+      "The starting player announcement sometimes vanished in an instant",
+      "In the story tutorial, the light around the phases also surrounded the settings button",
+      "In online matches, an opponent's name could differ from place to place",
+      "On phones, the start of a match and the victory scene are now much lighter to run",
+    ],
+  },
+  {
     date: "2026-12-27",
     summary: [
       "易しいエイドス戦で、その場で教わりながら遊べるようになりました",

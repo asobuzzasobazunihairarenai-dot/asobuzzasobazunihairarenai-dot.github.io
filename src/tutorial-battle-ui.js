@@ -132,6 +132,11 @@ html[lang="en"] .tb-say { font-size: 2.3rem; line-height: 1.35; letter-spacing: 
 .tb-light { position: absolute; left: 0; top: 0; }
 .tb-light::before { content: ""; position: absolute; inset: -22%; background: radial-gradient(closest-side, rgba(255, 216, 120, 0.6), rgba(255, 205, 90, 0.25) 60%, transparent); animation: tb-breathe 1.5s ease-in-out infinite; }
 .tb-light.is-beam::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 45%; height: 9rem; background: linear-gradient(transparent, rgba(255, 232, 170, 0.6)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 35% 65%, transparent); mask-image: linear-gradient(90deg, transparent, #000 35% 65%, transparent); animation: tb-breathe 1.5s ease-in-out infinite; }
+/* 並んだ物をまとめて囲う枠（右下の3つのフェイズ）。暗い幕より手前へ出し、隣の設定ボタンは引っ込める */
+.tb-light.is-frame::before { inset: -0.7rem; background: none; border: 0.28rem solid #ffe08a; box-shadow: 0 0 1.8rem rgba(255, 216, 120, 0.75), inset 0 0 1.4rem rgba(255, 216, 120, 0.3); }
+body.tb-raise-phases #tb-lights { z-index: 40004; }
+body.tb-raise-phases #phase-guide-bar { z-index: 40003; }
+body.tb-raise-phases #phase-guide-bar > :not([data-phase]) { visibility: hidden; }
 @keyframes tb-breathe { 50% { opacity: 0.45; } }
 .tb-bubble { position: absolute; transform: translate(-50%, -100%); font-size: 1.5rem; font-weight: 700; color: #ffe08a; white-space: nowrap; text-shadow: 0 0 6px #000, 0 2px 8px #000, 0 0 2px #000; }
 .tb-bubble.is-beside { transform: translate(-100%, -50%); }
@@ -445,11 +450,18 @@ function stageRectOf(el) {
   return { x: rect.left, y: rect.top, w: rect.width, h: rect.height };
 }
 
+function まとめた四角(皆) {
+  const 四 = 皆.filter((e) => e.isConnected).map(stageRectOf).filter(Boolean);
+  if (!四.length) return null;
+  const x = Math.min(...四.map((r) => r.x)), y = Math.min(...四.map((r) => r.y));
+  return { x, y, w: Math.max(...四.map((r) => r.x + r.w)) - x, h: Math.max(...四.map((r) => r.y + r.h)) - y };
+}
+
 // --- 触る所の光 ------------------------------------------------------------------------
 // カメラが寄っている間も付いて行くよう、しばらくは毎コマ・その後はゆっくり位置を合わせ直す。
 function 置き直す() {
-  for (const { target, node } of lights) {
-    const r = target.isConnected ? stageRectOf(target) : null;
+  for (const { target, group, node } of lights) {
+    const r = target.isConnected ? (group ? まとめた四角(group) : stageRectOf(target)) : null;
     node.style.display = r ? "" : "none";
     if (!r) continue;
     node.style.width = `${r.w}px`;
@@ -478,12 +490,19 @@ function 追いかける() {
   if (!trackTimer) trackTimer = setInterval(() => (lights.length || bubbles.length) && 置き直す(), 250);
 }
 
-// targets: [{ selector, strong }]。盤面は render() で作り直されるので、変わるたびに呼び直される。
-export function setHighlights(targets = []) {
+// targets: [{ selector, strong, together }]。盤面は render() で作り直されるので、変わるたびに呼び直される。
+// together: 一致した物をまとめて1つの枠で囲う。raise: その間だけ body に付ける印（暗い幕より手前へ出す物の指定）
+export function setHighlights(targets = [], raise = "") {
   ensureUi();
+  document.body.classList.toggle("tb-raise-phases", raise === "tb-raise-phases");
   const next = [];
   document.querySelectorAll(".tb-hl, .tb-hl-strong").forEach((e) => e.classList.remove("tb-hl", "tb-hl-strong"));
-  for (const { selector, strong } of targets) {
+  for (const { selector, strong, together } of targets) {
+    if (together) {
+      const 皆 = [...document.querySelectorAll(selector)];
+      if (皆.length) next.push({ target: 皆[0], group: 皆, beam: false });
+      continue;
+    }
     for (const e of document.querySelectorAll(selector)) {
       const piece = e.classList.contains("piece");
       if (!piece) e.classList.add(strong ? "tb-hl-strong" : "tb-hl"); // 駒は立体なので、枠を付けず光だけ
@@ -495,11 +514,14 @@ export function setHighlights(targets = []) {
   next.forEach((n, i) => {
     if (!lights[i]) lights[i] = { node: 作る("div", null, lightsEl, "tb-light") };
     lights[i].target = n.target;
+    lights[i].group = n.group ?? null;
     lights[i].node.classList.toggle("is-beam", n.beam);
+    lights[i].node.classList.toggle("is-frame", !!n.group);
   });
   追いかける();
 }
 export function clearHighlights() {
+  document.body.classList.remove("tb-raise-phases");
   document.querySelectorAll(".tb-hl, .tb-hl-strong").forEach((e) => e.classList.remove("tb-hl", "tb-hl-strong"));
   for (const l of lights) l.node.remove();
   lights = [];

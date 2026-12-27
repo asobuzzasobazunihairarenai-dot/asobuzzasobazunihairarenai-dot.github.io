@@ -21,7 +21,9 @@
 // token.faceUpに従い、見えない手札はカード裏面で描く（下のdrawへのコメント参照）。
 
 import { getState } from "./state.js";
-import { getCardImagePath, getCardBackImagePath } from "./cards-data.js";
+// 🔴【#1108 #1109・続き1220】ここのマスは52px角で字は読めない。getCardImagePath は文字なしの下地（効果欄が真っ白）を
+//   返すので、盤面と同じ「絵だけ」の方を使う。
+import { getCardIllustPath, getCardBackImagePath } from "./cards-data.js";
 import { getSkinImagePath } from "./piece-skins.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
 import { getSelectedBackgroundPath } from "./background.js";
@@ -143,7 +145,7 @@ async function preloadImages(state, seats) {
   const urls = new Set();
   for (const t of state.tokens) {
     if (t.kind === "card") {
-      urls.add(t.faceUp ? getCardImagePath(t.cardId) : getCardBackImagePath(t.cardId));
+      urls.add(t.faceUp ? getCardIllustPath(t.cardId) : getCardBackImagePath(t.cardId));
     } else if (t.kind === "piece") {
       urls.add(getSkinImagePath(t.color, t.player));
     }
@@ -303,7 +305,7 @@ function drawLockSlot(ctx, state, img, seat, colorIndex, x, y) {
     (t) => t.kind === "card" && t.location.zone === "lock" && t.location.side === side && t.location.index === colorIndex
   );
   if (locked) {
-    drawCover(ctx, img(getCardImagePath(locked.cardId)), x, y, LOCK_SLOT, LOCK_SLOT, 4);
+    drawCover(ctx, img(getCardIllustPath(locked.cardId)), x, y, LOCK_SLOT, LOCK_SLOT, 4);
   } else {
     ctx.fillStyle = "rgba(148, 163, 184, 0.12)";
     ctx.fillRect(x, y, LOCK_SLOT, LOCK_SLOT);
@@ -392,7 +394,7 @@ export async function generateVictorySummaryCanvas({ activePlayers, winnerSeat, 
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(x, y, CELL, CELL);
       if (card) {
-        drawCover(ctx, img(card.faceUp ? getCardImagePath(card.cardId) : getCardBackImagePath(card.cardId)), x, y, CELL, CELL, 3);
+        drawCover(ctx, img(card.faceUp ? getCardIllustPath(card.cardId) : getCardBackImagePath(card.cardId)), x, y, CELL, CELL, 3);
       }
       if (piece) {
         // ユーザー報告「駒が右下になっちゃってる」→マス中央に描くよう修正。

@@ -44,6 +44,7 @@ function suspendBoard3dForCelebration() {
   board3dResumeSafetyTimer = setTimeout(() => resumeBoard3dForCelebration(), BOARD3D_SUSPEND_MAX_MS);
 }
 function resumeBoard3dForCelebration() {
+  document.body.classList.remove("vic-board-hidden"); // 🔴 盤を戻すのは、WebGL を起こすより前
   clearTimeout(board3dResumeSafetyTimer);
   board3dResumeSafetyTimer = null;
   if (!board3dSuspendedByUs) return;
@@ -137,7 +138,8 @@ function readSettings() {
     cracks: num("--vic-cracks", 1), // 最後の脈動で表面に走る光のひび
     silhouettes: num("--vic-silhouettes", 1), // 白い光の中に浮かぶ7枚のシルエット
     // 脈動の間だけ寄る倍率。1.01 以下なら寄らない。アグレッシブモードが「切」の人にも寄らない。
-    pulseZoom: num("--vic-pulse-zoom", 1.45),
+    // 🔴【#1113/#1118・続き1220】指の端末では寄らない。寄ると盤の絵を全部大きく描き直すので、いちばん重い所に山が重なる。
+    pulseZoom: mobile ? 1 : num("--vic-pulse-zoom", 1.45),
     hold: num("--vic-hold", 1), // 勝利表示を見せる長さの倍率
     mobile,
   };
@@ -443,7 +445,9 @@ export async function playVictoryCelebration(player, opts = {}) {
     //     切り替わりが分からない所。畳んでいる間は CSS が同じ絵を描く。
     //   ⚠ 下の FLASH にも同じ呼び出しが残っているが、**2度目は何もしない**
     //     （board3dSuspendedByUs で守ってある）＝取りこぼしの保険として残す。
-    suspendBoard3dForCelebration();
+    // 🔴【#1113/#1118・続き1220】指の端末では、ここでは畳まない。畳むと CSS が盤の札を約100枚の層で描き始め、
+    //   かえって重くなる（実測: 層131枚 → 229枚）。寄らないので追いかけの作り直しも起きない。白が覆ってから畳む。
+    if (!s.mobile) suspendBoard3dForCelebration();
     // 🔴 【2026-10-29・ユーザー案】脈動の間だけキューブへ寄る。
     //   ・寄せるのは #game-table（カメラ）だが、この演出は**その外のレイヤー**に居る。
      //    疑似キューブ・環・ひびは**毎フレーム本物の駒を測り直して追従させる**
@@ -519,6 +523,9 @@ export async function playVictoryCelebration(player, opts = {}) {
     //   ⚠ 畳むのは**白が覆い切ってから**（覆う前だと切り替わりが見えてしまう）。
     //   ⚠ 畳んでいる間は CSS描画が同じ絵を描くので、万一 dismiss が呼ばれなくても
     //     「盤面が消える」ことにはならない（それでも保険のタイマーで必ず戻す）。
+    // 🔴【続き1220】白の下の盤は、畳むだけでなく描かせない（畳むと代わりに CSS が同じ盤を描き続けていた）。
+    //   幕の地も不透明にしてあるので、見え方は変わらない。戻すのは resumeBoard3dForCelebration。
+    document.body.classList.add("vic-board-hidden");
     suspendBoard3dForCelebration();
     // 🔴 カメラを戻すのはここ。白が画面を覆い切っているので**戻る動きは見えない**。
     //    ⚠ 追従は**戻り切ってから**止める。止めたまま戻すと盤面だけが動いて疑似キューブが
@@ -1092,14 +1099,42 @@ function pulseOnce(root, ghost, power, shake, durMs) {
 }
 
 // 勝利表示（白い光の中に浮かび上がる）。文言は物語の意味を断定しないものだけ。
+// 光芒は小さな絵に1回だけ描いて、大きく引き伸ばす（ぼんやりした光なので粗さは見えない）。
+// 🔴 CSS のグラデーション＋マスクだと、画面の3倍の板をマスクぶんまで持ち、勝った瞬間の重さの半分近くを占めていた。
+function drawRays() {
+  const c = document.createElement("canvas");
+  c.className = "vic-rays";
+  c.width = c.height = 512;
+  const g = c.getContext("2d");
+  if (!g) return c;
+  g.translate(256, 256);
+  for (let i = 0; i < 14; i++) {
+    const a = (i * 26 * Math.PI) / 180 - Math.PI / 2;
+    if (i * 26 >= 360) break;
+    g.fillStyle = `rgba(${hexToRgb(VIVID[COLORS[i % COLORS.length]] || "#ffffff")}, 0.5)`;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.arc(0, 0, 256, a, a + (6 * Math.PI) / 180);
+    g.fill();
+  }
+  // 中心ほど薄く＝文字の下が濁らないように抜く。外の端もなじませる
+  const m = g.createRadialGradient(0, 0, 0, 0, 0, 256);
+  m.addColorStop(0.2, "rgba(0,0,0,0)");
+  m.addColorStop(0.59, "#000");
+  m.addColorStop(1, "#000");
+  g.globalCompositeOperation = "destination-in";
+  g.fillStyle = m;
+  g.fillRect(-256, -256, 512, 512);
+  return c;
+}
+
 function buildVictoryText(root, player, s) {
   const box = root.querySelector(".vic-text");
   box.innerHTML = "";
   // 【#385】文字の背後にゆっくり回る七色の光芒。白い光の中に「何かが起きた」感を足す。
   // 文字より奥（CSS側で z-index を下げてある）。--vic-rays が 0 なら出さない。
   if (s.rays > 0) {
-    const rays = document.createElement("div");
-    rays.className = "vic-rays";
+    const rays = drawRays();
     rays.style.setProperty("--vic-rays-power", String(s.rays));
     box.appendChild(rays);
   }

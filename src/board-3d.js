@@ -1883,7 +1883,7 @@ function noteTransformWritten(key) {
 //   当たり判定をすり抜ける（下の 覆われているか() の先頭を見ること）。あちらは body の
 //   クラスで見ている。この行は、燃えていない間（タイトルを眺めている間）のための控え。
 const 全画面ページ =
-  "#home-screen, #profile-page, #ranking-page, #codex-page, #my-deck-page, #my-deck-list-page, #opening-screen";
+  "#home-screen, #profile-page, #ranking-page, #codex-page, #my-deck-page, #my-deck-list-page, #opening-screen, .match-intro.is-covering";
 function 覆われているか() {
   try {
     // 🔴🔴【#826・続き852】**オープニングだけは当たり判定で捕まえられない。**

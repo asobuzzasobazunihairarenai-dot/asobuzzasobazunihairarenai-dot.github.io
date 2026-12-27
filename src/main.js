@@ -100,6 +100,7 @@ import {
   endTurnAlreadyActed,
   registerPhaseAutomationHelpers,
   isHandPhaseActive,
+  isHandPhaseEnding,
   updateSkipButtonVisibility, // 【#898・続き910】到達の深さが変わったらその場で見直す
   setHandEffectBusy,
   isHandEffectBusy,
@@ -3247,23 +3248,31 @@ window.addEventListener("mousemove", (e) => {
 const remoteCursorEls = new Map(); // player -> { el, hideTimer }
 const REMOTE_CURSOR_HIDE_MS = 3000; // 相手のカーソルがしばらく動かない/届かなくなったら消す
 
+// 🔴【#1116・続き1220】名前とアバターは、作った時の1回だけ入れて使い回していた。名簿が届く前に作られると
+//   「プレイヤーA」のまま残り、窓に出る名前と食い違う（続けて別の人と遊んだ時も、前の人のまま）。
+//   ⇒ 届くたびに見て、変わっていたら入れ直す。
+function refreshRemoteCursorIdentity(entry, player) {
+  const name = getPlayerName(player);
+  const avatar = getPlayerAvatar(player);
+  if (entry.name !== name) entry.nameEl.textContent = entry.name = name;
+  if (entry.avatar !== avatar) applyAvatarContent(entry.avatarEl, (entry.avatar = avatar));
+  return entry;
+}
 function ensureRemoteCursorEl(player) {
   let entry = remoteCursorEls.get(player);
-  if (entry) return entry;
+  if (entry) return refreshRemoteCursorIdentity(entry, player);
   const el = document.createElement("div");
   el.className = "remote-cursor";
   const avatarEl = document.createElement("div");
   avatarEl.className = "remote-cursor-avatar";
-  applyAvatarContent(avatarEl, getPlayerAvatar(player));
   const nameEl = document.createElement("div");
   nameEl.className = "remote-cursor-name";
-  nameEl.textContent = getPlayerName(player);
   el.appendChild(avatarEl);
   el.appendChild(nameEl);
   document.body.appendChild(el);
-  entry = { el, hideTimer: null };
+  entry = { el, hideTimer: null, avatarEl, nameEl };
   remoteCursorEls.set(player, entry);
-  return entry;
+  return refreshRemoteCursorIdentity(entry, player);
 }
 onCursorPositionEvents((payload) => {
   const { player } = payload;
@@ -7535,7 +7544,7 @@ document.addEventListener(
               if (isHandPhaseActive()) {
                 void tryUseLockedUsableCard(cardEl.dataset.tokenId);
               } else {
-                showQuickNote(t("game.handEffect.onlyHandPhase"));
+                showQuickNote(t(isHandPhaseEnding() ? "game.handEffect.phaseEnding" : "game.handEffect.onlyHandPhase"));
               }
             };
             // 🔴🔴【#1008・続き1055】報告「対戦中にノワールを長押ししても補足が開かない」。
@@ -8645,11 +8654,19 @@ function playMatchIntro(previewSeats = null) {
   // プレビューは「盤面の演出」として数えない。数えると、開けている間ずっと対局の進行を
   // 待たせることになる（#266 の中央の順番待ち。上限15秒で自動解除されるとはいえ無意味）。
   if (!isPreview) beginBoardAnimation();
+  // 🔴【#1112・続き1220】紹介が画面を覆い切ったら、下の盤は描かせない（見えない盤と紹介の絵が同時に載り、
+  //   iPhone では対局の始まりがいちばん重い瞬間になっていた）。消え始める前に必ず戻す。
+  const 覆う = (on) => {
+    root.classList.toggle("is-covering", on);
+    document.body.classList.toggle("match-intro-covering", on);
+  };
+  if (!isPreview) setTimeout(() => root.isConnected && !root.classList.contains("is-leaving") && 覆う(true), 320);
   return new Promise((resolve) => {
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
+      覆う(false);
       root.classList.add("is-leaving");
       document.body.classList.remove("match-intro-active");
       document.body.classList.remove("match-intro-preview-active");
@@ -10286,6 +10303,8 @@ export function performPriorityTimeoutAutoAction() {
   if (
     phase === "move" &&
     !isMovePhaseActive() &&
+    // 【#1111】前のターンの残りを「もう動いた」と読み違えない（片づけは phase-automation 側）
+    (getPhaseDebugInfo().phaseTurnNumber ?? getState().turnNumber) === getState().turnNumber &&
     !isArrivalEffectProcessing() &&
     !getState().pendingContact &&
     openContactResultModals === 0 &&

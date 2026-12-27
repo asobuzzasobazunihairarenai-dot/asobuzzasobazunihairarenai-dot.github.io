@@ -358,8 +358,14 @@ export function getRemainingMoveSteps(player) {
 export function getCurrentPhase() {
   return currentPhase;
 }
+// 🔴【#1117・続き1220】次のフェイズが予約されていたら、もうハンドフェイズではない。
+//   「このフェイズを終了する」の後、お知らせを待つ約2秒の間に次のカードを使えてしまい、使った効果
+//   （ファーストカード）が効かないままムーブフェイズへ移っていた。CPU は #284 で同じ形を直してある。
 export function isHandPhaseActive() {
-  return currentPhase === "hand";
+  return currentPhase === "hand" && !isHandPhaseEnding();
+}
+export function isHandPhaseEnding() {
+  return currentPhase === "hand" && !!pendingEnterPhase && pendingEnterPhase.phase !== "hand";
 }
 // 停止の調査用（2026-09-05）。「持ち時間が切れているのに誰も動かない」時、フェイズ側の
 // どの内部状態が原因なのかを推測せずに読めるようにする（ユーザー提案「怪しいものについて
@@ -368,6 +374,7 @@ export function getPhaseDebugInfo() {
   return {
     currentPhase,
     phaseOwner,
+    phaseTurnNumber,
     moveActionTaken,
     handEffectBusy,
     awaitingFallbackPick,
@@ -1710,6 +1717,21 @@ function ゲート侵攻で待つか() {
 // 🔴【#956・続き988】同じ理由を何度も書かないための覚え（下の diag-automation-idle）。
 let 前に残した自動処理の止まり理由 = null;
 
+// 🔴🔴【#1111・続き1220】**前のターンのフェイズは、どの待ちよりも先に片づける。**
+//   CPU戦では1つの画面が両方の席を動かすので、番が移っても currentPhase="move"・「もう動いた」の印が残る。
+//   下の片づけは「中央の見せ場を待つ」などの後ろに在り、見せ場が出たまま番が移ると届かなかった。
+//   その間に main.js が「もう動いたのにターンが終わっていない」と見て、**CPUの番を丸ごと終わらせていた**。
+function 片づける_前のターンの残り() {
+  if (currentPhase === null) return;
+  const s = getState();
+  const 番が違う = phaseTurnNumber !== null && (s.turnNumber ?? null) !== phaseTurnNumber;
+  if (!番が違う) return;
+  logAction("diag-phase-stale-cleared", { phase: currentPhase, owner: phaseOwner, from: phaseTurnNumber, turn: s.turnNumber ?? null });
+  pendingEnterPhase = null; // 前のターンで予約したフェイズも、もう始めない
+  enterPhaseDeferStartedAt = 0;
+  clearPhase();
+}
+
 export function reconcilePhaseAutomation() {
   // 続き76の修正: 以前はupdateSkipButtonVisibility()（スキップボタン/「自分の
   // ターンです」表示の更新）がclearPhase()の中、それも「currentPhaseが既に
@@ -1751,6 +1773,7 @@ export function reconcilePhaseAutomation() {
   // ⚠ 上限は**長め（150秒）**にする。奪取の儀式は人が1枚ずつめくるもので、攻撃側の放置も
   //   90秒まで待つ作りなので、短い上限は**正しい儀式を途中で切る**＝新しい不具合になる。
   // ⚠ 超えたら**何がふさいでいたかを残して**先へ進む。
+  片づける_前のターンの残り(); // 🔴 どの「待ち」よりも前（下の待ちで帰る前に必ず片づける）
   if (ゲート侵攻で待つか()) return;
   // #181: 最後のロックの承認待ちの間は、どのクライアントでもフェイズ自動進行を進めない
   // （承認が終われば pendingFinalLock が消えて自然に再開する）。

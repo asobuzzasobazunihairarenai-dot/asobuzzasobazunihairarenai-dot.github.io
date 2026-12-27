@@ -15,7 +15,7 @@ function cardDisplayName(cardId) {
   return getCardName(cardId) || getCardDefinition(cardId)?.name || "";
 }
 import { t } from "./ui-text.js"; // UI英語化フェーズ9
-import { showCardFace } from "./card-face-display.js";
+import { buildCardBox, paintCardFace, showCardFace } from "./card-face-display.js";
 import { openCardNoteModal } from "./card-note-modal.js"; // 🔴【#743・続き808】写しをここへ移した
 import { syncFullScreenPageActive } from "./option-area.js";
 import { startDeckBuilderTutorial, maybeAutoStartDeckBuilderTutorial, closeDeckBuilderTutorial } from "./deck-builder-tutorial.js";
@@ -216,11 +216,7 @@ function buildCollectionCard(card) {
 
   const art = document.createElement("div");
   art.className = "mdb-col-card-art";
-  const img = document.createElement("img");
-  img.src = getCardImagePath(card.id);
-  img.alt = getCardName(card.id) || card.name;
-  img.loading = "lazy";
-  art.appendChild(img);
+  art.appendChild(buildCardBox(card.id, getCardImagePath(card.id)));
 
   if (isSpecialDeckCard(card.id)) {
     const sp = document.createElement("span");
@@ -316,11 +312,7 @@ function rebuildDeckList() {
 
     const art = document.createElement("div");
     art.className = "mdb-deck-entry-art";
-    const img = document.createElement("img");
-    img.src = getCardImagePath(card.id);
-    img.alt = getCardName(card.id) || card.name;
-    img.loading = "lazy";
-    art.appendChild(img);
+    art.appendChild(buildCardBox(card.id, getCardImagePath(card.id)));
     const cnt = document.createElement("span");
     cnt.className = "mdb-deck-entry-count";
     cnt.textContent = `×${n}`;
@@ -528,11 +520,11 @@ function buildSettingsRow() {
     chip.type = "button";
     chip.className = "mdb-first-pick mdb-first-card";
     chip.dataset.color = color;
-    const img = document.createElement("img");
-    img.src = getCardImagePath(`first-${color}`);
-    img.alt = color;
-    img.loading = "lazy";
-    chip.appendChild(img);
+    chip.setAttribute("aria-label", cardDisplayName(`first-${color}`));
+    const 絵 = document.createElement("span");
+    絵.className = "mdb-first-art";
+    paintCardFace(絵, `first-${color}`, { illustOnly: true }); // 字の読めない大きさなので、絵だけ
+    chip.appendChild(絵);
     chip.addEventListener("click", () => {
       currentDeck.firstColor = color;
       // 黒の駒はスキンの番号違いが無いので0に固定（noir-1.webp 等は存在せず404になる）。

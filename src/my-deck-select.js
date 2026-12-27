@@ -7,6 +7,7 @@
 // firstColor が null のデッキはここでランダムな色に確定する（対戦では色が要るため）。
 
 import { getCardImagePath } from "./cards-data.js";
+import { buildCardBox } from "./card-face-display.js"; // 🔴 表のカードは必ずこれで出す（絵だけ敷くと効果文が出ない）
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 import { isUiV2 } from "./ui-v2.js";
 import { dressPageWorld } from "./page-world.js"; // 【続き1209】荒野の全画面ページ
@@ -85,11 +86,7 @@ function buildDeckBox(deck) {
   art.style.setProperty("--mds-accent", accent);
   const rep = representativeCardId(deck);
   if (rep) {
-    const img = document.createElement("img");
-    img.src = getCardImagePath(rep);
-    img.alt = "";
-    img.loading = "lazy";
-    art.appendChild(img);
+    art.appendChild(buildCardBox(rep, getCardImagePath(rep)));
   }
   box.appendChild(art);
 
@@ -167,7 +164,7 @@ function 荒野に並べる(棚, おまかせ, 新規) {
     const 顔 = representativeCardId(deck);
     棚.appendChild(
       台を作る(
-        顔 ? [絵を作る(getCardImagePath(顔))] : [],
+        顔 ? [buildCardBox(顔, getCardImagePath(顔))] : [],
         deck.name || t("mydeckselect.L35"),
         使える ? t("mdl.deckCount", { n: deckTotal(deck.cards) }) : t("mydeckselect.L94"),
         MDS_COLOR_HEX[deck.firstColor] || "#cfc8b8",
