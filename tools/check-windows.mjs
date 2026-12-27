@@ -60,6 +60,7 @@ const ページたち = [
   ["friendly", "online-panel", '(await import("/src/online-ui.js")).openOnlinePanel()'],
   ["mydeck", "my-deck-list-page", 'const D=await import("/src/my-deck.js");D.createDeck("とても長い名前のマイデッキその二");D.createDeck("b");(await import("/src/my-deck-list.js")).openMyDeckList(()=>{})'],
   ["stack", "my-stack-panel", '(await import("/src/my-stack-editor.js")).openMyStackEditor()'],
+  ["manual", "rule-manual", '(await import("/src/rule-manual.js")).openRuleManual()'],
   ["news", "changelog-modal", '(await import("/src/news-world.js")).openNewsWorld({})'],
 ];
 // 押すとページごと離れる・通信が要る所（押しても窓は開かない）
@@ -211,8 +212,10 @@ async function 一つの端末(型) {
         // 同じ種類の札が並ぶ所（ショップの棚・カードの一覧）は先頭の2つだけ
         const 種 = b.className;
         const 数 = [...見た].filter((v) => v.startsWith(種 + "|")).length;
+        // 図鑑の章の並びは、押すと説明書（下の manual）が開く。章ごとの点検はあちらがするので、ここは入口だけ
+        const 上限 = i === "codex-page" && b.matches(".rm-tab") ? 1 : 8;
         見た.add(種 + "|" + n);
-        return { n, 種: b.id + " " + 種, 字: 字 || 種.split(" ")[0] || "絵", 可: b.checkVisibility() && !b.disabled && !否.test(字) && 数 < 8 };
+        return { n, 種: b.id + " " + 種, 字: 字 || 種.split(" ")[0] || "絵", 可: b.checkVisibility() && !b.disabled && !否.test(字) && 数 < 上限 };
       }).filter((v) => v.可 && (!だけ || v.字.includes(だけ) || v.種.includes(だけ)));
     }, [id, 押さない.source, process.env.ONLY || ""]);
     for (const m of 的) {

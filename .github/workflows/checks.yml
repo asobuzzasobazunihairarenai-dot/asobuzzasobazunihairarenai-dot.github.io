@@ -135,6 +135,8 @@ jobs:
         run: node tools/check-cinematic-allows.mjs
       - name: ヘルプの窓が全画面ページの後ろに埋まらないか
         run: node tools/check-help-layering.mjs
+      - name: くわしい説明書の日本語と英語がそろっているか
+        run: node tools/check-rule-manual.mjs
       - name: CPU戦の持ち時間の表示の門番が1か所にまとまっているか
         run: node tools/check-timer-gate.mjs
       - name: 贈り物の値段（画面とサーバーで同じ割引か）
@@ -200,7 +202,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pages: ["home", "mypage,ranking", "shop", "codex,friendly,news", "mydeck,stack"]
+        pages: ["home", "mypage,ranking", "shop", "codex,friendly,news", "mydeck,stack,manual"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

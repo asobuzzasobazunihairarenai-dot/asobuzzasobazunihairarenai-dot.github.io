@@ -105,13 +105,11 @@ function 荒野にする(backBtn, title, deckBtn, content) {
   const 添え = document.createElement("small");
   添え.textContent = t("cdx.deckNote");
   deckBtn.replaceChildren(deckBtn.querySelector(".codex-deck-fan"), 名, 添え);
-  // 一度に開くのは1つだけ（全部開くと、下の項目が画面の外へ流れていく）。
-  const 項目 = [...content.querySelectorAll(".help-index-section:not(.help-index-subsection)")];
-  for (const d of 項目) {
-    d.addEventListener("toggle", () => {
-      if (d.open) for (const o of 項目) if (o !== d) o.open = false;
-    });
-  }
+  // 【続き1218】右の読み物は、くわしい説明書の章の並び。押すとその章が開き、閉じるとここへ戻る。
+  //   読めなかった時は、今までの折りたたみの一覧がそのまま残る。
+  import("./rule-manual.js")
+    .then((m) => content.querySelector(".help-panel-list")?.replaceWith(m.buildManualIndex((chapter) => m.openRuleManual({ chapter }))))
+    .catch((e) => console.error("[rule-manual]", e));
 }
 
 export function closeCodexPage() {

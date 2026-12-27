@@ -11,6 +11,7 @@
 // これは UI を実際に開閉する能動テストなので、checkUiInvariants（読み取り専用の passive 検査）とは
 // 別物。live な自己対戦のポーリング中には呼ばず、明示的な単発実行（スモークパネルのボタン／
 // Node 版の --nav モード）で使う。テスト後は必ず全ページを閉じて後始末する。
+import { isUiV2 } from "./ui-v2.js";
 
 function tick(ms) {
   return new Promise((r) => setTimeout(r, ms || 0));
@@ -37,7 +38,7 @@ async function loadPages() {
   return [
     { key: "ショップ", id: "shop-panel", open: () => shop.openShopPanel(), close: () => shop.closeShopPanel() },
     { key: "ランキング", id: "ranking-page", open: () => ranking.openRankingPage(), close: () => ranking.closeRankingPage() },
-    { key: "ヘルプ", id: "help-panel", open: () => help.openHelpPanel(), close: () => help.closeHelpPanel() },
+    { key: "ヘルプ", id: isUiV2() ? "rule-manual" : "help-panel", open: () => help.openHelpPanel(), close: () => help.closeHelpPanel() },
     { key: "マイページ", id: "profile-page", open: () => profile.openProfilePage(), close: () => profile.closeProfilePage() },
   ];
 }

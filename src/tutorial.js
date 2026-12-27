@@ -782,37 +782,7 @@ function finishTutorial() {
 // turnPlayerがnull→非nullに変わった瞬間（＝新しい対局が実際に始まった、victory.jsの
 // announcedPlayersリセットと同じ検知パターン）を拾い、まだ一度もチュートリアルを
 // 見ていない（or スキップしていない）人にだけ自動表示する。
-export function initTutorialAutoStart() {
-  subscribe(() => {
-    const started = Boolean(getState().turnPlayer);
-    // チュートリアルCPU戦の進行中は、そちらが自前の解説を出すのでこの初回オーバーレイは抑制する。
-    if (started && !wasGameStartedForTutorial && !hasCompletedTutorial() && !isTutorialBattleActive()) {
-      // セットアップ完了時に自動表示される「スタートプレイヤー決定」モーダル
-      // （game-setup.js）と表示タイミングが重なって騒がしくならないよう、
-      // 少し間を置いてから出す。
-      setTimeout(async () => {
-        // 自己対戦（両席が疑似CPU＝スモークテスト等）では、操作する人間がいないうえ、
-        // チュートリアルの暗幕(#tutorial-scrim)が盤面をどんどん暗くしてしまうため出さない
-        // （ユーザー報告2026-08-14）。admin.jsを静的importすると admin→main→tutorial の
-        // 循環になるので、対局開始後（全モジュール評価済み）に動的importで確認する
-        // （[[circular-import-tdz-and-no-cache-bust]]）。
-        try {
-          const { isPseudoCpuIncludeSelf } = await import("./admin.js");
-          if (isPseudoCpuIncludeSelf?.()) return;
-        } catch { /* 取得失敗時は従来どおり出す */ }
-        // 【2026-09-11・ユーザー報告「エイドス戦に入ると再度チュートリアルが発生する」】
-        // 物語チュートリアルで遊び方を教わった人には出さない（こちらの印も付けておく）。
-        // eidos-story.js は重い依存を持つので、ここでも対局開始後に動的importで確かめる。
-        try {
-          const { isEidosProgress } = await import("./eidos-story.js");
-          if (isEidosProgress?.("tutorial_completed")) {
-            markTutorialCompleted();
-            return;
-          }
-        } catch { /* 取得失敗時は従来どおり出す */ }
-        startTutorial();
-      }, 1200);
-    }
-    wasGameStartedForTutorial = started;
-  });
-}
+// 【続き1218】ユーザー判断「通常のチュートリアルは、見たい人が見るためのもの」。勝手には始めない。
+//   くわしい説明は「ヘルプ」（rule-manual.js）、遊びながら覚えるのは物語チュートリアル。
+//   ⓘ 名前は残す（端末に古い main.js が残っていても、読み込みに失敗しないように）。
+export function initTutorialAutoStart() {}

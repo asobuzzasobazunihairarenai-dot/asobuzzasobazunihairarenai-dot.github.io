@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-27",
     summary: [
+      "遊び方の説明書ができました",
       "物語チュートリアルで、カードの読み方を覚えられるようになりました",
       "通常カードの効果にも、していることが分かる光の動きが付きました",
       "決着の後に、その対局の名場面を見られるようになりました",
@@ -80,6 +81,7 @@ export const CHANGELOG = [
       "ランキングが、荒野の石の表彰台になりました",
       "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
     summaryEn: [
+      "A new rulebook",
       "The story tutorial now teaches you how to read a card",
       "Normal cards now have light effects that show what the card is doing",
       "You can now watch the key moments of a match after it ends",
@@ -104,6 +106,7 @@ export const CHANGELOG = [
       "CPU ranks are now a staircase of stone pillars","The Story Tutorial has been rebuilt: you move your piece from the very first moment", "Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
     kinds: [
       "play",
+      "play",
       "look",
       "play",
       "look",
@@ -111,6 +114,7 @@ export const CHANGELOG = [
       "look",
       "look","play", "look", "look", "look", "look", "play", "look", "look", "look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
     items: [
+      "「ヘルプ」と「図鑑」が、くわしい説明書になりました。勝ち方・カードの読み方・番の流れ・ゲート侵攻などを、図と実物のカードつきで12の章にまとめています。ことばで探すこともでき、用語集やよくある質問も同じ所で読めます。対戦中も開けます。はじめての対戦で自動で出ていた長い案内は、出ないようにしました。",
       "カードを大きく出して、「今起きるのは、どちらの文だ？」とエイドスが聞きます。文を押して答えると、乗った時に起きる「到達効果」と、手札から使う「手札効果」の見分け方が分かります。ロックは1枚まで、といった大事な決まりも、その場面で一言ずつ教えてくれます。もう終わった人も、物語メニューの「チュートリアルをはじめから」で遊べます。",
       "跳ぶ、入れ替える、集める、引く、色にゆだねる、置く、手放す、囲む、選ぶ。通常カードの効果が始まる時に、していることを表す光が足元に出ます。待つ時間は今までと変わりません。平面表示や、動きを控える設定では出ません。",
       "CPU戦とオンライン対戦の終わりの画面に「名場面を見る」が付きました。ゲート侵攻に成功した所、1ターンで何色も増やした所、最後の1色になったカードを、短い映像のように振り返れます。画面に触ると次の場面へ進みます。振り返る場面が無かった対局では、ボタンは出ません。",
@@ -139,6 +143,7 @@ export const CHANGELOG = [
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "Help and the Codex are now a full rulebook. Twelve chapters cover how to win, how to read a card, turns, Gate Invasions and more, with diagrams and real cards. You can search it, and the glossary and FAQ are in the same place. You can open it during a match too. The long guide that used to appear by itself in your first match no longer does.",
       "Eidos shows you a card up close and asks which text is happening now. Tap the text to answer, and you will learn to tell an Arrival Effect (when you step on the card) from a Hand Effect (when you use it from your hand). Key rules, such as locking only one card, are also explained in a single line as they come up. If you have already finished it, choose “Play the tutorial again” in the story menu.",
       "Leaping, swapping, gathering, drawing, trusting to chance, placing, letting go, closing in, choosing: when a normal card's effect begins, a short light at your feet shows what it does. Waiting times are unchanged. It does not appear in the flat view or with reduced motion.",
       "The end screen of CPU battles and online matches now has a 'Watch the key moments' button. It replays a successful gate invasion, a turn that added several colors, and the card that completed the final color, like a short film. Tap to skip to the next scene. If there was nothing to look back on, the button does not appear.",

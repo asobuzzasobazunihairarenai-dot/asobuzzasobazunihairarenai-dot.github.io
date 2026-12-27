@@ -25,6 +25,22 @@ import { closeShopPanel } from "./shop.js";
 import { closeProfilePage } from "./profile-page.js";
 // 全画面ページを同時に1つだけにする（関数内でのみ使う遅延束縛なので循環importでも安全）。
 import { closeRankingPage } from "./ranking-page.js";
+import { isUiV2 } from "./ui-v2.js";
+
+// 【続き1218】新しい見た目では、ヘルプ＝くわしい説明書（rule-manual.js）。押された時に読む。
+//   読めなかった時は、今までのヘルプの窓を開く（何も起きないボタンにしない）。
+let 説明書 = null;
+let 開く番号 = 0; // 読んでいる間に閉じられたら、後から開かない
+async function 説明書を開く(今までの窓) {
+  const 番号 = ++開く番号;
+  try {
+    説明書 = await import("./rule-manual.js");
+    if (番号 === 開く番号) 説明書.openRuleManual();
+  } catch (e) {
+    console.error("[rule-manual]", e);
+    今までの窓?.();
+  }
+}
 
 // 個別の説明を表示する小さなモーダル（トップの一覧からのクリックで開く。icon-action-button.js
 // のopenIconDetailModalと同じ「1個だけ使い回す」パターンだが、ヘルプ画面自身の裏に
@@ -251,10 +267,16 @@ let closeFn = null;
 // 他の全画面ページ（プロフィール/ランキング）を開く時にヘルプを閉じるための外部close。
 // 未初期化・未表示なら安全なno-op。
 export function closeHelpPanel() {
+  開く番号++;
+  説明書?.closeRuleManual();
   closeFn?.();
 }
 
 export function openHelpPanel() {
+  // 説明書はどのページよりも手前に出るので、下のページは閉じない（閉じると元の所へ戻れる）。
+  if (isUiV2()) {
+    return 説明書を開く(openFn);
+  }
   // #2026-08-16: ショップから開くとヘルプ(2501)がショップ(2601)の背面に隠れるため、先に
   // ショップを閉じてから開く（ショップ未表示なら安全なno-op）。
   closeShopPanel();
@@ -309,7 +331,7 @@ export function initHelpButton() {
   wireIconButtonClick(launcherBtn, {
     detailTitle: () => t("help.iconCaption"),
     detailParagraphs: () => [t("help.iconDetail")],
-    onAction: open,
+    onAction: () => (isUiV2() ? 説明書を開く(open) : open()),
   });
   getOptionArea().appendChild(launcherBtn);
 
