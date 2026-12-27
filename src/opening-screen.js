@@ -450,6 +450,7 @@ export function initOpeningScreen() {
   //   動きを控える設定・2D表示では動画を使わず、最後の景色へ直接着く。
   const 新しい画面 = isUiV2();
   const 映画 = 新しい画面 ? createTitleFilm(overlay, { 動画を使う: !isFlatten2dMode() && !動きを控える() }) : null;
+  if (映画) playTitleFilmSound({ prepare: true }); // 先に読み込んでおく（ここでは鳴らさない）
 
   // タイトル画面のペット散歩演出（ユーザー要望。キュビット→ノクスアエル幼体が交互に
   // 左から右へ歩いて見切れていく）。飾りのみ・クリックは透過（title-pet.js）。
@@ -907,6 +908,7 @@ export function initOpeningScreen() {
   // ——という2点から、鳴らそうとしないのはただの機会損失だった。呼ぶようにする。
   function skipIntroToContent() {
     stopAuras();
+    stopTitleFilmSound(0); // 映像を流さないので、読み込んだ音も手放す
     playOpeningBgm();
     startGate.style.display = "none";
     映画?.最後の絵へ();
@@ -959,9 +961,9 @@ export function initOpeningScreen() {
   //   「黒い地に HUERISE」なので、そこで入れ替えても継ぎ目が見えない。
   // 🔴 動画が流れている間も、触れた指は動画の箱が受け止める（裏のボタンへ通さない＝続き1190）。
   function beginFilm() {
-    playTitleFilmSound();
     映画.流す({
       始まった: (動画が出た) => {
+        if (動画が出た) playTitleFilmSound(); // 映像の1コマ目に、音の頭をそろえる
         stopAuras();
         overlay.classList.add("stage-title");
         if (!動画が出た) startGate.classList.add("is-closing");

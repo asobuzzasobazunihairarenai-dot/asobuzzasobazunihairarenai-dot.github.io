@@ -47,7 +47,7 @@ function ensureAmbientAudioSession() {
 // ページが隠れた時に一時停止したBGMのAudio要素。戻った時にこれだけ再開する。
 const bgmResumeOnVisible = new Set();
 function allBgmAudios() {
-  return [openingBgmAudio, gameBgmAudio, waitingBgmAudio, victoryBgmAudio];
+  return [openingBgmAudio, gameBgmAudio, waitingBgmAudio, waitingIntroAudio, victoryBgmAudio];
 }
 // #221（ユーザー報告2026-09-03「スマホでゲーム画面を閉じる（収納する）とプンって音がなる」）:
 // 鳴っている音を途中でいきなり止めると、波形が途切れて「プツッ／プン」というクリック音が出る
@@ -396,9 +396,10 @@ function stopOtherBgms(keep) {
 //     （あちらは要素だけで鳴るので、待つと永久に鳴らない）。
 //   ⚠ 待っている間に別の曲が始まったら、待っていた方は**捨てる**（token で見分ける）。
 let bgm待ち番号 = 0;
+let openingPending = false; // 待っている間に止められたら、許可が下りても鳴らさない
 function 鳴らせるようになったら(fn) {
   const 私の番号 = ++bgm待ち番号;
-  const 限度 = Date.now() + 60000;
+  const 限度 = Date.now() + 600000;
   const 見る = () => {
     if (私の番号 !== bgm待ち番号) return; // 別の曲が始まった＝この待ちは捨てる
     const c = audioCtx;
@@ -419,9 +420,13 @@ export function playOpeningBgm() {
   // context が止まっているなら、鳴らせるようになってから**頭から**始める。
   if (audioCtx && audioCtx.state !== "running") {
     try { logAction("diag-bgm-deferred", { name: "opening", state: audioCtx.state }); } catch (err) { /* ignore */ }
-    鳴らせるようになったら(() => playOpeningBgm());
+    openingPending = true;
+    鳴らせるようになったら(() => {
+      if (openingPending) playOpeningBgm();
+    });
     return;
   }
+  openingPending = false;
   bgm待ち番号++; // ここから先は本当に始める＝待っているものがあれば捨てさせる
   if (!openingBgmAudio) {
     openingBgmAudio = createBgmAudio("opening-bgm");
@@ -443,6 +448,7 @@ const openingFadeTimer = { get: () => bgmFadeIntervalId, set: (v) => { bgmFadeIn
 // durationMsかけて音量を0まで滑らかに下げてから止める（opening-screen.js側の
 // オーバーレイのフェードアウト時間=CLOSE_TRANSITION_MSと合わせて呼ばれる想定）。
 export function stopOpeningBgm(durationMs = 600) {
+  openingPending = false;
   if (!openingBgmAudio) return;
   if (bgmFadeIntervalId) clearInterval(bgmFadeIntervalId);
   const startVolume = openingBgmGain ? openingBgmGain.gain.value : openingBgmAudio.volume;
@@ -464,37 +470,74 @@ export function stopOpeningBgm(durationMs = 600) {
 
 // 【続き1197】タイトルへ至る動画の音。動画そのものは音なしで流し、音はこちらで鳴らす
 // （iPhone は動画の音量をページから変えられないため。ここなら音量の設定がそのまま効く）。
-// 1回きり・ループなし。ファイルの頭が動画の頭（HUERISE を触った瞬間）。
-let titleFilmAudio = null;
-let titleFilmGain = null;
-let titleFilmFadeId = null;
+// 🔴【続き1201】ユーザー報告「オープニングムービーの音がない」。<audio> を触れた瞬間に鳴らしていたが、
+//   指で触った時、許可が下りるのは**指を離した時**なので、断られたまま8秒間ずっと無音だった。
+//   ⇒ 先に読み込んでおき、**鳴らせるようになった瞬間に、映像の進んだ位置から**鳴らす。
+// ファイルの頭が動画の頭（1コマ目）。使い終えたら波形は手放す（約3MB）。
+const TITLE_FILM_PATH = "assets/sounds/title-film.mp3";
+let titleFilmLoad = null; // 読み込み中・済みの Promise
+let titleFilmBuffer = null;
+let titleFilmNodes = null; // { src, gain }
+let titleFilmToken = 0;
 
-export function playTitleFilmSound() {
-  stopOtherBgms("titleFilm");
-  if (titleFilmFadeId) clearInterval(titleFilmFadeId);
-  titleFilmFadeId = null;
-  if (!titleFilmAudio) {
-    titleFilmAudio = createBgmAudio("title-film");
-    titleFilmGain = attachGainNode(titleFilmAudio);
+// { prepare: true } … 読み込むだけで、鳴らさない（タイトルを組み立てた時に呼ぶ）
+export function playTitleFilmSound({ prepare = false } = {}) {
+  const ctx = getAudioContext();
+  if (!ctx) return; // 音の仕組みが無い古い端末では、映像だけ流す
+  if (!titleFilmLoad) {
+    const load = fetch(TITLE_FILM_PATH)
+      .then((r) => r.arrayBuffer())
+      .then((buf) => ctx.decodeAudioData(buf))
+      .then((decoded) => {
+        if (titleFilmLoad === load) titleFilmBuffer = decoded; // 待つ間に止められていたら捨てる
+      });
+    titleFilmLoad = load;
+    load.catch((err) => {
+      logAction("diag-sound-play-failed", { name: "titleFilm", phase: "decode", errorName: err?.name ?? null });
+    });
   }
-  setBgmTrackVolume(titleFilmAudio, titleFilmGain, Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-title-film"))));
-  titleFilmAudio.currentTime = 0;
-  titleFilmAudio.play().catch(() => {});
+  if (prepare) return;
+  stopOtherBgms("titleFilm");
+  const token = ++titleFilmToken;
+  const startedAt = performance.now();
+  const tryStart = () => {
+    if (token !== titleFilmToken) return;
+    const late = (performance.now() - startedAt) / 1000;
+    if (late > 8) return;
+    if (!titleFilmBuffer || ctx.state !== "running") {
+      if (ctx.state !== "running") ctx.resume().catch(() => {});
+      setTimeout(tryStart, 40);
+      return;
+    }
+    const src = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    src.buffer = titleFilmBuffer;
+    const volume = Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-title-film")));
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.06); // 途中から入る時のプツッという音を防ぐ
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(0, late);
+    titleFilmNodes = { src, gain };
+    if (late > 1) logAction("diag-title-film-late", { ms: Math.round(late * 1000) });
+  };
+  tryStart();
 }
 
 export function stopTitleFilmSound(durationMs = 600) {
-  if (!titleFilmAudio || titleFilmAudio.paused || titleFilmFadeId) return;
-  const start = titleFilmGain ? titleFilmGain.gain.value : titleFilmAudio.volume;
-  const steps = Math.max(1, Math.round(durationMs / 30));
-  let step = 0;
-  titleFilmFadeId = setInterval(() => {
-    step++;
-    setBgmTrackVolume(titleFilmAudio, titleFilmGain, start * Math.max(0, 1 - step / steps));
-    if (step < steps) return;
-    clearInterval(titleFilmFadeId);
-    titleFilmFadeId = null;
-    titleFilmAudio.pause();
-  }, 30);
+  titleFilmToken++; // まだ鳴っていなくても、待っている物は止める
+  const nodes = titleFilmNodes;
+  titleFilmNodes = titleFilmBuffer = titleFilmLoad = null;
+  if (!nodes || !audioCtx) return;
+  try {
+    const t = audioCtx.currentTime;
+    nodes.gain.gain.cancelScheduledValues(t);
+    nodes.gain.gain.setValueAtTime(nodes.gain.gain.value, t);
+    nodes.gain.gain.linearRampToValueAtTime(0, t + durationMs / 1000);
+    nodes.src.stop(t + durationMs / 1000 + 0.05);
+  } catch (err) {
+    /* もう終わっている */
+  }
 }
 
 // ユーザー要望「ゲーム時のBGM追加しました。ゲーム開始時から流れるようにしたいです」
@@ -559,18 +602,108 @@ const gameFadeTimer = { get: () => gameBgmFadeIntervalId, set: (v) => { gameBgmF
 let waitingBgmAudio = null;
 let waitingBgmGain = null;
 
+// 【続き1201】ユーザー報告「ホーム画面のBGMの最初が中途半端なところから始まっている」。
+//   繰り返し用の音源は、原曲の1分8秒目からの113秒（つなぎ目を消すため）なので、必ず曲の途中から始まる。
+//   ⇒ **最初の1回だけ、原曲の本当の出だし（waiting-intro.m4a＝0〜76秒）を流し、72秒目で繰り返し用へ
+//     滑り込ませる。** 同じ曲の同じ所を重ねるので、つなぎ目は分からない（ずれは実測15ms以内）。
+//   繰り返し用は**最初から音量0で一緒に流しておく**。後から play() すると、iPhone では人の操作の外なので断られ得る。
+const WAITING_LOOP_FROM = 68; // 繰り返し用の頭は、原曲の何秒目か（tools/shrink-audio.mjs と同じ値）
+const WAITING_LOOP_LEN = 113;
+const WAITING_HANDOVER_AT = 72.2; // ここから1.2秒かけて入れ替える（繰り返し用の頭3秒は、末尾と混ざっているので避ける）
+let waitingIntroAudio = null;
+let waitingMix = null; // { intro, loop } それぞれの GainNode（合わせた先が waitingBgmGain）
+let waitingHandoverTimer = null;
+let waitingPending = false; // 音の許可が下りるのを待っている
+
+function buildWaitingBgm() {
+  waitingBgmAudio = createBgmAudio("waiting-bgm");
+  waitingBgmAudio.loop = true;
+  const ctx = getAudioContext();
+  if (!ctx) return; // 出だしは重ねられないので、今までどおり繰り返し用だけで鳴らす
+  try {
+    waitingBgmGain = ctx.createGain();
+    waitingBgmGain.connect(ctx.destination);
+    const intro = new Audio("assets/sounds/waiting-intro.m4a");
+    const mix = { intro: ctx.createGain(), loop: ctx.createGain() };
+    ctx.createMediaElementSource(waitingBgmAudio).connect(mix.loop).connect(waitingBgmGain);
+    ctx.createMediaElementSource(intro).connect(mix.intro).connect(waitingBgmGain);
+    waitingIntroAudio = intro;
+    waitingMix = mix;
+  } catch (err) {
+    console.error("buildWaitingBgm failed", err);
+  }
+}
+
+function endWaitingIntro(ms) {
+  clearInterval(waitingHandoverTimer);
+  waitingHandoverTimer = null;
+  if (!waitingMix) return;
+  const t = audioCtx.currentTime;
+  for (const [key, to] of [["intro", 0], ["loop", 1]]) {
+    const g = waitingMix[key].gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(to, t + ms / 1000);
+  }
+  const intro = waitingIntroAudio;
+  setTimeout(() => {
+    if (!waitingHandoverTimer) intro.pause(); // その間に鳴らし直していたら触らない
+  }, ms + 100);
+}
+
+function startWaitingIntro() {
+  const intro = waitingIntroAudio;
+  const loop = waitingBgmAudio;
+  const t0 = audioCtx.currentTime;
+  for (const [key, v] of [["intro", 1], ["loop", 0]]) {
+    waitingMix[key].gain.cancelScheduledValues(t0);
+    waitingMix[key].gain.setValueAtTime(v, t0);
+  }
+  intro.currentTime = 0;
+  intro.play().catch(() => endWaitingIntro(400));
+  clearInterval(waitingHandoverTimer);
+  let 合わせた = 0;
+  waitingHandoverTimer = setInterval(() => {
+    if (intro.error || intro.ended) {
+      endWaitingIntro(400);
+      return;
+    }
+    const t = intro.currentTime;
+    // 入れ替える前に、音量0のまま繰り返し用の位置を合わせる（最大3回）
+    if (t > WAITING_HANDOVER_AT - 6 && t < WAITING_HANDOVER_AT - 1 && 合わせた < 3) {
+      const want = (t - WAITING_LOOP_FROM + WAITING_LOOP_LEN) % WAITING_LOOP_LEN;
+      if (Math.abs(loop.currentTime - want) > 0.03) {
+        合わせた++;
+        loop.currentTime = want;
+      }
+      if (loop.paused && !document.hidden) loop.play().catch(() => {});
+    }
+    if (t >= WAITING_HANDOVER_AT) endWaitingIntro(1200);
+  }, 200);
+}
+
 export function playWaitingBgm() {
   stopOtherBgms("waiting");
-  if (!waitingBgmAudio) {
-    waitingBgmAudio = createBgmAudio("waiting-bgm");
-    waitingBgmAudio.loop = true;
-    waitingBgmGain = attachGainNode(waitingBgmAudio);
-  }
+  if (!waitingBgmAudio) buildWaitingBgm();
   const waitingTarget = () => Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-waiting-bgm")));
   if (waitingBgmAudio.paused) {
-    waitingBgmAudio.currentTime = 0;
+    // 音の許可がまだなら、下りてから頭から始める（無音のまま曲だけ進むと、また途中から聞こえる）
+    if (audioCtx && audioCtx.state !== "running") {
+      waitingPending = true;
+      鳴らせるようになったら(() => {
+        if (waitingPending) playWaitingBgm();
+      });
+      return;
+    }
+    waitingPending = false;
+    bgm待ち番号++;
+    const 出だし = waitingMix && !waitingIntroAudio.error;
+    waitingBgmAudio.currentTime = 出だし ? WAITING_LOOP_LEN - WAITING_LOOP_FROM : 0;
     waitingBgmAudio.play().catch(() => {});
-    fadeInBgm(waitingBgmAudio, waitingBgmGain, waitingTarget, waitingFadeTimer);
+    if (出だし) startWaitingIntro();
+    // 出だしが無い時は、途中から始まるのを隠すため長く立ち上げる（続き456。ホームには入っていなかった）
+    fadeInBgm(waitingBgmAudio, waitingBgmGain, waitingTarget, waitingFadeTimer,
+      出だし ? { durationMs: 700 } : { durationMs: HOME_BGM_FADE_IN_MS, curve: HOME_BGM_FADE_CURVE });
     watchBgm("waiting", waitingBgmAudio, () => waitingBgmGain, waitingTarget);
   } else {
     // 既に鳴っている時は鳴らし直さない（従来通り）。フェードインもしない——途中から
@@ -580,7 +713,13 @@ export function playWaitingBgm() {
 }
 
 export function stopWaitingBgm(durationMs = 600) {
-  if (!waitingBgmAudio || waitingBgmAudio.paused) return;
+  waitingPending = false;
+  if (!waitingBgmAudio || waitingBgmAudio.paused) {
+    clearInterval(waitingHandoverTimer);
+    waitingHandoverTimer = null;
+    waitingIntroAudio?.pause();
+    return;
+  }
   if (waitingBgmFadeIntervalId) clearInterval(waitingBgmFadeIntervalId);
   const startVolume = waitingBgmGain ? waitingBgmGain.gain.value : waitingBgmAudio.volume;
   const stepMs = 30;
@@ -595,6 +734,9 @@ export function stopWaitingBgm(durationMs = 600) {
       waitingBgmFadeIntervalId = null;
       waitingBgmAudio.pause();
       waitingBgmAudio.currentTime = 0;
+      clearInterval(waitingHandoverTimer);
+      waitingHandoverTimer = null;
+      waitingIntroAudio?.pause();
     }
   }, stepMs);
 }
@@ -942,6 +1084,12 @@ export function initSoundUnlock() {
   window.addEventListener("pointerdown", unlock, { passive: true });
   window.addEventListener("keydown", unlock, { passive: true });
   window.addEventListener("touchstart", unlock, { passive: true });
+  // 【続き1201】指で触った時、音の許可が下りるのは「触れた瞬間」ではなく「離した時」。
+  // 離した時にも叩かないと、最初の1回の操作では音が出ず、次に触るまで無音になる（タイトルの映像がこれだった）。
+  const resume = () => {
+    if (audioCtx && audioCtx.state !== "running" && !document.hidden) audioCtx.resume().catch(() => {});
+  };
+  for (const ev of ["touchend", "pointerup", "click"]) window.addEventListener(ev, resume, { passive: true, capture: true });
 }
 
 // ユーザー要望2026-08-08「ザ・ギャンブルや試練の儀式のとき、心臓の鼓動の効果音を入れたい」。

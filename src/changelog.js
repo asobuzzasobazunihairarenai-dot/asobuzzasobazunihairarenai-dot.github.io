@@ -71,9 +71,13 @@ export const CHANGELOG = [
       "The title screen has been rebuilt. Touch the HUERISE screen and a short film flies you to a temple in a wasteland that has lost its colour, where seven lights come down and become the logo. Touch again to skip it. The story text that used to play every time can now be read whenever you like from Story on the title screen",
     ],
     fixes: [
+      "スマホで、オープニングの映像に音が付いていなかったのを直しました",
+      "ホームの曲が途中から始まっていたのを、曲の出だしから流れるようにしました",
       "「ゴメンナサイッ！」で奪うカードを選ぶ時、説明がロックエリアに重なって選びづらかったのを直しました",
     ],
     fixesEn: [
+      "Fixed the opening movie playing without sound on phones",
+      "The Home music now starts from the beginning of the song instead of partway through",
       "When choosing a locked card to take with So Sorry!, the message no longer covers the Lock Area",
     ],
     devItems: [

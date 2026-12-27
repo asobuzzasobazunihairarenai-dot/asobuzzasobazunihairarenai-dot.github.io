@@ -44,6 +44,8 @@ const BITRATE = "96k";
 // mp3 を true にすると、その控えに mp3 版も作る（ユドンリウムコネクト等、m4a を受け付けない
 // 場所で使うため。m4a からの変換ではなく原盤から作り直すので二重圧縮にならない）。
 const JOBS = [
+  // 【続き1201】出だしの waiting-intro.m4a（原曲の 0〜76秒・96kbps）は、この start / length に合わせてある。
+  // ここを変えたら、出だしと sound.js の WAITING_LOOP_FROM / WAITING_LOOP_LEN も直す。
   { src: "プレイヤー待機中_待機の水鏡.mp3", out: "waiting-bgm.m4a",
     archive: "プレイヤー待機中_待機の水鏡_113秒ループ",
     loop: { start: 68, length: 113, crossfade: 3 },
