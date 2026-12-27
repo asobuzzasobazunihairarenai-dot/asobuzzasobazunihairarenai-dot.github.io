@@ -27050,6 +27050,12 @@ registerTutorialStageHelpers({ stageClientToLocal, stageDelta, stageWidth: STAGE
 registerTutorialBattleUiHelpers({ stageClientToLocal, stageDelta, stageWidth: STAGE_WIDTH, stageHeight: STAGE_HEIGHT });
 registerPiecePetHelpers({ stageClientToLocal, stageDelta, boardSpin: () => manualSpin }); // 飾りペットの座標をステージ座標へ
 registerTutorialBattleHelpers({
+  // 到達の光と音だけ（効果の処理は台本の側が進める）
+  playArrivalEffect: (cardId, location) => {
+    playSound("arrivalEffect");
+    const el = findLocationElement(document.getElementById("game-table"), location);
+    if (el) spawnArrivalBurst(el, getCardDefinition(cardId)?.color, location);
+  },
   triggerLockEffect, playScriptedContact, flyBoardCardToHand, flyDrawnCardToHand, flyHandCardBetweenSeats, playEternalAcquisitionAnim,
   // 【続き1200】見てほしい所へ寄る。カメラの演出を切っている人には動かさない。
   focusCamera: async (selector, zoom) => {

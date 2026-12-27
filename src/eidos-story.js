@@ -433,12 +433,6 @@ async function handleStoryResult({ winnerSeat, stage }) {
 // 操作チュートリアルを最後まで完了した時に tutorial-battle.js から呼ばれる。完了シーンSCENE2を
 // 出し、「挑戦する」なら易しいエイドス戦へ、「あとで」ならホームへ。
 async function onOperationTutorialComplete() {
-  if (振り返り中) {
-    振り返り中 = false;
-    if (isEidosProgress("sept_awarded")) showStoryMenu();
-    else goHome();
-    return;
-  }
   setEidosProgress("tutorial_completed", true);
   // 【2026-09-11】通常チュートリアル（tutorial.js）の「見た」印も付ける。付けないと、この後の
   // エイドス戦が始まった瞬間に通常チュートリアルが自動でもう一度出ていた（ユーザー報告）。
@@ -484,7 +478,6 @@ export async function startEidosStory({ openHome, はじめから = false } = {}
   registerTutorialHomeOpener(homeOpener);
   registerTutorialCompleteHandler(onOperationTutorialComplete);
   registerEidosStoryResultHandler(handleStoryResult);
-  振り返り中 = false;
   if (はじめから && isEidosProgress("tutorial_completed")) {
     await replayTutorial();
     return;
@@ -548,11 +541,11 @@ function closeStoryOverlay(overlay) {
   setTimeout(() => overlay.remove(), 260);
 }
 
-// 【続き1210】終わった人が、操作チュートリアルを導入の会話からもう一度遊ぶ。進捗は動かさない。
+// 【続き1210】終わった人が、操作チュートリアルを導入の会話からもう一度遊ぶ。
+// 🔴【続き1212】終わった後は初めての時と同じ続き（完了の会話 → エイドス戦 → 本気戦）へ進む。以前はメニューへ
+//   戻していて、エイドス戦に入れなかった（ユーザー報告）。進み具合の印は、もう付いている物を付け直すだけ。
 // 以前のメニューには会話の名場面とエイドス戦しか無く、作り直した新しいチュートリアルへ入る道が無かった。
-let 振り返り中 = false;
 async function replayTutorial() {
-  振り返り中 = true;
   await playSceneChain(EIDOS_SCENE.FIRST_ENCOUNTER, { preview: true });
   startTutorialBattle();
 }

@@ -142,6 +142,9 @@ export const CHANGELOG = [
       "The title screen has been rebuilt. Touch the HUERISE screen and a short film flies you to a temple in a wasteland that has lost its colour, where seven lights come down and become the logo. Touch again to skip it. The story text that used to play every time can now be read whenever you like from Story on the title screen",
     ],
     fixes: [
+      "物語チュートリアルで、ロックの演出が終わる前に次の説明へ進んでいた",
+      "物語チュートリアルを「はじめから」遊ぶと、終わった後にエイドス戦へ進めなかった",
+      "物語チュートリアルで、カードに到達した時にロックの鎖が出ていた",
       "オンライン対戦で、自動処理を切り替える提案の承認ボタンが、画面に出ていなかった",
       "マイデッキの駒・ペット・カード裏のボタンが、何も書かれていない箱になっていた",
       "はじめてログインした時の名前を決める窓が、スマホで画面からはみ出していた",
@@ -157,6 +160,9 @@ export const CHANGELOG = [
       "「ゴメンナサイッ！」で奪うカードを選ぶ時、説明がロックエリアに重なって選びづらかったのを直しました",
     ],
     fixesEn: [
+      "The story tutorial moved on before the lock animation had finished",
+      "Replaying the story tutorial from the start did not continue to the match against Eidos",
+      "The story tutorial showed lock chains when you arrived on a card",
       "In online matches, the buttons to approve switching auto-processing were not shown on screen",
       "The piece, pet and card back buttons in the deck builder were blank boxes",
       "The window for choosing your name at first sign-in ran off the screen on phones",

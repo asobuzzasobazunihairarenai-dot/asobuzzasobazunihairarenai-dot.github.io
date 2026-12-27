@@ -45,10 +45,12 @@ import {
   showSkipButton,
   teardownTutorialBattleUi,
 } from "./tutorial-battle-ui.js";
+import { isBoardAnimationPlaying, isCenterBusyNow } from "./anim-gate.js";
 
 // 5枚ロック演出で使うロック効果アニメ（main.jsのtriggerLockEffect）を注入してもらう
 // （setup-animation.js等と同じ「main.jsから実装を渡してもらう」パターン。循環import回避）。
 let triggerLockEffectHelper = null;
+let playArrivalEffectHelper = null;
 let playScriptedContactHelper = null;
 let flyBoardCardToHandHelper = null;
 let flyDrawnCardToHandHelper = null;
@@ -56,8 +58,9 @@ let flyHandCardBetweenSeatsHelper = null;
 let playEternalAcquisitionAnimHelper = null;
 let focusCameraHelper = null;
 let cameraHomeHelper = null;
-export function registerTutorialBattleHelpers({ triggerLockEffect, playScriptedContact, flyBoardCardToHand, flyDrawnCardToHand, flyHandCardBetweenSeats, playEternalAcquisitionAnim, focusCamera, cameraHome } = {}) {
+export function registerTutorialBattleHelpers({ triggerLockEffect, playArrivalEffect, playScriptedContact, flyBoardCardToHand, flyDrawnCardToHand, flyHandCardBetweenSeats, playEternalAcquisitionAnim, focusCamera, cameraHome } = {}) {
   triggerLockEffectHelper = triggerLockEffect ?? null;
+  playArrivalEffectHelper = playArrivalEffect ?? null;
   playScriptedContactHelper = playScriptedContact ?? null;
   flyBoardCardToHandHelper = flyBoardCardToHand ?? null;
   flyDrawnCardToHandHelper = flyDrawnCardToHand ?? null;
@@ -95,12 +98,30 @@ const delay = (ms) => {
   const run = battleRun;
   return new Promise((r, j) => setTimeout(() => (run === battleRun ? r() : j(中断)), ms));
 };
+// 🔴【続き1212】演出が本当に終わるまで待つ。以前は「0.5秒待つ」と決め打ちだったので、ロックの鎖（約2.2秒）が
+//   終わる前に次のセリフが出ていた（ユーザー報告）。演出の長さを変えてもズレないよう、画面に出ている物を見る。
+//   余韻: 続けて始まる見せ場（覚醒の顔・あと1色の光）が動き出すまでの間。静かなままこの時間が過ぎたら進む。
+//   上限: 演出が終わりを知らせない事故でも、台本は必ず先へ進む。
+const 演出中 = () => isBoardAnimationPlaying() || isCenterBusyNow() || !!document.querySelector(".card-impact-canvas, .arrival-effect-burst");
+async function 演出が終わるまで(余韻 = 0, 上限 = 9000) {
+  const 始め = Date.now();
+  let 静かになった = 演出中() ? null : 始め;
+  while (Date.now() - 始め < 上限) {
+    if (演出中()) 静かになった = null;
+    else 静かになった ??= Date.now();
+    if (静かになった !== null && Date.now() - 静かになった >= 余韻) return;
+    await delay(60);
+  }
+}
+const ロックの余韻 = 500;
 // 台本の演出を流す入口。最後まで流れたら true、途中でやり直し・終了になっていたら false。
+// どの場面も、演出が終わってから次へ進む（ここ1か所で待つ）。
 async function runScript(fn) {
   const run = battleRun;
   scriptRunning = true;
   try {
     if (fn) await fn();
+    await 演出が終わるまで();
   } catch (e) {
     if (e !== 中断) console.error("[tutorial]", e); // 演出が失敗しても、台本は必ず先へ進む
   } finally {
@@ -752,7 +773,7 @@ async function revealFiveLocks() {
     }
     await delay(520);
   }
-  await delay(1500); // 4色目の覚醒のカットインが終わってから、次のセリフへ
+  await 演出が終わるまで(ロックの余韻); // 4色目の覚醒のカットインも見終わってから、次のセリフへ
 }
 
 // 到達演出（柱状バースト＋効果音）だけを出す。指定マスの指定カードの色で光らせる。
@@ -762,8 +783,9 @@ async function playArrivalBurst(cell, cardId) {
   const card = getState().tokens.find(
     (t) => t.kind === "card" && t.location.zone === "cell" && t.location.row === cell.row && t.location.col === cell.col && t.cardId === cardId
   );
-  if (card && triggerLockEffectHelper) triggerLockEffectHelper(card.cardId, card.location);
-  await delay(650);
+  // 本番と同じ到達の光と音。🔴 ロックの演出を流用しない（到達なのに鎖と錠前が出ていた・続き1212）
+  if (card) playArrivalEffectHelper?.(card.cardId, card.location);
+  await 演出が終わるまで();
 }
 
 // 盤面のマスにある指定カードを、ドロー演出のようにゆっくり手札へ吸い込む（flyBoardCardToHand
@@ -848,7 +870,7 @@ async function scriptLockPurple() {
     moveToken(purple.id, { zone: "lock", side, index: idx });
     if (triggerLockEffectHelper) triggerLockEffectHelper(purple.cardId, { zone: "lock", side, index: idx });
   }
-  await delay(500);
+  await 演出が終わるまで(ロックの余韻); // 鎖と錠前、続く「あと1色」の光まで見終わってから
 }
 
 // ターン2ハンドフェイズ: 「プレゼント」の手札効果を台本再現する。プレイヤーが選んだ相手の
@@ -989,7 +1011,7 @@ async function scriptGateInvasionWin() {
     });
   }
   if (triggerLockEffectHelper) triggerLockEffectHelper(`eternal-${WINNING_COLOR}`, { zone: "lock", side, index: greenIdx });
-  await delay(1000);
+  await 演出が終わるまで(ロックの余韻);
 }
 
 // --- タップ操作（前方移動・手札効果・接触） --------------------------------------------
