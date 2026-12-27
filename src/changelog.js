@@ -55,6 +55,21 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-27",
+    fixes: [
+      "「ゴメンナサイッ！」で奪うカードを選ぶ時、説明がロックエリアに重なって選びづらかったのを直しました",
+    ],
+    fixesEn: [
+      "When choosing a locked card to take with So Sorry!, the message no longer covers the Lock Area",
+    ],
+    devItems: [
+      "最後のロックの承認の帯を、奪う札（追色の札）を選んでいる間は引っ込めた。案内は選ぶ画面の上の帯だけにした",
+    ],
+    devItemsEn: [
+      "The final-lock approval band is hidden while the taker picks a card; only the picker's own hint at the top is shown",
+    ],
+  },
+  {
     date: "2026-12-26",
     summary: [
       "カードを渡す時・すり替える時の演出を、手が伸びない絵に変えました",

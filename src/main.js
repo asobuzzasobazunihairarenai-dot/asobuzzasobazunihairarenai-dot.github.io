@@ -22625,8 +22625,8 @@ async function useGomennasaiOnFinalLock() {
   // #36/#83: この使用が終わるまで自動承認を止める（追色コストを捨てた隙に自動承認→先に勝利
   // 宣言されるのを防ぐ）。以降のあらゆる経路（早期return・例外含む）で必ず下のfinallyで戻す。
   gomennasaiManualUseInFlight = true;
-  // #36a: 「ゴメンナサイを使う」を押した瞬間から、承認バナーを「ロックエリアから奪うカードを
-  // 選んでください」の案内に切り替える（奪う札を選び終える/中止するまで）。finallyで必ず戻す。
+  // #36a: 「ゴメンナサイを使う」を押した瞬間から、承認バナーを引っ込める（案内は選ぶ画面が上に
+  // 出す。奪う札を選び終える/中止するまで）。finallyで必ず戻す。
   setGomennasaiPicking(true);
   updateFinalLockApprovalBanner();
   try {
@@ -22762,7 +22762,7 @@ async function useWaitAMomentOnFinalLock() {
   //   （checkGomennasaiAutoApproval / checkCpuFinalLockApproval）なので、旗を増やすと
   //   片方だけ見る所ができる。
   gomennasaiManualUseInFlight = true;
-  setGomennasaiPicking(true, { titleKey: "game.finalLock.waitTitle", statusKey: "game.finalLock.waitPick" });
+  setGomennasaiPicking(true);
   updateFinalLockApprovalBanner();
   try {
     const costChosen =

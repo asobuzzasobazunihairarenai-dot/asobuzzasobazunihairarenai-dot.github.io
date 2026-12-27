@@ -38,15 +38,10 @@ export function registerApproverAutoDrivenCheck(fn) {
 
 // ユーザー要望2026-08-08（#36a）「『ゴメンナサイを使う』を押した後は『ロックエリアの奪う
 // カードを選んでください』的な案内に切り替わってほしい」。押してから奪う札を選び終えるまでの間、
-// main.js側がこれをtrueにする。その間バナーは承認/ゴメンナサイのボタンを引っ込め、案内だけ出す。
+// main.js側がこれをtrueにする。その間バナーは丸ごと引っ込める（案内は選ぶ画面が上に出す＝続き1196）。
 let gomennasaiPicking = false;
-// 🔴【続き799】押した後の案内は**札ごとに違う**（ゴメンナサイ＝奪う札を選ぶ／
-//   ちょっと待った！＝追色に捨てる札を選ぶ）。札ごとに差し替えられるようにした。
-//   ⚠ 渡さなければ今までどおりゴメンナサイの文（既定を変えていない）。
-let gomennasaiPickingLabels = null; // { titleKey, statusKey }
-export function setGomennasaiPicking(v, labels = null) {
+export function setGomennasaiPicking(v) {
   gomennasaiPicking = !!v;
-  gomennasaiPickingLabels = v ? labels : null;
 }
 
 export function registerFinalLockApprovalHandler(fn) {
@@ -135,25 +130,12 @@ export function updateFinalLockApprovalBanner() {
   // 【2026-09-21】観戦者は対局に関与しない（getSelfSeat()は観戦中「見ている席」を返すため、
   // これが無いとその席の本人として応答UIが出てしまう）。
   const canRespond = !isSpectatingGame() && (!isOnlineMode() || getSelfSeat() === approver) && !autoDriven;
-  // #36a: 「ゴメンナサイを使う」を押して奪う札を選んでいる最中は、承認/却下ボタンを引っ込め、
-  // 「ロックエリアから奪うカードを選んでください」の案内だけに切り替える。
+  // #36a: 「ゴメンナサイを使う」を押して奪う札を選んでいる最中は、承認/却下ボタンを引っ込める。
   if (gomennasaiPicking && canRespond) {
-    const signature = "gomennasai-picking|" + approver + "|" + (gomennasaiPickingLabels?.titleKey ?? "");
-    if (signature === lastBannerSignature) {
-      bannerEl.classList.add("is-visible");
-      return;
-    }
-    lastBannerSignature = signature;
-    bannerEl.classList.add("is-visible");
-    bannerEl.innerHTML = "";
-    const title = document.createElement("div");
-    title.className = "final-lock-approval-title";
-    title.textContent = t(gomennasaiPickingLabels?.titleKey ?? "game.finalLock.gomennasaiTitle");
-    bannerEl.appendChild(title);
-    const status = document.createElement("div");
-    status.className = "final-lock-approval-status";
-    status.textContent = t(gomennasaiPickingLabels?.statusKey ?? "game.finalLock.gomennasaiPick");
-    bannerEl.appendChild(status);
+    // 🔴【続き1196】選んでいる間は、この帯を丸ごと引っ込める。選ぶ画面は自分の案内を画面の上に
+    //   出していて、盤面は選ぶロックエリアへ寄って**画面の真ん中に来る**ので、ここに帯を残すと
+    //   ちょうど選びたい札の上に重なっていた（報告「真ん中の説明とロックエリアが被って選びづらい」）。
+    hideBanner();
     return;
   }
   // ユーザー確認済み方針「コストを払える人だけが却下（＝妨害）できる」。払えない
