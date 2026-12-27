@@ -1,370 +1,355 @@
-// チュートリアルCPU戦の「インバトル・ヒント」＋演出UI（src/tutorial-battle.js の
-// シナリオ・ドライバから使う）。
-//  - ブロッキング説明: 中央/左端のコールアウト＋「次へ」「戻る」ボタン。盤面操作は止める。
-//  - ノンブロッキング小ヒント: 画面下部の帯（pointer-events:none）。操作を止めない。
-//  - スポットライト: 盤面全体を暗くし、強調対象のマス/駒/ロックエリアだけを「穴」で
-//    明るく切り抜く（ユーザー要望「現状全体が暗い。対象にスポットライトを当てて」）。
-//  - 吹き出し: 要素の近くに「自分の駒」等のラベル。
-//  - 警告: 「そこへは移動できません」等の一時表示。
-//  - 「↻ チュートリアルをはじめから」ボタン。
+// 物語チュートリアル（src/tutorial-battle.js の台本）の見た目だけを受け持つ。
+// 【続き1200で作り直し】ユーザー承認の形:「習うことを7つに分け、1つ覚えるたびにキューブが灯る」
+//   「エイドスが盤のそばで話す（大きな字で1回2行まで）」「最初の1手からすぐ触れる」
+//   「暗い幕の代わりに、光で場所を示す」。
+//  - 話す（showBlockingHint）: どこを押しても次へ進む。盤には触れない。
+//  - やってみる（showTip）: 盤に触れる。金色の1行が「何をするか」。
+//  - 光（setHighlights）: 触る所だけが光る。盤全体を暗くする幕は無い。
+//  - 7つのキューブ（lesson）: 左上。覚えた数だけ色が灯る。🔴 色と内容に意味は無い（順番だけ）。
+// 🔴 **書き出している名前は変えない。** 端末に古い tutorial-battle.js が残っていても、
+//   読み込みに失敗しないようにするため（続き423 の家族）。新しい物は引数の側に足す。
 //
-// 盤面要素の近くに固定配置する吹き出し・スポットライトの穴は、bodyに掛かるステージ
-// transform（main.jsのSTAGE_WIDTH×STAGE_HEIGHT仮想解像度）を考慮する必要があるため、
-// main.jsからstageClientToLocal/stageDeltaを注入してもらう。
-// cards-data.js / card-face-display.js は葉モジュール（main.jsを参照しない）ため静的importで安全。
+// 盤面の要素に合わせて置く物は、bodyに掛かるステージの transform（1600x900 の仮想の画面）を
+// 考える必要があるため、main.js から stageClientToLocal / stageDelta をもらう。
 import { getCardImagePath } from "./cards-data.js";
 import { showCardFace } from "./card-face-display.js";
-import { t } from "./ui-text.js"; // UI英語化フェーズ13
+import { resolveEidosPortrait } from "./eidos-portraits.js";
+import { playSound } from "./sound.js";
+import { t } from "./ui-text.js";
 
 let stageClientToLocalFn = null;
 let stageDeltaFn = null;
-let stageWidth = 1600;
-let stageHeight = 900;
-export function registerTutorialBattleUiHelpers({ stageClientToLocal, stageDelta, stageWidth: w, stageHeight: h }) {
+export function registerTutorialBattleUiHelpers({ stageClientToLocal, stageDelta }) {
   stageClientToLocalFn = stageClientToLocal;
   stageDeltaFn = stageDelta;
-  if (w) stageWidth = w;
-  if (h) stageHeight = h;
 }
 
-let stylesInjected = false;
-let scrimEl = null;
-let spotlightEl = null;
-let calloutEl = null;
-let calloutTitleEl = null;
-let calloutBodyEl = null;
-let calloutBackEl = null;
-let calloutButtonEl = null;
-let tipEl = null;
-let warningEl = null;
-let restartBtnEl = null;
-let skipBtnEl = null;
-let bubbleLayerEl = null;
-
-let highlightedEls = [];
+const LESSONS = ["move", "arrive", "lock", "hand", "contact", "invade", "win"];
+const CUBE_COLORS = ["#ff4b4b", "#ff9a3c", "#ffd94a", "#48d06a", "#45cfe6", "#ff9ccb", "#b57be0"];
+// 続けて押した2回目で次のセリフまで飛ばさないための間
+const DOUBLE_TAP_MS = 400;
 
 const STYLE = `
-#tutorial-battle-scrim {
-  position: fixed; inset: 0; z-index: 40000; display: none;
-  background: rgba(4, 8, 14, 0.55);
+/* 盤のほかの物は引っ込める（番の終了や案内板を押すと台本とずれるので、触れないようにもする） */
+body.is-tutorial-battle :is(#game-title, #turn-hint-bar, #turn-round-counter, #game-setup-toggle-button, #quick-start-bar,
+  #end-turn-button, #self-hand-status, #self-status-online, #self-status-action-log, #my-page-button, #help-button,
+  #ranking-page-button, #discord-link-button, #board-view-toggle-button) { visibility: hidden !important; pointer-events: none !important; }
+body.is-tutorial-battle #self-hand-status * { visibility: hidden !important; }
+body.is-tutorial-battle #phase-guide-bar, body.is-tutorial-battle #phase-guide-bar * { pointer-events: none !important; }
+body.is-tutorial-battle:not(.is-tb-phases) #phase-guide-bar, body.is-tutorial-battle:not(.is-tb-phases) #phase-guide-bar * { visibility: hidden !important; }
+/* 手札を押した後もカーソルが手札の上に残るので、次に選ぶマスを大きなカードが隠す */
+body.is-tutorial-battle:not(.is-tb-hand) #card-preview { display: none !important; }
+#tb-stage { position: fixed; inset: 0; z-index: 40002; pointer-events: none; overflow: hidden; color: #fff;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+#tb-scrim { position: absolute; inset: 0; display: none; pointer-events: auto; cursor: pointer; }
+#tb-stage.is-talk #tb-scrim { display: block; }
+/* 文字の後ろだけを暗くする（盤は明るいまま） */
+#tb-shade { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s; }
+#tb-stage.is-on #tb-shade { opacity: 1; }
+#tb-stage.is-low #tb-shade { background: radial-gradient(ellipse 66rem 26rem at 34rem 54rem, rgba(4,5,10,0.94) 38%, rgba(4,5,10,0.72) 62%, transparent 100%); }
+#tb-stage.is-high #tb-shade { background: radial-gradient(ellipse 58rem 21rem at 26rem 18rem, rgba(4,5,10,0.94) 36%, rgba(4,5,10,0.7) 62%, transparent 100%); }
+#tb-stage.is-low.is-left #tb-shade { background: radial-gradient(ellipse 58rem 25rem at 38rem 53rem, rgba(4,5,10,0.94) 40%, rgba(4,5,10,0.7) 62%, transparent 100%); }
+/* エイドス */
+#tb-eidos { position: absolute; right: -2rem; bottom: -3.8rem; height: 45rem; opacity: 0; transform: translateX(3rem);
+  transition: opacity 0.5s, transform 0.6s cubic-bezier(.2,.8,.3,1), height 0.5s;
+  -webkit-mask-image: linear-gradient(#000 68%, transparent 95%); mask-image: linear-gradient(#000 68%, transparent 95%); }
+#tb-eidos.is-shown { opacity: 1; transform: none; }
+#tb-stage.is-small #tb-eidos { height: 33rem; }
+#tb-stage.is-left #tb-eidos { right: auto; left: -3rem; height: 38rem; }
+/* セリフ */
+#tb-line { position: absolute; left: 6rem; bottom: 3rem; width: 62rem; opacity: 0; }
+#tb-stage.is-on #tb-line { opacity: 1; }
+#tb-stage.is-high #tb-line { bottom: auto; top: 10.5rem; left: 4rem; }
+#tb-stage.is-high.has-card #tb-line { left: 27rem; width: 44rem; }
+#tb-stage.is-left #tb-line { left: 30rem; width: 46rem; }
+.tb-name { font-size: 1.6rem; letter-spacing: 0.18em; color: #e9cf8f; margin-bottom: 0.4rem; }
+.tb-say { margin: 0; font-size: 2.7rem; line-height: 1.5; letter-spacing: 0.03em; text-shadow: 0 2px 12px #000, 0 0 4px #000; }
+.tb-say b { color: #ffe08a; font-weight: 700; }
+html[lang="en"] .tb-say { font-size: 2.3rem; line-height: 1.35; letter-spacing: 0; }
+.tb-say span { display: block; animation: tb-say-in 0.55s both cubic-bezier(.2,.8,.3,1); }
+.tb-say span + span { animation-delay: 0.22s; }
+@keyframes tb-say-in { from { opacity: 0; transform: translateY(0.7rem); } }
+.tb-note { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.7rem; font-size: 1.5rem; line-height: 1.5; color: #d8d3c6; text-shadow: 0 1px 6px #000; }
+.tb-note img { width: 2.8rem; height: 2.8rem; flex: none; }
+.tb-do { display: inline-flex; align-items: center; gap: 0.7rem; margin-top: 0.9rem; font-size: 2rem; font-weight: 700; color: #ffe08a; text-shadow: 0 2px 10px #000; }
+.tb-do::before { content: ""; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 1rem #ffc94c; animation: tb-do-dot 1.1s ease-in-out infinite; }
+@keyframes tb-do-dot { 50% { transform: scale(0.55); opacity: 0.55; } }
+.tb-buttons { display: flex; align-items: center; gap: 1.6rem; margin-top: 0.9rem; }
+#tb-stage button { font-family: inherit; color: inherit; background: none; border: none; cursor: pointer; pointer-events: auto; }
+#tb-stage .tb-next { font-size: 1.8rem; letter-spacing: 0.1em; color: #1c1505; padding: 0.5rem 2.2rem; background: linear-gradient(#ffe9ad, #e2b455); box-shadow: 0 0 1.6rem rgba(255, 201, 76, 0.45); }
+#tb-stage .tb-next:hover { filter: brightness(1.1); }
+#tb-stage .tb-back { font-size: 1.5rem; color: #cfcabd; padding: 0.5rem 0.6rem; }
+/* カード */
+#tb-card { position: absolute; left: 8rem; top: 11rem; width: 20rem; aspect-ratio: 1; display: none; overflow: hidden; pointer-events: auto; cursor: zoom-in;
+  background-size: cover; background-position: center; border-radius: var(--card-corner); transform: rotate(-3deg); box-shadow: 0 0 3.5rem rgba(255, 214, 120, 0.4), 0 1rem 2.4rem rgba(0,0,0,0.7); }
+#tb-stage.has-card #tb-card { display: block; animation: tb-card-in 0.6s both cubic-bezier(.2,.8,.3,1); }
+#tb-stage.is-high #tb-card { left: 4rem; top: 10rem; }
+@keyframes tb-card-in { from { opacity: 0; transform: rotate(-12deg) scale(0.5) translateY(6rem); } }
+.tb-body-card-zoom { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); height: min(80vh, 46rem); aspect-ratio: 1; overflow: hidden;
+  background-size: cover; background-position: center; border-radius: var(--card-corner); box-shadow: 0 1rem 3rem rgba(0,0,0,0.7); z-index: 100300; pointer-events: none; }
+/* 7つのキューブ */
+#tb-lessons { position: absolute; left: 1.4rem; top: 0.8rem; display: flex; }
+#tb-lessons::before { content: ""; position: absolute; inset: -0.8rem -5rem -0.6rem -1.4rem; background: linear-gradient(90deg, rgba(6,7,12,0.82) 78%, transparent); }
+.tb-lesson { position: relative; width: 4.9rem; text-align: center; font-size: 1.15rem; line-height: 1.2; color: #a5a5ac; }
+.tb-lesson img { display: block; width: 3.1rem; margin: 0 auto 0.15rem; filter: grayscale(1) brightness(0.5); }
+.tb-lesson.is-now { color: #ffe08a; }
+.tb-lesson.is-now img { filter: grayscale(1) brightness(1.05); animation: tb-now 1.6s ease-in-out infinite; }
+@keyframes tb-now { 50% { transform: scale(1.14); } }
+.tb-lesson.is-lit { color: #f3efe4; }
+.tb-lesson.is-lit img { filter: none; }
+.tb-lesson.is-lit::before { content: ""; position: absolute; left: 50%; top: 1.6rem; width: 5rem; height: 5rem; transform: translate(-50%, -50%); background: radial-gradient(circle, var(--c) 0%, transparent 66%); opacity: 0.55; }
+.tb-lesson > * { position: relative; }
+/* 覚えた瞬間: 盤の上に大きく灯って、自分の場所へ飛ぶ */
+.tb-lit-fly { position: absolute; left: 0; top: 0; width: 13rem; will-change: transform, opacity; }
+.tb-lit-fly::before { content: ""; position: absolute; inset: -60%; background: radial-gradient(circle, var(--c) 0%, transparent 62%); opacity: 0.75; }
+.tb-lit-fly img { position: relative; display: block; width: 100%; }
+/* とばす・はじめから */
+#tb-tools { position: absolute; right: 1.2rem; top: 3.6rem; display: flex; gap: 0.8rem; }
+#tb-stage #tb-tools button { font-size: 1.25rem; color: #e4dfd2; padding: 0.4rem 1rem; background: rgba(6,7,12,0.72); border: 1px solid rgba(255,255,255,0.3); }
+#tb-stage #tb-tools button:hover { border-color: #ffe08a; color: #ffe08a; }
+/* 触る所の光 */
+.tb-hl, .tb-hl-strong { outline: 0.2rem solid rgba(255, 236, 184, 0.75); outline-offset: -0.1rem; }
+.tb-hl-strong { outline: 0.28rem solid #ffe08a; animation: tb-hl 1.1s ease-in-out infinite; }
+@keyframes tb-hl { 50% { outline-color: rgba(255, 224, 138, 0.35); } }
+#tb-lights { position: fixed; inset: 0; z-index: 40001; pointer-events: none; overflow: hidden; }
+.tb-light { position: absolute; left: 0; top: 0; }
+.tb-light::before { content: ""; position: absolute; inset: -22%; background: radial-gradient(closest-side, rgba(255, 216, 120, 0.6), rgba(255, 205, 90, 0.25) 60%, transparent); animation: tb-breathe 1.5s ease-in-out infinite; }
+.tb-light.is-beam::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 45%; height: 9rem; background: linear-gradient(transparent, rgba(255, 232, 170, 0.6)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 35% 65%, transparent); mask-image: linear-gradient(90deg, transparent, #000 35% 65%, transparent); animation: tb-breathe 1.5s ease-in-out infinite; }
+@keyframes tb-breathe { 50% { opacity: 0.45; } }
+.tb-bubble { position: absolute; transform: translate(-50%, -100%); font-size: 1.5rem; font-weight: 700; color: #ffe08a; white-space: nowrap; text-shadow: 0 0 6px #000, 0 2px 8px #000, 0 0 2px #000; }
+.tb-bubble.is-beside { transform: translate(-100%, -50%); }
+#tb-warning { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); padding: 0.6rem 3rem; font-size: 1.9rem; white-space: nowrap; color: #ffd9cf;
+  background: linear-gradient(90deg, transparent, rgba(60, 8, 8, 0.92) 14% 86%, transparent); opacity: 0; transition: opacity 0.25s; }
+#tb-warning.is-shown { opacity: 1; }
+/* スマホ（1600x900 を縮めて見せるので、字は大きめに。実画面で 11px を下回らないこと） */
+body.is-phone-device .tb-name { font-size: 2rem; }
+body.is-phone-device .tb-say { font-size: 3.1rem; line-height: 1.4; }
+html[lang="en"] body.is-phone-device .tb-say { font-size: 2.6rem; }
+body.is-phone-device .tb-note { font-size: 1.9rem; }
+body.is-phone-device .tb-do { font-size: 2.5rem; }
+body.is-phone-device #tb-stage .tb-next { font-size: 2.3rem; padding: 0.7rem 2.6rem; }
+body.is-phone-device #tb-stage .tb-back { font-size: 2.1rem; padding: 0.7rem 1rem; }
+body.is-phone-device .tb-bubble { font-size: 2rem; }
+body.is-phone-device #tb-line { bottom: 1.6rem; }
+body.is-phone-device #tb-warning { font-size: 2.4rem; }
+body.is-phone-device .tb-lesson { width: 5rem; }
+body.is-phone-device .tb-lesson img { width: 3.8rem; }
+body.is-phone-device .tb-lesson span { display: none; }
+body.is-phone-device .tb-lesson.is-now span { display: block; position: absolute; left: 50%; top: 3.9rem; transform: translateX(-50%); font-size: 1.9rem; white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 3px #000; }
+body.is-phone-device #tb-tools { top: 5.4rem; right: 1.6rem; }
+body.is-phone-device #tb-stage #tb-tools button { font-size: 1.8rem; padding: 0.7rem 1.4rem; }
+@media (prefers-reduced-motion: reduce) {
+  #tb-stage *, #tb-lights *, .tb-hl-strong { animation: none !important; transition: none !important; }
 }
-/* スポットライト（暗幕＋穴）。SVGマスクで対象だけ切り抜く。純粋に見た目用（操作は透過）。 */
-#tutorial-battle-spotlight { position: fixed; inset: 0; z-index: 40001; display: none; pointer-events: none; }
-#tutorial-battle-spotlight svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#tutorial-battle-callout {
-  position: fixed; z-index: 40010; display: none;
-  width: min(26rem, 44vw); max-height: 80vh; overflow-y: auto;
-  background: linear-gradient(160deg, rgba(23, 32, 46, 0.98), rgba(15, 23, 32, 0.98));
-  border: 1px solid rgba(148, 163, 184, 0.45);
-  border-radius: 0.8rem; padding: 1.2rem 1.3rem 1rem;
-  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.55);
-  color: #e2e8f0; font-family: sans-serif;
-}
-#tutorial-battle-callout.tb-pos-center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
-#tutorial-battle-callout.tb-pos-left { left: 2rem; top: 50%; right: auto; transform: translateY(-50%); }
-#tutorial-battle-callout .tb-callout-title {
-  font-size: 1.12rem; font-weight: 700; margin-bottom: 0.7rem; color: #fbbf24;
-  display: flex; align-items: center; gap: 0.45rem;
-}
-#tutorial-battle-callout .tb-callout-title img { width: 1.9rem; height: 1.9rem; flex: 0 0 auto; }
-#tutorial-battle-callout .tb-callout-body p { margin: 0 0 0.6rem 0; line-height: 1.7; font-size: 0.9rem; }
-#tutorial-battle-callout .tb-callout-body p.tb-note { font-size: 0.8rem; color: #94a3b8; }
-#tutorial-battle-callout .tb-callout-body .tb-body-bullets {
-  margin: 0 0 0.6rem 0; padding-left: 1.2rem; line-height: 1.7; font-size: 0.9rem;
-}
-#tutorial-battle-callout .tb-callout-body .tb-body-bullets li { margin-bottom: 0.35rem; }
-#tutorial-battle-callout .tb-callout-body .tb-body-image {
-  display: block; margin: 0.4rem auto 0.7rem; width: 6.5rem; height: 6.5rem;
-  border-radius: 0.6rem; background: rgba(0,0,0,0.25); padding: 0.4rem; box-sizing: border-box;
-}
-/* 到達したカードの拡大表示（カード比率＝縦長）。ユーザー要望「カードの拡大が小さい」。
-   ただしモーダルがスクロールしない範囲に収める（縦を取りすぎない）。 */
-#tutorial-battle-callout .tb-callout-body .tb-body-card {
-  display: block; position: relative; margin: 0.3rem auto 0.8rem; width: 12rem; max-width: 80%;
-  aspect-ratio: 1 / 1; overflow: hidden;
-  background-size: cover; background-position: center; background-repeat: no-repeat;
-  border-radius: var(--card-corner); box-shadow: 0 0.5rem 1.5rem rgba(0,0,0,0.55);
-  animation: tb-card-pop 0.35s ease-out;
-}
-/* #4: ホバー／長押しで出すカード拡大ポップアップ。チュートリアルのモーダル(spotlight z:40001)より
-   前面・画面中央・クリック透過。縦長カード比率のまま高さを画面に合わせて大きく見せる。 */
-.tb-body-card-zoom {
-  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  height: min(80vh, 34rem); aspect-ratio: 1 / 1; max-width: 92vw;
-  overflow: hidden; background-size: cover; background-position: center; background-repeat: no-repeat;
-  border-radius: var(--card-corner); box-shadow: 0 1rem 3rem rgba(0,0,0,0.7);
-  z-index: 100300; pointer-events: none;
-  animation: tb-card-pop 0.18s ease-out;
-}
-/* アイコン＋説明文の横並び（到達効果アイコンの拡大図を文の左に置く）。 */
-#tutorial-battle-callout .tb-callout-body .tb-body-icontext {
-  display: flex; align-items: center; gap: 0.7rem; margin: 0.2rem 0 0.6rem;
-}
-#tutorial-battle-callout .tb-callout-body .tb-body-icontext img {
-  width: 4.5rem; height: 4.5rem; flex: 0 0 auto;
-  border-radius: 0.5rem; background: rgba(0,0,0,0.25); padding: 0.35rem; box-sizing: border-box;
-}
-#tutorial-battle-callout .tb-callout-body .tb-body-icontext span { font-size: 0.9rem; line-height: 1.6; }
-@keyframes tb-card-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-#tutorial-battle-callout .tb-callout-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 0.8rem; gap: 0.5rem; }
-#tutorial-battle-callout .tb-callout-back {
-  padding: 0.45rem 0.9rem; border: 1px solid rgba(148,163,184,0.5); border-radius: 0.5rem; cursor: pointer;
-  font-family: sans-serif; font-size: 0.85rem; background: rgba(15,23,32,0.6); color: #cbd5e1;
-}
-#tutorial-battle-callout .tb-callout-back:hover { filter: brightness(1.15); }
-#tutorial-battle-callout .tb-callout-next {
-  padding: 0.5rem 1.2rem; border: none; border-radius: 0.5rem; cursor: pointer; margin-left: auto;
-  font-family: sans-serif; font-size: 0.9rem; font-weight: 700;
-  background: linear-gradient(160deg, #f59e0b, #d97706); color: #1f2937;
-}
-#tutorial-battle-callout .tb-callout-next:hover { filter: brightness(1.08); }
-#tutorial-battle-tip {
-  position: fixed; left: 50%; bottom: 8.5rem; transform: translateX(-50%);
-  z-index: 40012; display: none; pointer-events: none; max-width: min(34rem, 90vw);
-  background: rgba(15, 23, 32, 0.94); border: 1px solid rgba(251, 191, 36, 0.65);
-  border-radius: 0.6rem; padding: 0.6rem 1rem;
-  color: #fde68a; font-family: sans-serif; font-size: 0.92rem; line-height: 1.5;
-  text-align: center; box-shadow: 0 0.4rem 1.4rem rgba(0, 0, 0, 0.5);
-}
-#tutorial-battle-warning {
-  position: fixed; left: 50%; top: 30%; transform: translateX(-50%);
-  z-index: 40015; display: none; pointer-events: none;
-  background: rgba(127, 29, 29, 0.96); border: 1px solid rgba(248, 113, 113, 0.8);
-  border-radius: 0.6rem; padding: 0.6rem 1.1rem;
-  color: #fecaca; font-family: sans-serif; font-size: 0.95rem; font-weight: 700;
-  box-shadow: 0 0.4rem 1.4rem rgba(0, 0, 0, 0.5);
-}
-#tutorial-battle-warning.tb-show { display: block; animation: tb-warning-pop 0.25s ease-out; }
-@keyframes tb-warning-pop { from { transform: translateX(-50%) scale(0.8); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
-/* 「遊び方を知っているのでスキップ」ボタン（ユーザー要望2026-08-15: 従来の「× チュートリアルを
-   終了する」ボタンを廃止し、操作チュートリアルを飛ばして先＝物語の続き（SCENE2→エイドス戦）へ
-   進めるスキップに置き換え）。はじめから(restart)ボタンの上に積む。スキップは破壊的な終了では
-   ないため赤ではなく青系にする。 */
-#tutorial-battle-skip {
-  position: fixed; left: 1rem; top: 0.6rem; z-index: 40013; display: none;
-  padding: 0.35rem 0.7rem; border: 1px solid rgba(56, 189, 248, 0.6); border-radius: 0.4rem;
-  background: rgba(12, 42, 58, 0.9); color: #bae6fd; cursor: pointer;
-  font-family: sans-serif; font-size: 0.75rem;
-}
-#tutorial-battle-skip:hover { filter: brightness(1.15); }
-/* 終了ボタンを上に置いた分、はじめからボタンはその下へ（重ならないよう間隔を確保）。 */
-#tutorial-battle-restart {
-  position: fixed; left: 1rem; top: 2.9rem; z-index: 40013; display: none;
-  padding: 0.35rem 0.7rem; border: 1px solid rgba(148, 163, 184, 0.5); border-radius: 0.4rem;
-  background: rgba(15, 23, 32, 0.85); color: #e2e8f0; cursor: pointer;
-  font-family: sans-serif; font-size: 0.75rem;
-}
-#tutorial-battle-restart:hover { filter: brightness(1.12); }
-/* 【#290・2026-09-06】スマホでは画面の端に寄りすぎていて押しづらい（ユーザー報告）。
-   このアプリは 1600x900 の「ステージ」を画面に合わせて縮めて表示するので、ここの 1rem は
-   スマホでは実画面 6〜8px にしかならず、しかも端は端末側のスワイプ操作と取り合いになる。
-   スマホの時だけ、端から十分に離し、ボタン自体も指1本分の大きさにする（実画面で約35px）。 */
-body.is-phone-device #tutorial-battle-skip,
-body.is-phone-device #tutorial-battle-restart {
-  left: 3rem; padding: 1.1rem 1.8rem; font-size: 2rem; border-radius: 0.8rem;
-}
-body.is-phone-device #tutorial-battle-skip { top: 1.8rem; }
-body.is-phone-device #tutorial-battle-restart { top: 7.4rem; }
-#tutorial-battle-bubbles { position: fixed; inset: 0; z-index: 40011; pointer-events: none; }
-#tutorial-battle-bubbles .tb-bubble {
-  position: absolute; transform: translate(-50%, -100%);
-  background: #fbbf24; color: #1f2937; font-family: sans-serif; font-size: 0.82rem; font-weight: 700;
-  padding: 0.25rem 0.6rem; border-radius: 0.5rem; white-space: nowrap;
-  box-shadow: 0 0.3rem 0.9rem rgba(0, 0, 0, 0.45);
-}
-#tutorial-battle-bubbles .tb-bubble::after {
-  content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
-  border: 0.35rem solid transparent; border-top-color: #fbbf24;
-}
-/* スポットライトの穴の中で、対象をさらに点滅で強調する外枠（outlineは競合しにくい）。 */
-.tb-hl { animation: tb-hl-blink 1.05s ease-in-out infinite; outline: 0.22rem solid rgba(56, 189, 248, 0.95); outline-offset: -0.1rem; border-radius: 0.2rem; }
-.tb-hl-strong { animation: tb-hl-blink-strong 0.85s ease-in-out infinite; outline: 0.28rem solid rgba(251, 191, 36, 1); outline-offset: -0.05rem; }
-@keyframes tb-hl-blink { 0%,100% { outline-color: rgba(56,189,248,0.3); } 50% { outline-color: rgba(56,189,248,0.95); } }
-@keyframes tb-hl-blink-strong { 0%,100% { outline-color: rgba(251,191,36,0.4); } 50% { outline-color: rgba(251,191,36,1); } }
 `;
 
+let root = null; // #tb-stage
+let el = {}; // 中の部品
+let lightsEl = null;
+let onNextFn = null;
+let shownAt = 0;
+let lit = 0; // 灯っているキューブの数
+let lights = []; // { target, node }
+let bubbles = [];
+let trackUntil = 0;
+let trackRaf = 0;
+let trackTimer = null;
+let warningTimer = null;
+
+const 静か = () => {
+  try {
+    return matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+};
+const 作る = (tag, id, parent, cls) => {
+  const e = document.createElement(tag);
+  if (id) e.id = id;
+  if (cls) e.className = cls;
+  parent.appendChild(e);
+  return e;
+};
+
 function ensureUi() {
-  if (!stylesInjected) {
-    const style = document.createElement("style");
-    style.id = "tutorial-battle-styles";
+  if (!document.getElementById("tutorial-battle-styles")) {
+    const style = 作る("style", "tutorial-battle-styles", document.head);
     style.textContent = STYLE;
-    document.head.appendChild(style);
-    stylesInjected = true;
   }
-  if (scrimEl) return;
-
-  scrimEl = document.createElement("div");
-  scrimEl.id = "tutorial-battle-scrim";
-  document.body.appendChild(scrimEl);
-
-  spotlightEl = document.createElement("div");
-  spotlightEl.id = "tutorial-battle-spotlight";
-  document.body.appendChild(spotlightEl);
-
-  bubbleLayerEl = document.createElement("div");
-  bubbleLayerEl.id = "tutorial-battle-bubbles";
-  document.body.appendChild(bubbleLayerEl);
-
-  calloutEl = document.createElement("div");
-  calloutEl.id = "tutorial-battle-callout";
-  calloutTitleEl = document.createElement("div");
-  calloutTitleEl.className = "tb-callout-title";
-  calloutBodyEl = document.createElement("div");
-  calloutBodyEl.className = "tb-callout-body";
-  const buttonRow = document.createElement("div");
-  buttonRow.className = "tb-callout-buttons";
-  calloutBackEl = document.createElement("button");
-  calloutBackEl.type = "button";
-  calloutBackEl.className = "tb-callout-back";
-  calloutBackEl.textContent = t("tbu.back");
-  calloutButtonEl = document.createElement("button");
-  calloutButtonEl.type = "button";
-  calloutButtonEl.className = "tb-callout-next";
-  buttonRow.appendChild(calloutBackEl);
-  buttonRow.appendChild(calloutButtonEl);
-  calloutEl.appendChild(calloutTitleEl);
-  calloutEl.appendChild(calloutBodyEl);
-  calloutEl.appendChild(buttonRow);
-  document.body.appendChild(calloutEl);
-
-  tipEl = document.createElement("div");
-  tipEl.id = "tutorial-battle-tip";
-  document.body.appendChild(tipEl);
-
-  warningEl = document.createElement("div");
-  warningEl.id = "tutorial-battle-warning";
-  document.body.appendChild(warningEl);
-
-  skipBtnEl = document.createElement("button");
-  skipBtnEl.type = "button";
-  skipBtnEl.id = "tutorial-battle-skip";
-  skipBtnEl.textContent = t("tbu.skip");
-  document.body.appendChild(skipBtnEl);
-
-  restartBtnEl = document.createElement("button");
-  restartBtnEl.type = "button";
-  restartBtnEl.id = "tutorial-battle-restart";
-  restartBtnEl.textContent = t("tbu.restart");
-  document.body.appendChild(restartBtnEl);
-}
-
-// ブロッキング説明を表示。body は段落の配列（文字列 / {text,note} / {image}）。
-// position: "center" | "left"（省略時 "left"）。icon: タイトル横の小アイコン。
-// showBack/onBack: 「戻る」ボタンの表示と押下時コールバック。
-// 【#290・2026-09-06】showBack / onBack が引数から消えていた（UI英語化フェーズ13 b6b14d6 の
-// 一括置換がこの1行を丸ごと差し替えた際に落ちた）。本体は今も showBack を読むので、
-// この関数は**呼ばれるたび ReferenceError で落ち**、下の scrimEl / calloutEl を表示する行まで
-// 到達しない＝物語チュートリアルの説明モーダルが一度も出ない状態だった（実機のコンソールに
-// 「Can't find variable: showBack」が連続で出ていた）。続き411とまったく同じ形の事故。
-export function showBlockingHint({ title, body = [], buttonLabel = null, onNext, position = "left", icon = null, showBack = false, onBack = null } = {}) {
-  ensureUi();
-  hideTip();
-  calloutTitleEl.innerHTML = "";
-  if (icon) {
-    const img = document.createElement("img");
-    img.src = icon;
+  if (root) return;
+  document.body.classList.add("is-tutorial-battle");
+  lightsEl = 作る("div", "tb-lights", document.body);
+  root = 作る("div", "tb-stage", document.body);
+  el = {};
+  el.shade = 作る("div", "tb-shade", root);
+  el.scrim = 作る("div", "tb-scrim", root);
+  el.eidos = 作る("img", "tb-eidos", root);
+  el.eidos.alt = "";
+  el.card = 作る("div", "tb-card", root);
+  el.line = 作る("div", "tb-line", root);
+  el.lessons = 作る("div", "tb-lessons", root);
+  el.tools = 作る("div", "tb-tools", root);
+  el.warning = 作る("div", "tb-warning", root);
+  LESSONS.forEach((key, i) => {
+    const d = 作る("div", null, el.lessons, "tb-lesson");
+    d.style.setProperty("--c", CUBE_COLORS[i]);
+    const img = 作る("img", null, d);
+    img.src = `assets/home/cube-${i}.webp`;
     img.alt = "";
-    calloutTitleEl.appendChild(img);
-  }
-  calloutTitleEl.appendChild(document.createTextNode(title ?? ""));
-  calloutBodyEl.innerHTML = "";
-  for (const paragraph of body) {
-    if (typeof paragraph === "string") {
-      const p = document.createElement("p");
-      p.textContent = paragraph;
-      calloutBodyEl.appendChild(p);
-    } else if (paragraph.image) {
-      const img = document.createElement("img");
-      img.className = "tb-body-image";
-      img.src = paragraph.image;
-      img.alt = "";
-      calloutBodyEl.appendChild(img);
-    } else if (paragraph.cardId) {
-      // 実物のカードを大きく見せる（到達したカードの拡大表示）。テキストモードはカード面を合成。
-      const img = document.createElement("div");
-      img.className = "tb-body-card";
-      showCardFace(img, paragraph.cardId, getCardImagePath(paragraph.cardId));
-      // #4（ユーザー要望2026-08-14）: ホバー（PC）／長押し（モバイル）でカードをさらに大きく
-      // 画面中央に拡大表示する。モーダル(spotlight z:40001)より前面(z:100300)・クリック透過。
-      img.style.cursor = "zoom-in";
-    img.title = t("tbu.zoomTip");
-      const showZoom = () => {
-        document.querySelectorAll(".tb-body-card-zoom").forEach((el) => el.remove());
-        const z = document.createElement("div");
-        z.className = "tb-body-card-zoom";
-        showCardFace(z, paragraph.cardId, getCardImagePath(paragraph.cardId));
-        document.body.appendChild(z);
-      };
-      const hideZoom = () => document.querySelectorAll(".tb-body-card-zoom").forEach((el) => el.remove());
-      img.addEventListener("mouseenter", showZoom);
-      img.addEventListener("mouseleave", hideZoom);
-      img.addEventListener("touchstart", (e) => { e.preventDefault(); showZoom(); }, { passive: false });
-      img.addEventListener("touchend", hideZoom);
-      img.addEventListener("touchcancel", hideZoom);
-      calloutBodyEl.appendChild(img);
-    } else if (paragraph.iconText) {
-      // アイコンと説明文を横並びにする（縦に積むとスクロールが必要になる対策。
-      // ユーザー要望「到達効果アイコンの横に文章を持ってくる」）。
-      const row = document.createElement("div");
-      row.className = "tb-body-icontext";
-      const img = document.createElement("img");
-      img.src = paragraph.iconText.image;
-      img.alt = "";
-      const span = document.createElement("span");
-      span.textContent = paragraph.iconText.text;
-      row.appendChild(img);
-      row.appendChild(span);
-      calloutBodyEl.appendChild(row);
-    } else if (paragraph.bullets) {
-      // 箇条書き（フェイズの説明など、並列の項目を分かりやすく）。
-      const ul = document.createElement("ul");
-      ul.className = "tb-body-bullets";
-      for (const item of paragraph.bullets) {
-        const li = document.createElement("li");
-        li.textContent = item;
-        ul.appendChild(li);
-      }
-      calloutBodyEl.appendChild(ul);
-    } else {
-      const p = document.createElement("p");
-      p.textContent = paragraph.text;
-      if (paragraph.note) p.className = "tb-note";
-      calloutBodyEl.appendChild(p);
-    }
-  }
-  calloutButtonEl.textContent = buttonLabel ?? t("tbu.next");
-  calloutButtonEl.onclick = () => {
-    if (onNext) onNext();
-  };
-  calloutBackEl.style.display = showBack ? "" : "none";
-  calloutBackEl.onclick = () => {
-    if (onBack) onBack();
-  };
-  calloutEl.classList.remove("tb-pos-center", "tb-pos-left");
-  calloutEl.classList.add(position === "center" ? "tb-pos-center" : "tb-pos-left");
-  scrimEl.style.display = "block";
-  calloutEl.style.display = "block";
+    作る("span", null, d).textContent = t(`tb.lesson.${key}`);
+  });
+  el.scrim.addEventListener("click", 進む);
+  document.addEventListener("keydown", onKey, true);
+  // カードは、のせる（PC）・押し続ける（スマホ）で大きく見られる
+  el.card.addEventListener("mouseenter", showZoom);
+  el.card.addEventListener("mouseleave", hideZoom);
+  el.card.addEventListener("touchstart", (e) => { e.preventDefault(); showZoom(); }, { passive: false });
+  el.card.addEventListener("touchend", hideZoom);
+  el.card.addEventListener("touchcancel", hideZoom);
+  // 立ち絵は先に読んでおく（最初のセリフで絵だけ遅れて出ないように）
+  for (const id of ["guiding", "battle_calm", "normal_right"]) new Image().src = resolveEidosPortrait(id);
 }
 
-export function hideBlockingHint() {
-  if (scrimEl) scrimEl.style.display = "none";
-  if (calloutEl) calloutEl.style.display = "none";
+function 進む() {
+  if (!onNextFn || performance.now() - shownAt < DOUBLE_TAP_MS) return;
+  const f = onNextFn;
+  onNextFn = null;
+  f();
+}
+function onKey(e) {
+  if ((e.key !== "Enter" && e.key !== " ") || !onNextFn || e.repeat) return;
+  if (document.querySelector(".so7-modal-backdrop")) return; // 確認の窓が開いている間は、そちらのキー
+  e.preventDefault();
+  e.stopPropagation();
+  進む();
+}
+function showZoom() {
+  hideZoom();
+  if (!el.card?.dataset.cardId) return;
+  const z = 作る("div", null, document.body, "tb-body-card-zoom");
+  showCardFace(z, el.card.dataset.cardId, getCardImagePath(el.card.dataset.cardId));
+}
+function hideZoom() {
+  document.querySelectorAll(".tb-body-card-zoom").forEach((z) => z.remove());
 }
 
-export function showTip(text) {
+// 「**強調**」と改行だけを読む
+function 文を入れる(p, text) {
+  for (const row of String(text ?? "").split("\n")) {
+    const span = 作る("span", null, p);
+    row.split("**").forEach((s, i) => {
+      if (i % 2) 作る("b", null, span).textContent = s;
+      else span.appendChild(document.createTextNode(s));
+    });
+  }
+}
+
+// セリフの土台。pos: "low"（下）| "high"（上・手札やロックエリアを触る時）
+//   eidos: 立ち絵の名前（null なら出さない）/ side: "right" | "left" / small: 小さく立つ
+//   card: 見せるカード / note: 補足 { text, icon } / do: 何をするか（金色の1行）
+function 見せる({ text, note = null, do: act = null, card = null, eidos = "guiding", side = "right", small = false, pos = "low", lesson = null } = {}) {
   ensureUi();
-  tipEl.innerHTML = "";
-  const arrow = document.createElement("span");
-  arrow.textContent = "→ ";
-  const span = document.createElement("span");
-  span.textContent = text;
-  tipEl.appendChild(arrow);
-  tipEl.appendChild(span);
-  tipEl.style.display = "block";
+  if (lesson !== null) setLesson(lesson);
+  shownAt = performance.now();
+  root.className = ["is-on", pos === "high" ? "is-high" : "is-low", side === "left" && "is-left", small && "is-small", card && "has-card"].filter(Boolean).join(" ");
+  if (eidos) {
+    const src = resolveEidosPortrait(side === "left" ? "normal_right" : eidos);
+    if (el.eidos.getAttribute("src") !== src) el.eidos.src = src;
+  }
+  el.eidos.classList.toggle("is-shown", !!eidos);
+  document.body.classList.toggle("is-tb-phases", side === "left");
+  document.body.classList.toggle("is-tb-hand", pos === "high");
+  hideZoom();
+  el.card.replaceChildren();
+  el.card.dataset.cardId = card ?? "";
+  if (card) showCardFace(el.card, card, getCardImagePath(card));
+  el.line.replaceChildren();
+  作る("div", null, el.line, "tb-name").textContent = t("tb.L28");
+  文を入れる(作る("p", null, el.line, "tb-say"), text);
+  if (note) {
+    const n = 作る("div", null, el.line, "tb-note");
+    if (note.icon) {
+      const img = 作る("img", null, n);
+      img.src = note.icon;
+      img.alt = "";
+    }
+    作る("span", null, n).textContent = note.text ?? note;
+  }
+  if (act) 作る("div", null, el.line, "tb-do").textContent = act;
 }
 
+// 話す（押すと次へ）
+export function showBlockingHint({ onNext, buttonLabel = null, showBack = false, onBack = null, ...opts } = {}) {
+  見せる(opts);
+  root.classList.add("is-talk");
+  onNextFn = onNext ?? null;
+  const row = 作る("div", null, el.line, "tb-buttons");
+  const next = 作る("button", null, row, "tb-next");
+  next.type = "button";
+  next.textContent = buttonLabel ?? t("tbu.next");
+  next.addEventListener("click", 進む);
+  if (showBack) {
+    const back = 作る("button", null, row, "tb-back");
+    back.type = "button";
+    back.textContent = t("tbu.back");
+    back.addEventListener("click", () => onBack?.());
+  }
+}
+export function hideBlockingHint() {
+  onNextFn = null;
+  root?.classList.remove("is-on", "is-talk", "has-card");
+  el.eidos?.classList.remove("is-shown");
+  hideZoom();
+}
+
+// やってみる（盤に触れる）／演出の間のひとこと
+export function showTip(text, opts = {}) {
+  onNextFn = null;
+  見せる({ ...opts, small: opts.small ?? true, text });
+}
 export function hideTip() {
-  if (tipEl) tipEl.style.display = "none";
+  hideBlockingHint();
+}
+
+// 覚えた数だけキューブを灯す。増えた時だけ、盤の上に大きく灯って自分の場所へ飛ぶ。
+function setLesson(n) {
+  const before = lit;
+  lit = n;
+  [...el.lessons.children].forEach((d, i) => {
+    d.classList.toggle("is-lit", i < n);
+    d.classList.toggle("is-now", i === n);
+  });
+  if (n <= before) return;
+  playSound("arrivalEffect", { gain: 0.6 });
+  if (静か()) return;
+  const slot = el.lessons.children[n - 1];
+  const to = stageRectOf(slot.querySelector("img"));
+  if (!to) return;
+  const fly = 作る("div", null, root, "tb-lit-fly");
+  fly.style.setProperty("--c", CUBE_COLORS[n - 1]);
+  const img = 作る("img", null, fly);
+  img.src = `assets/home/cube-${n - 1}.webp`;
+  img.alt = "";
+  const w = 208; // 13rem
+  const at = (x, y, s) => `translate(${x - w / 2}px, ${y - w / 2}px) scale(${s})`;
+  const cx = to.x + to.w / 2;
+  const cy = to.y + to.h / 2;
+  slot.classList.remove("is-lit"); // 飛んで来るまでは灰色のまま
+  const 着いた = () => {
+    if (!fly.isConnected) return;
+    fly.remove();
+    if (lit >= n) slot.classList.add("is-lit");
+  };
+  fly.animate(
+    [
+      { transform: at(800, 330, 0.3), opacity: 0 },
+      { transform: at(800, 330, 1.12), opacity: 1, offset: 0.24, easing: "ease-out" },
+      { transform: at(800, 330, 1), opacity: 1, offset: 0.5, easing: "cubic-bezier(.6,0,.3,1)" },
+      { transform: at(cx, cy, to.w / w), opacity: 1 },
+    ],
+    { duration: 1250, fill: "forwards" }
+  );
+  setTimeout(着いた, 1250); // 裏に回っていても必ず片づく
 }
 
 // 対象要素の実画面矩形を、ステージのローカル座標へ変換して返す（無ければnull）。
@@ -378,125 +363,130 @@ function stageRectOf(el) {
   return { x: rect.left, y: rect.top, w: rect.width, h: rect.height };
 }
 
-// 盤面要素の点滅ハイライト＋スポットライト（穴あき暗幕）。targets: [{ selector, strong }]。
-// render()で盤面DOMが作り直されるため、状態変化のたびに再適用する。
+// --- 触る所の光 ------------------------------------------------------------------------
+// カメラが寄っている間も付いて行くよう、しばらくは毎コマ・その後はゆっくり位置を合わせ直す。
+function 置き直す() {
+  for (const { target, node } of lights) {
+    const r = target.isConnected ? stageRectOf(target) : null;
+    node.style.display = r ? "" : "none";
+    if (!r) continue;
+    node.style.width = `${r.w}px`;
+    node.style.height = `${r.h}px`;
+    node.style.transform = `translate(${r.x}px, ${r.y}px)`;
+  }
+  for (const { target, node, beside } of bubbles) {
+    const r = target.isConnected ? stageRectOf(target) : null;
+    node.style.display = r ? "" : "none";
+    if (!r) continue;
+    node.style.left = `${beside ? r.x - 14 : r.x + r.w / 2}px`;
+    node.style.top = `${beside ? r.y + r.h * 0.75 : r.y - 8}px`;
+    node.classList.toggle("is-beside", !!beside);
+  }
+}
+function 追いかける() {
+  trackUntil = performance.now() + 1400;
+  置き直す();
+  const step = () => {
+    trackRaf = 0;
+    if (!root || (!lights.length && !bubbles.length)) return;
+    置き直す();
+    if (performance.now() < trackUntil) trackRaf = requestAnimationFrame(step);
+  };
+  if (!trackRaf) trackRaf = requestAnimationFrame(step);
+  if (!trackTimer) trackTimer = setInterval(() => (lights.length || bubbles.length) && 置き直す(), 250);
+}
+
+// targets: [{ selector, strong }]。盤面は render() で作り直されるので、変わるたびに呼び直される。
 export function setHighlights(targets = []) {
   ensureUi();
-  clearHighlights();
-  const rects = [];
+  const next = [];
+  document.querySelectorAll(".tb-hl, .tb-hl-strong").forEach((e) => e.classList.remove("tb-hl", "tb-hl-strong"));
   for (const { selector, strong } of targets) {
-    for (const el of document.querySelectorAll(selector)) {
-      el.classList.add(strong ? "tb-hl-strong" : "tb-hl");
-      highlightedEls.push(el);
-      const r = stageRectOf(el);
-      if (r) rects.push(r);
+    for (const e of document.querySelectorAll(selector)) {
+      const piece = e.classList.contains("piece");
+      if (!piece) e.classList.add(strong ? "tb-hl-strong" : "tb-hl"); // 駒は立体なので、枠を付けず光だけ
+      if (strong) next.push({ target: e, beam: e.classList.contains("cell") });
     }
   }
-  if (rects.length > 0) {
-    buildSpotlight(rects);
-    // スポットライトが暗幕を担うので、クリック遮断用のscrimは透明にする。
-    if (scrimEl) scrimEl.style.background = "transparent";
-  } else {
-    clearSpotlight();
-    if (scrimEl) scrimEl.style.background = "rgba(4, 8, 14, 0.55)";
-  }
+  // 同じ数なら光は使い回す（作り直すと明滅が毎回はじめに戻る）
+  while (lights.length > next.length) lights.pop().node.remove();
+  next.forEach((n, i) => {
+    if (!lights[i]) lights[i] = { node: 作る("div", null, lightsEl, "tb-light") };
+    lights[i].target = n.target;
+    lights[i].node.classList.toggle("is-beam", n.beam);
+  });
+  追いかける();
 }
-
-function buildSpotlight(rects) {
-  const pad = 8;
-  const holes = rects
-    .map((r) => `<rect x="${r.x - pad}" y="${r.y - pad}" width="${r.w + pad * 2}" height="${r.h + pad * 2}" rx="10" ry="10" fill="black"/>`)
-    .join("");
-  spotlightEl.innerHTML = `
-    <svg viewBox="0 0 ${stageWidth} ${stageHeight}" preserveAspectRatio="none">
-      <defs><mask id="tb-spot-mask"><rect x="0" y="0" width="${stageWidth}" height="${stageHeight}" fill="white"/>${holes}</mask></defs>
-      <rect x="0" y="0" width="${stageWidth}" height="${stageHeight}" fill="rgba(4,8,14,0.66)" mask="url(#tb-spot-mask)"/>
-    </svg>`;
-  spotlightEl.style.display = "block";
-}
-
-function clearSpotlight() {
-  if (spotlightEl) {
-    spotlightEl.style.display = "none";
-    spotlightEl.innerHTML = "";
-  }
-}
-
 export function clearHighlights() {
-  for (const el of highlightedEls) el.classList.remove("tb-hl", "tb-hl-strong");
-  highlightedEls = [];
-  clearSpotlight();
+  document.querySelectorAll(".tb-hl, .tb-hl-strong").forEach((e) => e.classList.remove("tb-hl", "tb-hl-strong"));
+  for (const l of lights) l.node.remove();
+  lights = [];
 }
 
-// 吹き出しラベル。targets: [{ selector, text }]。要素の上端中央に固定配置する。
+// 駒の上などに出す短い名札。targets: [{ selector, text, beside }]（beside: 左横に出す）
 export function setBubbles(targets = []) {
   ensureUi();
-  bubbleLayerEl.innerHTML = "";
-  for (const { selector, text } of targets) {
-    const el = document.querySelector(selector);
-    if (!el) continue;
-    const r = stageRectOf(el);
-    if (!r) continue;
-    const bubble = document.createElement("div");
-    bubble.className = "tb-bubble";
-    bubble.textContent = text;
-    bubble.style.left = `${r.x + r.w / 2}px`;
-    bubble.style.top = `${r.y - 6}px`;
-    bubbleLayerEl.appendChild(bubble);
+  clearBubbles();
+  for (const { selector, text, beside } of targets) {
+    const target = document.querySelector(selector);
+    if (!target) continue;
+    const node = 作る("div", null, lightsEl, "tb-bubble");
+    node.textContent = text;
+    bubbles.push({ target, node, beside });
   }
+  if (bubbles.length) 追いかける();
 }
-
 export function clearBubbles() {
-  if (bubbleLayerEl) bubbleLayerEl.innerHTML = "";
+  for (const b of bubbles) b.node.remove();
+  bubbles = [];
 }
 
-let warningTimer = null;
 export function flashWarning(text, ms = 1800) {
   ensureUi();
-  warningEl.textContent = text;
-  warningEl.classList.remove("tb-show");
-  void warningEl.offsetWidth;
-  warningEl.classList.add("tb-show");
+  el.warning.textContent = text;
+  el.warning.classList.add("is-shown");
   clearTimeout(warningTimer);
-  warningTimer = setTimeout(() => warningEl.classList.remove("tb-show"), ms);
+  warningTimer = setTimeout(() => el.warning?.classList.remove("is-shown"), ms);
 }
 
+function 道具(key, label, fn) {
+  ensureUi();
+  let b = el[key];
+  if (!b) {
+    b = el[key] = 作る("button", null, el.tools);
+    b.type = "button";
+  }
+  b.textContent = label;
+  b.onclick = () => fn?.();
+}
+// 「はじめから」を押した時は、灯ったキューブも消す
 export function showRestartButton(onRestart) {
-  ensureUi();
-  restartBtnEl.onclick = () => {
-    if (onRestart) onRestart();
-  };
-  restartBtnEl.style.display = "block";
+  道具("restart", t("tbu.restart"), () => {
+    lit = 0;
+    onRestart?.();
+  });
 }
-export function hideRestartButton() {
-  if (restartBtnEl) restartBtnEl.style.display = "none";
-}
-
 export function showSkipButton(onSkip) {
-  ensureUi();
-  skipBtnEl.onclick = () => {
-    if (onSkip) onSkip();
-  };
-  skipBtnEl.style.display = "block";
-}
-export function hideSkipButton() {
-  if (skipBtnEl) skipBtnEl.style.display = "none";
+  道具("skip", t("tbu.skip"), onSkip);
 }
 
 export function teardownTutorialBattleUi() {
-  hideBlockingHint();
-  hideTip();
   clearHighlights();
   clearBubbles();
+  hideZoom();
   clearTimeout(warningTimer);
-  scrimEl?.remove();
-  spotlightEl?.remove();
-  calloutEl?.remove();
-  tipEl?.remove();
-  warningEl?.remove();
-  restartBtnEl?.remove();
-  skipBtnEl?.remove();
-  bubbleLayerEl?.remove();
-  scrimEl = spotlightEl = calloutEl = tipEl = warningEl = restartBtnEl = skipBtnEl = bubbleLayerEl = null;
-  calloutTitleEl = calloutBodyEl = calloutBackEl = calloutButtonEl = null;
+  clearInterval(trackTimer);
+  trackTimer = null;
+  document.removeEventListener("keydown", onKey, true);
+  document.body.classList.remove("is-tutorial-battle", "is-tb-phases", "is-tb-hand");
+  root?.remove();
+  lightsEl?.remove();
+  root = lightsEl = onNextFn = null;
+  el = {};
+  lit = 0;
+}
+// ⓘ 使っていない: 端末に残っている古い tutorial-battle.js が読み込みの時に名前を探すので、置いたままにする（続き423）。
+export function hideRestartButton() {
+  el.restart?.remove();
+  delete el.restart;
 }

@@ -19503,6 +19503,7 @@ function cancelScheduledCameraHome() {
 //     ターンが変わった時の強制解除も置いてある（抱えたままだと二度と戻らない＝#623 と同じ形）。
 const CAMERA_HOLD_MAX_MS = 90000;
 let cameraHoldDepth = 0;
+let tutorialHoldsCamera = false; // 【続き1200】物語チュートリアルが寄っている間。ロック等の演出の「元へ戻す」を受け流す
 let cameraHoldPending = null; // 保留した戻りの引数
 let cameraHoldSafetyTimer = null;
 function beginCameraHold() {
@@ -19538,6 +19539,10 @@ function forceReleaseCameraHold() {
 //   waitForCardOpenCameraHome）。待ち直しが挟まっても引き継ぐ。
 function scheduleCameraHome(delay = 700, ms = 420, onDone = null, 待った = 0) {
   cancelScheduledCameraHome();
+  if (tutorialHoldsCamera) {
+    onDone?.();
+    return;
+  }
   // 【#619】繰り返す効果の最中は戻らない（抱えている間は最後の1件だけ覚えておく）。
   if (cameraHoldDepth > 0) {
     cameraHoldPending = { delay, ms, onDone };
@@ -27044,7 +27049,21 @@ initPhaseGuide();
 registerTutorialStageHelpers({ stageClientToLocal, stageDelta, stageWidth: STAGE_WIDTH, stageHeight: STAGE_HEIGHT });
 registerTutorialBattleUiHelpers({ stageClientToLocal, stageDelta, stageWidth: STAGE_WIDTH, stageHeight: STAGE_HEIGHT });
 registerPiecePetHelpers({ stageClientToLocal, stageDelta, boardSpin: () => manualSpin }); // 飾りペットの座標をステージ座標へ
-registerTutorialBattleHelpers({ triggerLockEffect, playScriptedContact, flyBoardCardToHand, flyDrawnCardToHand, flyHandCardBetweenSeats, playEternalAcquisitionAnim });
+registerTutorialBattleHelpers({
+  triggerLockEffect, playScriptedContact, flyBoardCardToHand, flyDrawnCardToHand, flyHandCardBetweenSeats, playEternalAcquisitionAnim,
+  // 【続き1200】見てほしい所へ寄る。カメラの演出を切っている人には動かさない。
+  focusCamera: async (selector, zoom) => {
+    if (!cinematicAllows("highlight")) return;
+    const el = document.getElementById("game-table")?.querySelector(selector);
+    if (!el) return;
+    tutorialHoldsCamera = true;
+    await focusCameraOnElement(el, { zoom, ms: 620 });
+  },
+  cameraHome: () => {
+    tutorialHoldsCamera = false;
+    return cameraHomeForPicking({ respectHold: false });
+  },
+});
 initTutorialAutoStart();
 initGameBgmAutoStart();
 initSoundUnlock(); // iOS等で効果音を鳴らすため、最初の操作でAudioContextをアンロック＆事前ロード

@@ -20,8 +20,8 @@ import { resetVictoryTracking } from "./victory.js";
 import { resetMatchStats } from "./match-stats-tracker.js";
 import { resetHandEffectUsage, isAutoProcessingEnabled, setAutoProcessingEnabled } from "./card-effect-engine.js";
 import { SEAT_TO_SIDE, GATE_POSITIONS, COLORS } from "./board-layout.js";
-import { getCardImagePath } from "./cards-data.js";
 import { setPlayerName, setPlayerAvatar } from "./player-identity.js";
+import { showConfirmModal } from "./ui-helpers.js";
 
 // チュートリアルCPU戦の相手（案内人エイドス）の表示名とアバター（ユーザー要望2026-08-08）。
 // 正式名は「謎めいた案内人 エイドス・ノワール」、通称「案内人エイドス」。アバターは既存の
@@ -42,7 +42,6 @@ import {
   clearBubbles,
   flashWarning,
   showRestartButton,
-  hideRestartButton,
   showSkipButton,
   teardownTutorialBattleUi,
 } from "./tutorial-battle-ui.js";
@@ -55,13 +54,17 @@ let flyBoardCardToHandHelper = null;
 let flyDrawnCardToHandHelper = null;
 let flyHandCardBetweenSeatsHelper = null;
 let playEternalAcquisitionAnimHelper = null;
-export function registerTutorialBattleHelpers({ triggerLockEffect, playScriptedContact, flyBoardCardToHand, flyDrawnCardToHand, flyHandCardBetweenSeats, playEternalAcquisitionAnim } = {}) {
+let focusCameraHelper = null;
+let cameraHomeHelper = null;
+export function registerTutorialBattleHelpers({ triggerLockEffect, playScriptedContact, flyBoardCardToHand, flyDrawnCardToHand, flyHandCardBetweenSeats, playEternalAcquisitionAnim, focusCamera, cameraHome } = {}) {
   triggerLockEffectHelper = triggerLockEffect ?? null;
   playScriptedContactHelper = playScriptedContact ?? null;
   flyBoardCardToHandHelper = flyBoardCardToHand ?? null;
   flyDrawnCardToHandHelper = flyDrawnCardToHand ?? null;
   flyHandCardBetweenSeatsHelper = flyHandCardBetweenSeats ?? null;
   playEternalAcquisitionAnimHelper = playEternalAcquisitionAnim ?? null;
+  focusCameraHelper = focusCamera ?? null;
+  cameraHomeHelper = cameraHome ?? null;
 }
 
 // チュートリアル終了時にホーム画面へ戻すための注入（home-screen.jsがtutorial-battle.jsを
@@ -81,7 +84,30 @@ export function registerTutorialCompleteHandler(fn) {
   onCompleteFn = fn ?? null;
 }
 
-const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+// 【続き1200】演出の途中で「はじめから」「とばす」を押されると、古い演出の続きが新しい盤の上で
+// 駒を動かしてしまう。始める・やめるたびに番号を進め、番号が変わっていたら続きを流さない。
+let battleRun = 0;
+const 中断 = Symbol("tutorial-aborted");
+const 続けてよい = (run) => {
+  if (run !== battleRun) throw 中断;
+};
+const delay = (ms) => {
+  const run = battleRun;
+  return new Promise((r, j) => setTimeout(() => (run === battleRun ? r() : j(中断)), ms));
+};
+// 台本の演出を流す入口。最後まで流れたら true、途中でやり直し・終了になっていたら false。
+async function runScript(fn) {
+  const run = battleRun;
+  scriptRunning = true;
+  try {
+    if (fn) await fn();
+  } catch (e) {
+    if (e !== 中断) console.error("[tutorial]", e); // 演出が失敗しても、台本は必ず先へ進む
+  } finally {
+    if (run === battleRun) scriptRunning = false;
+  }
+  return run === battleRun;
+}
 // 「○○のターン」トーストが完全に消えるまでの時間（turn-announce.js: 2200ms表示＋500ms
 // フェード）＋余白。CPUの駒移動がトーストと被らないよう、これだけ待ってから動かす。
 const TURN_ANNOUNCE_MS = 2900;
@@ -310,173 +336,63 @@ function cpuPieceAndAvatarHl(state, { strong = true } = {}) {
   }
   return hls;
 }
-// 盤面のマスにある指定カード（cardId）のDOMセレクタ（拡大表示ではなく点滅ハイライト用）。
-function boardCardSelectorAt(cell) {
-  return `${cellSel(cell)} .board-card`;
-}
 
+// 台本（続き1200で作り直し。ユーザー承認の形）。
+//  - lesson: いま習っていること＝それまでに灯ったキューブの数
+//      0 動く / 1 到達 / 2 ロック / 3 手札 / 4 接触 / 5 侵攻 / 6 勝利 / 7 全部
+//  - 🔴 **最初の1手からすぐ触れる。** 説明は、その場面が来た時にだけ・1回2行まで。
+//  - エイドスの口調は物語の決定稿に合わせる（「君」「私」「〜だ」。行末に「。」を付けない）。
+//  - camera: { cell | selector, zoom } の所へ寄る。書いていなければ元の位置へ戻る。
+//  - 手札・ロックエリアを触る場面は pos: "high"（下に置くと、触る物に文字が重なる）。
 function buildSteps() {
+  const slots = [{ selector: GREEN_SLOT_SEL, strong: true }, { selector: PURPLE_SLOT_SEL, strong: true }];
+  const lockCamera = { selector: LOCK_AREA_SEL, zoom: 1.15 };
+  const handCardHl = (cardId) => (state) => {
+    const sel = selfHandCardSelector(state, cardId);
+    return sel ? [{ selector: sel, strong: true }] : [];
+  };
   return [
-    // 0: 導入。モーダルは画面左側に出す旨を説明する（ユーザー要望）。
-    {
-      kind: "narrate",
-      title: t("tb.L319"),
-      body: [
-        t("tb.L321"),
-        t("tb.L322"),
-      ],
-      buttonLabel: t("tb.L324"),
-    },
-    // 1: 目標＋ロックエリアの位置（点滅ハイライト）。
-    {
-      kind: "narrate",
-      title: t("tb.L329"),
-      body: [
-        t("tb.L331"),
-        t("tb.L332"),
-      ],
-      highlights: [{ selector: LOCK_AREA_SEL, strong: true }],
-      buttonLabel: t("tb.L335"),
-    },
-    // 2: 3フェイズの説明（右下のフェイズ案内板をスポットライト）。丁寧に1枚ずつ。
-    {
-      kind: "narrate",
-      title: t("tb.L340"),
-      body: [
-        t("tb.L342"),
-        t("tb.L343"),
-      ],
-      highlights: [{ selector: PHASE_GUIDE_SEL, strong: true }],
-      buttonLabel: t("tb.L335"),
-    },
-    // 2b: 各フェイズの中身（箇条書き）＋「1ターン目は手札が無いのでムーブから」。
-    {
-      kind: "narrate",
-      title: t("tb.L351"),
-      body: [
-        { bullets: [
-          t("tb.L354"),
-          t("tb.L355"),
-          t("tb.L356"),
-        ] },
-        t("tb.L358"),
-      ],
-      highlights: [{ selector: PHASE_GUIDE_SEL, strong: true }],
-      buttonLabel: t("tb.L335"),
-    },
-    // 2c: 「あと2色（緑・紫）から始める」（ロックエリアを強調）。
-    {
-      kind: "narrate",
-      title: t("tb.L366"),
-      body: [
-        t("tb.L368"),
-      ],
-      highlights: [{ selector: LOCK_AREA_SEL }],
-      buttonLabel: t("tb.L335"),
-    },
-    // 3: ファーストカード以外の4色が順にロックされる演出（自動で次へ）。
-    {
-      kind: "reveal",
-      tip: t("tb.L376"),
-      runReveal: revealFiveLocks,
-    },
-    // 4: 自分の駒・相手の駒（点滅＋吹き出し）。
-    {
-      kind: "narrate",
-      title: t("tb.L382"),
-      body: [
-        t("tb.L384"),
-        t("tb.L385"),
-      ],
-      highlights: [
-        { selector: SELF_PIECE_SEL, strong: true },
-        { selector: CPU_PIECE_SEL },
-      ],
-      bubbles: [
-        { selector: SELF_PIECE_SEL, text: t("tb.L392") },
-        { selector: CPU_PIECE_SEL, text: t("tb.L393") },
-      ],
-      buttonLabel: t("tb.L335"),
-    },
-    // 5: 空いている2スロット（緑・紫）を点滅ハイライト。
-    {
-      kind: "narrate",
-      title: t("tb.L400"),
-      body: [
-        t("tb.L402"),
-        t("tb.L403"),
-      ],
-      highlights: [
-        { selector: GREEN_SLOT_SEL, strong: true },
-        { selector: PURPLE_SLOT_SEL, strong: true },
-      ],
-      buttonLabel: t("tb.L335"),
-    },
-    // 6: ムーブ（前方誘導）。前方＝目の前の「ゴメンナサイ」。左右前方3マスをハイライトし前方を最強調。
-    //    チュートリアル中はタップ移動のみ（駒のドラッグは無効、main.jsのfindDraggableAt参照）。
-    //    前方以外へ動こうとしたら差し戻して警告する。
+    // === 動く ===
     {
       kind: "playerAction",
-      // ここで手番開始（自動処理はOFFなのでフェイズ待ちは起きない）。タップ移動の
-      // リスナー付与はUI表示側(showStepUi)で行う（戻る操作での復帰時にも再付与するため）。
+      lesson: 0,
       onEnter: () => setTurnPlayer(SELF_SEAT),
-      onLeave: detachTapHandler,
-      tip: t("tb.L420"),
-      highlights: (state) => [
-        { selector: cellSel(FRONT_CELL), strong: true },
-        { selector: cellSel(LEFT_CELL) },
-        { selector: cellSel(RIGHT_CELL) },
-        ...selfPieceHl(state),
-      ],
+      text: t("tb.move"),
+      do: t("tb.doCell"),
+      camera: { cell: FRONT_CELL, zoom: 1.35 },
+      highlights: [{ selector: cellSel(FRONT_CELL), strong: true }],
+      bubbles: [{ selector: SELF_PIECE_SEL, text: t("tb.you"), beside: true }],
       moveGate: true,
       gateFrom: GATE_CELL, // 誤って動いた時の差し戻し先
       gateFront: FRONT_CELL, // 受理する移動先（ゴメンナサイ{5,3}）
       gateSides: [LEFT_CELL, RIGHT_CELL],
-      gateWarn: t("tb.L431"),
       advanceWhen: (state) => selfPieceAt(state, FRONT_CELL),
-      onAccept: () => playArrivalBurst(FRONT_CELL, ARRIVAL_CELL.cardId), // 到達演出（柱状バースト）だけ
+      onAccept: () => playArrivalBurst(FRONT_CELL, ARRIVAL_CELL.cardId),
     },
-    // 7: ゴメンナサイ拡大＋到達効果の説明（ユーザー指定の文面）。駒はスポットライト継続。
+    // === 到達 ===
     {
       kind: "narrate",
-      title: t("tb.L438"),
-      icon: ARRIVAL_ICON,
-      body: [
-        { cardId: ARRIVAL_CELL.cardId },
-        t("tb.L442"),
-        { iconText: { image: ARRIVAL_ICON, text: t("tb.L443") } },
-      ],
+      lesson: 1,
+      text: t("tb.arrive"),
+      note: { icon: ARRIVAL_ICON, text: t("tb.arriveIcon") },
+      card: ARRIVAL_CELL.cardId,
+      eidos: "battle_calm",
+      camera: { cell: FRONT_CELL, zoom: 1.35 },
       highlights: (state) => selfPieceHl(state),
-      buttonLabel: t("tb.L335"),
     },
-    // 8: 「さらに1マス移動できる」の説明→この後プレイヤーがボーナス移動を選ぶ。
-    {
-      kind: "narrate",
-      title: t("tb.L438"),
-      icon: ARRIVAL_ICON,
-      body: [
-        t("tb.L454"),
-      ],
-      highlights: (state) => selfPieceHl(state),
-      buttonLabel: t("tb.L335"),
-    },
-    // 9: ボーナス移動（プレイヤーが前方を選ぶ）。{5,3}→前方{4,3}。左右{5,2}{5,4}は警告のみ。
     {
       kind: "playerAction",
-      tip: t("tb.L462"),
-      highlights: (state) => [
-        { selector: cellSel(BONUS_FRONT), strong: true },
-        { selector: cellSel(BONUS_LEFT) },
-        { selector: cellSel(BONUS_RIGHT) },
-        ...selfPieceHl(state),
-      ],
+      lesson: 1,
+      text: t("tb.bonus"),
+      do: t("tb.doCell"),
+      camera: { cell: BONUS_FRONT, zoom: 1.35 },
+      highlights: [{ selector: cellSel(BONUS_FRONT), strong: true }],
       moveGate: true,
-      gateFrom: FRONT_CELL, // 差し戻し先はゴメンナサイのマス
-      gateFront: BONUS_FRONT, // 受理する移動先（カウンターロック{4,3}）
+      gateFrom: FRONT_CELL,
+      gateFront: BONUS_FRONT, // カウンターロック{4,3}
       gateSides: [BONUS_LEFT, BONUS_RIGHT],
-      gateWarn: t("tb.L473"),
       advanceWhen: (state) => selfPieceAt(state, BONUS_FRONT),
-      // 移動先{4,3}のカード（カウンターロック）をオープンし、そこでも到達演出を出す。
+      // 移動先のカードをオープンし、そこでも到達の演出を出す。
       onAccept: async () => {
         const dest = getState().tokens.find(
           (t) => t.kind === "card" && t.location.zone === "cell" && t.location.row === BONUS_FRONT.row && t.location.col === BONUS_FRONT.col
@@ -485,272 +401,160 @@ function buildSteps() {
         await playArrivalBurst(BONUS_FRONT, ARRIVAL_BONUS_CARD);
       },
     },
-    // 10: 「処理が全て終わってから紫が手札へ」→次へでゆっくり吸い込みアニメ。
+    // 条件が合わず何も起きない例。効果の処理が全部終わってから、乗ったカードが順に手札へ入る。
     {
       kind: "narrate",
-      title: t("tb.L438"),
-      icon: ARRIVAL_ICON,
-      body: [
-        t("tb.L490"),
-      ],
-      highlights: (state) => [{ selector: boardCardSelectorAt(FRONT_CELL), strong: true }, ...selfPieceHl(state)],
-      buttonLabel: t("tb.L335"),
-      // 次へで、ゴメンナサイ(紫)を盤面{5,3}からゆっくり手札へ吸い込む。
-      afterNext: () => suctionCardToHand(ARRIVAL_CELL.cardId, FRONT_CELL),
-    },
-    // 11: 紫が手札に入ったことの確認。手札の紫カードを強調。
-    {
-      kind: "narrate",
-      title: t("tb.L500"),
-      body: [
-        t("tb.L502"),
-      ],
-      highlights: (state) => {
-        const sel = selfHandCardSelector(state, ARRIVAL_CELL.cardId);
-        return [...(sel ? [{ selector: sel, strong: true }] : []), ...selfPieceHl(state)];
-      },
-      buttonLabel: t("tb.L335"),
-    },
-    // 12: カウンターロック拡大＋「不発でも処理は終わったとみなす」→次へでゆっくり手札へ。
-    {
-      kind: "narrate",
-      title: t("tb.L438"),
-      icon: ARRIVAL_ICON,
-      body: [
-        { cardId: ARRIVAL_BONUS_CARD },
-        t("tb.L517"),
-        { text: t("tb.L518"), note: true },
-      ],
-      highlights: (state) => [{ selector: boardCardSelectorAt(BONUS_FRONT), strong: true }, ...selfPieceHl(state)],
-      buttonLabel: t("tb.L335"),
-      // 次へで、カウンターロック(赤)を盤面{4,3}からゆっくり手札へ吸い込む。
-      afterNext: () => suctionCardToHand(ARRIVAL_BONUS_CARD, BONUS_FRONT),
-    },
-    // 13: 1ターン目を終了して相手（CPU）の番へ。
-    {
-      kind: "narrate",
-      title: t("tb.L528"),
-      body: [
-        t("tb.L530"),
-        t("tb.L531"),
-      ],
+      lesson: 1,
+      text: t("tb.fizzle"),
+      card: ARRIVAL_BONUS_CARD,
+      camera: { cell: BONUS_FRONT, zoom: 1.35 },
       highlights: (state) => selfPieceHl(state),
-      buttonLabel: t("tb.L534"),
+      afterNext: async () => {
+        await moveCamera(null);
+        await suctionCardToHand(ARRIVAL_CELL.cardId, FRONT_CELL);
+        await suctionCardToHand(ARRIVAL_BONUS_CARD, BONUS_FRONT);
+      },
     },
-    // 10.5: CPUターンの前置き（ユーザー要望「いきなり赤の隣に来るのは不自然。『チュートリアル
-    //       のため一気に赤の駒の隣に移動します』とモーダルで明示する」）。「次へ」で実際の移動を再生。
+    // === ロック ===
     {
       kind: "narrate",
-      title: t("tb.L540"),
-      body: [
-        t("tb.L542"),
-        t("tb.L543"),
-      ],
-      // #5: 相手の番なので、画面フォーカスを相手（エイドス）のアバターと駒に当てる。
+      lesson: 2,
+      text: t("tb.goal"),
+      small: true,
+      camera: lockCamera,
+      highlights: [{ selector: LOCK_AREA_SEL, strong: true }],
+    },
+    { kind: "reveal", lesson: 2, tip: t("tb.five"), camera: lockCamera, runReveal: revealFiveLocks },
+    {
+      kind: "narrate",
+      lesson: 2,
+      text: t("tb.two"),
+      small: true,
+      camera: lockCamera,
+      highlights: slots,
+    },
+    {
+      kind: "narrate",
+      lesson: 2,
+      text: t("tb.pass"),
+      note: { text: t("tb.passNote") },
+      buttonLabel: t("tb.endTurn"),
+      // 相手の番なので、エイドスの駒とアバターへ目を向ける（ユーザー要望2026-08-14）
       highlights: (state) => cpuPieceAndAvatarHl(state, { strong: true }),
-      buttonLabel: t("tb.L547"),
-      afterNext: scriptCpuApproach, // 「次へ」で実際にCPUを動かす
+      afterNext: scriptCpuApproach,
     },
-    // 11: ターン2の案内（ロックフェイズ）。紫スロットとロックエリアを強調。
     {
       kind: "narrate",
-      title: t("tb.L553"),
-      body: [
-        t("tb.L555"),
-        t("tb.L556"),
-      ],
-      highlights: [
-        { selector: PURPLE_SLOT_SEL, strong: true },
-        { selector: LOCK_AREA_SEL },
-      ],
-      buttonLabel: t("tb.L335"),
+      lesson: 2,
+      text: t("tb.order"),
+      note: { text: t("tb.orderNote") },
+      side: "left", // 右下の案内板を隠さない
+      highlights: [{ selector: PHASE_GUIDE_SEL, strong: true }],
     },
-    // 12: 紫をロックする（プレイヤー操作＝手札の紫をタップで自動ロック。ユーザー要望
-    //     「ゴメンナサイのロックはドロップではなく手札をタップで自動でロック」）。
     {
       kind: "playerAction",
-      tip: t("tb.L568"),
-      handEffectCard: ARRIVAL_CELL.cardId, // 紫(purple-sorry)をクリック/タップで起動
+      lesson: 2,
+      text: t("tb.lock"),
+      do: t("tb.doPurple"),
+      pos: "high",
+      handEffectCard: ARRIVAL_CELL.cardId, // 紫(purple-sorry)
       onHandEffect: scriptLockPurple,
-      // 【不具合報告#354】「チュートリアル中の紫のカードをロックしようとしたところ、進めなくなりました」。
-      // この案内は「手札の紫をタップ」だけを待っていたが、プレイヤーが**自分でロックエリアへ
-      // ドラッグして**ロックすることもできる。そうすると紫は手札から消えるので、待っているタップは
-      // 二度と来ない＝チュートリアルがそこで止まる（実際の報告のログもドラッグでのロックだった）。
-      // やり方が違っても**結果（紫がロックされた）が同じなら先へ進める**。
+      // 【不具合報告#354】やり方が違っても、**結果（紫がロックされた）が同じなら先へ進める**。
       advanceWhen: (state) => selfHasLockedColor(state, FIRST_TARGET_COLOR),
-      highlights: (state) => {
-        const arr = [{ selector: PURPLE_SLOT_SEL, strong: true }];
-        const cardSel = selfHandCardSelector(state, ARRIVAL_CELL.cardId);
-        if (cardSel) arr.unshift({ selector: cardSel, strong: true });
-        return arr;
-      },
+      highlights: (state) => [...handCardHl(ARRIVAL_CELL.cardId)(state), { selector: PURPLE_SLOT_SEL, strong: true }],
     },
-    // 13: ロック完了。残りは緑だけ。
+    // === 手札 ===
     {
       kind: "narrate",
-      title: t("tb.L581"),
-      body: [
-        t("tb.L583"),
-        t("tb.L584"),
-      ],
-      highlights: [{ selector: GREEN_SLOT_SEL, strong: true }],
-      buttonLabel: t("tb.L335"),
-    },
-    // 14: ハンドフェイズの案内（手札効果とは）。開始手札は空なので、練習用に「プレゼント」を
-    //     ここで1枚配る（「次へ」で山札の一番上＝プレゼントを手札へ）。
-    {
-      kind: "narrate",
-      title: t("tb.L593"),
-      body: [
-        t("tb.L595"),
-        t("tb.L596"),
-      ],
-      buttonLabel: t("tb.L598"),
+      lesson: 3,
+      text: t("tb.hand"),
+      buttonLabel: t("tb.take"),
+      eidos: "battle_calm",
       afterNext: deliverTopDeckCard, // 山札の一番上（pink-present）を手札へ
     },
-    // 15: 配ったプレゼントの説明（カード拡大＋手札効果アイコンの説明。到達効果モーダルと同様）。
-    {
-      kind: "narrate",
-      title: t("tb.L593"),
-      icon: HAND_EFFECT_ICON,
-      body: [
-        { cardId: HAND_EFFECT_CARD },
-        t("tb.L608"),
-        { iconText: { image: HAND_EFFECT_ICON, text: t("tb.L609") } },
-      ],
-      highlights: (state) => {
-        const sel = selfHandCardSelector(state, HAND_EFFECT_CARD);
-        return sel ? [{ selector: sel, strong: true }] : [];
-      },
-      buttonLabel: t("tb.L335"),
-    },
-    // 15: プレゼントの手札効果を使う（プレイヤー操作＝手札のカードをタップ）。タップしたら
-    //     置き場所の選択（次ステップ）へ進む。
     {
       kind: "playerAction",
-      tip: t("tb.L621"),
+      lesson: 3,
+      text: t("tb.use"),
+      note: { icon: HAND_EFFECT_ICON, text: t("tb.useIcon") },
+      do: t("tb.doPresent"),
+      card: HAND_EFFECT_CARD,
+      pos: "high",
       handEffectCard: HAND_EFFECT_CARD,
-      onHandEffect: async () => {}, // タップで置き場所選択ステップへ進むだけ（配置は次ステップ）
-      highlights: (state) => {
-        const sel = selfHandCardSelector(state, HAND_EFFECT_CARD);
-        return sel ? [{ selector: sel, strong: true }] : [];
-      },
+      onHandEffect: async () => {}, // 置き場所は次のステップで選ぶ
+      highlights: handCardHl(HAND_EFFECT_CARD),
     },
-    // 16: 置き場所を選ぶ（相手の周り4マスをハイライト→タップで配置＋1枚ドロー）。
     {
       kind: "playerAction",
-      tip: t("tb.L632"),
+      lesson: 3,
+      text: t("tb.place"),
+      do: t("tb.doPlace"),
+      camera: { cell: CPU_ADJ_CELL, zoom: 1.35 },
       placeCells: PRESENT_TARGET_CELLS,
       needsHandCard: HAND_EFFECT_CARD,
       onPlace: placePresentAt,
       highlights: PRESENT_TARGET_CELLS.map((c) => ({ selector: cellSel(c), strong: true })),
     },
-    // 17: 手札効果の結果。
-    {
-      kind: "narrate",
-      title: t("tb.L640"),
-      body: [
-        t("tb.L642"),
-        t("tb.L643"),
-      ],
-      buttonLabel: t("tb.L335"),
-    },
-    // 17: ムーブフェイズ＝接触の案内。
-    {
-      kind: "narrate",
-      title: t("tb.L650"),
-      body: [
-        t("tb.L652"),
-        t("tb.L653"),
-      ],
-      highlights: [
-        { selector: `${cellSel(CPU_ADJ_CELL)} .piece`, strong: true },
-        { selector: cellSel(CPU_ADJ_CELL) },
-      ],
-      buttonLabel: t("tb.L335"),
-    },
-    // 18: 接触する（プレイヤー操作＝隣のCPUの駒のマスをタップ）。
+    // === 接触 ===
     {
       kind: "playerAction",
-      tip: t("tb.L664"),
+      lesson: 4,
+      text: t("tb.contact"),
+      do: t("tb.doContact"),
+      camera: { cell: CPU_ADJ_CELL, zoom: 1.35 },
       contactCell: CPU_ADJ_CELL,
       onContact: scriptContact,
-      highlights: [
-        { selector: `${cellSel(CPU_ADJ_CELL)} .piece`, strong: true },
-        { selector: cellSel(CPU_ADJ_CELL) },
-      ],
+      highlights: [{ selector: cellSel(CPU_ADJ_CELL), strong: true }],
+      bubbles: [{ selector: `${cellSel(CPU_ADJ_CELL)} .piece`, text: t("tb.eidosPiece") }],
     },
-    // 19: 接触の結果。
+    // === 侵攻 ===
     {
       kind: "narrate",
-      title: t("tb.L675"),
-      body: [
-        t("tb.L677"),
-        t("tb.L678"),
-      ],
-      buttonLabel: t("tb.L534"),
+      lesson: 5,
+      text: t("tb.pushed"),
+      eidos: "battle_calm",
+      buttonLabel: t("tb.endTurn"),
+      highlights: (state) => cpuPieceAndAvatarHl(state, { strong: true }),
     },
-    // 20: CPU（相手）の台本ターン。ゲートから1マス出てくる（自動で次へ）。
-    {
-      kind: "reveal",
-      tip: t("tb.L685"),
-      runReveal: scriptCpuLeaveGate,
-    },
-    // === ターン3: 空いた相手ゲートへ侵攻 → ゲート侵攻ボーナスでエターナル「緑」→ 7色で勝利 ===
-    // 21: ターン3の導入（あなたのターン。相手ゲートが空いている）。
-    {
-      kind: "narrate",
-      title: t("tb.L692"),
-      body: [
-        t("tb.L694"),
-        t("tb.L695"),
-        t("tb.L696"),
-      ],
-      highlights: (state) => [{ selector: cellSel(CPU_GATE), strong: true }, ...selfPieceHl(state)],
-      buttonLabel: t("tb.L335"),
-    },
-    // 22: 相手ゲートへ移動（プレイヤー操作）。台本上は一気に到達する（ジャンプ台のイメージ）。
+    { kind: "reveal", lesson: 5, tip: t("tb.leave"), runReveal: scriptCpuLeaveGate },
     {
       kind: "playerAction",
-      tip: t("tb.L704"),
+      lesson: 5,
+      text: t("tb.gate"),
+      note: { text: t("tb.gateNote") },
+      do: t("tb.doGate"),
       moveGate: true,
       gateFrom: ARRIVAL_BONUS_CELL, // 現在地（{4,3}）＝差し戻し先
-      gateFront: CPU_GATE, // 受理する移動先（相手ゲート{0,3}）
+      gateFront: CPU_GATE,
       gateSides: [],
-      gateWarn: t("tb.L709"),
       advanceWhen: (state) => selfPieceAt(state, CPU_GATE),
-      highlights: (state) => [{ selector: cellSel(CPU_GATE), strong: true }, ...selfPieceHl(state)],
+      highlights: [{ selector: cellSel(CPU_GATE), strong: true }],
     },
-    // 23: ゲート到達。ターン終了でゲート侵攻ボーナス。
     {
       kind: "narrate",
-      title: t("tb.L716"),
-      body: [
-        t("tb.L718"),
-        t("tb.L719"),
-      ],
+      lesson: 5,
+      text: t("tb.invade"),
+      note: { text: t("tb.invadeNote") },
+      small: true,
+      buttonLabel: t("tb.endTurn"),
+      camera: { cell: CPU_GATE, zoom: 1.35 },
       highlights: (state) => selfPieceHl(state),
-      buttonLabel: t("tb.L534"),
+      afterNext: () => moveCamera(null),
     },
-    // 24: ゲート侵攻ボーナスの台本演出（相手手札を半分奪取＋エターナル緑を獲得＆ロック＝7色目）。
-    {
-      kind: "reveal",
-      tip: t("tb.L727"),
-      runReveal: scriptGateInvasionWin,
-    },
-    // 25: 勝利の説明（ユーザー要望#103続き2026-08-15「エターナルを獲得して7色揃ったあと、これで
-    // 勝利です的な説明モーダルが欲しい」）。これはゲームの勝利モーダル(checkForVictory)ではなく
-    // 台本の説明モーダル。この間 battleActive は true のままなので、7色ロック済みでも
-    // checkForVictory は抑止される（勝利モーダルは出ない）。「とじる」で finishTutorialBattle
-    // ("completed") ＝完了ハンドラ（物語の完了シーンSCENE2→エイドス戦）へ進む。
+    // === 勝利 ===
+    { kind: "reveal", lesson: 6, runReveal: scriptGateInvasionWin },
+    // 7色そろった後の「これで勝利」（ユーザー要望#103続き2026-08-15）。ゲームの勝利の窓ではなく台本の
+    // セリフ。この間 battleActive は true のままなので checkForVictory は抑止される。押すと
+    // finishTutorialBattle("completed") ＝物語の続き（SCENE2→エイドス戦）へ進む。
     {
       kind: "narrate",
-      title: t("tb.L737"),
-      body: [
-        t("tb.L739"),
-        t("tb.L740"),
-      ],
-      buttonLabel: t("tb.L742"),
+      lesson: 7,
+      text: t("tb.win"),
+      eidos: "battle_calm",
+      small: true,
+      camera: lockCamera, // そろった7色を見せる
+      buttonLabel: t("tb.go"),
+      highlights: [{ selector: LOCK_AREA_SEL, strong: true }],
       isLast: true,
     },
   ];
@@ -781,13 +585,15 @@ function prevBackTarget(index) {
 // ステップのUI（モーダル/ヒント/ハイライト/タップ）を表示する。状態の副作用(onEnter)は
 // 含まない（「戻る」で復帰する時はスナップショットから状態を戻すため、UIだけ出し直す）。
 function showStepUi(step, index) {
+  void moveCamera(step.camera ?? null);
+  const look = {
+    lesson: step.lesson, note: step.note, card: step.card, eidos: step.eidos, side: step.side, small: step.small, pos: step.pos,
+  };
   if (step.kind === "narrate") {
     showBlockingHint({
-      title: step.title,
-      body: step.body,
-      buttonLabel: step.buttonLabel ?? t("tb.L335"),
-      position: step.position ?? "left",
-      icon: step.icon ?? null,
+      ...look,
+      text: step.text,
+      buttonLabel: step.buttonLabel,
       showBack: prevBackTarget(index) !== null,
       onBack: () => goBack(index),
       onNext: async () => {
@@ -795,27 +601,31 @@ function showStepUi(step, index) {
           finishTutorialBattle("completed");
           return;
         }
-        // afterNext（例: カードを手札へゆっくり吸い込むアニメ）があれば、モーダルを閉じて
+        // afterNext（例: カードを手札へゆっくり吸い込むアニメ）があれば、セリフを引っ込めて
         // 実行してから次へ。実行中はドライバの再入を止める。
         if (step.afterNext) {
           hideBlockingHint();
           clearHighlights();
-          scriptRunning = true;
-          try {
-            await step.afterNext();
-          } finally {
-            scriptRunning = false;
-          }
+          if (!(await runScript(step.afterNext))) return;
         }
         goToStep(index + 1);
       },
     });
     applyStepVisuals(step);
   } else if (step.kind === "playerAction") {
-    hideBlockingHint();
-    showTip(step.tip);
+    showTip(step.text, { ...look, do: step.do });
     applyStepVisuals(step);
     if (step.moveGate || step.handEffectCard || step.contactCell || step.placeCells) attachTapHandler();
+  }
+}
+
+// カメラ。target: { cell | selector, zoom } / null ＝元の位置。動きを切っている人には何もしない（main.js 側の判断）。
+async function moveCamera(target) {
+  try {
+    if (target) await focusCameraHelper?.(target.selector ?? cellSel(target.cell), target.zoom);
+    else await cameraHomeHelper?.();
+  } catch (e) {
+    /* 寄れなくても、台本は必ず先へ進む */
   }
 }
 
@@ -854,14 +664,10 @@ async function goToStep(index) {
   restStateFor[index] = cloneState();
 
   if (step.kind === "reveal") {
+    void moveCamera(step.camera ?? null);
     hideBlockingHint();
-    if (step.tip) showTip(step.tip);
-    scriptRunning = true;
-    try {
-      if (step.runReveal) await step.runReveal();
-    } finally {
-      scriptRunning = false;
-    }
+    if (step.tip) showTip(step.tip, { lesson: step.lesson });
+    if (!(await runScript(step.runReveal))) return;
     hideTip();
     goToStep(index + 1);
     return;
@@ -870,15 +676,7 @@ async function goToStep(index) {
   // いる間に、プレイヤーが自分で先にやってしまった場合）。onDriverState は**状態が変わった時**
   // にしか呼ばれないので、それだけに任せると誰も先へ進めない。入り口でも一度だけ見る。
   if (step.kind === "playerAction" && step.advanceWhen && step.advanceWhen(getState())) {
-    (async () => {
-      scriptRunning = true;
-      try {
-        if (step.onAccept) await step.onAccept();
-      } finally {
-        scriptRunning = false;
-      }
-      goToStep(index + 1);
-    })();
+    if (await runScript(step.onAccept)) goToStep(index + 1);
     return;
   }
   showStepUi(step, index);
@@ -928,7 +726,7 @@ function onDriverState(state) {
         scriptRunning = true;
         moveToken(p.id, { zone: "cell", ...from });
         scriptRunning = false;
-        flashWarning(step.gateWarn ?? t("tb.L890"));
+        flashWarning(t("tb.warn"));
         return;
       }
     }
@@ -936,16 +734,9 @@ function onDriverState(state) {
 
   if (step.advanceWhen && step.advanceWhen(state)) {
     hideTip();
-    const runAccept = async () => {
-      scriptRunning = true;
-      try {
-        if (step.onAccept) await step.onAccept();
-      } finally {
-        scriptRunning = false;
-      }
-      goToStep(stepIndex + 1);
-    };
-    runAccept();
+    clearHighlights();
+    clearBubbles();
+    void runScript(step.onAccept).then((続く) => 続く && goToStep(stepIndex + 1));
   }
 }
 
@@ -961,7 +752,7 @@ async function revealFiveLocks() {
     }
     await delay(520);
   }
-  await delay(300);
+  await delay(1500); // 4色目の覚醒のカットインが終わってから、次のセリフへ
 }
 
 // 到達演出（柱状バースト＋効果音）だけを出す。指定マスの指定カードの色で光らせる。
@@ -983,7 +774,9 @@ async function suctionCardToHand(cardId, cell) {
     (t) => t.kind === "card" && t.location.zone === "cell" && t.location.row === cell.row && t.location.col === cell.col && t.cardId === cardId
   );
   if (!token) return;
+  const run = battleRun;
   if (flyBoardCardToHandHelper) await flyBoardCardToHandHelper(token.id, SELF_SEAT);
+  続けてよい(run);
   moveToken(token.id, { zone: "hand", player: SELF_SEAT });
 }
 
@@ -994,7 +787,9 @@ async function drawTopDeckAnimated() {
   const deck = getState().piles?.deck ?? [];
   const topCardId = deck[deck.length - 1]; // 末尾＝一番上＝次に引かれる
   if (!topCardId) return;
+  const run = battleRun;
   if (flyDrawnCardToHandHelper) await flyDrawnCardToHandHelper(SELF_SEAT, topCardId);
+  続けてよい(run);
   drawFromPile("deck", { zone: "hand", player: SELF_SEAT });
   await delay(200);
 }
@@ -1073,10 +868,7 @@ async function placePresentAt(cell) {
 // には乗らず、タックル演出＋結果モーダル（main.jsのplayScriptedContact）を流用し、状態
 // 変化＝CPUの手札を1枚奪う＋CPUを自分のゲートへ強制移動、はapplyStateChangeで行う。
 async function scriptContact() {
-  // スポットライト（暗幕、z-index 40001）が接触タックル演出や結果モーダル（z-index 10621）
-  // より前面にあり、それらを暗く覆ってしまう（ユーザー報告「接触の結果モーダルが暗い」）。
-  // 接触の間はハイライトを消しておく（scriptRunning中はonDriverStateが再適用しないので消えたまま）。
-  clearHighlights();
+  await moveCamera(null); // 駒が自分のゲートまで飛ぶので、盤の全体が見える所から見せる
   const state = getState();
   const attacker = state.tokens.find((t) => t.kind === "piece" && t.player === SELF_SEAT);
   const defender = state.tokens.find((t) => t.kind === "piece" && t.player === CPU_SEAT);
@@ -1085,7 +877,9 @@ async function scriptContact() {
   );
   const stolen = cpuHand[0] ?? null;
 
+  const run = battleRun;
   const applyStateChange = () => {
+    if (run !== battleRun) return;
     // 相手の手札を1枚あなたの手札へ（MOVE_TOKENが手札(A)への移動で自動的に表向きにする）。
     if (stolen) moveToken(stolen.id, { zone: "hand", player: SELF_SEAT });
     // 相手を自分のゲートへ強制移動する（ゲートのカードへの到達＝オープン＆手札入りは、タックル
@@ -1109,6 +903,7 @@ async function scriptContact() {
   // #6（ユーザー報告2026-08-14）: 強制移動は「移動」なので、移動先＝エイドスのゲートのカードに
   // 到達する。以前は表向きにするだけで場に残っていたので、オープンしてエイドスの手札に加える
   // （到達後の既定処理＝カードを手札へ。CPUの移動先ピックアップと同じ cpuPickupCardAt を流用）。
+  続けてよい(run);
   if (defender) await cpuPickupCardAt(CPU_GATE);
   await delay(300);
 }
@@ -1149,7 +944,7 @@ async function scriptGateInvasionWin() {
   // （ユーザー報告2026-08-15。正しくは2枚）。
   const stealCount = Math.floor(cpuHand.length / 2);
   if (stealCount > 0) {
-    showTip(t("tb.stealHalf", { n: stealCount }));
+    showTip(t("tb.steal", { n: stealCount }), { lesson: 6, eidos: null });
     await delay(500);
     for (let i = 0; i < stealCount; i++) {
       const card = cpuHand[i];
@@ -1157,7 +952,9 @@ async function scriptGateInvasionWin() {
       // 相手（CPU）の手札エリアから自分の手札エリアへ「奪う」軌道で飛ばす（オンラインの
       // playGateInvasionStealAnimと同じ、相手の手札からの飛翔）。飛んでいる間は裏向き、着地で
       // moveTokenが自分の手札へ移す＝表向きになる（奪ってみて中身が分かる、という見せ方）。
+      const run = battleRun;
       if (flyHandCardBetweenSeatsHelper) await flyHandCardBetweenSeatsHelper(CPU_SEAT, SELF_SEAT, card.cardId, false);
+      続けてよい(run);
       moveToken(card.id, { zone: "hand", player: SELF_SEAT });
       await delay(320);
     }
@@ -1168,8 +965,9 @@ async function scriptGateInvasionWin() {
   // 同じ3Dフリップ＋色バースト演出(playEternalAcquisitionAnim)を再生してから、実際にロックする
   // （ユーザー要望#103「チュートリアルでもエターナルのフリップ演出を入れてほしい」）。演出が
   // 無効／ヘルパー未注入なら、そのまま即ロックにフォールバックする。
-  showTip(t("tb.L1130"));
-  await delay(400);
+  showTip(t("tb.eternal"), { lesson: 6, eidos: null });
+  await delay(1700);
+  hideTip(); // 獲得の見せ場に文字を重ねない
   // 本番同様「先に7色目をロック」→ 演出がそのカードを着地まで隠す(suppressedEternalLockRender)、
   // の順にする（逆にすると着地前にロックスロットへ先に見えてしまう）。チュートリアル中は
   // isTutorialBattleActive()==true なので、このロックで checkForVictory は発火しない。
@@ -1340,7 +1138,7 @@ async function onTutorialTap(e) {
         onDriverState(getState());
       }
     } else if (sides.some((s) => hitCell(s))) {
-      flashWarning(step.gateWarn ?? t("tb.L890"));
+      flashWarning(t("tb.warn"));
     }
   }
 }
@@ -1366,13 +1164,9 @@ function closestHandCardByCenter(candidates, clientX, clientY) {
 // タップで起動する台本アクション（手札効果・接触）を実行し、終わったら次のステップへ。
 async function runTappedAction(action) {
   hideTip();
-  scriptRunning = true;
-  try {
-    if (action) await action();
-  } finally {
-    scriptRunning = false;
-  }
-  goToStep(stepIndex + 1);
+  clearHighlights();
+  clearBubbles();
+  if (await runScript(action)) goToStep(stepIndex + 1);
 }
 
 // --- 開始/終了 -------------------------------------------------------------------------
@@ -1390,6 +1184,8 @@ export function startTutorialBattle() {
   setAutoProcessingEnabled(false);
 
   battleActive = true;
+  battleRun++;
+  scriptRunning = false;
   setupTutorialScenario(buildScenario());
   setPlayerName(CPU_SEAT, eidosName()); // 相手(C)の表示名＝案内人エイドス（終了時にリセット）
   setPlayerAvatar(CPU_SEAT, EIDOS_AVATAR);
@@ -1407,9 +1203,10 @@ export function startTutorialBattle() {
   // うえ finishTutorialBattle("completed") を呼び、通常クリアと同じ完了ハンドラ（onCompleteFn）
   // へ委譲する（ホームには戻らない）。
   showSkipButton(() => {
-    if (window.confirm(t("tb.L1369"))) {
-      finishTutorialBattle("completed");
-    }
+    const run = battleRun;
+    showConfirmModal(t("tb.L1369")).then((はい) => {
+      if (はい && run === battleRun) finishTutorialBattle("completed");
+    });
   });
   goToStep(0);
 }
@@ -1427,6 +1224,8 @@ export function restartTutorialBattle() {
   resetMatchStats();
   resetHandEffectUsage();
   battleActive = true;
+  battleRun++;
+  scriptRunning = false;
   setupTutorialScenario(buildScenario());
   setPlayerName(CPU_SEAT, eidosName());
   setPlayerAvatar(CPU_SEAT, EIDOS_AVATAR);
@@ -1453,6 +1252,9 @@ export function finishTutorialBattle(reason = "aborted") {
     resetVictoryTracking();
   }
   battleActive = false;
+  battleRun++;
+  scriptRunning = false;
+  void moveCamera(null);
   detachTapHandler();
   setPlayerName(CPU_SEAT, ""); // 案内人エイドスの表示名をリセット（通常対戦に持ち越さない）
   setPlayerAvatar(CPU_SEAT, null); // アバターも既定へ戻す
