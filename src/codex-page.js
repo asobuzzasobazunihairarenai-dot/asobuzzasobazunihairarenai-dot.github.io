@@ -8,6 +8,8 @@ import { openDeckViewer } from "./deck-viewer.js";
 import { NORMAL_CARDS, getCardIllustPath } from "./cards-data.js";
 import { buildHelpList } from "./help.js";
 import { syncFullScreenPageActive } from "./option-area.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 let overlayEl = null;
@@ -88,9 +90,28 @@ export function openCodexPage(onClose) {
   content.appendChild(buildHelpList());
 
   overlayEl.appendChild(content);
+  if (isUiV2()) 荒野にする(backBtn, title, deckBtn, content);
   document.body.appendChild(overlayEl);
   // ホーム/プロフィール全画面と同じく、上のオプションエリアのアイコンは表示したままにする。
   syncFullScreenPageActive();
+}
+
+// 【続き1205】左にカードの扇、右に読み物。中身を作るのは上の今までの道のまま。
+function 荒野にする(backBtn, title, deckBtn, content) {
+  title.textContent = t("cdx.titleShort");
+  dressPageWorld(overlayEl, { キューブ: 3, 戻る: backBtn, 題: title, 添え書き: t("cdx.sub") });
+  const 名 = document.createElement("b");
+  名.textContent = t("cdx.deckHeading");
+  const 添え = document.createElement("small");
+  添え.textContent = t("cdx.deckNote");
+  deckBtn.replaceChildren(deckBtn.querySelector(".codex-deck-fan"), 名, 添え);
+  // 一度に開くのは1つだけ（全部開くと、下の項目が画面の外へ流れていく）。
+  const 項目 = [...content.querySelectorAll(".help-index-section:not(.help-index-subsection)")];
+  for (const d of 項目) {
+    d.addEventListener("toggle", () => {
+      if (d.open) for (const o of 項目) if (o !== d) o.open = false;
+    });
+  }
 }
 
 export function closeCodexPage() {

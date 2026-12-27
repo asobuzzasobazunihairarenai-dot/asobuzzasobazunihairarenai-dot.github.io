@@ -89,6 +89,11 @@ import { hasUnreadChangelog } from "./changelog-signature.js";
 // 読み込みに失敗しても、ホーム画面は壊さない（記録だけ残して何もしない）。
 async function openChangelogLazily() {
   try {
+    if (isUiV2()) {
+      const { openNewsWorld } = await import("./news-world.js"); // 【続き1205】
+      openNewsWorld({ admin: isAdminUser() });
+      return;
+    }
     const { openChangelogModal } = await import("./changelog.js");
     openChangelogModal({ admin: isAdminUser() });
   } catch (err) {

@@ -53,6 +53,12 @@ for (const e of CHANGELOG) {
       if (typeof s !== "string" || !s.trim()) problems.push(where + ": " + en + "[" + i + "] が空");
     }
   }
+  // 【続き1205】ジャンル（お知らせのページの左の札）。12-27 の回からは必ず書く。
+  const 種 = e.kinds ?? [];
+  if (((e.items ?? []).length && e.date >= "2026-12-27" && !種.length) || (種.length && 種.length !== (e.items ?? []).length)) {
+    problems.push(where + ": kinds が " + 種.length + " 件・items が " + (e.items ?? []).length + " 件で合っていない");
+  }
+  if (種.some((k) => !["play", "look", "gift"].includes(k))) problems.push(where + ": kinds に知らない種類が在る（play / look / gift）");
   const s = (e.summary ?? []).length;
   const it = (e.items ?? []).length;
   if (s && it && s !== it) {

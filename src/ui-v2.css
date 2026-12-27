@@ -3274,3 +3274,58 @@ body.ui-v2 .is-world-page .profile-v2 > .my-page-stats-group:has(.is-main):not(#
 body.ui-v2 .is-world-page .profile-v2 > .my-page-stats-group.is-folded:not(#_):not(#_) { top: calc(var(--page-top-safe) + 16.4rem); row-gap: 1.4rem; }
 #shop-world .sw-tile.is-on .shop-item-thumb img:not(#_) { filter: drop-shadow(0 0 0.8rem var(--c)) drop-shadow(0 0 0.2rem var(--c)); }
 #shop-world .shop-item-card-footer > *:not(#_) { gap: 0.5rem; }
+
+/* ═══════════ 【続き1205】お知らせ（src/news-world.js）と図鑑（src/codex-page.js の 荒野にする） ═══════════ */
+.nw-tabs { position: absolute; z-index: 4; left: 2rem; top: calc(var(--page-top-safe) + 11.6rem); width: 27rem; display: flex; flex-direction: column; }
+body.ui-v2 .is-world-page .nw-tab:not(#_) { min-height: 5rem; padding: 0 1.4rem; text-align: left; color: #d9d2c3; background: linear-gradient(90deg, rgba(240, 207, 144, 0.4), transparent) bottom / 100% 1px no-repeat; border: none; border-left: 0.3rem solid transparent; font-size: 1.9rem; font-weight: 600; letter-spacing: 0.06em; white-space: nowrap; cursor: pointer; }
+body.ui-v2 .is-world-page .nw-tab.is-active:not(#_) { color: #fff; border-left-color: var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent), transparent); }
+.nw-list { position: absolute; z-index: 3; left: 35.5rem; right: 1.6rem; top: calc(var(--page-top-safe) + 1.4rem); bottom: 0; padding: 0 1.6rem 4rem 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(240, 207, 144, 0.5) transparent; }
+.nw-date { margin-top: 2.2rem; padding: 0.4rem 0 0.6rem; color: #f0cf90; font-size: 2.3rem; font-weight: 700; letter-spacing: 0.06em; background: linear-gradient(90deg, rgba(240, 207, 144, 0.8), transparent) bottom / 100% 1px no-repeat; text-shadow: 0 0.1rem 0.5rem #000; }
+.nw-date:first-child { margin-top: 0; }
+body.ui-v2 .is-world-page .nw-head:not(#_) { display: flex; align-items: center; gap: 1.4rem; width: 100%; min-height: 4.6rem; padding: 0.6rem 0; text-align: left; color: #fff; background: none; border: none; font-size: 2rem; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.nw-head::before { content: ""; flex: none; width: 0.9rem; height: 0.9rem; margin: 0 0.4rem; transform: rotate(45deg); background: var(--d, transparent); box-shadow: 0 0 0.9rem var(--d, transparent); }
+.nw-text { flex: 1; min-width: 0; text-shadow: 0 0.1rem 0.5rem #000; }
+.is-bare:not(.is-open) .nw-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-bare.is-open .nw-detail { display: none; } /* 見出しの無い古い回は、本文そのものが見出し */
+.nw-more { flex: none; color: #f0cf90; font-size: 1.7rem; }
+body.ui-v2 .is-world-page .is-quiet .nw-head:not(#_) { min-height: 4rem; color: #cfc8b8; font-size: 1.8rem; }
+.nw-detail { padding: 0 2rem 1.2rem 3.1rem; }
+.nw-line, .nw-note { color: #e4dccb; font-size: 1.8rem; line-height: 1.65; }
+.nw-line + .nw-line { margin-top: 0.6rem; }
+.nw-entry > .nw-line { padding: 0.7rem 0 0.7rem 3.1rem; margin: 0; }
+.nw-note { padding: 0.8rem 0; color: #cfc8b8; }
+@media (hover: hover) and (pointer: fine) { .nw-head:hover .nw-more, .nw-tab:hover { filter: brightness(1.25); } }
+
+body.ui-v2 #codex-page.is-world-page #codex-page-content:not(#_) { position: absolute; z-index: 3; inset: 0; display: block; width: auto; max-width: none; margin: 0; padding: 0; background: none; border: none; box-shadow: none; pointer-events: none; }
+body.ui-v2 #codex-page.is-world-page #codex-page-content:not(#_)::before, body.ui-v2 #codex-page.is-world-page #codex-page-content:not(#_)::after { display: none; }
+body.ui-v2 #codex-page.is-world-page .codex-section-heading:not(#_) { display: none; }
+body.ui-v2 #codex-page.is-world-page .codex-open-deck-btn:not(#_) { position: absolute; left: 2rem; top: calc(var(--page-top-safe) + 11rem); bottom: 2rem; width: 47rem; height: auto; min-height: 0; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; color: #fff; background: none; border: none; box-shadow: none; transform: none; pointer-events: auto; cursor: pointer; }
+body.ui-v2 #codex-page.is-world-page .codex-open-deck-btn:not(#_)::before, body.ui-v2 #codex-page.is-world-page .codex-open-deck-btn:not(#_)::after { display: none; }
+body.ui-v2 #codex-page.is-world-page .codex-open-deck-btn > b:not(#_) { color: #fff; font-size: 2.8rem; letter-spacing: 0.1em; text-shadow: 0 0.1rem 0.6rem #000; }
+.is-world-page .codex-open-deck-btn > small { margin: 0.4rem 0 1.2rem; color: #f0cf90; font-size: 1.8rem; font-weight: 600; }
+body.ui-v2 #codex-page.is-world-page .codex-deck-fan:not(#_) { position: relative; flex: 1; display: block; width: 100%; height: auto; margin: 0; }
+body.ui-v2 #codex-page.is-world-page .codex-deck-fan i:not(#_) { position: absolute; left: 50%; top: 5rem; width: 14rem; height: 14rem; margin: 0 0 0 -7rem; transform-origin: 50% 34rem; border: 0.2rem solid var(--d); border-radius: 0; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.7); transform: rotate(var(--r)); transition: transform 0.25s ease-out; }
+#codex-page.is-world-page .codex-deck-fan i:nth-child(1) { --d: #c70025; --r: -27deg; }
+#codex-page.is-world-page .codex-deck-fan i:nth-child(2) { --d: #ee781f; --r: -18deg; }
+#codex-page.is-world-page .codex-deck-fan i:nth-child(3) { --d: #fabe00; --r: -9deg; }
+#codex-page.is-world-page .codex-deck-fan i:nth-child(4) { --d: #22ac38; --r: 0deg; }
+#codex-page.is-world-page .codex-deck-fan i:nth-child(5) { --d: #1bb8ce; --r: 9deg; }
+#codex-page.is-world-page .codex-deck-fan i:nth-child(6) { --d: #f19ec2; --r: 18deg; }
+#codex-page.is-world-page .codex-deck-fan i:nth-child(7) { --d: #915da3; --r: 27deg; }
+@media (hover: hover) and (pointer: fine) { body.ui-v2 #codex-page.is-world-page .codex-open-deck-btn:hover .codex-deck-fan i:not(#_) { transform: rotate(calc(var(--r) * 1.12)) translateY(-0.6rem); } }
+body.ui-v2 #codex-page.is-world-page .help-panel-list:not(#_) { position: absolute; right: 2rem; top: calc(var(--page-top-safe) + 2rem); bottom: 0; width: 46rem; margin: 0; padding: 0 1.4rem 3rem 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(240, 207, 144, 0.5) transparent; pointer-events: auto; }
+body.ui-v2 #codex-page.is-world-page .help-index-section:not(#_) { margin: 0; }
+body.ui-v2 #codex-page.is-world-page .help-index-section > summary:not(#_) { display: flex; align-items: center; gap: 1.4rem; min-height: 6.2rem; padding: 0; list-style: none; color: #fff; background: linear-gradient(90deg, transparent, rgba(240, 207, 144, 0.5) 12% 88%, transparent) bottom / 100% 1px no-repeat; font-size: 2.2rem; font-weight: 700; letter-spacing: 0.06em; text-shadow: 0 0.1rem 0.5rem #000; cursor: pointer; }
+#codex-page.is-world-page summary::-webkit-details-marker { display: none; }
+#codex-page.is-world-page .help-index-section > summary::before { content: ""; flex: none; width: 0.9rem; height: 0.9rem; transform: rotate(45deg); background: var(--c); box-shadow: 0 0 0.9rem var(--c); }
+#codex-page.is-world-page .help-index-section > summary::after { content: "›"; margin-left: auto; padding-right: 1rem; color: #f0cf90; font-size: 2.6rem; transition: transform 0.2s; }
+#codex-page.is-world-page .help-index-section[open] > summary::after { transform: rotate(90deg); }
+body.ui-v2 #codex-page.is-world-page .help-index-list:not(#_) { gap: 0; padding: 0.4rem 0 1rem 2.3rem; }
+body.ui-v2 #codex-page.is-world-page .help-index-subsection > summary:not(#_) { min-height: 4.8rem; color: #f0cf90; font-size: 1.9rem; }
+#codex-page.is-world-page .help-index-subsection > summary::before { display: none; }
+body.ui-v2 #codex-page.is-world-page .help-index-item:not(#_) { min-height: 4.4rem; padding: 0.7rem 1rem; color: #f3ead6; background: none; border: none; border-radius: 0; font-size: 1.8rem; font-weight: 600; line-height: 1.4; }
+body.ui-v2 #codex-page.is-world-page .help-video-text:not(#_) { font-size: 1.8rem; color: inherit; }
+@media (hover: hover) and (pointer: fine) { body.ui-v2 #codex-page.is-world-page .help-index-item:not(#_):hover { background: rgba(240, 207, 144, 0.14); } }
+body.ui-v2 .is-world-page .pw-title > :first-child:not(#_)::after { display: none; }
+body.ui-v2 #codex-page.is-world-page .codex-open-deck-btn:not(#_) { background: none !important; border: none !important; color: #fff !important; } /* 明るいテーマの !important に勝つ */
+body.ui-v2 .is-world-page .pw-head:not(#_)::before, body.ui-v2 .is-world-page .pw-head:not(#_)::after { display: none; } /* 紙のページの見出しの金の線 */
