@@ -14,7 +14,7 @@ export const BACKGROUND_OPTIONS = [
   // 【続き1157】色を失った異世界（このゲームの舞台）。1枚の床ではなく、盤のまわりに立つ立体。
   // world: true の背景は .table-background-bg を使わず、gray-world.js（WebGL）と
   // style.css の body.table-bg-world（WebGL が無い時）が描く。絵は tools/make-gray-world.py が作る。
-  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world2.webp", dark: true, world: true },
+  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world2.webp", dark: true, world: true, home: "assets/home/wasteland.webp" },
   // ユーザー指定の既定背景（assets/backgrounds/gray.webp、元は画像素材/背景/灰.webp）。
   // 選択保存の無い人はこれで開始する（下のselectedBackgroundId初期値＝"gray"）。
   { id: "gray", labelKey: "bg.gray", path: "assets/backgrounds/gray.webp" },
@@ -66,6 +66,13 @@ applyBackgroundTone();
 export function getSelectedFloorPath() {
   const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
   return option.world ? null : option.path;
+}
+
+// 【続き1198】ホームの景色。背景を増やす時は、その背景の home にホーム用の絵（1600x900・床に7つの
+// 光の輪が描いてある物）を書く。無い背景は、盤の下に敷く絵をそのまま使い、光の輪は CSS が足す。
+export function getHomeScene() {
+  const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
+  return { path: option.home || option.path, litFloor: !!option.home };
 }
 
 export function getSelectedBackgroundPath() {

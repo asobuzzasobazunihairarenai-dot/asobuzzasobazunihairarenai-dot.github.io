@@ -411,208 +411,6 @@ body.ui-v2 #home-v2-rail .home-screen-tile-label {
   text-shadow: none;
 }
 
-body.ui-v2 #home-v2-main {
-  position: absolute;
-  left: 9.2rem;
-  right: 0;
-  top: var(--option-area-band-height, 3rem);
-  bottom: 0;
-  box-sizing: border-box;
-  padding: 1.5rem 2.4rem 1.8rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-}
-body.ui-v2 #home-v2-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.4rem;
-  padding-bottom: 0.8rem;
-  border-bottom: 1px solid var(--v2-gold-soft, rgba(176, 141, 63, 0.45));
-}
-body.ui-v2 .home-v2-eyebrow {
-  font-family: "Cormorant Garamond", serif;
-  font-variant-numeric: lining-nums;
-  font-feature-settings: "lnum" 1;
-  font-size: 1.1rem;
-  font-weight: 600;
-  letter-spacing: 0.46em;
-  color: var(--v2-gold-deep, #8a6729);
-}
-body.ui-v2 #home-v2-title {
-  font-size: 2.4rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  line-height: 1.1;
-  color: var(--v2-ink, #241f1a);
-  text-shadow: none;
-}
-body.ui-v2 #home-v2-subtitle {
-  font-size: 1.6rem;
-  color: #6b6257;
-  text-shadow: none;
-}
-/* クラウドファンディングの帯を、見出しの行の右へ小さく収める（期限を過ぎたら出ない）。 */
-body.ui-v2 #home-screen-cf.is-v2-header {
-  position: static;
-  margin: 0;
-  max-width: 34rem;
-  flex: none;
-}
-
-body.ui-v2 #home-v2-body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 31rem;
-  gap: 1.2rem;
-}
-body.ui-v2 .home-v2-col {
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  min-width: 0;
-  min-height: 0;
-  /* 🔴 親（#home-screen.is-v2）は overflow:hidden なので、ここが伸びると**黙って切れる**。
-     「はじめの一歩」の札が出ている時は右の列が3つになるので、**切るのではなく送る**。 */
-  overflow-y: auto; /* 704-safety */
-  overscroll-behavior: contain;
-}
-body.ui-v2 #home-v2-hero {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-
-/* 共通の「紙の札」。試作の紙＋金の細枠＋大きめの影。 */
-body.ui-v2 #home-v2-body .home-screen-tile,
-body.ui-v2 #home-v2-hero .home-screen-tile {
-  box-sizing: border-box;
-  background: var(--v2-paper, #fffdf8);
-  border: 1px solid var(--v2-gold-soft, rgba(176, 141, 63, 0.45));
-  border-radius: 0;
-  box-shadow: 0 10px 28px rgba(36, 31, 26, 0.1);
-  color: var(--v2-ink, #241f1a);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
-}
-body.ui-v2 #home-v2-body .home-screen-tile:hover,
-body.ui-v2 #home-v2-hero .home-screen-tile:hover {
-  transform: translateY(-0.25rem);
-  filter: none;
-  box-shadow: 0 16px 36px rgba(36, 31, 26, 0.16);
-}
-body.ui-v2 #home-v2-body .home-screen-tile-label,
-body.ui-v2 #home-v2-hero .home-screen-tile-label {
-  text-shadow: none;
-}
-
-/* ① ランク戦＝主役の札。絵を右に大きく敷き、題を左下に。 */
-body.ui-v2 .home-screen-tile.is-hero {
-  position: absolute;
-  inset: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  padding: 2rem 2.2rem;
-  overflow: hidden;
-}
-/* 🔴【#799・続き823】**「通知をオン」の札が見切れていた。**
-   既定の見た目では、札の下に少しはみ出させて置いている（`bottom: -0.5rem`）。
-   ところが v2 のヒーロー（ランク戦の大きな札）は、絵を切り抜くために
-   **`overflow: hidden`** が付いている ⇒ はみ出した分がそのまま刈り取られ、
-   報告のスクリーンショットでは**上の数ピクセルだけ**が見えていた。
-   ⇒ v2 のヒーローの中だけ、札の**内側**へ入れる。
-   ⚠ 既定の見た目は1pxも変えない（あちらははみ出して正しい）。 */
-body.ui-v2 .home-screen-tile.is-hero .home-screen-tile-notify-badge {
-  bottom: 0.9rem;
-}
-body.ui-v2 .home-screen-tile.is-hero .home-screen-tile-icon {
-  position: absolute;
-  right: -1.5rem;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0.5;
-}
-body.ui-v2 .home-screen-tile.is-hero .home-screen-tile-icon-img {
-  width: 22rem;
-  height: 22rem;
-}
-body.ui-v2 .home-screen-tile.is-hero .home-screen-tile-label {
-  position: relative;
-  font-size: 3.4rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.1;
-  text-align: left;
-  max-width: 26rem;
-}
-/* 題の上に英字の肩書き（飾り）。 */
-body.ui-v2 .home-screen-tile.is-hero::before {
-  content: "RANKED MATCH";
-  position: absolute;
-  left: 2.2rem;
-  top: 2rem;
-  font-family: "Cormorant Garamond", serif;
-  font-variant-numeric: lining-nums;
-  font-feature-settings: "lnum" 1;
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: 0.46em;
-  color: var(--v2-gold-deep, #8a6729);
-}
-/* 現ランク表示は、試作の「次のランクまで」の位置（題の上）へ。 */
-body.ui-v2 #home-screen-rank.is-v2-hero {
-  position: absolute;
-  left: 2.2rem;
-  bottom: 9.5rem;
-  transform: none;
-  z-index: 2;
-}
-
-/* ② 右の列の札（CPU＆フレンドリー／物語チュートリアル）。絵を左、題を右。 */
-body.ui-v2 .home-screen-tile.is-card {
-  flex: 1;
-  min-height: 8rem; /* 「はじめの一歩」が出ている時に潰れすぎないように */
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 1.2rem;
-  padding: 1.4rem 1.6rem;
-  text-align: left;
-}
-body.ui-v2 .home-screen-tile.is-card .home-screen-tile-icon-img {
-  width: 6.5rem;
-  height: 6.5rem;
-}
-body.ui-v2 .home-screen-tile.is-card .home-screen-tile-label {
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.25;
-  text-align: left;
-}
-
-/* ③ 横長の札（ショップ）。 */
-body.ui-v2 .home-screen-tile.is-wide {
-  flex: none;
-  flex-direction: row;
-  align-items: center;
-  gap: 1.1rem;
-  padding: 0.9rem 1.5rem;
-}
-body.ui-v2 .home-screen-tile.is-wide .home-screen-tile-icon-img {
-  width: 4.4rem;
-  height: 4.4rem;
-}
-body.ui-v2 .home-screen-tile.is-wide .home-screen-tile-label {
-  font-size: 1.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-align: left;
-}
-
 /* ④ はじめての人の「次にやること」。在る時だけ右の列の上に入る。 */
 body.ui-v2 #home-first-step.is-v2 {
   /* 🔴🔴【続き876】**`static` にしてはいけない。** 中の「✕」は `position: absolute` なので、
@@ -671,29 +469,6 @@ body.ui-v2 #home-v2-rail .home-screen-tile-icon.is-v2-icon {
   width: 3.1rem;
   height: 3.1rem;
 }
-body.ui-v2 .home-screen-tile.is-card .home-screen-tile-icon.is-v2-icon {
-  width: 6rem;
-  height: 6rem;
-  flex: none;
-}
-body.ui-v2 .home-screen-tile.is-wide .home-screen-tile-icon.is-v2-icon {
-  width: 3.6rem;
-  height: 3.6rem;
-  flex: none;
-}
-/* 主役の札は、絵を大きく薄く敷いて「地模様」にする。 */
-body.ui-v2 .home-screen-tile.is-hero .home-screen-tile-icon.is-v2-icon {
-  position: absolute;
-  right: 4rem;
-  top: 46%;
-  transform: translateY(-50%);
-  width: 17rem;
-  height: 17rem;
-  opacity: 0.2;
-}
-body.ui-v2 .home-screen-tile.is-hero .home-screen-tile-icon.is-v2-icon svg {
-  stroke-width: 0.9;
-}
 
 /* ② 左の列の天の印。七色の点（押せるものではない）。 */
 body.ui-v2 #home-v2-rail-mark {
@@ -711,38 +486,6 @@ body.ui-v2 .home-v2-rail-dot {
   height: 0.5rem;
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(36, 31, 26, 0.12);
-}
-
-/* ③ 🔴【ユーザー指摘「文字とランクバッチが被ってます」】
-   ランクの表示は縦に長い（「あなたのランク」＋バッジ＋段位名）ので、左下から積むと
-   **上の英字の肩書き（RANKED MATCH）まで届いて重なっていた**（報告の画像で確認）。
-   ⇒ **右上へ置き直す**（肩書きは左上、題は左下、絵は中央＝どれとも当たらない）。
-   ⚠ 大きさも抑える（元のバッジは管理者モードの位置調整を持っているので、親を縮める形にする）。 */
-body.ui-v2 #home-screen-rank.is-v2-hero {
-  position: absolute;
-  left: auto;
-  right: 1.6rem;
-  top: 1.4rem;
-  bottom: auto;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  transform: scale(0.82);
-  transform-origin: top right;
-  z-index: 2;
-}
-body.ui-v2 #home-screen-rank.is-v2-hero .home-rank-label,
-body.ui-v2 #home-screen-rank.is-v2-hero .home-rank-name {
-  text-shadow: none;
-  color: var(--v2-ink, #241f1a);
-}
-body.ui-v2 #home-screen-rank.is-v2-hero .home-rank-label {
-  font-size: 1.2rem;
-  letter-spacing: 0.12em;
-  color: var(--v2-gold-deep, #8a6729);
-}
-body.ui-v2 #home-screen-rank.is-v2-hero .home-rank-name {
-  font-size: 1.5rem;
 }
 
 /* ═══════════ 【2026-11-14・続き705】図鑑・ショップ・マイデッキ・マイページ・ランキング ═══════════
@@ -817,6 +560,122 @@ body.ui-v2 #profile-page-title::before,
 body.ui-v2 #ranking-page-title::before {
   flex: 0 0 100%;
 }
+
+/* ═══════════ 【2026-12-27・続き1198】ホーム: 7つのキューブがそのまま入口 ═══════════
+   ユーザーが選んだ案C。組み立ては src/home-cubes.js（景色とキューブ）と home-screen.js の buildHomeV2（左の列・段位・札）。
+   🔴 景色は1枚の絵で、キューブ・光・文字は別の部品（ゲームの背景が増えても絵を差し替えるだけにする）。
+   🔴 この画面は明るいテーマでも暗い地のまま（景色の上に文字が載る）。文字色は必ずここで決める。
+   ⚠ 寸法はステージ（1600x900＝100rem x 56.25rem）基準。読ませる文字は 1.6rem 以上（スマホの実画面で11px）。 */
+body.ui-v2 #home-screen.is-cubes { background: #0b0c10; color: #f3ead6; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+body.ui-v2 #home-screen.is-cubes::before, body.ui-v2 #home-screen.is-cubes::after { display: none; }
+#home-cubes { position: absolute; inset: 0; overflow: hidden; transform-origin: var(--dive-x, 50%) var(--dive-y, 50%); }
+.home-cubes-scene { position: absolute; inset: 0; background: center / cover no-repeat; }
+#home-cubes.needs-floor-light .home-cubes-scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 50%, rgba(8, 9, 13, 0.35), rgba(8, 9, 13, 0.86)); }
+
+body.ui-v2 #home-cubes .home-screen-tile.is-cube {
+  position: absolute; left: var(--x); top: var(--y); width: var(--size); height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); padding: 0; gap: 0; display: block; overflow: visible;
+  background: none; border: none; box-shadow: none; color: #fff; filter: none; transform: none; transition: none; font-family: inherit;
+}
+.home-cubes-beams { position: absolute; inset: 0; pointer-events: none; }
+.home-cube-beam { position: absolute; left: var(--x); top: 0; width: calc(var(--size) * 0.44); height: var(--y); margin-left: calc(var(--size) * -0.22); transform-origin: 50% 0; opacity: 0.7;
+  background: linear-gradient(90deg, transparent, var(--c-soft) 26%, var(--c-deep) 43%, #fff 48.5% 51.5%, var(--c-deep) 57%, var(--c-soft) 74%, transparent); transition: opacity 0.25s; }
+.home-cube-beam.is-lit { opacity: 1; }
+.home-cube-floor { position: absolute; left: 50%; top: calc(50% + var(--floor)); width: calc(var(--size) * 1.7); height: calc(var(--size) * 0.5); transform: translate(-50%, -50%); pointer-events: none; opacity: 0.35;
+  background: radial-gradient(closest-side, var(--c), transparent); transition: opacity 0.25s; }
+#home-cubes.needs-floor-light .home-cube-floor { opacity: 0.8; }
+#home-cubes.needs-floor-light .home-cube-floor::after { content: ""; position: absolute; inset: 22% 24%; border: 2px solid var(--c); border-radius: 50%; }
+body.ui-v2 #home-cubes .home-cube-body { position: absolute; inset: 0; width: auto; height: auto; animation: home-cube-float 5.6s ease-in-out calc(var(--i) * -0.83s) infinite alternate; }
+body.ui-v2 #home-cubes .home-cube-body::after { display: none; }
+body.ui-v2 #home-cubes .home-cube-body::before { inset: -12%; z-index: 0; opacity: 0.5; filter: none; transform: none; animation: none; background: radial-gradient(closest-side, var(--c), transparent); transition: opacity 0.25s; }
+.home-cube-img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; transition: transform 0.25s ease-out; }
+@keyframes home-cube-float { from { transform: translateY(-0.28rem); } to { transform: translateY(0.28rem); } }
+
+body.ui-v2 #home-cubes .is-cube .home-screen-tile-label {
+  position: absolute; left: 50%; top: 95%; transform: translateX(-50%); width: max-content; max-width: none; margin: 0; padding: 0.35rem 2.6rem;
+  color: #fff; font-size: 1.85rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1.2; white-space: nowrap; text-shadow: 0 0 0.6rem #000, 0 0.1rem 0.2rem #000;
+  background: radial-gradient(closest-side, rgba(6, 6, 10, 0.82), rgba(6, 6, 10, 0.5) 55%, transparent);
+}
+body.ui-v2 #home-cubes .is-cube[data-tile="ranked"] .home-screen-tile-label { top: 97%; font-size: 3rem; }
+.home-cube-sub { display: block; margin-top: 0.1rem; font-size: 1.6rem; font-weight: 600; letter-spacing: 0.1em; color: #f0cf90; }
+
+/* 🔴 押せるのは「六角形の中」と「名前」だけ。札の四角い箱のままだと、隣の名前の上まで自分の物になる
+   （「CPU戦」の文字を押すとフレンドリーマッチが開いた）。 */
+body.ui-v2 #home-cubes .is-cube { pointer-events: none; }
+.home-cube-img { clip-path: polygon(50% 4%, 90% 27%, 90% 73%, 50% 96%, 10% 73%, 10% 27%); }
+body.ui-v2 #home-cubes .is-cube :is(.home-cube-img, .home-screen-tile-label, .home-screen-tile-notify-badge) { pointer-events: auto; cursor: pointer; }
+
+/* 指している物だけ明るく */
+@media (hover: hover) and (pointer: fine) {
+  .is-cube:hover .home-cube-img { transform: scale(1.06); }
+  .is-cube:hover .home-cube-floor, body.ui-v2 #home-cubes .is-cube:hover .home-cube-body::before { opacity: 1; }
+}
+#home-cubes .is-cube:focus-visible { outline: none; }
+#home-cubes .is-cube:focus-visible .home-screen-tile-label { outline: 2px solid #f0cf90; }
+.is-cube:active .home-cube-img { transform: scale(0.95); }
+
+/* 募集中・通知・近日公開の札。キューブの肩に置く */
+body.ui-v2 #home-cubes .is-cube :is(.home-screen-tile-waiting-badge, .home-screen-tile-badge) { left: 50%; right: auto; top: -4%; bottom: auto; z-index: 3; transform: translateX(-50%); animation: none; border: none; border-radius: 0; padding: 0.25rem 1rem; font-size: 1.6rem; font-weight: 700; color: #fff; background: rgba(12, 96, 48, 0.94); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 1rem rgba(34, 172, 56, 0.8); }
+body.ui-v2 #home-cubes .is-cube .home-screen-tile-notify-badge { left: 50%; right: auto; top: auto; bottom: -32%; z-index: 3; transform: translateX(-50%); white-space: nowrap; border-radius: 0; font-size: 1.6rem; color: #ffe9bd; background: rgba(10, 9, 8, 0.86); border: 1px solid rgba(232, 194, 122, 0.7); box-shadow: none; }
+
+body.ui-v2 #home-cubes .is-cube[data-tile="friendly"] .home-screen-tile-waiting-badge { top: 116%; } /* 上は CPU戦 の文字に当たる */
+
+/* 立ちのぼる粒 */
+.home-cubes-motes { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.home-cubes-motes i { position: absolute; bottom: -2rem; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(closest-side, #fff, var(--c) 30%, transparent); animation: home-mote-rise var(--d) linear var(--w) infinite; }
+@keyframes home-mote-rise { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 0.8; } 80% { opacity: 0.6; } 100% { transform: translate(1.6rem, -58rem); opacity: 0; } }
+
+/* ── 開いた時: 光が順に降りて、キューブが灯る（2回目からは短い） ── */
+#home-cubes.is-entering { --step: 0.1s; --len: 0.5s; }
+#home-cubes.is-entering-short { --step: 0.025s; --len: 0.28s; }
+#home-cubes:is(.is-entering, .is-entering-short) .home-cube-beam { animation: home-beam-in var(--len) cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * var(--step)) backwards; }
+#home-cubes:is(.is-entering, .is-entering-short) .home-cube-img { animation: home-cube-in var(--len) ease-out calc(var(--i) * var(--step) + var(--len) * 0.4) backwards; }
+#home-cubes:is(.is-entering, .is-entering-short) .home-cube-floor { animation: home-floor-in calc(var(--len) * 1.8) ease-out calc(var(--i) * var(--step) + var(--len) * 0.5) backwards; }
+@keyframes home-beam-in { from { transform: scaleY(0); opacity: 1; } }
+@keyframes home-cube-in { from { transform: scale(0.72) translateY(-1.4rem); opacity: 0; } }
+@keyframes home-floor-in { 0% { opacity: 0; } 35% { opacity: 1; } }
+
+/* ── 押した時: キューブへ吸い込まれる（0.34秒） ── */
+#home-cubes.is-diving { animation: home-dive 0.36s cubic-bezier(0.6, 0, 0.9, 0.4) forwards; pointer-events: none; }
+@keyframes home-dive { to { transform: scale(2.7); } }
+#home-screen.is-diving :is(#home-v2-rail, #home-screen-rank, #home-cubes-foot, .home-screen-tile-label) { opacity: 0; transition: opacity 0.16s; }
+.is-cube.is-chosen .home-cube-floor { opacity: 1; }
+#home-dive-flash { position: fixed; inset: 0; z-index: 9000; pointer-events: none; background: radial-gradient(circle at var(--dive-x) var(--dive-y), #fff 0, var(--c) 38%, rgba(8, 8, 12, 0.9) 100%); animation: home-dive-flash 0.85s ease-out forwards; }
+@keyframes home-dive-flash { 0% { opacity: 0; } 40% { opacity: 0.92; } 100% { opacity: 0; } }
+
+/* ── 左の列 ── */
+body.ui-v2 #home-screen.is-cubes #home-v2-rail { width: 12rem; padding: 1.6rem 0 0; gap: 1.5rem; border: none; background: radial-gradient(9rem 22rem at 5rem 14rem, rgba(6, 6, 10, 0.62), transparent); z-index: 6; }
+body.ui-v2 #home-screen.is-cubes #home-v2-rail .home-screen-tile { width: 10.4rem; color: #fff; background: none; border: 1px solid transparent; box-shadow: none; }
+body.ui-v2 #home-screen.is-cubes #home-v2-rail .home-screen-tile-label { font-size: 1.65rem; font-weight: 700; color: #fff; text-shadow: 0 0 0.5rem #000; }
+body.ui-v2 #home-screen.is-cubes .home-screen-tile-icon.is-v2-icon { color: #f0cf90; }
+body.ui-v2 #home-screen.is-cubes #home-v2-rail .home-screen-tile:hover { background: rgba(240, 207, 144, 0.12); }
+
+body.ui-v2 #home-screen.is-cubes #home-v2-rail :is(.home-screen-tile-icon::before, .home-screen-tile-icon::after) { display: none; }
+
+body.ui-v2 #home-screen.is-cubes #home-v2-rail #daily-ring { align-self: flex-start; margin-left: 1.6rem; }
+
+/* ── 右上の段位 ── */
+body.ui-v2 #home-screen.is-cubes #home-screen-rank { position: absolute; left: auto; right: 2.6rem; top: 5.2rem; bottom: auto; flex-direction: column; align-items: center; gap: 0.2rem; transform: none; z-index: 6; pointer-events: auto; padding: 0.6rem 1.4rem; background: radial-gradient(closest-side, rgba(6, 6, 10, 0.6), transparent); }
+body.ui-v2 #home-screen.is-cubes #home-screen-rank .home-rank-label { font-size: 1.6rem; color: #f0cf90; text-shadow: 0 0 0.5rem #000; }
+body.ui-v2 #home-screen.is-cubes #home-screen-rank .home-rank-name { font-size: 1.8rem; color: #fff; text-shadow: 0 0 0.5rem #000; }
+
+/* ── 下の札（続きから・次にやること・パック）。在る時だけ出る ── */
+#home-cubes-foot { position: absolute; left: 12rem; right: 12rem; bottom: 1.2rem; z-index: 6; display: flex; align-items: flex-end; justify-content: center; gap: 1.2rem; pointer-events: none; }
+#home-cubes-foot > * { pointer-events: auto; margin: 0 !important; }
+body.ui-v2 #home-cubes-foot .home-screen-tile { flex: none; flex-direction: row; align-items: center; gap: 0.8rem; padding: 0.7rem 1.6rem; color: #ffe9bd; background: rgba(10, 9, 8, 0.8); border: 1px solid rgba(232, 194, 122, 0.55); }
+body.ui-v2 #home-cubes-foot .home-screen-tile-icon.is-v2-icon { width: 2.6rem; height: 2.6rem; }
+body.ui-v2 #home-cubes-foot .home-screen-tile-label { margin: 0; color: #ffe9bd; font-size: 1.6rem; text-shadow: none; }
+body.ui-v2 #home-cubes-foot #home-first-step, body.ui-v2 #home-cubes-foot #home-resume-match { width: auto; max-width: 46rem; border-radius: 0; background: rgba(10, 9, 8, 0.88); border: 1px solid rgba(232, 194, 122, 0.6); color: #f3ead6; }
+
+/* スマホは画面ごと縮むので、札の字を大きくする */
+body.ui-v2.is-phone-device #home-first-step :is(.home-first-step-label, .home-first-step-desc) { display: none; }
+body.ui-v2.is-phone-device #home-first-step :is(.home-first-step-title, .home-first-step-go) { font-size: 1.75rem; white-space: nowrap; }
+body.ui-v2.is-phone-device #home-cubes-foot #home-first-step { padding: 0.6rem 5rem 0.6rem 1.2rem; }
+body.ui-v2.is-phone-device #home-cubes-foot #home-resume-match { width: 44rem; }
+body.ui-v2.is-phone-device #home-resume-match :is(.home-resume-label, .home-resume-who, .home-resume-state, .home-resume-go, .home-resume-more) { font-size: 1.65rem; }
+
+@media (prefers-reduced-motion: reduce) { #home-cubes, #home-cubes * { animation: none !important; } }
+#home-cubes.is-calm, #home-cubes.is-calm * { animation: none !important; }
 
 /* ═══════════ 【2026-12-27・続き1197】タイトル画面: 灰色の荒野と神殿 ═══════════
    流れ: 黒い地に HUERISE → 触る → 動画（約8秒）→ 最後の景色とロゴ → 入口のボタン。
@@ -1087,9 +946,7 @@ body.ui-v2 #home-screen-cf .home-screen-cf-main,
 body.ui-v2 .home-screen-tile-label,
 body.ui-v2 [class$="-modal-title"],
 body.ui-v2 .options-menu-section-title,
-body.ui-v2 .ranking-page-column-heading,
-body.ui-v2 #home-v2-title,
-body.ui-v2 #home-v2-subtitle {
+body.ui-v2 .ranking-page-column-heading {
   text-wrap: balance;
 }
 
@@ -2656,9 +2513,6 @@ body.ui-v2 .season-reward-rankname {
      style.css 側で `#home-screen` に足した余白は**打ち消される**（教訓9 の家族）。
      ⇒ タイルが実際に入っている箱（#home-v2-main）の下の余白を広げる。
    ⚠ 変数は style.css で定義（is-phone-device の中だけ＝**PC は1pxも変わらない**）。 */
-body.ui-v2.is-phone-device #home-v2-main {
-  padding-bottom: calc(1.8rem + var(--so7-tap-safe-bottom, 0px));
-}
 /* 既定の見た目（?ui=0）のホームも同じ理由で広げる。 */
 body:not(.ui-v2).is-phone-device #home-screen-grid {
   padding-bottom: var(--so7-tap-safe-bottom, 0px);

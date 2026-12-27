@@ -52,6 +52,8 @@ const UI = {
     "home.tile.news": "お知らせ／更新情報",
     // 【2026-11-14・続き704】試作の左の列は幅が狭い（スマホで実画面43px）。長い名前は
     //   入らないので、**列の中だけ**短い名前を使う（行き先は同じ）。
+    "home.cube.ranked": "フリーマッチ",
+    "home.cube.rankedSub": "ランク戦",
     "home.rail.mypage": "マイページ",
     "home.rail.codex": "図鑑",
     "home.rail.ranking": "ランキング",
@@ -2965,6 +2967,8 @@ const UI = {
     "home.tile.mypage": "My Page / Deck Editor",
     "home.tile.codex": "Codex / Rulebook",
     "home.tile.news": "News / Updates",
+    "home.cube.ranked": "Free Match",
+    "home.cube.rankedSub": "Ranked",
     "home.rail.mypage": "My Page",
     "home.rail.codex": "Codex",
     "home.rail.ranking": "Ranks",

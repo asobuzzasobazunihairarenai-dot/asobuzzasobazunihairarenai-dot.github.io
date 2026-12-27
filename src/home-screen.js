@@ -60,6 +60,9 @@ import { isMyStackEnabled } from "./my-stack.js"; // 切り替えは使うカー
 import { isUiV2 } from "./ui-v2.js"; // 【2026-11-14】試作のレイアウト（?ui=v2 の時だけ使う）
 // 【続き733】デイリーチャレンジ／ウィークリーの「7色のリング」（ユーザー要望）。
 import { buildDailyRing } from "./daily-ring.js";
+import { buildHomeCubes } from "./home-cubes.js"; // 【続き1198】7つのキューブの景色
+import { getHomeScene } from "./background.js";
+import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { buildRankShowcase } from "./rank-showcase.js";
 import { showRankExplanationModal } from "./rank-explain.js";
 // チュートリアルCPU戦（台本化された練習試合）。完全ローカル機能。
@@ -135,7 +138,7 @@ let toastTimer = null;
 // ファイルだった（他の画像は既にWebP化済みで、これだけPNGのまま残っていた）。元のPNGは
 // 利用者の端末に古いCSSがキャッシュされている場合に備えて assets/ に残してある。
 const homeBgPreload = new Image();
-homeBgPreload.src = "assets/home-bg.webp";
+homeBgPreload.src = isUiV2() ? getHomeScene().path : "assets/home-bg.webp";
 // 🔴【続き755・墜落の追跡】**先読みは一度ホームが出たら手放す。**
 //    この絵は 1672x941 ＝ decode 後 **6.0MB**。画像のメモリはファイル容量（230KB）ではなく
 //    **幅×高さ×4バイト**で効く（#223）。しかも `new Image()` は DOM に入っていないので
@@ -149,7 +152,7 @@ let 先読みを手放したか = false;
 // 抱えている間は計器に名乗る（どの計器にも写らない量だったので＝crash-blackbox の
 // registerHeldImage のコメント参照）。MB は tools/check-held-images.mjs が実寸と照合する。
 void import("./crash-blackbox.js")
-  .then((m) => m.registerHeldImage("home-bg-preload", "assets/home-bg.webp", 6.0))
+  .then((m) => (isUiV2() ? m.registerHeldImage("home-bg-preload", "assets/home/wasteland.webp", 5.5) : m.registerHeldImage("home-bg-preload", "assets/home-bg.webp", 6.0)))
   .catch(() => {});
 function releaseHomeBgPreload() {
   if (先読みを手放したか) return;
@@ -940,26 +943,6 @@ function openMatchChoiceModal(opts = {}) {
   matchChoiceEl = back;
 }
 
-// ═══════════ 【2026-11-14・続き704】試作のレイアウトをホーム画面へ（?ui=v2 の時だけ）═══════════
-// ユーザーの問い「以前描画提案してくれたやつとほぼ同じようにできる？今は既存のレイアウトありきで
-// 雰囲気を変えてるだけだよね？？」→ そのとおりだったので、**組み立てから変える**。
-//
-// 🔴 **既定の画面は1行も変えない。** `isUiV2()` の時だけこちらを組み立て、
-//   v2 に決まったら古い方を消す（ユーザーと合意した段取り）。
-//
-// 試作（project/Main.dc.html）との対応:
-//   ・左に縦のアイコン列（試作 104px）→ **112px**（指で押せる方へ少し広げた）
-//   ・上に見出しの行（英字の肩書き＋「ホーム」＋右に告知）
-//   ・本体は2列（左＝ランク戦の大きな札／右＝遊ぶ入口の札）
-//
-// ⚠ **試作に在って、このアプリに無いもの**: 「パックを開ける」。タイルが無いので置かない
-//   （中身の無い札を並べるより、在る8つを意味のある場所へ割り振る）。
-// ⚠ **行き先は重複させない。** 左の列＝マイページ・図鑑・ランキング・お知らせ（見る所）、
-//   本体＝ランク戦・CPU＆フレンドリー・物語チュートリアル・ショップ（遊ぶ・買う所）。
-//   試作どおり左の列は**本当に押せる道**で、飾りではない。
-// 🔴 **文字の大きさは試作の値をそのまま使えない。** ステージ(1600x900)は画面に合わせて
-//   縮むので、スマホ横（932x430）では倍率 0.478 ＝ 試作の 12px は**実画面 5.7px**。
-//   ⇒ 読ませたい文字は **25px（1.56rem）以上**にしてある。英字の肩書きは飾りなので小さめ。
 // 🔴【2026-11-14・続き705】v2 専用の線画アイコン（ユーザー判断「ホーム画面の既存の
 //   メニューアイコンも流用しなくていいよ！」）。
 //   既定のアイコンは**水彩の絵**で、試作のアイボリー＋金の線画とは別の世界のもの。
@@ -1013,148 +996,90 @@ function applyV2Icon(el, key) {
   host.classList.add("is-v2-icon");
 }
 
+// ═══════════ 【2026-12-27・続き1198】ホーム: 7つのキューブがそのまま入口 ═══════════
+// ユーザー決定「C案の、方向性でいきましょう！」。続き704 の2列の札の並びをやめ、荒野の台に浮く
+// 7色のキューブを入口にした（景色・キューブ・動きは home-cubes.js）。ここは漏れなく置く係:
+//   ・7つのキューブ … ランク戦／フレンドリー／CPU戦／図鑑／ショップ／物語／詰め7（遊ぶ・見る・買う）
+//   ・左の列 … マイページ・ランキング・お知らせ。その上にデイリーの輪（管理者だけ＝パックを売り出すまで）
+//   ・右上 … いまの段位
+//   ・下 … 「続きから」「次にやること」「パックを開ける」。在る時だけ出る
+// 🔴 行き先を足す時は、TILES に書いただけでは出ない。home-cubes.js の キューブの並び か、下の一覧に足す。
 function buildHomeV2(overlayEl, parts) {
+  overlayEl.classList.add("is-cubes");
   const tileByKey = new Map();
   for (const tile of 出すタイル()) tileByKey.set(tile.key, tile);
-  const 作る = (key) => {
+  const 作る = (key, 絵なし = true) => {
     const tile = tileByKey.get(key);
-    return tile ? buildTile(tile) : null;
+    return tile ? buildTile(tile, 絵なし) : null;
   };
+  // 文字の短い名前が在る物はそちら（キューブの下・列の中は幅が狭い）。
+  const 短い名 = { mypage: "home.rail.mypage", ranking: "home.rail.ranking", news: "home.rail.news", codex: "home.rail.codex", ranked: "home.cube.ranked" };
+  const 名 = (key) => t(短い名[key] || "home.tile." + key);
 
-  // ── 左の縦のアイコン列（見る所へ行く道）
+  buildHomeCubes(overlayEl, {
+    札を作る: 作る,
+    名,
+    添え書き: (key) => (key === "ranked" ? t("home.cube.rankedSub") : ""),
+    景色: getHomeScene().path,
+    床の光を足す: !getHomeScene().litFloor,
+    静か: isFlatten2dMode() || prefersReducedMotion(),
+  });
+
   const rail = document.createElement("div");
   rail.id = "home-v2-rail";
-  // 🔴【ユーザーの問い「添付１のこれは何？」】ここには試作にならってロゴの印を置いていたが、
-  //   "S:7" という略号は**何のことか分からない**という指摘。⇒ このゲームそのものの印＝
-  //   **七色の点**に替えた（押せるものではなく、列の天を締めるだけの飾り）。
-  const mark = document.createElement("div");
-  mark.id = "home-v2-rail-mark";
-  for (const c of ["red", "orange", "yellow", "green", "blue", "pink", "purple"]) {
-    const dot = document.createElement("span");
-    dot.className = "home-v2-rail-dot";
-    dot.style.background = "var(--color-" + c + ")";
-    mark.appendChild(dot);
-  }
-  rail.appendChild(mark);
-  for (const key of ["mypage", "codex", "ranking", "news"]) {
-    const el = 作る(key);
-    if (el) {
-      el.classList.add("is-rail");
-      applyV2Icon(el, key);
-      // 🔴 列の幅は狭い（実測でスマホは実画面47px）。「マイページ／マイデッキ編集」のような
-      //   長い名前は入らないので、**列の中だけ短い名前**にする（押した先は同じ）。
-      const lab = el.querySelector(".home-screen-tile-label");
-      if (lab) lab.textContent = t("home.rail." + key);
-      rail.appendChild(el);
-    }
-  }
-  overlayEl.appendChild(rail);
-
-  const main = document.createElement("div");
-  main.id = "home-v2-main";
-  overlayEl.appendChild(main);
-
-  // ── 見出しの行（英字の肩書き＋「ホーム」＋右に告知）
-  const header = document.createElement("div");
-  header.id = "home-v2-header";
-  const headLeft = document.createElement("div");
-  const eyebrow = document.createElement("div");
-  eyebrow.className = "home-v2-eyebrow";
-  eyebrow.textContent = "HOME";
-  const h1 = document.createElement("div");
-  h1.id = "home-v2-title";
-  h1.textContent = "7 SHADES OF S:EVEN";
-  const sub = document.createElement("div");
-  sub.id = "home-v2-subtitle";
-  sub.textContent = t("home.subtitle");
-  headLeft.append(eyebrow, h1, sub);
-  header.appendChild(headLeft);
-  // 🔴【続き733】7色のリング（デイリーチャレンジ／ウィークリー）。
-  //   ⚠ **パックと同じ扱い**（管理者 かつ v2）。ここは v2 の組み立ての中なので v2 は自明、
-  //     管理者かどうかだけ見る。普段は小さな輪だけ＝「スマートな表示」（ユーザー要望）。
+  // 🔴【続き733】7色のリング（デイリー／ウィークリー）。⚠ **パックと同じ扱い**（管理者だけ）。
+  let 輪 = null;
   if (isAdminUser()) {
     try {
-      const ring = buildDailyRing();
-      ring.classList.add("is-v2-header");
-      header.appendChild(ring);
+      輪 = buildDailyRing();
     } catch (err) {
       console.error("daily ring failed", err);
     }
   }
-  // クラウドファンディングの帯は、試作の「右の札」の位置へ（期限を過ぎたら parts.cf が null）。
-  if (parts.cf) {
-    parts.cf.classList.add("is-v2-header");
-    header.appendChild(parts.cf);
+  if (輪) {
+    rail.classList.add("has-ring");
+    rail.appendChild(輪);
   }
-  main.appendChild(header);
+  for (const key of ["mypage", "ranking", "news"]) {
+    const el = 作る(key);
+    if (!el) continue;
+    el.classList.add("is-rail");
+    applyV2Icon(el, key);
+    const lab = el.querySelector(".home-screen-tile-label");
+    if (lab) lab.textContent = 名(key);
+    rail.appendChild(el);
+  }
+  overlayEl.appendChild(rail);
+  overlayEl.appendChild(parts.rankArea);
 
-  const body = document.createElement("div");
-  body.id = "home-v2-body";
-  main.appendChild(body);
-
-  // ── 左の列：ランク戦を主役に
-  const colL = document.createElement("div");
-  colL.className = "home-v2-col";
-  const hero = document.createElement("div");
-  hero.id = "home-v2-hero";
-  const heroTile = 作る("ranked");
-  if (heroTile) {
-    heroTile.classList.add("is-hero");
-    applyV2Icon(heroTile, "ranked");
-    hero.appendChild(heroTile);
-  }
-  // 現ランク表示は、試作のヒーローの中の「次のランクまで」の位置へ入れる。
-  parts.rankArea.classList.add("is-v2-hero");
-  hero.appendChild(parts.rankArea);
-  colL.appendChild(hero);
-  const shopTile = 作る("shop");
-  if (shopTile) {
-    shopTile.classList.add("is-wide");
-    applyV2Icon(shopTile, "shop");
-    colL.appendChild(shopTile);
-  }
-  // 🔴【#1034】ユーザー案「**ホームのパックを開けるを、ホームの左側のお知らせとかある
-  //   ところに引っ越して、スクロール不要にした方が良くない？**」。
-  //   数えた事実: 「パックを開ける」は右の列の**5番目**（続きから・はじめての人の案内が
-  //   出ている時はさらに下）で、画面に収まらず**スクロールしないと出てこなかった**。
-  //   ⇒ 左の列のショップの下へ。買う所（ショップ）と開ける所が隣り合うので筋も通る。
-  //   ⚠ 右の列の一覧からは**外す**（両方に出すと2つ並ぶ）。
-  const packsTile = 作る("packs");
-  if (packsTile) {
-    packsTile.classList.add("is-wide");
-    applyV2Icon(packsTile, "packs");
-    colL.appendChild(packsTile);
-  }
-  body.appendChild(colL);
-
-  // ── 右の列：遊ぶ入口
-  const colR = document.createElement("div");
-  colR.className = "home-v2-col is-right";
-  // はじめての人の「次にやること」は、在る時だけ右の列のいちばん上へ。
-  // 🔴【続き756】「続きから」は**いちばん上**に置く（押してほしい物が一番先に見える）。
-  if (parts.resumeCard) colR.appendChild(parts.resumeCard);
+  // 🔴【続き756】「続きから」は**いちばん先**（押してほしい物）。中身は通信の後で入り、無ければ何も出ない。
+  const 下 = document.createElement("div");
+  下.id = "home-cubes-foot";
+  if (parts.resumeCard) 下.appendChild(parts.resumeCard);
   if (parts.firstStep) {
     parts.firstStep.classList.add("is-v2");
-    colR.appendChild(parts.firstStep);
+    下.appendChild(parts.firstStep);
   }
-  // 【#647】CPU戦とフレンドリーマッチは分かれたので、右の列は3つ並ぶ。
-  // 【続き726】管理者だけ「パックを開ける」が4つ目として加わる（作る() が null を返すので
-  //   管理者でなければ**この行は何も足さない**）。
-  // 🔴【続き1097】並べ方は**この鍵の一覧**で決まる。TILES に足しただけでは画面に出ない
-  //   （実際に1度それで出なかった）。詰め7シェイズは「ひとりで遊ぶもの」なので CPU戦の次。
-  // ⚠【#1034】"packs" はここから外し、**左の列**（ショップの下）へ移した。
-  for (const key of ["cpu", "puzzle", "friendly", "tutorial"]) {
-    const el = 作る(key);
-    if (el) {
-      el.classList.add("is-card");
-      applyV2Icon(el, key);
-      colR.appendChild(el);
-    }
+  if (parts.cf) 下.appendChild(parts.cf);
+  // 【#1034】「パックを開ける」はスクロールせずに見える所へ（管理者だけ）。
+  const 袋 = 作る("packs");
+  if (袋) {
+    applyV2Icon(袋, "shop");
+    下.appendChild(袋);
   }
-  body.appendChild(colR);
+  overlayEl.appendChild(下);
 }
 
-function buildTile(tile) {
+function prefersReducedMotion() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (err) {
+    return false;
+  }
+}
+
+// 絵なし: 新しいホームでは絵をキューブか線画に差し替えるので、水彩の絵を取りに行かない。
+function buildTile(tile, 絵なし = false) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = tile.status === "ready" ? "home-screen-tile" : "home-screen-tile is-soon";
@@ -1164,7 +1089,9 @@ function buildTile(tile) {
 
   const iconEl = document.createElement("div");
   iconEl.className = "home-screen-tile-icon";
-  if (tile.image) {
+  if (絵なし) {
+    // 呼んだ側が入れる
+  } else if (tile.image) {
     // ユーザー作成のアイコン画像をそのまま表示（枠なし）。読み込み失敗時は絵文字へフォールバック。
     const img = document.createElement("img");
     img.src = tile.image;
