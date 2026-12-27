@@ -18,7 +18,7 @@ const 一度に出す回数 = 14;
 // 書いていない古い回だけ、言葉から見当をつける（600件を手で分けていないので、外れることがある）。
 function 見当をつける(文) {
   if (/不具合|バグ|直しました|修正しました/.test(文)) return "fix";
-  if (/贈り物|お贈り|お礼に|もらえ|記念日|キャンペーン/.test(文)) return "gift";
+  // 🔴 「プレゼント」は見当をつけない。運営がカードやスキンを贈る回だけ、kinds に gift と書く（ユーザー判断）。
   if (/追加しました|できるように|選べる|遊べ|対応しました|CPU|効果が|ルール/.test(文)) return "play";
   if (/演出|見た目|見やす|読みやす|見え|絵|音|曲|光|画面|景色|背景|大きく|アイコン|デザイン|映像|色|文字|描き/.test(文)) return "look";
   return "play";
@@ -167,7 +167,7 @@ export function openNewsWorld({ admin = false } = {}) {
     }
     if (次 >= CHANGELOG.length && !紙.firstChild) {
       const 空 = 箱("nw-note");
-      空.textContent = t("chg.empty");
+      空.textContent = t(選 === "gift" ? "news.noGift" : "chg.empty");
       紙.appendChild(空);
     }
   };

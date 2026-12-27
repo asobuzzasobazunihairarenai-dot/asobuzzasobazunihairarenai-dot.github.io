@@ -275,3 +275,81 @@ export async function fetchPlayerRank(playerId, category = "winRate") {
   if (!found) return null;
   return { rank: found.rank, totalRanked: ranked.length, ...found.stats };
 }
+
+// 【続き1207】自分が入っている対戦だけを、新しい順に取ってくる（src/match-history.js）。
+// 🔴 しぼるのはサーバーの側。人の対戦を手元に取ってから隠すのではない（ユーザー判断 2026-12-27）。
+// 未ログイン・戦績システムと未連携なら null。
+const 一度に取る数 = 1000; // Supabase が1回に返す上限
+export async function fetchMyMatches() {
+  if (!client) return null;
+  const { data: authData } = await client.auth.getUser();
+  const uid = authData?.user?.id;
+  if (!uid) return null;
+  const { data: me, error: meError } = await client
+    .from("players")
+    .select("id, seed_matches_count")
+    .eq("user_id", uid)
+    .maybeSingle();
+  if (meError) throw meError;
+  if (!me) return null;
+
+  const rows = [];
+  for (;;) {
+    const { data, error } = await client
+      .from("matches")
+      .select("id, date, members, winner_id, guest_names, duration_minutes, proof_image_url, feedback, created_at")
+      .eq("status", "approved")
+      .contains("members", [me.id])
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(rows.length, rows.length + 一度に取る数 - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < 一度に取る数) break;
+  }
+
+  const ids = [...new Set(rows.flatMap((m) => m.members || []))].filter((id) => id !== me.id);
+  const byId = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await client.from("players").select("id, name, avatar_url").in("id", ids.slice(i, i + 100));
+    if (error) throw error;
+    for (const p of data ?? []) byId.set(p.id, p);
+  }
+  return {
+    seedCount: me.seed_matches_count || 0,
+    matches: rows.map((m) => ({
+      id: m.id,
+      date: m.date,
+      won: m.winner_id === me.id,
+      winnerId: m.winner_id,
+      others: (m.members || [])
+        .filter((id) => id !== me.id)
+        .map((id) => ({ id, name: byId.get(id)?.name ?? null, avatarUrl: byId.get(id)?.avatar_url ?? null })),
+      guests: m.guest_names || [],
+      minutes: m.duration_minutes || null,
+      imageUrl: m.proof_image_url || null,
+      feedback: (m.feedback || "").trim(),
+    })),
+  };
+}
+
+// 1戦ぶんのコメント（開いた時に読む）。
+export async function fetchMatchComments(matchId) {
+  if (!client || !matchId) return [];
+  const { data, error } = await client
+    .from("match_feedback_replies")
+    .select("player_id, comment, created_at")
+    .eq("match_id", matchId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  const ids = [...new Set((data ?? []).map((r) => r.player_id).filter(Boolean))];
+  const names = new Map();
+  if (ids.length) {
+    const { data: ps, error: pError } = await client.from("players").select("id, name").in("id", ids);
+    if (pError) throw pError;
+    for (const p of ps ?? []) names.set(p.id, p.name);
+  }
+  return (data ?? [])
+    .filter((r) => (r.comment || "").trim())
+    .map((r) => ({ name: names.get(r.player_id) ?? t("vsr.someone"), text: r.comment.trim() }));
+}

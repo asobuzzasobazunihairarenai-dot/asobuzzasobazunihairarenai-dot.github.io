@@ -57,6 +57,9 @@ export const CHANGELOG = [
   {
     date: "2026-12-27",
     summary: [
+      "マイページから、自分の対戦の記録を見られるようになりました",
+      "称号が、広いページになりました。取り方も読めます",
+      "ホームや各ページから開く窓が、荒野の景色に合う色になりました",
       "フレンドリーマッチが、広い1画面になりました",
       "お知らせを、種類ごとに見られるようになりました",
       "図鑑が、荒野の景色になりました",
@@ -65,6 +68,9 @@ export const CHANGELOG = [
       "ランキングが、荒野の石の表彰台になりました",
       "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
     summaryEn: [
+      "You can now look back at your own matches from My Page",
+      "Titles now have a full page that shows how to earn each one",
+      "Windows opened from Home and other pages now match the wasteland",
       "Friendly Match now fills the whole screen",
       "You can now view news by type",
       "The codex now sits in the wasteland",
@@ -72,8 +78,11 @@ export const CHANGELOG = [
       "My Page is now your own room",
       "Rankings now stand on a stone podium in the wasteland",
       "CPU ranks are now a staircase of stone pillars","The Story Tutorial has been rebuilt: you move your piece from the very first moment", "Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
-    kinds: ["look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
+    kinds: ["play", "look", "look", "look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
     items: [
+      "マイページの「対戦の記録」を押すと、あなたが遊んだオンライン対戦が新しい順に並びます。左で相手を選ぶと、その人との対戦だけを見られます。1戦を押すと、終わった時の盤面とみんなのコメントが開きます。ランキングで名前を押しても、その人とあなたの対戦を見られます。",
+      "マイページの称号を押すと、広いページで全部の称号を見られます。まだ取っていない称号は、取り方と、あとどれくらいかが分かります。",
+      "駒スキンやアバターを選ぶ窓、確認の窓などを、荒野の景色に合う暗い色にそろえました。",
       "フレンドリーマッチの画面を、ホームと同じ荒野の景色に作り直しました。左で部屋を作り、右で参加できる部屋を選びます。下には観戦できる対局が並びます。",
       "お知らせの左に「すべて・新しい遊び・見た目と演出・プレゼント・不具合の直し」の札がつきました。押すと、その種類だけが並びます。気になる見出しを押すと、くわしい説明が開きます。",
       "図鑑の左にカード一覧、右に動画・基本ルール・用語集・よくある質問が並びます。字も大きくしました。",
@@ -87,6 +96,9 @@ export const CHANGELOG = [
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "Tap Match history on My Page to see the online matches you played, newest first. Pick someone on the left to see only your matches with them. Tap a match to see the final board and everyone’s comments. Tapping a name in Rankings also shows your matches with that player.",
+      "Tap your title on My Page to see every title on a full page. For the ones you have not earned yet, you can see how to earn them and how close you are.",
+      "Windows for choosing piece skins and avatars, confirmations and more now use dark colors that match the wasteland.",
       "Friendly Match now shares the wasteland scene with the home screen. Create a room on the left, pick a room to join on the right, and find matches to watch below.",
       "News now has tabs on the left: All, New to play, Look & effects, Gifts and Fixes. Pick one to see only that type, and tap a headline to read more.",
       "The codex now shows the card list on the left, and videos, basic rules, the glossary and FAQ on the right, in larger text.",
@@ -100,11 +112,17 @@ export const CHANGELOG = [
       "The title screen has been rebuilt. Touch the HUERISE screen and a short film flies you to a temple in a wasteland that has lost its colour, where seven lights come down and become the logo. Touch again to skip it. The story text that used to play every time can now be read whenever you like from Story on the title screen",
     ],
     fixes: [
+      "ホームで、デイリーチャレンジの窓が画面の外へ見切れていたのを直しました",
+      "マイページの「詳しく」で、文字が画面の外へはみ出すことがあったのを直しました",
+      "窓の文字が薄くて読めないことがあったのを直しました",
       "スマホで、オープニングの映像に音が付いていなかったのを直しました",
       "ホームの曲が途中から始まっていたのを、曲の出だしから流れるようにしました",
       "「ゴメンナサイッ！」で奪うカードを選ぶ時、説明がロックエリアに重なって選びづらかったのを直しました",
     ],
     fixesEn: [
+      "The daily challenge window on Home no longer runs off the screen",
+      "Text under Details on My Page no longer runs off the screen",
+      "Fixed window text that was too faint to read",
       "Fixed the opening movie playing without sound on phones",
       "The Home music now starts from the beginning of the song instead of partway through",
       "When choosing a locked card to take with So Sorry!, the message no longer covers the Lock Area",

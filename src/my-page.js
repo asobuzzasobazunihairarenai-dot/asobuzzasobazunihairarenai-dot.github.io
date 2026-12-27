@@ -7,6 +7,7 @@ import { getCurrentUser, getSelfSeat, syncMyStatsProfile, getSelfRank, fetchMyTi
 import { setIconLabel, iconSvg } from "./ui-icons.js";
 import { getPendingPlaySeconds } from "./play-time.js"; // 【続き1073】まだ送っていないぶん
 import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 // ランク戦の現ランク（フェーズ4/6）。戦績システムの順位とは別物のランク戦専用のランク。
 import { rankName } from "./rank-badge.js";
@@ -266,6 +267,21 @@ function 残りを畳む(statsGroup) {
   });
   書く();
   statsGroup.appendChild(b);
+
+  // 【続き1207】自分の対戦の記録（押された時に読む）
+  const 記録 = document.createElement("button");
+  記録.type = "button";
+  記録.className = "my-page-stats-more my-page-history-btn";
+  記録.textContent = t("mypage.history");
+  記録.addEventListener("click", async () => {
+    try {
+      const { openMatchHistory } = await import("./match-history.js");
+      await openMatchHistory(statsGroup.closest("#profile-page"));
+    } catch (err) {
+      console.error("match history load failed", err);
+    }
+  });
+  statsGroup.appendChild(記録);
 }
 
 function buildStatRow(label, value) {
@@ -458,7 +474,7 @@ export async function renderMyPageBody(body, close) {
   // thumbSrcFn: 今選択中のアイテムの画像パス（無し/取得不可なら null → 「なし」表示）。
   addCosmetic(t("mypage.L380"), () => openPieceSkinPicker(), () => getSkinImagePath(getMyPieceColor() || "red"));
   addCosmetic(t("mypage.L381"), () => openCardBackSkinPicker(), () => backImagePath("normal", getCardBackSetIndex()));
-  addCosmetic(t("mypage.L382"), () => openPlaymatPicker(), () => getSelectedPlaymatPath());
+  addCosmetic(t(isUiV2() && body.closest("#profile-page") ? "mypage.matShort" : "mypage.L382"), () => openPlaymatPicker(), () => getSelectedPlaymatPath());
   addCosmetic(t("mypage.L383"), () => openBackgroundPicker(), () => getSelectedBackgroundPath());
   addCosmetic(t("mypage.L384"), () => openPetPicker(), () => {
     const o = PET_OPTIONS[getSelectedPetIndex()];
@@ -610,7 +626,8 @@ export async function renderMyPageBody(body, close) {
   // 元は「引数を取る関数」だったのに `const rankText = rank ? ... : ...` という**即値**に化け、
   // さらに存在しない `addRow()` が生成されていた。結果、この関数がここで例外を投げて
   // 実績（対戦数・勝利数・勝率・順位・登録年月日）が丸ごと出なくなっていた。
-  const rankText = (rank) => (rank ? t("mypage.rankOf", { rank, total: profile.totalRankedPlayers }) : t("mypage.L485"));
+  const 部屋 = isUiV2() && body.closest("#profile-page"); // 横に3つ並ぶので、長い文は押し出す（#1101）
+  const rankText = (rank) => (rank ? t("mypage.rankOf", { rank, total: profile.totalRankedPlayers }) : t(部屋 ? "mypage.notRanked" : "mypage.L485"));
   statsGroup.appendChild(主な数字(buildStatRow(t("mypage.L486"), t("mypage.matchesN", { n: profile.matchesCount }))));
   statsGroup.appendChild(主な数字(buildStatRow(t("mypage.L487"), t("mypage.winsN", { n: profile.winsCount }))));
   statsGroup.appendChild(主な数字(buildStatRow(t("mypage.L488"), `${profile.winRate}%`)));
@@ -648,6 +665,8 @@ async function refreshFavoriteTitleLabel(el) {
 // 称号コレクションのモーダル（続き317、ユーザー要望「名前の上を称号にして、クリックすると
 // 称号モーダルが出るように」）。中身は renderTitleCollection をそのまま流用する。
 function openTitleCollectionModal(favTitleEl) {
+  const 部屋 = favTitleEl.closest("#profile-page");
+  if (isUiV2() && 部屋) return void 称号のページを開く(部屋, favTitleEl);
   if (document.getElementById("title-collection-modal")) return;
   const backdrop = createBackdrop(() => close(), { dim: true, zIndex: 10700 });
   const modal = document.createElement("div");
@@ -664,6 +683,82 @@ function openTitleCollectionModal(favTitleEl) {
   document.body.appendChild(backdrop);
   document.body.appendChild(modal);
   renderTitleCollection(body).catch((err) => console.error("renderTitleCollection failed", err));
+}
+
+// 【続き1207・#1103】称号のページ（マイページの中に重ねる）。
+// ⓘ 名前は取るまで伏せる（2026-08-28 のユーザー判断）。取り方は、今まで指で触る画面では見る手段が
+//    無かった（マウスを乗せた時だけ出ていた）ので、いつも出す。
+async function 称号のページを開く(部屋, favTitleEl) {
+  if (部屋.querySelector("#titles-page")) return;
+  const 要 = (名, 字, 種 = "div") => {
+    const el = document.createElement(種);
+    el.className = 名;
+    if (字 !== undefined) el.textContent = 字;
+    return el;
+  };
+  const ページ = 要("");
+  ページ.id = "titles-page";
+  const 戻る = 要("", t("chg.back"), "button");
+  戻る.type = "button";
+  戻る.id = "titles-back";
+  戻る.addEventListener("click", () => {
+    ページ.remove();
+    refreshFavoriteTitleLabel(favTitleEl).catch(() => {});
+  });
+  dressPageWorld(ページ, { キューブ: 5, 戻る, 題: 要("", t("mypage.L547")), 添え書き: t("titles.sub") });
+  const 数 = 要("tt-total", t("mypage.L552"));
+  const 紙 = 要("tt-list");
+  ページ.append(数, 紙);
+  部屋.appendChild(ページ);
+
+  const [stats, currentKey] = await Promise.all([fetchMyTitleStats(), fetchMyTitleKey()]);
+  if (!ページ.isConnected) return;
+  集めた数を足す(stats);
+  const 済み = new Set(computeUnlockedTitleKeys(stats));
+  let 選 = currentKey;
+  数.replaceChildren(要("tt-got", String(済み.size), "b"), 要("", " / " + TITLE_DEFS.length, "span"));
+
+  const 描く = () => {
+    const 前 = 紙.scrollTop;
+    紙.replaceChildren();
+    for (const 群 of getTitleGroups()) {
+      const 頭 = 要("tt-group", 群.name);
+      頭.appendChild(要("tt-count", t("mypage.titleGroupCount", { got: 群.titles.filter((d) => 済み.has(d.key)).length, total: 群.titles.length }), "span"));
+      const 列 = 要("tt-row");
+      for (const def of 群.titles) {
+        const 有 = 済み.has(def.key);
+        const 札 = 要("tt-item" + (有 ? " is-got" : "") + (有 && 選 === def.key ? " is-selected" : ""), undefined, 有 ? "button" : "div");
+        札.append(要("tt-gem", undefined, "i"), 要("tt-name", 有 ? t(def.labelKey) : "？？？", "b"), 要("tt-how", t(def.descKey), "span"));
+        const 進 = 有 ? null : titleProgress(def, stats);
+        if (進) {
+          const 棒 = 要("tt-bar", undefined, "i");
+          棒.style.setProperty("--p", Math.round(進.ratio * 100) + "%");
+          札.append(棒, 要("tt-num", t("mypage.titleProgressBar", { now: 進.now, need: 進.need }), "span"));
+        }
+        if (有) {
+          札.type = "button";
+          札.setAttribute("aria-pressed", String(選 === def.key));
+          札.addEventListener("click", async () => {
+            const 次 = 選 === def.key ? null : def.key;
+            札.disabled = true;
+            try {
+              await saveMyTitleKey(次);
+              選 = 次;
+              window.dispatchEvent(new CustomEvent("self-title-changed"));
+            } catch (err) {
+              console.error("saveMyTitleKey failed", err);
+              alert(t("mypage.saveFailed", { msg: err.message ?? err }));
+            }
+            描く();
+          });
+        }
+        列.appendChild(札);
+      }
+      紙.append(頭, 列);
+    }
+    紙.scrollTop = 前;
+  };
+  描く();
 }
 
 // 称号コレクション（ユーザー要望2026-08-28「称号はコレクションしていく感じで！その中から１つ

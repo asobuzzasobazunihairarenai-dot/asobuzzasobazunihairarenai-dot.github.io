@@ -4,6 +4,7 @@
 // 対応する変数へそのまま反映できる。
 
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
+import { isUiV2 } from "./ui-v2.js";
 import { stageDelta, toStageLocalRect } from "./main.js";
 import { isFlatten2dMode, setFlatten2dMode } from "./tablet-2d-mode.js";
 import { getTierInfo } from "./stats-profile.js";
@@ -1870,15 +1871,28 @@ let themeLightIngame = (() => {
     return false;
   }
 })();
+// 🔴【続き1207・#1099 #1100 #1103】ホームと各ページは、設定が明るい人にも暗い荒野の世界なので、
+//   その上に出る窓だけ白い紙のままだと浮くし、暗い地のための薄い字が白地に乗って読めなくなる。
+//   ⇒ 荒野のページが出ている間は、窓も暗い側の決まりで描く（対戦に入れば設定どおりに戻る）。
+//   窓ごとに直さず、ここ1か所で決める。ページや窓を足しても自動で効く。
+function 荒野の上か() {
+  if (!isUiV2()) return false;
+  if (document.body.classList.contains("shop-open")) return true;
+  return !!document.querySelector(
+    "#home-screen, #profile-page, #ranking-page, #codex-page, #my-deck-page, #my-deck-list-page, #my-deck-select, #ranked-waiting, .is-world-page:not(#shop-panel)"
+  );
+}
+new MutationObserver(() => applyThemeMode()).observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
 function applyThemeMode() {
-  document.body.classList.toggle("theme-light", themeLightMode);
+  const 暗い = 荒野の上か();
+  document.body.classList.toggle("theme-light", themeLightMode && !暗い);
   // ユーザー報告 #235/#239「ライトモードなのにモーダルがダークです」の原因はここ。
   // 対戦画面のライト化(theme-light-ingame)を、メニュー等のライト(theme-light)と完全に
   // 独立させていたため、管理者が「ライトモード」だけONにしていると、盤面の上に出る
   // モーダル（到達・効果の説明など）だけダークのままになっていた。ライト化の作業自体は
   // もう終わっているので、**ライトモードなら対戦画面もライト**にする。このトグルは
   // 「メニューはダークのまま対戦画面だけライトにする」ための上書きとして残す。
-  document.body.classList.toggle("theme-light-ingame", themeLightIngame || themeLightMode);
+  document.body.classList.toggle("theme-light-ingame", (themeLightIngame || themeLightMode) && !暗い);
 }
 // モジュール読み込み時に一度適用する（type=module/deferのため、この時点でbodyは存在する）。
 applyThemeMode();

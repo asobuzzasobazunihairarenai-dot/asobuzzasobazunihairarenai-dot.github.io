@@ -66,6 +66,31 @@ function 要素(cls, text, tag = "div") {
   return e;
 }
 
+// 【続き1207】名前を押すと「自分との対戦」を開く。人の戦績そのものは出さない（ユーザー判断）。
+// ログインしていない・未連携の人は、比べる自分がいないので押せないまま。
+function 押せるようにする(el, row) {
+  if (!cachedLeaderboard.myPlayerId || !row.playerId) return;
+  el.classList.add("is-tappable");
+  el.setAttribute("role", "button");
+  el.tabIndex = 0;
+  const 開く = async () => {
+    try {
+      const { openMatchHistory } = await import("./match-history.js");
+      const 本人 = row.playerId === cachedLeaderboard?.myPlayerId;
+      await openMatchHistory(overlayEl, { 相手: 本人 ? null : { id: row.playerId, name: row.name, avatarUrl: row.avatarUrl } });
+    } catch (err) {
+      console.error("match history load failed", err);
+    }
+  };
+  el.addEventListener("click", 開く);
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      void 開く();
+    }
+  });
+}
+
 function renderWorld() {
   if (!cachedLeaderboard || !listEl) return;
   const tab = TABS.find((v) => v.key === activeTab);
@@ -107,6 +132,7 @@ function renderWorld() {
     const 石 = 要素("rk-stone");
     石.append(要素("rk-stand-rank", String(row.rank)), 要素("rk-stand-name", row.name), 要素("rk-stand-value", tab.valueLabel(row)));
     p.append(要素("rk-stand-light", undefined, "i"), img, 石);
+    押せるようにする(石, row);
     台.appendChild(p);
   });
 
@@ -115,6 +141,7 @@ function renderWorld() {
     const img = 要素("rk-row-face", undefined, "img");
     姿を貼る(img, row, false);
     e.append(要素("rk-row-rank", String(row.rank)), img, 要素("rk-row-name", row.name), 要素("rk-row-value", tab.valueLabel(row)));
+    押せるようにする(e, row);
     return e;
   };
   const 列 = 要素("rk-list");
