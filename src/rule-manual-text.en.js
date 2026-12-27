@@ -153,7 +153,7 @@ export const RULE_MANUAL = [
       { fig: "range" },
       { list: ["**Next to**  The 4 spaces in front, behind, left and right.", "**Around**  All 8 spaces, including diagonals.", "**Within 2 spaces**  Spaces you could reach in two moves, including your own.", "**Empty space**  A space with no card and no piece."] },
       { h: "Common words" },
-      { list: ["**Everyone**  This includes you.", "**At random**  Choose without looking.", "**Half**  Round down.", "**Reveal**  Show it to everyone. Stop showing it when the turn ends.", "**Fewest locked**  Compare the number of cards, not colors. Everyone who is tied counts."] },
+      { list: ["**Each player**  This includes you.", "**At random**  Choose without looking.", "**Half**  Round down.", "**Reveal**  Show it to everyone. Stop showing it when the turn ends.", "**Fewest locked**  Compare the number of cards, not colors. Everyone who is tied counts."] },
       { h: "When texts disagree" },
       { p: "What a card says comes before the normal rules. Between two cards, “cannot” and “cannot be targeted” come first." },
     ],

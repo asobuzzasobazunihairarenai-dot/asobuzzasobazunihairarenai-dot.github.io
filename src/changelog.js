@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-27",
     summary: [
+      "易しいエイドス戦で、その場で教わりながら遊べるようになりました",
       "遊び方の説明書ができました",
       "物語チュートリアルで、カードの読み方を覚えられるようになりました",
       "通常カードの効果にも、していることが分かる光の動きが付きました",
@@ -81,6 +82,7 @@ export const CHANGELOG = [
       "ランキングが、荒野の石の表彰台になりました",
       "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
     summaryEn: [
+      "Eidos now teaches you as you play the easy battle",
       "A new rulebook",
       "The story tutorial now teaches you how to read a card",
       "Normal cards now have light effects that show what the card is doing",
@@ -107,6 +109,7 @@ export const CHANGELOG = [
     kinds: [
       "play",
       "play",
+      "play",
       "look",
       "play",
       "look",
@@ -114,6 +117,7 @@ export const CHANGELOG = [
       "look",
       "look","play", "look", "look", "look", "look", "play", "look", "look", "look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
     items: [
+      "易しいエイドス戦で、はじめての場面に出会うたびに、エイドスがその場で短く教えてくれます。ロックするか手札効果に使うかの考え方、追色の払い方、接触、ゲート侵攻など、約30種類あります。読んでいる間は対戦が止まるので、ゆっくり読めます。分かったものは「今後表示しない」で1つずつ消せます。物語メニューの「チュートリアルをはじめから」を選ぶと、消した説明もまた出ます。",
       "「ヘルプ」と「図鑑」が、くわしい説明書になりました。勝ち方・カードの読み方・番の流れ・ゲート侵攻などを、図と実物のカードつきで12の章にまとめています。ことばで探すこともでき、用語集やよくある質問も同じ所で読めます。対戦中も開けます。はじめての対戦で自動で出ていた長い案内は、出ないようにしました。",
       "カードを大きく出して、「今起きるのは、どちらの文だ？」とエイドスが聞きます。文を押して答えると、乗った時に起きる「到達効果」と、手札から使う「手札効果」の見分け方が分かります。ロックは1枚まで、といった大事な決まりも、その場面で一言ずつ教えてくれます。もう終わった人も、物語メニューの「チュートリアルをはじめから」で遊べます。",
       "跳ぶ、入れ替える、集める、引く、色にゆだねる、置く、手放す、囲む、選ぶ。通常カードの効果が始まる時に、していることを表す光が足元に出ます。待つ時間は今までと変わりません。平面表示や、動きを控える設定では出ません。",
@@ -143,6 +147,7 @@ export const CHANGELOG = [
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "In the easy Eidos battle, Eidos now gives you a short lesson each time you meet something new. There are about 30, from choosing between locking a card and using its Hand Effect to paying Color Costs, contact and Gate Invasions. The match waits while you read. Hide any lesson you know with “Don't show this again”. Choose “Play the tutorial again” in the story menu to bring them all back.",
       "Help and the Codex are now a full rulebook. Twelve chapters cover how to win, how to read a card, turns, Gate Invasions and more, with diagrams and real cards. You can search it, and the glossary and FAQ are in the same place. You can open it during a match too. The long guide that used to appear by itself in your first match no longer does.",
       "Eidos shows you a card up close and asks which text is happening now. Tap the text to answer, and you will learn to tell an Arrival Effect (when you step on the card) from a Hand Effect (when you use it from your hand). Key rules, such as locking only one card, are also explained in a single line as they come up. If you have already finished it, choose “Play the tutorial again” in the story menu.",
       "Leaping, swapping, gathering, drawing, trusting to chance, placing, letting go, closing in, choosing: when a normal card's effect begins, a short light at your feet shows what it does. Waiting times are unchanged. It does not appear in the flat view or with reduced motion.",

@@ -306,6 +306,9 @@ async function startStoryBattle(stage, { practice = false } = {}) {
           //   渡し忘れていた**ので、管理者がホームで選んだ版（0th拡張・1st）がそのまま
           //   物語戦へ流れ込んでいた。**誰がやっても同じ戦い**という上の決まりの続き。
           cardSet: CARD_SETS.REMAKE,
+        }).then(async () => {
+          // 【続き1219】易しい戦では、初めて出会ったことをその場で教える
+          if (stage === "intermediate") (await import("./eidos-coach.js")).startEidosCoach();
         }).catch((err) =>
           console.error("runCpuBattleSetup(story) failed", err)
         );
@@ -547,6 +550,8 @@ function closeStoryOverlay(overlay) {
 //   戻していて、エイドス戦に入れなかった（ユーザー報告）。進み具合の印は、もう付いている物を付け直すだけ。
 // 以前のメニューには会話の名場面とエイドス戦しか無く、作り直した新しいチュートリアルへ入る道が無かった。
 async function replayTutorial() {
+  // 最初から習い直す人には、「今後表示しない」にした説明もまた出す（続き1219）
+  void import("./eidos-coach.js").then((m) => m.forgetCoachChoices()).catch(() => {});
   await playSceneChain(EIDOS_SCENE.FIRST_ENCOUNTER, { preview: true });
   startTutorialBattle();
 }
