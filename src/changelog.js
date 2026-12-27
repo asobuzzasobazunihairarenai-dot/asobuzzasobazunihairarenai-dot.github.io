@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-27",
     summary: [
+      "決着の後に、その対局の名場面を見られるようになりました",
       "スタートプレイヤーを、席を駆けめぐる光が決めるようになりました",
       "対戦が始まる時、キューブの光へ飛び込んで盤に着くようになりました",
       "対戦中やホームの窓を、ぜんぶ荒野の世界の装いにそろえました",
@@ -77,6 +78,7 @@ export const CHANGELOG = [
       "ランキングが、荒野の石の表彰台になりました",
       "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
     summaryEn: [
+      "You can now watch the key moments of a match after it ends",
       "A light now races around the seats to choose the starting player",
       "Matches now begin with a dive through a cube of light onto the board",
       "Every window in matches and on the home screen now shares the wasteland look",
@@ -97,11 +99,13 @@ export const CHANGELOG = [
       "Rankings now stand on a stone podium in the wasteland",
       "CPU ranks are now a staircase of stone pillars","The Story Tutorial has been rebuilt: you move your piece from the very first moment", "Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
     kinds: [
+      "play",
       "look",
       "look",
       "look",
       "look","play", "look", "look", "look", "look", "play", "look", "look", "look", "play", "look", "look", "look", "look", "look", "play", "look", "look", "look"],
     items: [
+      "CPU戦とオンライン対戦の終わりの画面に「名場面を見る」が付きました。ゲート侵攻に成功した所、1ターンで何色も増やした所、最後の1色になったカードを、短い映像のように振り返れます。画面に触ると次の場面へ進みます。振り返る場面が無かった対局では、ボタンは出ません。",
       "対戦の最初に、7色の尾を引く光が席から席へ駆けめぐり、だんだんゆっくりになって、スタートプレイヤーの所で止まります。選ばれた人は大きく現れます。待つ時間は今までより短くなり、画面に触ると飛ばせます。動きを控える設定や平面表示では、今までの表示のままです。",
       "CPU戦とフリーマッチが始まる時の切り替わりを作りました。キューブが目の前まで近づき、光を抜けると、7色の輪の向こうに盤が現れます。あわせて、CPU戦が始まる前に画面が一瞬固まっていたのを短くし、ホームやほかのページを開いている間の動きも軽くしました。動きを控える設定では、今までどおりすぐに盤へ移ります。",
       "お誘い、設定、ヘルプ、対戦の結果、「はい」「いいえ」の確認など、白い紙のままだった窓を、暗い地に金の文字の装いへそろえました。スマホでは、小さくて読みにくかった字も大きくしました。山札一覧は、広いページになりました。",
@@ -127,6 +131,7 @@ export const CHANGELOG = [
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "The end screen of CPU battles and online matches now has a 'Watch the key moments' button. It replays a successful gate invasion, a turn that added several colors, and the card that completed the final color, like a short film. Tap to skip to the next scene. If there was nothing to look back on, the button does not appear.",
       "At the start of a match, a light with a seven-color trail races from seat to seat, slows down, and stops at the starting player, who then appears large on screen. The wait is shorter than before, and you can tap to skip it. With reduced motion or the flat board view, the previous display is kept.",
       "CPU battles and free matches now open with a new transition. A cube rushes toward you, and as you pass through its light the board appears beyond a ring of seven colors. The short freeze before a CPU battle is also shorter, and Home and other pages run lighter. If you prefer reduced motion, you go straight to the board as before.",
       "Invitations, settings, help, match results and yes/no questions no longer look like plain white paper: they all use a dark background with gold lettering. Text that was too small on phones is larger, and the deck list is now a full page.",
@@ -152,6 +157,7 @@ export const CHANGELOG = [
       "The title screen has been rebuilt. Touch the HUERISE screen and a short film flies you to a temple in a wasteland that has lost its colour, where seven lights come down and become the logo. Touch again to skip it. The story text that used to play every time can now be read whenever you like from Story on the title screen",
     ],
     fixes: [
+      "オンラインで続けて遊ぶと、前の対局の接触の回数やグラフが、次の結果に混ざることがあった",
       "物語チュートリアルで、ロックの演出が終わる前に次の説明へ進んでいた",
       "物語チュートリアルを「はじめから」遊ぶと、終わった後にエイドス戦へ進めなかった",
       "物語チュートリアルで、カードに到達した時にロックの鎖が出ていた",
@@ -170,6 +176,7 @@ export const CHANGELOG = [
       "「ゴメンナサイッ！」で奪うカードを選ぶ時、説明がロックエリアに重なって選びづらかったのを直しました",
     ],
     fixesEn: [
+      "After playing online matches back to back, contact counts and graphs from the previous match could carry over into the next result",
       "The story tutorial moved on before the lock animation had finished",
       "Replaying the story tutorial from the start did not continue to the match against Eidos",
       "The story tutorial showed lock chains when you arrived on a card",

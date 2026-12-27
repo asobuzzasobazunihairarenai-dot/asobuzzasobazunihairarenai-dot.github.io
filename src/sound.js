@@ -1466,6 +1466,8 @@ const SCENE_SOUNDS = {
   matchDive: { name: "gateBreak", rate: 1.06, gain: 0.7, lead: 95 }, // 対戦へ飛び込んで、光を抜ける瞬間（光の門と同じ録音）
   starterPass: { name: "piecePlace", rate: 1.5, gain: 0.35 }, // スタートプレイヤー決定: 光が席を通るたび
   starterDecided: { name: "arrivalEffect" }, // 選ばれた人の所で止まった瞬間
+  filmCard: { name: "cardPlace" }, // 名場面: 札が現れる
+  filmFinale: { name: "victoryColorAll" }, // 名場面: 7本の光が立つ
   shield: { name: "shieldBlock" },
   timeStop: { name: "timeStop", lead: 260 },
   heart: { name: "victoryPulse", rate: 0.9 }, // 残り時間わずか・最後のロックの鼓動

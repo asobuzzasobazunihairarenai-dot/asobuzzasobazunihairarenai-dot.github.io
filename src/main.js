@@ -235,7 +235,8 @@ import { registerVictoryCameraFocus, syncVictoryCubeToCamera, isVictoryCelebrati
 // 【続き1085】カード以外の行動の実況（短い一行を画面の上の方に1.8秒）。
 import { showActionTicker } from "./action-ticker.js";
 import { formatTitle } from "./titles.js"; // 称号（続き313）
-import { recordContactMade, recordCardUsed, recordLockSnapshot, initMatchStatsTracker } from "./match-stats-tracker.js";
+import { recordContactMade, recordCardUsed, recordLockSnapshot, initMatchStatsTracker, resetMatchStats } from "./match-stats-tracker.js";
+import { noteTurnLocks, noteGateBreak } from "./match-moments.js";
 import { initPseudoCpuPrompt } from "./pseudo-cpu-prompt.js";
 import { registerVictoryHelpers } from "./post-game-panel.js";
 import { announceTurnChange } from "./turn-announce.js";
@@ -8206,7 +8207,8 @@ function gateBreakVar(name, fallback) {
 //   モーダルが出るようにした。⚠ 待つのは演出が実際に出た時だけ（出せなかった時は 0 を返す）。
 const GATE_BREAK_AFTERGLOW_MS = 800;
 const GATE_BREAK_WATCH_MS = 1500 + GATE_BREAK_AFTERGLOW_MS;
-function playGateBreakEffect(attacker, defender) {
+function playGateBreakEffect(attacker, defender, 見本 = false) {
+  if (!見本) noteGateBreak(attacker, defender); // 名場面の記録。演出を切っている人も数える
   if (isArrivalEffectDisabled()) return 0;
   const table = document.getElementById("game-table");
   const side = SEAT_TO_SIDE[defender];
@@ -27276,7 +27278,7 @@ window.addEventListener("so7:preview-gate-break", () => {
   const attacker = seats.includes(self) ? self : seats[0];
   const defender = seats.find((p) => p !== attacker) ?? null;
   if (!attacker || !defender) return;
-  playGateBreakEffect(attacker, defender);
+  playGateBreakEffect(attacker, defender, true);
 });
 // CPU戦・スモークテスト（疑似CPU自己対戦）で、ゲート侵攻ボーナスの各ステップ告知モーダル
 // （OKクリック待ち）を攻撃側がCPUなら自動で進める（ユーザー報告2026-08-17「ゲート侵攻処理を
@@ -27829,6 +27831,9 @@ subscribe(() => {
     // マイデッキ戦: 選択オーバーレイが残っていれば閉じる（BOOTSTRAPで盤面が始まったため）。
     if (isDeckSelectOpen()) closeDeckSelect();
     suppressGenericRenderForOnlineStart = true;
+    // 【続き1215】ローカルでは game-setup.js が消していたが、オンラインではどこも消しておらず、続けて遊ぶと
+    //   前の対局の接触回数・MVPカード・グラフの点が残っていた。
+    resetMatchStats();
     // セットアップ演出〜スタートプレイヤー告知が閉じるまでは「セットアップ中」扱いにして、
     // フェイズ自動処理（＝ムーブフェイズの移動可能マスのハイライト）とターンタイマーを
     // 止めておく（ユーザー要望2026-08-11。ローカルのgame-setup.js runStep3と同じgate。
@@ -28095,6 +28100,7 @@ subscribe(() => {
     const counts = {};
     for (const seat of st.activePlayers ?? []) counts[seat] = getLockedCount(seat);
     recordLockSnapshot(st.turnNumber, counts);
+    noteTurnLocks(st.turnNumber - 1); // 名場面の記録。番号はもう次のターンへ進んでいる
     // ユーザー要望「ターンを終了したら、出っ放しの到達拡大モーダルがあれば全員閉じる
     // ようにしてください」。turnPlayerの変化はオンライン中も全クライアントに同期される
     // ため、ここで閉じれば「全員」の画面で閉じることになる。使用モーダルも同じ位置・

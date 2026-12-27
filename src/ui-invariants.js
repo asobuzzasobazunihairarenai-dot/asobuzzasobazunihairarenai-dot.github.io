@@ -156,8 +156,19 @@ const INTENTIONAL_FULLSCREEN_PAGES = [
   { id: "my-deck-page", bodyClass: "full-screen-page-active" },
   { id: "my-deck-list-page", bodyClass: "full-screen-page-active" },
 ];
+// 決まった時間で必ず消える全画面の見せ場。🔴 出ていてよい長さ（ミリ秒）を必ず決める。過ぎても残っていれば閉じ残りとして数える。
+// （続き1214 の見せ場を書き忘れ、スモークが「盤面を覆う幕」と数えて公開後に落ちた）
+const 時間で消える幕 = { "start-player-reveal": 12000 };
+const 初めて見た時 = new WeakMap();
+function isTimedScene(node) {
+  const 長さ = 時間で消える幕[node?.id];
+  if (!長さ) return false;
+  if (!初めて見た時.has(node)) 初めて見た時.set(node, performance.now());
+  return performance.now() - 初めて見た時.get(node) < 長さ;
+}
 function isIntentionalOpenPage(node) {
   if (!node || !node.id) return false;
+  if (isTimedScene(node)) return true;
   const hit = INTENTIONAL_FULLSCREEN_PAGES.find((x) => x.id === node.id);
   return !!hit && document.body.classList.contains(hit.bodyClass);
 }

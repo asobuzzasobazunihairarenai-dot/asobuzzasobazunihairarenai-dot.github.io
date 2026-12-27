@@ -35598,3 +35598,46 @@ body:not(.opening-screen-active) .so7-notice-modal-body .so7-fold > div { text-a
 body:not(.opening-screen-active) #so7-confirm-modal .so7-confirm-modal-buttons { justify-content: center; }
 body:not(.opening-screen-active) .so7-confirm-modal-yes:not(#so7-0) { background: rgba(185, 28, 28, 0.55) !important; border-color: rgba(239, 106, 106, 0.8) !important; color: #fff !important; }
 body:not(.opening-screen-active) :is(#so7-notice-modal, #so7-confirm-modal) .modal-close-x:not(#so7-0) { z-index: 1; background: rgba(255, 255, 255, 0.1) !important; color: #f6efdc !important; border: none !important; }
+
+/* ═══════════ 【続き1215】対局の名場面（match-film.js） ═══════════
+   大きさは全部 --h（画面の高さ）から。後ろは必ず暗いので、文字色は決め打ち。 */
+.match-personal-result-share .mf-open { margin-right: 0.6rem; }
+#match-film { position: fixed; inset: 0; z-index: 10720; overflow: hidden; background: #050609; cursor: pointer; animation: mf-in 0.3s ease-out; }
+#match-film.is-leaving { opacity: 0; transition: opacity 0.25s ease-in; }
+#match-film::before, #match-film::after { content: ""; position: absolute; left: 0; right: 0; height: 6.5%; background: #000; z-index: 5; pointer-events: none; }
+#match-film::before { top: 0; }
+#match-film::after { bottom: 0; }
+#match-film .mf-mark { position: absolute; top: 0; right: 3%; height: 6.5%; display: flex; align-items: center; z-index: 6; color: #f0d699; font-size: calc(var(--h) * 0.03); letter-spacing: 0.2em; }
+#match-film .mf-scene { position: absolute; inset: 0; animation: mf-in 0.35s ease-out; }
+#match-film .mf-back { position: absolute; inset: -6%; background: center / cover no-repeat; filter: brightness(0.42) saturate(0.8); animation: mf-drift 7s linear both; }
+#match-film .mf-back.is-card { filter: blur(calc(var(--h) * 0.03)) brightness(0.34); }
+#match-film .card-impact-canvas { z-index: 1; }
+#match-film .mf-person { position: absolute; width: calc(var(--h) * 0.6); aspect-ratio: 1; bottom: 12%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: calc(var(--h) * 0.4); line-height: 1; z-index: 2; box-shadow: 0 0 calc(var(--h) * 0.08) var(--c); }
+#match-film .mf-person img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
+#match-film .mf-person.is-figure { border-radius: 0; box-shadow: none; overflow: visible; filter: drop-shadow(0 0 calc(var(--h) * 0.03) var(--c)); -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
+#match-film .mf-person.is-figure img { object-fit: contain; }
+#match-film .mf-person.is-left { left: 8%; animation: mf-from-left 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+#match-film .mf-person.is-center { left: 50%; margin-left: calc(var(--h) * -0.31); width: calc(var(--h) * 0.62); bottom: 27%; animation: mf-rise 0.6s 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+#match-film .mf-cards { position: absolute; left: 0; right: 0; top: 10%; height: 62%; z-index: 2; }
+#match-film .mf-card { --w: min(calc(var(--h) * (0.6 - 0.05 * (var(--n) - 1))), calc(var(--sw) * 0.86 / (0.3 + 0.86 * var(--n)))); position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--w); margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2); transform: translateX(calc(var(--i) * var(--w) * 0.86)) rotate(calc(var(--i) * 4deg - 2deg)); animation: mf-card 0.5s var(--d) cubic-bezier(0.2, 0.9, 0.25, 1) both; box-shadow: 0 0 calc(var(--h) * 0.06) var(--c), 0 calc(var(--h) * 0.02) calc(var(--h) * 0.05) rgba(0, 0, 0, 0.7); overflow: hidden; }
+#match-film .mf-card-face { position: absolute; inset: 0; background: center / cover no-repeat; }
+#match-film .mf-shine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.6) 50%, transparent 64%); transform: translateX(-110%); animation: mf-shine 0.9s calc(var(--d) + 0.4s) ease-out both; }
+#match-film .mf-caption { position: absolute; left: 0; bottom: 9%; z-index: 4; padding: calc(var(--h) * 0.018) 14% calc(var(--h) * 0.022) 5%; max-width: 86%; background: linear-gradient(90deg, rgba(4, 5, 9, 0.88) 60%, transparent); animation: mf-from-left 0.45s 0.15s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+#match-film .mf-kicker { color: #f0d699; font-size: calc(var(--h) * 0.032); letter-spacing: 0.16em; }
+#match-film .mf-title { color: #fff; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: calc(var(--h) * 0.055); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#match-film .mf-pillars { position: absolute; inset: 0; display: flex; justify-content: space-evenly; z-index: 1; }
+#match-film .mf-pillar { width: 5%; background: linear-gradient(90deg, transparent, var(--c) 38%, #fff 50%, var(--c) 62%, transparent); opacity: 0.85; transform-origin: 50% 100%; animation: mf-pillar 0.5s var(--d) cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+#match-film .mf-end { position: absolute; left: 0; right: 0; bottom: 6.5%; z-index: 4; padding: calc(var(--h) * 0.02) 6%; text-align: center; background: linear-gradient(90deg, transparent, rgba(4, 5, 9, 0.92) 26%, rgba(4, 5, 9, 0.92) 74%, transparent); animation: mf-rise 0.45s 0.8s both; }
+#match-film .mf-end-title { color: #f0d699; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: calc(var(--h) * 0.075); line-height: 1.2; letter-spacing: 0.14em; text-indent: 0.14em; }
+#match-film .mf-end-name { color: #fff; font-size: calc(var(--h) * 0.036); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#match-film .mf-buttons { display: flex; justify-content: center; gap: 1.2em; margin-top: calc(var(--h) * 0.012); font-size: calc(var(--h) * 0.036); }
+#match-film .mf-buttons button { font: inherit; min-width: 9em; padding: 0.4em 1.2em; color: #fff6e0; background: rgba(214, 176, 96, 0.2); border: 1px solid rgba(228, 200, 138, 0.75); cursor: pointer; }
+#match-film .mf-buttons button:last-child { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.35); color: #f6efdc; }
+@keyframes mf-in { from { opacity: 0; } }
+@keyframes mf-drift { from { transform: scale(1.02); } to { transform: scale(1.1); } }
+@keyframes mf-from-left { from { opacity: 0; transform: translateX(-12%); } }
+@keyframes mf-rise { from { opacity: 0; transform: translateY(8%); } }
+@keyframes mf-card { from { opacity: 0; transform: translateX(calc(var(--i) * var(--w) * 0.86 + var(--w) * 0.4)) rotate(9deg) scale(1.12); } }
+@keyframes mf-shine { to { transform: translateX(110%); } }
+@keyframes mf-pillar { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { #match-film, #match-film * { animation: none !important; } #match-film .mf-shine { display: none; } }

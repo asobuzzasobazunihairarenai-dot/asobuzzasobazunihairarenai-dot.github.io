@@ -14,6 +14,7 @@
 // 始まったこと（＝勝者のロック済み色数が7から減った）を全クライアントが検知したら、
 // このパネルは自動で閉じる。
 
+import { buildMomentsButton } from "./match-moments-button.js";
 import { subscribe, getState } from "./state.js";
 import { setIconLabel } from "./ui-icons.js";
 import {
@@ -692,6 +693,14 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
       "text-align: center; font-size: 0.72rem; margin: -0.6rem 0 1rem; color: " + tone.sub + ";";
     段の行.textContent = rankLabel(段位.n) + " " + t("cpurank.stat", { w: 段位.w, l: 段位.l });
     panelEl.appendChild(段の行);
+  }
+
+  const 名場面 = buildMomentsButton(winnerSeat, "match-personal-result-share-btn");
+  if (名場面) {
+    const 名場面の行 = document.createElement("div");
+    名場面の行.style.cssText = "text-align: center; margin: -0.2rem 0 0.9rem;";
+    名場面の行.appendChild(名場面);
+    panelEl.appendChild(名場面の行);
   }
 
   カードの感想の行(panelEl, tone);

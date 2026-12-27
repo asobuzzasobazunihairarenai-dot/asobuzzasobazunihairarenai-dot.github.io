@@ -11,6 +11,7 @@
 
 import { isOnlineMode, getSelfSeat } from "./online.js";
 import { broadcastMatchStatEvent, onMatchStatEvents } from "./online.js";
+import { resetMoments } from "./match-moments.js";
 
 // cardUsage: { [cardId]: 使用回数 }。ユーザー要望「対戦終了時に、全体MVPカード・自分MVP
 // カード（この対戦で最も使われたカード）を表示したい」用に、cardId別の使用回数も持つ。
@@ -37,6 +38,7 @@ function ensureSeat(seat) {
 export function resetMatchStats() {
   stats = {};
   lockHistory = [];
+  resetMoments();
   対局の始まり = Date.now();
 }
 
