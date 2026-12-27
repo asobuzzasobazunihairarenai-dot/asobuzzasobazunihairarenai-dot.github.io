@@ -4,6 +4,7 @@
 //   「暗い幕の代わりに、光で場所を示す」。
 //  - 話す（showBlockingHint）: どこを押しても次へ進む。盤には触れない。
 //  - やってみる（showTip）: 盤に触れる。金色の1行が「何をするか」。
+//  - 読んで答える（showBlockingHint の read）: カードを大きく出し、起きる方の文を本人に押してもらう（続き1217）。
 //  - 光（setHighlights）: 触る所だけが光る。盤全体を暗くする幕は無い。
 //  - 7つのキューブ（lesson）: 左上。覚えた数だけ色が灯る。🔴 色と内容に意味は無い（順番だけ）。
 // 🔴 **書き出している名前は変えない。** 端末に古い tutorial-battle.js が残っていても、
@@ -13,6 +14,7 @@
 // 考える必要があるため、main.js から stageClientToLocal / stageDelta をもらう。
 import { getCardImagePath } from "./cards-data.js";
 import { showCardFace } from "./card-face-display.js";
+import { buildCardFace } from "./card-renderer.js";
 import { resolveEidosPortrait } from "./eidos-portraits.js";
 import { playSound } from "./sound.js";
 import { t } from "./ui-text.js";
@@ -84,6 +86,21 @@ html[lang="en"] .tb-say { font-size: 2.3rem; line-height: 1.35; letter-spacing: 
   background-size: cover; background-position: center; border-radius: var(--card-corner); transform: rotate(-3deg); box-shadow: 0 0 3.5rem rgba(255, 214, 120, 0.4), 0 1rem 2.4rem rgba(0,0,0,0.7); }
 #tb-stage.has-card #tb-card { display: block; animation: tb-card-in 0.6s both cubic-bezier(.2,.8,.3,1); }
 #tb-stage.is-high #tb-card { left: 4rem; top: 10rem; }
+/* 読んで答える: カードを大きく、文は右。押せるのは効果の文だけ */
+#tb-stage.is-read #tb-shade { background: rgba(4,5,10,0.86); }
+#tb-stage.is-read #tb-card { left: 6rem; top: 8.6rem; width: 45rem; transform: none; cursor: default; overflow: visible; animation: tb-read-in 0.6s both cubic-bezier(.2,.8,.3,1); }
+#tb-stage.is-read #tb-line { left: 54rem; width: 45rem; top: 14rem; bottom: auto; }
+#tb-stage.is-read #tb-eidos { height: 26rem; }
+@keyframes tb-read-in { from { opacity: 0; transform: scale(0.6) translateY(5rem); } }
+.tb-read-row { cursor: pointer; pointer-events: auto; transition: opacity 0.35s; }
+.tb-read-row::after { content: ""; position: absolute; inset: -0.5rem -0.7rem; border: 0.34rem solid #d98e00; background: rgba(255, 205, 70, 0.22); box-shadow: 0 0 1.2rem rgba(150, 80, 0, 0.6); animation: tb-read-ask 1.3s ease-in-out infinite; }
+@keyframes tb-read-ask { 50% { opacity: 0.35; } }
+.tb-read-row:hover::after { opacity: 1; animation: none; background: rgba(255, 211, 92, 0.26); }
+.tb-read-row.is-right::after { animation: none; border-color: #ffd35c; background: rgba(255, 211, 92, 0.14); box-shadow: 0 0 2rem 0.3rem #ffc84a, 0 0 0 60rem rgba(4, 5, 10, 0.62); }
+.tb-read-row.is-off { opacity: 0.4; pointer-events: none; }
+.tb-read-row.is-off::after { display: none; }
+.tb-read-row.is-wrong { animation: tb-read-no 0.4s; }
+@keyframes tb-read-no { 25% { translate: -0.5rem 0; } 75% { translate: 0.5rem 0; } }
 @keyframes tb-card-in { from { opacity: 0; transform: rotate(-12deg) scale(0.5) translateY(6rem); } }
 .tb-body-card-zoom { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); height: min(80vh, 46rem); aspect-ratio: 1; overflow: hidden;
   background-size: cover; background-position: center; border-radius: var(--card-corner); box-shadow: 0 1rem 3rem rgba(0,0,0,0.7); z-index: 100300; pointer-events: none; }
@@ -131,6 +148,8 @@ body.is-phone-device #tb-stage .tb-next { font-size: 2.3rem; padding: 0.7rem 2.6
 body.is-phone-device #tb-stage .tb-back { font-size: 2.1rem; padding: 0.7rem 1rem; }
 body.is-phone-device .tb-bubble { font-size: 2rem; }
 body.is-phone-device #tb-line { bottom: 1.6rem; }
+body.is-phone-device #tb-stage.is-read #tb-line { bottom: auto; top: 11rem; }
+body.is-phone-device #tb-stage.is-read .tb-say { letter-spacing: 0; }
 body.is-phone-device #tb-warning { font-size: 2.4rem; }
 body.is-phone-device .tb-lesson { width: 5rem; }
 body.is-phone-device .tb-lesson img { width: 3.8rem; }
@@ -203,7 +222,7 @@ function ensureUi() {
   // カードは、のせる（PC）・押し続ける（スマホ）で大きく見られる
   el.card.addEventListener("mouseenter", showZoom);
   el.card.addEventListener("mouseleave", hideZoom);
-  el.card.addEventListener("touchstart", (e) => { e.preventDefault(); showZoom(); }, { passive: false });
+  el.card.addEventListener("touchstart", (e) => { if (root.classList.contains("is-read")) return; e.preventDefault(); showZoom(); }, { passive: false });
   el.card.addEventListener("touchend", hideZoom);
   el.card.addEventListener("touchcancel", hideZoom);
   // 立ち絵は先に読んでおく（最初のセリフで絵だけ遅れて出ないように）
@@ -225,6 +244,7 @@ function onKey(e) {
 }
 function showZoom() {
   hideZoom();
+  if (root.classList.contains("is-read")) return; // もう大きく出ている
   if (!el.card?.dataset.cardId) return;
   const z = 作る("div", null, document.body, "tb-body-card-zoom");
   showCardFace(z, el.card.dataset.cardId, getCardImagePath(el.card.dataset.cardId));
@@ -247,11 +267,11 @@ function 文を入れる(p, text) {
 // セリフの土台。pos: "low"（下）| "high"（上・手札やロックエリアを触る時）
 //   eidos: 立ち絵の名前（null なら出さない）/ side: "right" | "left" / small: 小さく立つ
 //   card: 見せるカード / note: 補足 { text, icon } / do: 何をするか（金色の1行）
-function 見せる({ text, note = null, do: act = null, card = null, eidos = "guiding", side = "right", small = false, pos = "low", lesson = null } = {}) {
+function 見せる({ text, note = null, do: act = null, card = null, eidos = "guiding", side = "right", small = false, pos = "low", lesson = null, read = null } = {}) {
   ensureUi();
   if (lesson !== null) setLesson(lesson);
   shownAt = performance.now();
-  root.className = ["is-on", pos === "high" ? "is-high" : "is-low", side === "left" && "is-left", small && "is-small", card && "has-card"].filter(Boolean).join(" ");
+  root.className = ["is-on", pos === "high" ? "is-high" : "is-low", side === "left" && "is-left", small && "is-small", card && "has-card", read && "is-read"].filter(Boolean).join(" ");
   if (eidos) {
     const src = resolveEidosPortrait(side === "left" ? "normal_right" : eidos);
     if (el.eidos.getAttribute("src") !== src) el.eidos.src = src;
@@ -262,7 +282,7 @@ function 見せる({ text, note = null, do: act = null, card = null, eidos = "gu
   hideZoom();
   el.card.replaceChildren();
   el.card.dataset.cardId = card ?? "";
-  if (card) showCardFace(el.card, card, getCardImagePath(card));
+  if (card && !read) showCardFace(el.card, card, getCardImagePath(card));
   el.line.replaceChildren();
   作る("div", null, el.line, "tb-name").textContent = t("tb.L28");
   文を入れる(作る("p", null, el.line, "tb-say"), text);
@@ -279,25 +299,87 @@ function 見せる({ text, note = null, do: act = null, card = null, eidos = "gu
 }
 
 // 話す（押すと次へ）
+//   read: { answer: "arrival" | "hand", wrong, right } … 正しい方の文を押すまで先へ進まない。
+//     right があれば、それを見せてから「次へ」。無ければ、光るのを見せてそのまま進む。
+//   ⓘ 古い版のこのファイルが端末に残っていても、read を知らないだけで「次へ」が出る＝止まらない。
 export function showBlockingHint({ onNext, buttonLabel = null, showBack = false, onBack = null, ...opts } = {}) {
   見せる(opts);
   root.classList.add("is-talk");
+  if (opts.read && 読ませる(opts, onNext, () => showBlockingHint({ ...opts, read: { ...opts.read, done: true }, text: opts.read.right, note: opts.read.rightNote ?? null, do: null, onNext, showBack, onBack }))) {
+    if (showBack) 戻るを置く(作る("div", null, el.line, "tb-buttons"), onBack);
+    return;
+  }
   onNextFn = onNext ?? null;
   const row = 作る("div", null, el.line, "tb-buttons");
   const next = 作る("button", null, row, "tb-next");
   next.type = "button";
   next.textContent = buttonLabel ?? t("tbu.next");
   next.addEventListener("click", 進む);
-  if (showBack) {
-    const back = 作る("button", null, row, "tb-back");
-    back.type = "button";
-    back.textContent = t("tbu.back");
-    back.addEventListener("click", () => onBack?.());
+  if (showBack) 戻るを置く(row, onBack);
+}
+function 戻るを置く(row, onBack) {
+  const back = 作る("button", null, row, "tb-back");
+  back.type = "button";
+  back.textContent = t("tbu.back");
+  back.addEventListener("click", () => onBack?.());
+}
+
+// カードの文を押してもらう。true ＝ 答えを待っている（「次へ」は出さない）。
+//   🔴 カードの表示が「絵」の設定でも、ここは必ず文を組んだ面を出す（押す所が要るため）。
+function 読ませる({ card, read }, onNext, 答え合わせ) {
+  const face = buildCardFace(card);
+  face.classList.add("card-face-mount");
+  el.card.style.backgroundImage = "none";
+  el.card.appendChild(face);
+  const rows = [...face.querySelectorAll(".card-face-effect")].filter((r) => r.matches(".is-arrival, .is-hand"));
+  const 正解 = rows.find((r) => r.classList.contains(`is-${read.answer}`));
+  if (!正解) return false; // 文が見つからなければ、ふつうの「次へ」で進める
+  for (const r of rows) {
+    r.classList.add("tb-read-row");
+    if (getComputedStyle(r).position === "static") r.style.position = "relative";
   }
+  const 当たり = () => {
+    正解.classList.add("is-right");
+    rows.forEach((r) => r !== 正解 && r.classList.add("is-off"));
+  };
+  if (read.done) {
+    当たり();
+    return false;
+  }
+  let 済み = false;
+  const 答える = (r) => {
+    if (済み) return;
+    if (r !== 正解) {
+      r.classList.add("is-wrong", "is-off");
+      const n = el.line.querySelector(".tb-note span");
+      if (n && read.wrong) n.textContent = read.wrong;
+      return;
+    }
+    済み = true;
+    当たり();
+    playSound("arrivalEffect", { gain: 0.6 });
+    const 今 = face;
+    setTimeout(() => {
+      if (!今.isConnected) return; // 途中で「はじめから」「とばす」「戻る」
+      if (read.right) 答え合わせ();
+      else onNext?.();
+    }, read.right ? 350 : 1000);
+  };
+  for (const r of rows) {
+    r.tabIndex = 0;
+    r.setAttribute("role", "button");
+    r.addEventListener("click", () => 答える(r));
+    r.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      答える(r);
+    });
+  }
+  return true;
 }
 export function hideBlockingHint() {
   onNextFn = null;
-  root?.classList.remove("is-on", "is-talk", "has-card");
+  root?.classList.remove("is-on", "is-talk", "has-card", "is-read");
   el.eidos?.classList.remove("is-shown");
   hideZoom();
 }

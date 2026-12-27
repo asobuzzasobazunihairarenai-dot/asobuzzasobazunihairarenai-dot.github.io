@@ -379,6 +379,7 @@ function buildSteps() {
       lesson: 0,
       onEnter: () => setTurnPlayer(SELF_SEAT),
       text: t("tb.move"),
+      note: { text: t("tb.moveNote") },
       do: t("tb.doCell"),
       camera: { cell: FRONT_CELL, zoom: 1.35 },
       highlights: [{ selector: cellSel(FRONT_CELL), strong: true }],
@@ -391,11 +392,14 @@ function buildSteps() {
       onAccept: () => playArrivalBurst(FRONT_CELL, ARRIVAL_CELL.cardId),
     },
     // === 到達 ===
+    // 読むだけにせず、起きる方の文を本人に押してもらう（ユーザー要望・続き1217「カードのどこの文が到達効果か」）
     {
       kind: "narrate",
       lesson: 1,
       text: t("tb.arrive"),
       note: { icon: ARRIVAL_ICON, text: t("tb.arriveIcon") },
+      do: t("tb.doRead"),
+      read: { answer: "arrival", wrong: t("tb.arriveWrong"), right: t("tb.arriveRight") },
       card: ARRIVAL_CELL.cardId,
       eidos: "battle_calm",
       camera: { cell: FRONT_CELL, zoom: 1.35 },
@@ -427,6 +431,7 @@ function buildSteps() {
       kind: "narrate",
       lesson: 1,
       text: t("tb.fizzle"),
+      note: { text: t("tb.flipNote") },
       card: ARRIVAL_BONUS_CARD,
       camera: { cell: BONUS_FRONT, zoom: 1.35 },
       highlights: (state) => selfPieceHl(state),
@@ -476,6 +481,7 @@ function buildSteps() {
       kind: "playerAction",
       lesson: 2,
       text: t("tb.lock"),
+      note: { text: t("tb.lockNote") },
       do: t("tb.doPurple"),
       pos: "high",
       handEffectCard: ARRIVAL_CELL.cardId, // 紫(purple-sorry)
@@ -494,10 +500,19 @@ function buildSteps() {
       afterNext: deliverTopDeckCard, // 山札の一番上（pink-present）を手札へ
     },
     {
+      kind: "narrate",
+      lesson: 3,
+      text: t("tb.handRead"),
+      note: { icon: HAND_EFFECT_ICON, text: t("tb.useIcon") },
+      do: t("tb.doRead"),
+      card: HAND_EFFECT_CARD,
+      eidos: "battle_calm",
+      read: { answer: "hand", wrong: t("tb.handWrong") },
+    },
+    {
       kind: "playerAction",
       lesson: 3,
       text: t("tb.use"),
-      note: { icon: HAND_EFFECT_ICON, text: t("tb.useIcon") },
       do: t("tb.doPresent"),
       card: HAND_EFFECT_CARD,
       pos: "high",
@@ -509,6 +524,7 @@ function buildSteps() {
       kind: "playerAction",
       lesson: 3,
       text: t("tb.place"),
+      note: { text: t("tb.placeNote") },
       do: t("tb.doPlace"),
       camera: { cell: CPU_ADJ_CELL, zoom: 1.35 },
       placeCells: PRESENT_TARGET_CELLS,
@@ -521,6 +537,7 @@ function buildSteps() {
       kind: "playerAction",
       lesson: 4,
       text: t("tb.contact"),
+      note: { text: t("tb.contactNote") },
       do: t("tb.doContact"),
       camera: { cell: CPU_ADJ_CELL, zoom: 1.35 },
       contactCell: CPU_ADJ_CELL,
@@ -617,6 +634,8 @@ function showStepUi(step, index) {
       buttonLabel: step.buttonLabel,
       showBack: prevBackTarget(index) !== null,
       onBack: () => goBack(index),
+      do: step.do,
+      read: step.read,
       onNext: async () => {
         if (step.isLast) {
           finishTutorialBattle("completed");
