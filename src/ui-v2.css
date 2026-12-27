@@ -3193,3 +3193,84 @@ body.ui-v2 .is-world-page .profile-maindeck-name:not(#_):not(#_) { transform: no
 .is-world-page .my-page-name-cancel:not(#_) { color: #f0cf90 !important; background: rgba(9, 10, 14, 0.7) !important; border: 1px solid rgba(240, 207, 144, 0.7) !important; }
 .is-world-page .my-page-name-pencil:not(#_) { font-size: 1.9rem !important; }
 body:is(.is-phone-device, .is-tablet-device) .is-world-page .my-page-cosmetics-title { display: none; } /* 案内の文が長い時（未連携）と重なる。棚と名札だけで分かる */
+
+/* ── ショップ: 左の台に大きく飾り、右の棚から選ぶ（src/shop.js の 店を並べる） ── */
+.is-world-page#shop-panel { --mf: 1.6rem; }
+body:is(.is-phone-device, .is-tablet-device) .is-world-page#shop-panel { --mf: 1.9rem; }
+body.ui-v2.shop-open .is-world-page#shop-panel:not(#_) { display: block !important; }
+body.ui-v2 .is-world-page #shop-panel-title img { display: none; }
+body.ui-v2 .is-world-page #shop-panel-title .shop-panel-title-text { color: #fff; font: inherit; letter-spacing: inherit; }
+body.ui-v2 .is-world-page #shop-panel-header:not(#_) { position: absolute; z-index: 4; right: 1.8rem; top: calc(var(--page-top-safe) + 0.6rem); width: 56rem; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.3rem 2rem; margin: 0; padding: 0; background: none; border: none; box-shadow: none; }
+body.ui-v2 .is-world-page #shop-panel-header-info:not(#_) { display: contents; }
+body.ui-v2 .is-world-page :is(#shop-panel-balance, #shop-panel-completion, #shop-panel-filter):not(#_):not(#_) { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0; background: none; border: none; box-shadow: none; color: #f3ead6; font-family: inherit; font-size: var(--mf); font-weight: 600; line-height: 1.4; letter-spacing: 0; white-space: nowrap; }
+body.ui-v2 .is-world-page :is(#shop-panel-balance, #shop-panel-completion):empty { display: none !important; }
+body.ui-v2 .is-world-page #shop-panel-filter:not(#_):not(#_) { min-height: 3rem; cursor: pointer; }
+.is-world-page #shop-panel-filter input { width: 1.8rem; height: 1.8rem; accent-color: #d9a93f; }
+body.ui-v2 .is-world-page #shop-panel-tabs:not(#_) { position: absolute; z-index: 4; left: 36rem; right: 1.6rem; top: calc(var(--page-top-safe) + 7.6rem); width: auto; height: auto; display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; gap: 0.6rem; margin: 0; padding: 0; background: none; border: none; box-shadow: none; overflow: visible; }
+body.ui-v2 .is-world-page #shop-panel-tabs > button:not(#_) { flex: none; width: auto; min-height: 0; margin: 0; padding: 0.7rem 0.3rem; background: none; border: none; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; color: #d9d2c3; font-family: inherit; font-size: max(1.7rem, calc(var(--mf) - 0.1rem)); font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+body.ui-v2 .is-world-page #shop-panel-tabs > button::before { display: none; }
+body.ui-v2 .is-world-page #shop-panel-tabs > button.is-active:not(#_) { color: #fff; border-bottom-color: var(--c); text-shadow: 0 0 1rem var(--c); }
+body.ui-v2 .is-world-page #shop-panel-status:not(#_) { position: absolute; z-index: 6; left: 1.6rem; bottom: 0.5rem; width: 33rem; margin: 0; padding: 0; background: none; border: none; text-align: center; color: #f0cf90; font-size: var(--mf); font-weight: 600; text-shadow: 0 0 0.6rem #000; }
+body.ui-v2 .is-world-page #shop-panel-status.is-error:not(#_) { color: #ff9d8c; }
+#shop-world { position: absolute; z-index: 3; inset: 0; }
+.sw-shelf { position: absolute; left: 36rem; right: 1rem; top: calc(var(--page-top-safe) + 12.4rem); bottom: 0; padding: 0.6rem 0.6rem 2rem 0; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 13.4rem; gap: 0.6rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8d7443 transparent; overscroll-behavior: contain; }
+body.ui-v2 .sw-tile:not(#_) { position: relative; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.4rem; background: none; border: none; border-radius: 0; box-shadow: none; color: #f3ead6; font-family: inherit; cursor: pointer; }
+.sw-tile::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 2.1rem; height: 1.8rem; background: radial-gradient(closest-side, rgba(200, 205, 215, 0.3), transparent); }
+.sw-tile.is-on::before { left: -2%; right: -2%; bottom: 1.5rem; height: 3rem; background: radial-gradient(closest-side, var(--c), transparent); }
+.sw-price { position: relative; display: flex; align-items: center; gap: 0.3rem; color: #cfc8b8; font-size: var(--mf); font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.sw-price.is-cost, .sw-tile.is-on .sw-price { color: #fff; }
+.sw-tile .shop-item-thumb { pointer-events: none; }
+#shop-world .shop-item-thumb:not(#_) { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; height: auto; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; background: none; border: none; box-shadow: none; overflow: visible; transform: none; perspective: none; }
+#shop-world .shop-item-thumb img:not(#_) { width: auto; height: auto; max-width: 92%; max-height: 100%; object-fit: contain; border-radius: 0; transform: none; filter: drop-shadow(0 0.4rem 0.7rem rgba(0, 0, 0, 0.6)); }
+.sw-tile .shop-item-thumb img:not(#_) { max-height: 9.8rem; }
+#shop-world :is(.shop-item-ribbon, .shop-item-thumb-lock) { display: none; }
+/* 輪郭が正六角形に見える向き */
+#shop-world .shop-cube:not(#_) { transform: scale3d(1.25, 1.25, 1.25) rotateX(-35.26deg) rotateY(-45deg); }
+.sw-tile .shop-thumb-comingsoon .deck-box-3d { transform: scale(0.72); }
+/* 台 */
+.sw-stage { position: absolute; left: 1rem; width: 34rem; top: calc(var(--page-top-safe) + 9.4rem); bottom: 3.4rem; }
+.sw-stage::before { content: ""; position: absolute; left: 6%; right: 6%; bottom: 11.6rem; height: 6rem; background: radial-gradient(closest-side, var(--c), transparent); opacity: 0.75; }
+body.ui-v2 .sw-stage .shop-item-card:not(#_) { position: absolute; inset: 0; width: auto; height: auto; max-height: none; min-width: 0; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; background: none; border: none; border-radius: 0; box-shadow: none; overflow: visible; transform: none; }
+.sw-stage .shop-item-bg { display: none; }
+#shop-world .sw-stage .shop-cube:not(#_) { transform: scale3d(2.9, 2.9, 2.9) rotateX(-35.26deg) rotateY(-45deg); }
+.sw-stage .shop-thumb-comingsoon .deck-box-3d { transform: scale(1.7); }
+#shop-world .sw-stage.is-pet .shop-item-bg { display: block; position: absolute; inset: 0 14% 14rem 0; opacity: 1; background-size: contain; background-position: center; background-repeat: no-repeat; transform: none; filter: none; -webkit-mask: none; mask: none; }
+#shop-world .sw-stage.is-pet .shop-item-thumb:not(#_) { justify-content: flex-end; align-items: flex-end; }
+#shop-world .sw-stage.is-pet .shop-item-thumb img:not(#_) { max-width: 11rem; max-height: 11rem; pointer-events: auto; }
+#shop-world .shop-item-card-label:not(#_) { min-height: 0; margin: 0; padding: 0; background: none; color: #fff; font-family: inherit; font-size: 2.6rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1.25; text-align: center; text-shadow: 0 0 0.8rem #000; order: 1; }
+#shop-world .shop-item-color-swatches:not(#_) { order: 2; display: flex; justify-content: center; gap: 1.1rem; margin: 0; padding: 0.2rem 0; background: none; }
+#shop-world .shop-item-color-swatch:not(#_) { position: relative; flex: none; width: 2.3rem; height: 2.3rem; margin: 0; padding: 0; border-radius: 0; transform: rotate(45deg) scale(0.86); border: 2px solid transparent; background: var(--swatch-color); }
+#shop-world .shop-item-color-swatch.is-active:not(#_) { border-color: #fff; box-shadow: 0 0 1rem var(--swatch-color); }
+#shop-world .shop-item-color-swatch::before { content: ""; position: absolute; inset: -0.6rem; }
+#shop-world .shop-item-card-footer:not(#_) { order: 3; width: 100%; min-height: 5rem; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1.2rem; background: none; }
+#shop-world .shop-item-card-footer > *:not(#_) { flex: none; width: auto; min-width: 11rem; min-height: 4.6rem; margin: 0; padding: 0 1.8rem; display: flex; align-items: center; justify-content: center; border-radius: 0; font-family: inherit; font-size: calc(var(--mf) + 0.2rem); font-weight: 700; text-shadow: none; opacity: 1; }
+#shop-world .shop-item-buy:not(#_) { min-width: 15rem; color: #2a1c05; background: linear-gradient(#f8e09c, #d9a93f); border: none; box-shadow: 0 0 1.6rem rgba(232, 184, 74, 0.4); }
+#shop-world .shop-item-gift:not(#_) { color: #f0cf90; background: rgba(9, 10, 14, 0.55); border: 1px solid rgba(240, 207, 144, 0.7); box-shadow: none; }
+#shop-world :is(.shop-item-price-owned, .shop-item-comingsoon-note):not(#_) { color: #d9d2c3; background: none; border: none; box-shadow: none; }
+.sw-empty { grid-column: 1 / -1; align-self: center; text-align: center; color: #f3ead6; font-size: 2rem; }
+@media (hover: hover) and (pointer: fine) { .sw-tile:hover .shop-item-thumb { translate: 0 -0.4rem; } #shop-world .shop-item-buy:hover { filter: brightness(1.08); } }
+#shop-world .shop-item-thumb::after, #shop-world .shop-item-card::before { display: none; }
+body.ui-v2 .is-world-page #shop-panel-balance:has(*):not(#_):not(#_) { display: none; } /* すぐ上の帯に同じ数字が出ている。ログインの案内の時だけ出す */
+.sw-tile .shop-item-thumb img:not(#_) { max-height: 8.8rem; }
+#shop-world .sw-stage:is(.is-card-back, .is-playmat) .shop-item-thumb img:not(#_) { max-width: 82%; }
+.sw-tile .shop-slot-box { zoom: 1.4; }
+.sw-stage .shop-slot-box { zoom: 3; }
+.sw-stage .shop-thumb-comingsoon .deck-box-3d { transform: scale(2.4); }
+#shop-world .sw-stage .shop-pack { height: 17rem; font-size: 6rem; }
+#shop-world .shop-item-price-owned:not(#_) { gap: 0.8rem; }
+#shop-world .shop-item-buy img, #shop-world .shop-item-buy svg { filter: drop-shadow(0 0 0.1rem #4a2f06) drop-shadow(0 0 0.15rem #4a2f06); }
+.sw-price { letter-spacing: 0; }
+/* 買った直後: 札の枠ではなく、台の光で知らせる */
+#shop-world .shop-item-card.is-just-bought::after { inset: -4% -4% 26%; border: none; border-radius: 0; box-shadow: none; background: radial-gradient(closest-side, rgba(255, 224, 140, 0.75), transparent); animation: sw-bought 1.1s ease-out both; }
+@keyframes sw-bought { from { opacity: 1; transform: scale(0.7); } to { opacity: 0; transform: scale(1.15); } }
+/* マイページの戦績: いつも出すのは3つだけ。残りは「詳しく」の中 */
+body.ui-v2 .is-world-page .profile-v2 > .my-page-stats-group:has(.is-main):not(#_) { grid-template-columns: 1.2fr 1fr 1.15fr; }
+.is-world-page .my-page-stats-group > .is-main { order: -1; }
+.is-world-page .my-page-stats-group > .is-main .my-page-row-value:not(#_) { font-size: 3.2rem; line-height: 1.2; }
+.is-world-page .my-page-stats-group.is-folded > :is(.my-page-row:not(.is-main), .my-page-linked-note):not(#_):not(#_) { display: none !important; }
+.is-world-page .my-page-stats-group > .my-page-linked-note:not(#_):not(#_) { grid-column: 2 / -1; align-self: center; }
+.is-world-page .my-page-stats-more:not(#_) { position: relative; order: 8; justify-self: start; padding: 0.3rem 0; background: none; border: none; color: #f0cf90; font-family: inherit; font-size: var(--mf); font-weight: 600; cursor: pointer; }
+.is-world-page .my-page-stats-more::before { content: ""; position: absolute; inset: -0.8rem -2rem; }
+body.ui-v2 .is-world-page .profile-v2 > .my-page-stats-group.is-folded:not(#_):not(#_) { top: calc(var(--page-top-safe) + 16.4rem); row-gap: 1.4rem; }
+#shop-world .sw-tile.is-on .shop-item-thumb img:not(#_) { filter: drop-shadow(0 0 0.8rem var(--c)) drop-shadow(0 0 0.2rem var(--c)); }
+#shop-world .shop-item-card-footer > *:not(#_) { gap: 0.5rem; }

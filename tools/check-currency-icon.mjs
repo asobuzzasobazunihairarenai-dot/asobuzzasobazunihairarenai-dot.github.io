@@ -74,7 +74,7 @@ if (m) 見る("その絵が本当に在る", fs.existsSync(path.join(根, m[1]))
 
 // ④ 金額の文が「アイコン → 金額」の並び（#846）
 const uiText = fs.readFileSync(path.join(src, "ui-text.js"), "utf8");
-for (const 鍵 of ["shop.buyPrice", "game.loginBonus.amount"]) {
+for (const 鍵 of ["shop.buyPrice", "shop.buyFor", "game.loginBonus.amount"]) {
   const re = new RegExp('"' + 鍵.replace(".", "\\.") + '":\\s*"([^"]*)"', "g");
   const 値 = [];
   let r;
@@ -88,7 +88,7 @@ for (const 鍵 of ["shop.buyPrice", "game.loginBonus.amount"]) {
 // ⑤ 購入金額とログインボーナスが、ちゃんとその文を使っているか
 const shop = fs.readFileSync(path.join(src, "shop.js"), "utf8");
 見る("🔴 ショップの購入ボタンがアイコン入りの文を使っている",
-  /setTextWithCoin\(buyBtn, t\("shop\.buyPrice"/.test(shop));
+  /setTextWithCoin\(buyBtn, t\(isUiV2\(\) \? "shop\.buyFor" : "shop\.buyPrice"/.test(shop)); // 【続き1204】新しい見た目は「購入 ◎ 80」
 const main = fs.readFileSync(path.join(src, "main.js"), "utf8");
 見る("🔴 ログインボーナスの金額がアイコン入りの文を使っている",
   /setTextWithCoin\(amountEl, t\("game\.loginBonus\.amount"/.test(main));

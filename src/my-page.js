@@ -6,6 +6,7 @@
 import { getCurrentUser, getSelfSeat, syncMyStatsProfile, getSelfRank, fetchMyTitleStats, fetchMyTitleKey, saveMyTitleKey, onAuthChange, getMyCurrencyBalance, fetchMyPlaySeconds, flushPlaySeconds } from "./online.js";
 import { setIconLabel, iconSvg } from "./ui-icons.js";
 import { getPendingPlaySeconds } from "./play-time.js"; // 【続き1073】まだ送っていないぶん
+import { isUiV2 } from "./ui-v2.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 // ランク戦の現ランク（フェーズ4/6）。戦績システムの順位とは別物のランク戦専用のランク。
 import { rankName } from "./rank-badge.js";
@@ -241,6 +242,30 @@ function 遊んだ時間の表示(秒) {
   const h = Math.floor(全部の分 / 60);
   const m = 全部の分 % 60;
   return h > 0 ? t("mypage.playTimeHm", { h, m }) : t("mypage.playTimeM", { m });
+}
+
+// 【続き1204】いつも見せる3つ（対戦数・勝利数・勝率）の印。残りは「詳しく」を押した時だけ出す。
+function 主な数字(row) {
+  row.classList.add("is-main");
+  return row;
+}
+// ユーザー指摘「この辺がだいぶごちゃついてる」。9つが同じ大きさで並び、どれが大事か伝わらなかった。
+function 残りを畳む(statsGroup) {
+  statsGroup.classList.add("is-folded");
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "my-page-stats-more";
+  const 書く = () => {
+    const 畳んだ = statsGroup.classList.contains("is-folded");
+    b.textContent = t(畳んだ ? "mypage.more" : "mypage.less");
+    b.setAttribute("aria-expanded", 畳んだ ? "false" : "true");
+  };
+  b.addEventListener("click", () => {
+    statsGroup.classList.toggle("is-folded");
+    書く();
+  });
+  書く();
+  statsGroup.appendChild(b);
 }
 
 function buildStatRow(label, value) {
@@ -577,6 +602,7 @@ export async function renderMyPageBody(body, close) {
   // カード（options-menu.jsのbuildStatsPlayerLinkRow）は撤去し、ここに一行で出す。
   // 未連携の場合は上の分岐で「連携する」ボタンを出しているので、ここは連携済みのみ。
   const linkedNote = document.createElement("div");
+  linkedNote.className = "my-page-linked-note";
   linkedNote.textContent = t("mypage.L482");
   linkedNote.style.cssText = "font-size: 0.7rem; color: #94a3b8; text-align: right; margin: 0 0 0.2rem;";
   statsGroup.appendChild(linkedNote);
@@ -585,12 +611,13 @@ export async function renderMyPageBody(body, close) {
   // さらに存在しない `addRow()` が生成されていた。結果、この関数がここで例外を投げて
   // 実績（対戦数・勝利数・勝率・順位・登録年月日）が丸ごと出なくなっていた。
   const rankText = (rank) => (rank ? t("mypage.rankOf", { rank, total: profile.totalRankedPlayers }) : t("mypage.L485"));
-  statsGroup.appendChild(buildStatRow(t("mypage.L486"), t("mypage.matchesN", { n: profile.matchesCount })));
-  statsGroup.appendChild(buildStatRow(t("mypage.L487"), t("mypage.winsN", { n: profile.winsCount })));
-  statsGroup.appendChild(buildStatRow(t("mypage.L488"), `${profile.winRate}%`));
+  statsGroup.appendChild(主な数字(buildStatRow(t("mypage.L486"), t("mypage.matchesN", { n: profile.matchesCount }))));
+  statsGroup.appendChild(主な数字(buildStatRow(t("mypage.L487"), t("mypage.winsN", { n: profile.winsCount }))));
+  statsGroup.appendChild(主な数字(buildStatRow(t("mypage.L488"), `${profile.winRate}%`)));
   statsGroup.appendChild(buildStatRow(t("mypage.L489"), rankText(profile.winRateRank)));
   statsGroup.appendChild(buildStatRow(t("mypage.L490"), rankText(profile.matchCountRank)));
   statsGroup.appendChild(buildStatRow(t("mypage.L491"), formatDate(profile.createdAt)));
+  if (isUiV2() && body.closest("#profile-page")) 残りを畳む(statsGroup);
   // ユーザー要望で手動の「戦績システムと同期する」ボタンは撤去（名前/アバターは変更した瞬間に
   // 自動同期＝online.jsのautoSyncStatsIdentity、対局開始・勝利時の自動同期もそのまま）。
   // buildStatsSyncRowは将来また必要になった時のため関数自体は残してある。

@@ -20,6 +20,9 @@ import { SHOP_CATEGORIES, getShopCompletionStats } from "./shop-content.js";
 // 🔴【続き977】箱の絵は**既にある描き方**を使う（新しく作らない）。
 //   ⚠ deck-box-3d.js は何も import しない葉なので、輪にならない。
 import { buildDeckBox3d } from "./deck-box-3d.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js";
+import { getHomeScene } from "./background.js";
 import { t } from "./ui-text.js";
 import { ギフト価格 } from "./gift-price.js"; // 🔴【続き1121】贈る時の値段（2割引き・画面用の写し）
 import { onLangChange } from "./i18n.js";
@@ -338,7 +341,7 @@ function buildItemCard(item) {
     //   （ユーザー指摘「購入金額のとこの通貨のアイコンが違う！**金色で真ん中が
     //   四角くくり抜かれているのがセヴルアイコン**です！総点検を！」）。
     //   ⚠ 並びは**アイコン → 金額**（#846「セヴルアイコンの横に金額がいいかも」）。
-    setTextWithCoin(buyBtn, t("shop.buyPrice", { n: item.cost }));
+    setTextWithCoin(buyBtn, t(isUiV2() ? "shop.buyFor" : "shop.buyPrice", { n: item.cost }));
     buyBtn.addEventListener("click", async () => {
       if (!getCachedUser()) {
         setStatus(t("shop.alert.buyLoginNeeded"), true);
@@ -409,8 +412,73 @@ function buildItemCard(item) {
   return card;
 }
 
-function renderGrid() {
+// 【続き1204】荒野の店。左の台に選んだ品を大きく飾り、右の棚から選ぶ。
+// 🔴 台に飾るのは buildItemCard そのもの（値段・購入・贈る・7色の見本・ペットの動きを二重に書かない）。
+//   棚の小さな絵も、同じ札から絵の部分だけを借りる。
+const 選んだ品 = {}; // 棚ごとに覚える（買った後に並びが変わっても、同じ品を見せたままにする）
+function 店を並べる(category, items) {
+  const 巻き = gridEl.dataset.cat === category.key ? gridEl.querySelector(".sw-shelf")?.scrollTop ?? 0 : 0;
+  gridEl.dataset.cat = category.key;
   gridEl.innerHTML = "";
+  const 台 = document.createElement("div");
+  台.className = "sw-stage is-" + category.key;
+  const 棚 = document.createElement("div");
+  棚.className = "sw-shelf";
+  gridEl.append(台, 棚);
+  if (!items.length) {
+    const 空 = document.createElement("div");
+    空.className = "sw-empty";
+    空.textContent = hideOwned ? t("shop.allOwned") : "";
+    棚.appendChild(空);
+    return;
+  }
+  const 飾る = (item) => {
+    選んだ品[category.key] = item.itemKey;
+    台.replaceChildren(buildItemCard(item));
+    台.querySelector(".shop-item-price-owned")?.prepend(t("shop.ribbon.owned"));
+    for (const b of 棚.children) {
+      const 今 = b.dataset.key === item.itemKey;
+      b.classList.toggle("is-on", 今);
+      b.setAttribute("aria-pressed", 今 ? "true" : "false");
+    }
+  };
+  for (const item of items) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sw-tile";
+    b.dataset.key = item.itemKey;
+    b.setAttribute("aria-label", itemLabel(item));
+    b.title = itemLabel(item);
+    const 値 = document.createElement("span");
+    値.className = "sw-price";
+    if (item.comingSoon) {
+      値.textContent = t("shop.comingSoonNote");
+    } else if (item.cost === 0) 値.textContent = t("shop.ribbon.free");
+    else if (isItemUnlocked(item.itemKey)) 値.textContent = t("shop.ribbon.owned");
+    else {
+      値.classList.add("is-cost");
+      setTextWithCoin(値, t("shop.buyPrice", { n: item.cost }));
+    }
+    b.append(棚の絵(item), 値);
+    b.addEventListener("click", () => {
+      setStatus("");
+      飾る(item);
+    });
+    棚.appendChild(b);
+  }
+  飾る(items.find((i) => i.itemKey === 選んだ品[category.key]) ?? items[0]);
+  棚.scrollTop = 巻き;
+}
+function 棚の絵(item) {
+  const 光らせる品 = 買った直後のキー; // 買った直後の光は台の札のもの（ここで使い切らない）
+  買った直後のキー = null;
+  const 絵 = buildItemCard(item).querySelector(".shop-item-thumb");
+  買った直後のキー = 光らせる品;
+  return 絵;
+}
+
+function renderGrid() {
+  if (!isUiV2()) gridEl.innerHTML = "";
   const category = SHOP_CATEGORIES.find((c) => c.key === activeCategoryKey) ?? SHOP_CATEGORIES[0];
   if (!category) return;
   // 所持しているか（buildItemCard と同じ数え方。式を2か所に書かないよう、ここでも
@@ -420,6 +488,7 @@ function renderGrid() {
   if (hideOwned) items = items.filter((item) => !持っている(item));
   // 未所持を先に（同じ組の中の並びは元のまま＝安定なので、既に並んでいる順番は崩れない）。
   items.sort((a, b) => Number(持っている(a)) - Number(持っている(b)));
+  if (isUiV2()) return 店を並べる(category, items);
   if (!items.length) {
     const empty = document.createElement("div");
     empty.id = "shop-panel-empty";
@@ -663,9 +732,15 @@ function buildPanel() {
   panel.appendChild(tabsEl);
 
   gridEl = document.createElement("div");
-  gridEl.id = "shop-panel-grid";
-  wireHorizontalScroll(gridEl);
-  wireShopAdjustDrag(gridEl);
+  if (isUiV2()) {
+    gridEl.id = "shop-world";
+    header.append(filterRow);
+    dressPageWorld(panel, { キューブ: 4, 戻る: backBtn, 題: titleEl });
+  } else {
+    gridEl.id = "shop-panel-grid";
+    wireHorizontalScroll(gridEl);
+    wireShopAdjustDrag(gridEl);
+  }
   panel.appendChild(gridEl);
 
   return panel;
@@ -689,6 +764,9 @@ export function openShopPanel(initialCategoryKey) {
   renderTabs();
   renderGrid();
   refreshBalance();
+  // この画面は起動の時に1回だけ作るので、景色は開くたびに今の背景へ合わせる
+  const 景色 = panelEl.querySelector(".pw-scene");
+  if (景色) 景色.style.backgroundImage = `url("${getHomeScene().path}")`;
   panelEl.style.display = "flex";
   // ユーザー報告2026-08-08「ショップで画面上端の黒帯（オプションエリア）が見えない」。ショップは
   // z-index:2601でオプションエリア(通常900/全画面ページ時1600)を覆うため、開いている間だけ
