@@ -37,6 +37,8 @@ import { showConfirmModal } from "./ui-helpers.js";
 // ユーザー要望2026-09-02「ランク戦待ちの時にも（通知を）促す」。
 import { shouldSuggestRankedNotify, enableRankedNotifyFromPrompt } from "./ranked-notify.js"; // UI英語化フェーズ11
 import { openDeckSelect } from "./my-deck-select.js";
+import { getHomeScene } from "./background.js"; // 【続き1209】対戦成立の場面の景色
+import { isUiV2 } from "./ui-v2.js";
 import { playSound } from "./sound.js";
 import { 飾りを控えるか } from "./reward-flair.js"; // 🔴【続き1024】動きを控える設定を見るため
 import {
@@ -197,6 +199,13 @@ function showWaitingScreen() {
 
   const spinner = document.createElement("div");
   spinner.className = "ranked-waiting-spinner";
+  if (isUiV2()) {
+    // 回る輪の代わりに、ホームの「フリーマッチ」と同じキューブ
+    const 絵 = document.createElement("img");
+    絵.src = "assets/home/cube-0.webp";
+    絵.alt = "";
+    spinner.appendChild(絵);
+  }
   overlayEl.appendChild(spinner);
 
   statusEl = document.createElement("div");
@@ -677,6 +686,8 @@ function buildOpponentRow(o) {
     console.warn(t("rm.L387"), JSON.stringify(oppAvatar));
   }
   applyAvatarContent(avatar, safeAvatar);
+  // 立ち姿の絵は大きく立たせ、写真・絵文字は丸く見せる（新しい見た目だけが使う印）。
+  if (typeof safeAvatar === "string" && /assets\/avatars\//.test(safeAvatar)) opp.classList.add("is-figure");
   opp.appendChild(avatar);
   const info = document.createElement("div");
   info.className = "ranked-ready-info";
@@ -697,6 +708,12 @@ function showReadyModal(res) {
   if (readyModalEl) return;
   readyModalEl = document.createElement("div");
   readyModalEl.id = "ranked-ready-modal";
+  if (isUiV2()) {
+    const 景色 = document.createElement("div");
+    景色.className = "pw-scene";
+    景色.style.backgroundImage = `url("${getHomeScene().path}")`;
+    readyModalEl.appendChild(景色);
+  }
 
   const inner = document.createElement("div");
   inner.className = "ranked-ready-inner";

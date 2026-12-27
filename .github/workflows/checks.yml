@@ -177,9 +177,6 @@ jobs:
       #   手では見つからない。スマホ横とPCの両方で開くので、ここ（browser ジョブ）に置く。
       - name: 画面の置き場所と大きさ（帯との重なり・押す物の大きさ）
         run: node tools/check-screen-layout.mjs || (echo '1回目が転んだのでやり直す' && node tools/check-screen-layout.mjs)
-      # 【続き1207】ページから開く窓を全部開いて、見切れ・薄い字・字の重なりを見る（#1099〜#1101）
-      - name: 窓の見切れと薄い字（スマホ横）
-        run: node tools/check-windows.mjs SP || (echo '1回目が転んだのでやり直す' && node tools/check-windows.mjs SP)
       # 🔴【続き875】CPU の値踏みが「名前が無い」例外で静かに転ぶのを見張る（#745）。
       #   静的検査3本では捕まらず（引数は呼び出しでも代入でもない）、スモークでも捕まらない
       #   （その山に出ない札の分岐は一度も通らない）。**全部の札を1枚ずつ**値踏みさせる。
@@ -194,3 +191,23 @@ jobs:
         run: node tools/check-card-flavor-fit.mjs || (echo '1回目が転んだのでやり直す' && node tools/check-card-flavor-fit.mjs)
       - name: スモーク（2人CPU戦を8ターン回す）
         run: node test/smoke.mjs 2 || (echo '1回目が転んだのでやり直す' && node test/smoke.mjs 2)
+
+  # 【続き1207】ページから開く窓を全部開いて、見切れ・薄い字・字の重なりを見る（#1099〜#1101）。
+  # 🔴 別の仕事に分けてある。ここが落ちても、スモークなどほかの検査は最後まで走る（続き1209 の実害）。
+  windows:
+    name: 窓の見切れと薄い字
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pages: ["home", "mypage,ranking", "shop", "codex,friendly,news"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: スマホ横で開いて測る
+        run: node tools/check-windows.mjs SP "${{ matrix.pages }}" || (echo '1回目が転んだのでやり直す' && node tools/check-windows.mjs SP "${{ matrix.pages }}")

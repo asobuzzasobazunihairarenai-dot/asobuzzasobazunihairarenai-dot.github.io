@@ -549,7 +549,7 @@ export async function renderMyPageBody(body, close) {
   // 戦績システムとの連携状況とは無関係（アカウントの通貨/所持アイテムの話のため）に、
   // ログインさえしていれば常に表示する。
   const { owned, total, percent } = getShopCompletionStats();
-  statsGroup.appendChild(buildStatRow(t("mypage.L445"), `${percent}%（${owned}/${total}）`));
+  statsGroup.appendChild(buildStatRow(t("mypage.L445"), `${percent}% (${owned}/${total})`));
 
   // 🔴【#999・続き1042】**所持セヴルをここに出す。** ユーザー要望「所持金の表示は
   //   プレイ中はなくてもいいかも！ プレイ中無くすならマイページには欲しいかもね！」

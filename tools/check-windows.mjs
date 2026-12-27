@@ -63,7 +63,8 @@ const ページたち = [
 const 押さない = /ログアウト|再読み込み|更新する|全画面|管理者|Discord|discord|戻る/;
 
 // ── ページの中で走る測る部分 ──
-const 測る = (根たち) => {
+const 測る = async (根たち) => {
+  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 4000))]);
   const 出 = { 見切れ: [], 薄い: [], 重なり: [] };
   const 台 = document.body.getBoundingClientRect();
   const 色 = (s) => { const m = s.match(/[\d.]+/g)?.map(Number); return m ? [m[0], m[1], m[2], m[3] ?? 1] : null; };
@@ -102,7 +103,7 @@ const 測る = (根たち) => {
           if (r.bottom > q.bottom + 1 || r.top < q.top - 1) 隠れ = true;
           if (r.right > q.right + 2 || r.left < q.left - 2) 切れ = true;
         } else if (/hidden|clip/.test(o.overflowX) && o.textOverflow !== "ellipsis" && (r.right > q.right + 2 || r.left < q.left - 2)) 切れ = true;
-        if (o.textOverflow === "ellipsis") { 切れ = p.scrollWidth > p.clientWidth + 1 && !/とても長い名前/.test(p.textContent); break; } // 「…」で省かれた（人の名前だけは仕方がない）
+        if (o.textOverflow === "ellipsis") { 切れ = (p === 省 ? 素.width > 枠.width + 0.3 : p.scrollWidth > p.clientWidth) && !/とても長い名前/.test(p.textContent); break; } // 「…」で省かれた（人の名前だけは仕方がない）
       }
       if (隠れ) continue;
       const 名 = e.textContent.trim().replace(/\s+/g, " ").slice(0, 18);
@@ -138,12 +139,14 @@ const サーバー = http.createServer((q, r) => {
 await new Promise((ok) => サーバー.listen(0, "127.0.0.1", ok));
 const 番地 = "http://127.0.0.1:" + サーバー.address().port + "/index.html";
 
+process.on("uncaughtException", (e) => { console.log("::error::検査そのものが止まった " + String(e?.message ?? e).replace(/\s+/g, " ").slice(0, 300)); process.exit(2); });
 let 悪 = 0, 窓数 = 0;
 const br = await chromium.launch(process.env.CI ? {} : { channel: "chrome", args: ["--use-angle=d3d11"] });
 async function 一つの端末(型) {
   const ph = 型 === "SP";
   const c = await br.newContext({ viewport: ph ? { width: 844, height: 390 } : { width: 1280, height: 800 }, isMobile: ph, hasTouch: ph, deviceScaleFactor: 1, userAgent: ph ? "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" : undefined });
-  await c.route((u) => !u.hostname.startsWith("127.") || /\.(mp3|m4a|mp4|glb)$/.test(u.pathname), (r) => r.abort());
+  // 🔴 字体だけは外から読む。止めると別の幅の字で測ることになり、皆の画面と合わない（続き1209）
+  await c.route((u) => !(u.hostname.startsWith("127.") || /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) || /\.(mp3|m4a|mp4|glb)$/.test(u.pathname), (r) => r.abort());
   await c.addInitScript(() => {
     for (const k of ["so7-opening-setup-never", "so7-bgm-intro-shown-v1", "so7-intros-all-off", "so7-tutorial-completed", "so7-flatten-2d"]) localStorage.setItem(k, "1");
     localStorage.setItem("so7-board-3d-enabled", "0"); // 立体の盤面は窓の点検に要らない（重い）
@@ -179,6 +182,7 @@ async function 一つの端末(型) {
       await p.evaluate(() => { window.__前 = new Set(document.querySelectorAll("*")); });
     };
     const 記す = async (題, r) => {
+      if (process.env.CI) for (const [k, v] of Object.entries(r)) if (v.length) console.log(`::error::${型} ${名} › ${題} ${k}: ${[...new Set(v)].slice(0, 5).join(" ／ ")}`); // GitHub の画面と API から読める形
       const 何 = Object.entries(r).filter(([, v]) => v.length);
       if (絵) await p.screenshot({ path: path.join(絵, `w_${型}_${名}_${題.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 14)}.jpg`), type: "jpeg", quality: 70, scale: "css", timeout: 8000 }).catch(() => console.log("  （絵は撮れなかった）", 題));
       if (!何.length) return;

@@ -433,6 +433,7 @@ function ノワールの節() {
   hint.className = "lobby-noir-hint";
   hint.textContent = t("oui.noirJoinHint", { until: NOIR_TRIAL_UNTIL });
   const box = document.createElement("div");
+  box.className = "lobby-noir-box";
   box.appendChild(wrap);
   box.appendChild(hint);
   return box;
@@ -520,7 +521,19 @@ async function renderLobbyModal() {
   const countEl = document.createElement("div");
   countEl.className = "online-lobby-count";
   countEl.textContent = t("oui.members", { n: info.count });
+  // 【続き1209】4つの席を小さなキューブで見せる（来た人のぶんだけ色が灯る。新しい見た目だけに出る）
+  const 席の列 = document.createElement("span");
+  席の列.className = "lobby-seats";
+  for (let i = 0; i < 4; i += 1) {
+    const 席 = document.createElement("img");
+    席.src = `assets/home/cube-${[0, 4, 2, 3][i]}.webp`;
+    席.alt = "";
+    if (i < info.count) 席.className = "is-here";
+    席の列.appendChild(席);
+  }
+  countEl.appendChild(席の列);
   card.appendChild(countEl);
+  if (!info.amIHost) card.classList.add("is-guest");
 
   // 【続き743】この対局の山札。**部屋の全員に出す**（選べるのは部屋主だけだが、
   // 何が候補に挙がっているかは全員が見られる＝ユーザー要望）。
@@ -536,6 +549,7 @@ async function renderLobbyModal() {
     const canStart = info.count >= 2;
     const startBtn = textButton(canStart ? t("oui.startGame", { n: info.count }) : t("oui.L312"));
     startBtn.style.cssText = "display: block; width: 100%; box-sizing: border-box; margin-top: 0.6rem;";
+    startBtn.classList.add("lobby-start");
     startBtn.disabled = !canStart;
     startBtn.addEventListener("click", async () => {
       startBtn.disabled = true;
@@ -585,6 +599,7 @@ async function renderLobbyModal() {
 
   const leaveBtn = textButton(t("oui.L339"));
   leaveBtn.style.cssText = "display: block; width: 100%; box-sizing: border-box; margin-top: 0.5rem;";
+  leaveBtn.classList.add("lobby-leave");
   leaveBtn.addEventListener("click", () => {
     leaveGame();
     closeLobbyModal();
