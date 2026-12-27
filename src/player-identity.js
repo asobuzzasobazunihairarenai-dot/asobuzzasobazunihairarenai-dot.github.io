@@ -280,7 +280,26 @@ export function setPlayerAvatar(seat, avatar) {
   // ユーザー報告「アバターを変更してもマイページの巨大アバターが変わらない」。アバター変更を
   // 各所（盤面render・マイページ）へ即通知する。avatars[seat]は上で同期的に更新済みなので、
   // これを受けて getPlayerAvatar() を読めば新しい値が返る。
-  window.dispatchEvent(new CustomEvent("admin:change"));
+  if (まとめ中) 知らせが要る = true;
+  else window.dispatchEvent(new CustomEvent("admin:change"));
+}
+
+// 【続き1213】何人ぶんもまとめて変える時は、知らせ（＝盤の丸ごとの描き直し）を最後の1回にする。
+// CPU戦を始めるたびに人数ぶん描き直していて、その間 画面が固まっていた。
+let まとめ中 = false;
+let 知らせが要る = false;
+export function changeIdentitiesTogether(fn) {
+  if (まとめ中) return fn();
+  まとめ中 = true;
+  try {
+    return fn();
+  } finally {
+    まとめ中 = false;
+    if (知らせが要る) {
+      知らせが要る = false;
+      window.dispatchEvent(new CustomEvent("admin:change"));
+    }
+  }
 }
 
 // 全座席分まとめて必要になる場面（アバター一括描画等）向けの便利関数。

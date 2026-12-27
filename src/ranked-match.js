@@ -39,6 +39,7 @@ import { shouldSuggestRankedNotify, enableRankedNotifyFromPrompt } from "./ranke
 import { openDeckSelect } from "./my-deck-select.js";
 import { getHomeScene } from "./background.js"; // 【続き1209】対戦成立の場面の景色
 import { isUiV2 } from "./ui-v2.js";
+import { diveIntoMatch } from "./match-dive.js";
 import { playSound } from "./sound.js";
 import { 飾りを控えるか } from "./reward-flair.js"; // 🔴【続き1024】動きを控える設定を見るため
 import {
@@ -311,10 +312,14 @@ async function startPractice(設定 = null) {
     // ランク戦の待機画面から押した時は1対1固定（続き226。人数設定に依らず2人）。
     // 【続き1068】CPU戦から入ってきた時だけ、その人の人数設定で始める。
     const 人数 = 設定 && Number(設定.count) >= 2 ? Number(設定.count) : 2;
-    await startCpuBattle(人数);
     // 盤面が空になってから待機画面を畳む（先に畳むと、上の動的importが解決するまでの間に
     // 前の盤面が一瞬見えてしまう。ユーザー報告2026-09-03と同じ理由）。
-    closeWaitingScreen();
+    await diveIntoMatch(async () => {
+      if (!practicing) return;
+      await startCpuBattle(人数);
+      if (practicing) closeWaitingScreen();
+    });
+    if (!practicing) return; // 飛び込んでいる間に相手が見つかった（練習は畳まれている）
     showPracticeBanner();
     // 盤面はもう見えている（ランク戦はホームから来ておりオープニング画面は閉じている）。
     // ホームのCPU戦と同じく、セットアップ演出は待たずに走らせる。
@@ -850,8 +855,8 @@ async function enterRankedGame(gameId, opponents) {
         skipDeckSelection: true, // 席に既にデッキがある（enqueue時に確定）
       });
     }
-    // 盤面はhydrateで下に出るので待機画面を閉じる。
-    closeWaitingScreen();
+    // 盤面はhydrateで下に出るので待機画面を閉じる。【続き1213】盤へ飛び込む形で
+    await diveIntoMatch(closeWaitingScreen);
     lastState = null;
   } catch (err) {
     console.error("enterRankedGame failed", err);

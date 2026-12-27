@@ -320,6 +320,7 @@ async function startStoryBattle(stage, { practice = false } = {}) {
       const { openDeckSelect } = await import("./my-deck-select.js");
       openDeckSelect({
         durationSec: 0,
+        飛び込む: true,
         subtitle: t("es.L292"),
         onResolved: (resolved) => beginSetup(resolved ?? null),
         // まだ配布演出前（盤面は空）なので、CPU戦の準備を片付けてホームへ戻せる（ユーザー要望）。

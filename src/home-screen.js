@@ -61,6 +61,7 @@ import { isUiV2 } from "./ui-v2.js"; // 【2026-11-14】試作のレイアウト
 // 【続き733】デイリーチャレンジ／ウィークリーの「7色のリング」（ユーザー要望）。
 import { buildDailyRing } from "./daily-ring.js";
 import { buildHomeCubes } from "./home-cubes.js"; // 【続き1198】7つのキューブの景色
+import { diveIntoMatch, cubeSpotOf } from "./match-dive.js"; // 【続き1213】対戦へ移る時の飛び込み
 import { getHomeScene } from "./background.js";
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { buildRankShowcase } from "./rank-showcase.js";
@@ -219,8 +220,8 @@ const TILES = [
     status: "ready",
     onOpen: () => {
       openCpuRankScreen({
-        onPick: (r) => {
-          void startCpuBattleFromHome(r);
+        onPick: (r, 飛び込む先) => {
+          void startCpuBattleFromHome(r, 飛び込む先);
         },
         on自由: () => openMatchChoiceModal({ mode: "cpu" }),
       });
@@ -402,6 +403,8 @@ function showComingSoonToast(label) {
 //   ・フレンドリーマッチ → openOnlinePanel()（既存の部屋作成/参加パネル）
 //   ・CPU戦 → opening-screen.js のCPU戦ボタンと同じ startCpuBattle→盤面表示→runCpuBattleSetup
 let matchChoiceEl = null;
+// ホームに浮いている「CPU戦」のキューブ（色と、いまの場所）
+const CPU戦のキューブ = () => ({ 色: 2, 元: cubeSpotOf(overlayEl?.querySelector('[data-tile="cpu"] img')) });
 function closeMatchChoiceModal() {
   matchChoiceEl?.remove();
   matchChoiceEl = null;
@@ -410,7 +413,7 @@ function closeMatchChoiceModal() {
 // 🔴 式を2か所に書かない（#586 で実際にズレた）。
 // 🔴【続き925】段（CPU_RANKS の1つ）を渡すと、その段の条件で始める。渡さなければ今までどおり
 //   ユーザーの設定で始める。**入口を増やさない**のが肝（#647 の直し漏れと同じ轍を踏まない）。
-async function startCpuBattleFromHome(段 = null) {
+async function startCpuBattleFromHome(段 = null, 飛び込む先 = null) {
   noteCpuBattlePlayed(); // 「次にやること」の段階を進める（first-steps.js）
   // 🔴【続き1068】ユーザー発案「CPU戦の開始時に『ランク戦の待機をしますか？』的なモーダルを
   //   出すのはどう？」。**「待っている間にCPUで練習」は前から在る**のに、入口がランク戦の
@@ -421,7 +424,8 @@ async function startCpuBattleFromHome(段 = null) {
   //     ——台で押してみて気づいた。⇒ 聞いた上で、**中断されることを本文に書いて**選んでもらう。
   //   ⚠ 聞くのはここ1か所（#647 の「入口を増やさない」）。
   try {
-    const { askRankedWhileCpu } = await import("./cpu-ranked-prompt.js");
+    const { askRankedWhileCpu, isCpuRankedPromptOff } = await import("./cpu-ranked-prompt.js");
+    if (!isCpuRankedPromptOff()) 飛び込む先 = null; // 窓を挟むと、選んだ柱はもう見えていない
     const 返事 = await askRankedWhileCpu();
     if (返事 === "login") {
       openOnlinePanel(); // ホームは背後に残す（ログインしたらまた押してもらう）
@@ -449,12 +453,18 @@ async function startCpuBattleFromHome(段 = null) {
     //   段位に挑むたびにユーザーの好みを書き換えてしまう＝物語戦と同じ理由）。
     //   対局が終わったら victory.js が null に戻す（持ち越さない）。
     setCurrentCpuRank(段 ? 段.n : null, 段 ? 段.difficulty : null);
-    await startCpuBattle(count);
+    // 【続き1213】押したらすぐ飛び込み始めて、光に隠れている間に盤を空にし、ホームを閉じる。
     // ユーザー報告2026-09-03「セットアップ直前に一瞬セットアップされた盤面が映る」。
     // 以前はここで先にホームを閉じていたため、上の動的importが解決するまでの間（初回は
     // 数フレームかかる）、起動時の既定盤面（テスト用に4人が座った状態）が見えていた。
     // 盤面を空にする resetGame は startCpuBattle の中にあるので、**閉じるのはその後**にする。
-    closeHomeScreen();
+    // 【続き1213】デッキを選ぶ画面が先に出る時は、ここではなく選んだ後に飛び込む（my-deck-select.js）。
+    const 盤を用意する = async () => {
+      await startCpuBattle(count);
+      closeHomeScreen();
+    };
+    if (!段 && isCpuMyDeckEnabled()) await 盤を用意する();
+    else await diveIntoMatch(盤を用意する, 飛び込む先 ?? CPU戦のキューブ());
     // 盤面が見えてからセットアップ演出（ファースト配布→盤面配置）を始める。
     // ⚠ 段位では**マイデッキを使わない**（段の条件は強さ・人数・ルールだけ）。渡さないと
     //   ユーザーの設定が効いてしまい、デッキを選ぶ画面まで出る（#382）。
@@ -919,8 +929,8 @@ function openMatchChoiceModal(opts = {}) {
     段位.addEventListener("click", () => {
       closeMatchChoiceModal();
       openCpuRankScreen({
-        onPick: (r) => {
-          void startCpuBattleFromHome(r);
+        onPick: (r, 飛び込む先) => {
+          void startCpuBattleFromHome(r, 飛び込む先);
         },
       });
     });
@@ -1298,8 +1308,10 @@ export function openHomeScreen() {
       noteCpuBattlePlayed();
       try {
         const { startCpuBattle, runCpuBattleSetup } = await import("./cpu-battle.js");
-        await startCpuBattle(2);
-        closeHomeScreen(); // 盤面が空になってから見せる（続き379）
+        await diveIntoMatch(async () => {
+          await startCpuBattle(2);
+          closeHomeScreen(); // 盤面が空になってから見せる（続き379）
+        }, CPU戦のキューブ());
         setTimeout(() => {
           runCpuBattleSetup({ count: 2 }).catch((err) => console.error("runCpuBattleSetup failed", err));
         }, 60);

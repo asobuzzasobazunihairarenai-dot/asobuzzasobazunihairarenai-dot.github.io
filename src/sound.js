@@ -1463,6 +1463,7 @@ const SCENE_SOUNDS = {
   shadow: { name: "cardDraw", rate: 0.8 },
   faceCut: { name: "awakenAura", lead: 100 }, // 覚醒・激昂。オーラが立ちのぼる音（ユーザー選択・続き1191）
   versus: { name: "versusClash", lead: 140 },
+  matchDive: { name: "gateBreak", rate: 1.06, gain: 0.7, lead: 95 }, // 対戦へ飛び込んで、光を抜ける瞬間（光の門と同じ録音）
   shield: { name: "shieldBlock" },
   timeStop: { name: "timeStop", lead: 260 },
   heart: { name: "victoryPulse", rate: 0.9 }, // 残り時間わずか・最後のロックの鼓動

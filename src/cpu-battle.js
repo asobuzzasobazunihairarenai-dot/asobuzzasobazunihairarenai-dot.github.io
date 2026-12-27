@@ -21,7 +21,7 @@ import {
   setRopeBaseOverride,
 } from "./admin.js";
 import { quickStart } from "./game-setup.js";
-import { setPlayerName, setPlayerAvatar, ENTRUSTED_AVATAR } from "./player-identity.js";
+import { setPlayerName, setPlayerAvatar, ENTRUSTED_AVATAR, changeIdentitiesTogether } from "./player-identity.js";
 import { setAutoProcessingEnabled } from "./card-effect-engine.js";
 import {
   setCpuBattleActive,
@@ -119,12 +119,13 @@ export async function startCpuBattle(count = getCpuPlayerCount()) {
   // 【重要】自分(A)は消さない——マイページ等で設定した自分の名前・アバターを保持する
   // （ユーザー報告「マイページで名前変更→CPU戦開始→プレイヤーAに戻る」の修正。ローカルCPU戦の
   // 自分は常に座席A）。
+  const cpuSeats = cpuSeatsFor(count);
+  changeIdentitiesTogether(() => {
   for (const seat of ALL_SEATS) {
     if (seat === "A") continue;
     setPlayerName(seat, "");
     setPlayerAvatar(seat, null);
   }
-  const cpuSeats = cpuSeatsFor(count);
   cpuSeats.forEach((seat, i) => {
     // 相手席の表示名。1体なら「CPU」、複数なら「CPU 1」「CPU 2」…（tutorial-battle.js と同じ setPlayerName）。
     setPlayerName(seat, cpuSeats.length === 1 ? "CPU" : `CPU ${i + 1}`);
@@ -132,6 +133,7 @@ export async function startCpuBattle(count = getCpuPlayerCount()) {
     // 連動させる（ユーザー要望2026-08-09）。青年と同じセンチネル方式で、駒が配られ次第その色の
     // アバターへ描画時に解決される（player-identity.js entrustedPathForSeat）。
     setPlayerAvatar(seat, ENTRUSTED_AVATAR);
+  });
   });
   // 前回の対戦のデッキ見た目オーバーライドが残らないようクリア（本気エイドス戦で座席ごとに
   // 設定→teardownで消すが、念のため開始時にも消す）。
@@ -157,11 +159,13 @@ export async function teardownCpuBattle() {
   setTurnTimerEnabled(false);
   clearSeatLoadouts();
   // 全CPU席（人数に依らず＝A以外）の名前/アバターを戻す。自分(A)は保持する（上記と同じ理由）。
-  for (const seat of ALL_SEATS) {
-    if (seat === "A") continue;
-    setPlayerName(seat, "");
-    setPlayerAvatar(seat, null);
-  }
+  changeIdentitiesTogether(() => {
+    for (const seat of ALL_SEATS) {
+      if (seat === "A") continue;
+      setPlayerName(seat, "");
+      setPlayerAvatar(seat, null);
+    }
+  });
   resetGame(); // 練習の盤面を同期的に空にする
   // 🔴【#678・2026-11-15】**効果の途中で畳むと、選択モーダルやヒントが残る**
   //   （報告「ランク戦待機中のCPU練習を途中でやめてホームに戻ったら、『何もないマスを
@@ -204,7 +208,7 @@ async function askMyDeckForCpuBattle() {
         done = true;
         resolve(v);
       };
-      mod.openDeckSelect({ durationSec: 0, onResolved: (r) => finish(r ?? null) });
+      mod.openDeckSelect({ durationSec: 0, 飛び込む: true, onResolved: (r) => finish(r ?? null) });
     });
   } catch (err) {
     console.error("openDeckSelect for CPU battle failed", err);

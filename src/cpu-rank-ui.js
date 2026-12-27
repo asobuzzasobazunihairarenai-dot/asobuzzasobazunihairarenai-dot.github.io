@@ -30,6 +30,7 @@ import { getLang } from "./i18n.js";
 import { createModalCloseX } from "./ui-helpers.js";
 import { isUiV2 } from "./ui-v2.js";
 import { dressPageWorld, キューブの色 } from "./page-world.js";
+import { cubeSpotOf } from "./match-dive.js";
 
 let 画面 = null;
 let 鍵を見る = null;
@@ -89,8 +90,11 @@ function 階段を作る({ cleared, 今日の段, 今日, 次の段, onPick, on�
     return e;
   };
   const 始める = (r) => {
+    // 【続き1213】選んだ柱のキューブへ飛び込む。画面を閉じる前に、いま浮いている場所を覚える
+    const 色 = CPU_RANKS.indexOf(r);
+    const 元 = cubeSpotOf(画面?.querySelector(`.cr-step[data-rank="${r.n}"] .cr-cube`));
     closeCpuRankScreen();
-    onPick?.(r);
+    onPick?.(r, { 色, 元 });
   };
   const 題 = 作("div", "cr-title", t("cpurank.title"));
   const 戻る = 作("button", "cr-back", t("common.back"));

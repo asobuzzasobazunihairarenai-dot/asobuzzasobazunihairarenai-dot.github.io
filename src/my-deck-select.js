@@ -10,6 +10,7 @@ import { getCardImagePath } from "./cards-data.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 import { isUiV2 } from "./ui-v2.js";
 import { dressPageWorld } from "./page-world.js"; // 【続き1209】荒野の全画面ページ
+import { diveIntoMatch } from "./match-dive.js";
 import { getAllDecks, makeRandomDeck, createDeck, validateDeck, deckTotal, FIRST_COLORS } from "./my-deck.js";
 
 const MDS_COLOR_HEX = {
@@ -50,9 +51,14 @@ function finish(resolved) {
   resolvedOnce = true;
   clearInterval(countdownTimer);
   const cb = onResolvedCb;
-  closeDeckSelect();
-  cb?.(resolved);
+  // 【続き1213】選んだらそのまま対戦が始まる入口だけ、盤へ飛び込む
+  if (選んだら飛び込む) void diveIntoMatch(closeDeckSelect).then(() => cb?.(resolved));
+  else {
+    closeDeckSelect();
+    cb?.(resolved);
+  }
 }
+let 選んだら飛び込む = false;
 
 function representativeCardId(deck) {
   let best = null;
@@ -182,8 +188,10 @@ function 荒野に並べる(棚, おまかせ, 新規) {
 // まで来てからやめたい時に、戻る手段が無く詰まっていた）。対局が既に始まっている最中の
 // デッキ選択（main.jsのshowDeckSelect）では抜けられると困るので、渡すのは対局開始前の
 // 入口（ランク戦のマッチング前・物語の本気エイドス戦の開始前）だけにしている。
-export function openDeckSelect({ durationSec = 60, onResolved, subtitle, onHome } = {}) {
+// 飛び込む: 選んだ直後に盤が出る入口（CPU戦・本気のエイドス戦）では true。
+export function openDeckSelect({ durationSec = 60, onResolved, subtitle, onHome, 飛び込む = false } = {}) {
   if (overlayEl) return;
+  選んだら飛び込む = 飛び込む;
   resolvedOnce = false;
   onResolvedCb = onResolved;
 

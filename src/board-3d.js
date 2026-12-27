@@ -1681,6 +1681,18 @@ function 画素が真っ黒か(now) {
   blackStrikes = p.色あり === 0 ? blackStrikes + 1 : 0;
   return blackStrikes >= BLANK_PIXEL_STRIKES;
 }
+// 【続き1213】箱を測ると、そのたびに画面全体の配置計算が走る。毎コマ測っていて、ホームを開いているだけで
+//   処理時間の2割あまりを使っていた。戻す判断は秒の単位（BLANK_GRACE_MS）なので、間を空けて測れば足りる。
+const HEALTH_EVERY_MS = 250;
+let 前の健康 = null;
+let 健康を見た = -Infinity;
+function canvasHealthLazy(now) {
+  if (now - 健康を見た >= HEALTH_EVERY_MS) {
+    健康を見た = now;
+    前の健康 = canvasHealth();
+  }
+  return 前の健康;
+}
 function watchForBlankBoard(now) {
   // 🔴【#992・続き1030】オープニングの間は見張らない（canvasHealth も箱を測る＝
   //   燃えている間は強制同期レイアウトになる）。覆いが外れてから見れば足りる。
@@ -1690,7 +1702,7 @@ function watchForBlankBoard(now) {
     blackStrikes = 0;
     return;
   }
-  let 理由 = canvasHealth() ?? (wantDrawSince && now - wantDrawSince > BLANK_GRACE_MS ? "描きたいのに描けていない" : null);
+  let 理由 = canvasHealthLazy(now) ?? (wantDrawSince && now - wantDrawSince > BLANK_GRACE_MS ? "描きたいのに描けていない" : null);
   if (!理由 && 画素が真っ黒か(now)) {
     // 🔴 最初の1回は作り直して粘る（畳んで戻した直後に起きる壊れ方なので、直る見込みがある）。
     if (!blankRecoverTried) {
@@ -1756,6 +1768,18 @@ function frame() {
   const gapMs = lastFrameAt ? t0 - lastFrameAt : 0; // このコマが前のコマから何ms空いたか
   if (lastFrameAt) frameAvgMs = frameAvgMs * 0.9 + (t0 - lastFrameAt) * 0.1;
   lastFrameAt = t0;
+  // 🔴【続き1213】ホームなどの全画面ページに覆われている間は、このコマで何もしない。作り直しは前から止めて
+  //   いたが（続き846）、カメラ合わせと見張りは毎コマ箱を測り続け、見えない盤のために処理時間の3割を使っていた。
+  //   ⚠ 「描けていない時間」も数えない（覆いが長いと、見えた瞬間に CSS 描画へ落ちてしまう）。
+  //   ⚠ ページが外れたら、次の 500ms を待たずにすぐ作り直す（覆いの判定は markDirty が持つ）。
+  if (覆われていた) {
+    if (document.querySelector(全画面ページ)) {
+      wantDrawSince = 0;
+      blankSince = 0;
+      return;
+    }
+    markDirty();
+  }
   // 【#590/#601】描きたいのに描けていない時間を測り、見えていないならCSS描画へ戻す。
   if (needsDraw && !wantDrawSince) wantDrawSince = t0;
   watchForBlankBoard(t0);

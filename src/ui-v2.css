@@ -640,6 +640,8 @@ body.ui-v2 #home-cubes .is-cube[data-tile="friendly"] .home-screen-tile-waiting-
 @keyframes home-dive { to { transform: scale(2.7); } }
 #home-screen.is-diving :is(#home-v2-rail, #home-screen-rank, #home-cubes-foot, .home-screen-tile-label) { opacity: 0; transition: opacity 0.16s; }
 .is-cube.is-chosen .home-cube-floor { opacity: 1; }
+/* 【続き1213】対戦へ飛び込む絵（match-dive.js の canvas）。ほかの全画面のページより手前 */
+#match-dive { position: fixed; inset: 0; z-index: 9100; width: 100%; height: 100%; touch-action: none; }
 #home-dive-flash { position: fixed; inset: 0; z-index: 9000; pointer-events: none; background: radial-gradient(circle at var(--dive-x) var(--dive-y), #fff 0, var(--c) 38%, rgba(8, 8, 12, 0.9) 100%); animation: home-dive-flash 0.85s ease-out forwards; }
 @keyframes home-dive-flash { 0% { opacity: 0; } 40% { opacity: 0.92; } 100% { opacity: 0; } }
 
