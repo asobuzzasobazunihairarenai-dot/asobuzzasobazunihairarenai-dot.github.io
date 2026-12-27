@@ -31,16 +31,15 @@ import {
   getAccountDisplayLabel,
 } from "./online.js";
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
-import { playOpeningBgm, stopOpeningBgm } from "./sound.js";
+import { playOpeningBgm, stopOpeningBgm, playTitleFilmSound, stopTitleFilmSound } from "./sound.js";
 import { APP_VERSION } from "./app-version.js";
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { isTouchPrimaryDevice } from "./device-detect.js";
 import { startTitlePetWalk } from "./title-pet.js";
 import { t } from "./ui-text.js";
-import { logAction } from "./action-log.js"; // 【続き800】燃える演出が実機で重い時に、その数字を残す
 import { isUiV2 } from "./ui-v2.js"; // 【続き706】タイトル画面の v2 の構図
-// 【続き1088】HUERISE の紙を「7色の光で7つに裁つ」演出（ユーザーが4案から選んだもの）。
-import { buildHueriseSlice, SLICE_TRANSITION_MS } from "./opening-slice.js";
+// 【続き1197】タイトルの景色と、そこへ至る動画（HUERISE を触った後の約8秒）。
+import { createTitleFilm } from "./title-film.js";
 import { getLang, setLangWithNotice, onLangChange, SUPPORTED_LANGS, LANG_LABEL } from "./i18n.js";
 import { RULE_VIDEO_SHORT_ID, ruleVideoUrl } from "./rule-videos.js";
 import { isTrialEntry, clearTrialParam, forgetTrialEntry, rememberTrialEntry } from "./trial-entry.js";
@@ -50,351 +49,6 @@ import { isTrialEntry, clearTrialParam, forgetTrialEntry, rememberTrialEntry } f
 // フェードアウトのCSSトランジション時間と合わせる（style.cssの#opening-screen.is-closing、
 // .opening-start-gate.is-closing参照）。
 const CLOSE_TRANSITION_MS = 600;
-// 【2026-11-14・試作】HUERISE の「燃え広がる」演出の長さ。ui-v2.css の
-// huerise-burn-hole / huerise-burn-ember の 1.2s と**同じ値**にする（片方だけ変えると
-// 「炎の途中で画面が切り替わる」か「燃え終わってから待たされる」のどちらかになる）。
-// 【続き716】ユーザー指示「**燃えるスピード倍くらいゆっくりでいい**」⇒ 1900 → 3800。
-// ⚠ 広がり方は `p = t^1.75`（じわじわ始まって終わりに一気）。倍にすると**最初の1秒は
-//   ほとんど動かない**が、それが「紙がくすぶり始める」感じになる（狙いどおり）。
-const BURN_TRANSITION_MS = 3800;
-// 🔴【続き1088・ユーザー要望】「**燃えていく感じ以外でもっとかっこいい演出案ある？？**」
-//   ⇒ 4案を出して選んでもらった（2026-12-13）＝**「光が紙を7つに裁つ」**。
-//   ⚠ **燃える演出は1行も消していない**（公開済みの道。続き713〜714・800・811・818・
-//     846・852 の積み重ねがそこに在る）。**戻したい時はここを false にするだけ。**
-const 裁つことにした = true;
-// 燃える絵を描くキャンバス（SVG）の大きさ。ステージ 1600x900 の**半分**で作って CSS で2倍に伸ばす。
-// 🔴 feDisplacementMap は画素ごとの計算なので、全画面で毎コマ回すと重い（#634 の家族）。
-//   半分なら費用は 1/4。ふちの乱れは2倍の大きさで出るので、見た目はむしろ良くなる。
-const BURN_W = 800;
-const BURN_H = 450;
-// 紙を画面より少し大きく描くための余白。乱流で歪ませると**紙の外周も波打つ**ので、
-// その波打ちを画面の外へ追い出すために要る（ここが足りないと画面の四辺がギザギザになる）。
-const BURN_MARGIN = 90;
-
-// 【続き714】HUERISE の「紙が中心からいびつに燃え広がる」演出の本体。
-// ユーザー指摘「本当に紙が燃えているみたいに、**境界が不規則にいびつにじわじわ**広がっていく
-// のがいいです」。
-//
-// 🔴 **CSS の radial-gradient では原理的に真円しか作れない。** 続き713 で「円を2枚ずらす」
-//   「粒を重ねる」を試したが、どちらも**ネオンの輪**にしかならなかった。
-//   いびつなふちは **feTurbulence（乱流）＋ feDisplacementMap（ふちを乱流で押しのける）**で作る。
-//   乱流は**ユーザー空間に固定**されるので、穴が広がるにつれて「同じ模様の紙を食べていく」形になり、
-//   実際の紙が燃えるのと同じ見え方になる（毎コマ模様を作り直すのではない＝安い）。
-//
-// 🔴 **フィルタを掛ける要素は1つだけ**（穴のマスク）。炎・焦げは**フィルタ無しの円**を
-//   紙の下に敷き、**紙のいびつな穴から透けて見せる**。
-//   ＝「ふちが不規則」なのは紙の方で、光は後ろから漏れているだけ。これで費用が半分になり、
-//   しかも実物の燃え方（紙のふちが黒く焦げて、その向こうに火が見える）に近づく。
-//
-// 返り値: 作れたら SVG 要素。作れなかったら null（呼び出し側は今までどおりのフェードに落ちる）。
-function buildHueriseBurn(色, 時間ms) {
-  try {
-    const NS = "http://www.w3.org/2000/svg";
-    const 作 = (name, attrs) => {
-      const el = document.createElementNS(NS, name);
-      for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
-      return el;
-    };
-    const uid = "so7hb" + Math.random().toString(36).slice(2, 8);
-    const cx = BURN_W / 2;
-    const cy = BURN_H / 2;
-    // 隅まで焼き切る半径（対角の半分）＋乱流で押しのけられる分の余裕。
-    const 終わりの半径 = Math.hypot(BURN_W, BURN_H) / 2 + 70;
-
-    const svg = 作("svg", {
-      class: "huerise-burn-svg",
-      viewBox: "0 0 " + BURN_W + " " + BURN_H,
-      width: BURN_W,
-      height: BURN_H,
-      "aria-hidden": "true",
-    });
-
-    const defs = 作("defs", {});
-
-    // ── 乱流フィルタ。ふちをぐにゃぐにゃに押しのける ──
-    // ⚠ 範囲は userSpaceOnUse の固定にする。既定（バウンディングボックス基準）だと
-    //   **穴が小さいうちは押しのけた先が切られて直線になり**、大きくなると範囲が
-    //   爆発的に広がって重くなる（両方とも実際に困る）。固定なら費用も一定。
-    const filter = 作("filter", {
-      id: uid + "-rough",
-      filterUnits: "userSpaceOnUse",
-      x: -60,
-      y: -60,
-      width: BURN_W + 120,
-      height: BURN_H + 120,
-      "color-interpolation-filters": "sRGB",
-    });
-    // 4オクターブ＝大きなうねりと細かい毛羽立ちが同時に出る（紙の繊維に見える）。
-    const turb = 作("feTurbulence", {
-      type: "fractalNoise",
-      // 🔴 撮って直した: 最初は 0.018（模様の塊が約55単位）で、**穴が小さいうちは塊1つの中に
-      //   収まってしまい、ふちが歪まずただ平行移動するだけ**だった＝ほぼ真円に見えた。
-      //   細かくして5オクターブ＝大きなうねりと細かい毛羽立ちが同時に出る（紙の繊維）。
-      baseFrequency: "0.055 0.048",
-      // 🔴【続き800】5 → 3。乱流は**画素ごとに octave の数だけ**計算するので、
-      //   ここが実機の重さに直結する（iPhone で1コマ目が何秒もかかると、時間で進める
-      //   この演出は**開いた時にはもう穴が大きい**＝「燃える前にタイトルが出た」に見える）。
-      //   3 でも大きなうねりと毛羽立ちは出る（撮って確かめた）。
-      numOctaves: 3,
-      seed: Math.floor(Math.random() * 9999),
-      result: "noise",
-    });
-    const disp = 作("feDisplacementMap", {
-      in: "SourceGraphic",
-      in2: "noise",
-      scale: 26,
-      xChannelSelector: "R",
-      yChannelSelector: "G",
-    });
-    filter.append(turb, disp);
-    defs.appendChild(filter);
-
-    // ── 穴の形。黒＝燃えて無くなる／白＝紙が残る ──
-    // ⚠ ふちは**いきなり白**にしない。少し灰色の帯を置くと、そこだけ紙が半透明になり、
-    //   後ろの焦げ・火が透けて「焦げかけた薄い紙」に見える。
-    // 🔴 帯は**狭く**する。広いと「ぼんやり光る輪」になって、紙が焼け落ちていく感じが出ない
-    //   （撮って分かった＝最初は 0.78 から薄くしていて、赤い大きなドーナツに見えた）。
-    // ⚠ このマスク自体にはフィルタを掛けない（＝ただの真円）。乱れは下の <g> にまとめて掛ける。
-    // ⚠ ふちの帯の幅も**絶対の幅**（穴のふちから何単位 内か）で持つ。割合にすると、
-    //   穴が大きくなるほど薄い所が広がって、焦げの出る場所がずれていく。
-    const grad = 作("radialGradient", { id: uid + "-hole" });
-    const holeMid = 作("stop", { offset: "0", "stop-color": "#000" });
-    const holeNear = 作("stop", { offset: "0", "stop-color": "#555" });
-    grad.append(作("stop", { offset: "0", "stop-color": "#000" }), holeMid, holeNear, 作("stop", { offset: "1", "stop-color": "#fff" }));
-    defs.appendChild(grad);
-
-    // マスクは**はみ出した紙**（下の BURN_MARGIN 参照）まで覆う必要がある。
-    const mask = 作("mask", {
-      id: uid + "-mask",
-      maskUnits: "userSpaceOnUse",
-      x: -BURN_MARGIN,
-      y: -BURN_MARGIN,
-      width: BURN_W + BURN_MARGIN * 2,
-      height: BURN_H + BURN_MARGIN * 2,
-    });
-    mask.appendChild(
-      作("rect", { x: -BURN_MARGIN, y: -BURN_MARGIN, width: BURN_W + BURN_MARGIN * 2, height: BURN_H + BURN_MARGIN * 2, fill: "#fff" })
-    );
-    // 🔴【#813・続き845】穴は**真円ではなく、はじめからギザギザの形**で持つ。
-    //   それまで、いびつなふちは feTurbulence + feDisplacementMap だけが作っていたので、
-    //   続き800 の「遅い端末では乱流をあきらめる保険」が働くと**ふちが真円に戻っていた**
-    //   （報告「綺麗な円で燃えてっちゃいます。歪な炎な感じがないです」＝スマホでその保険が働いた）。
-    //   ⚠ 形は**毎回同じ**（乱数を使わない）。実測で同じ絵が出せるうえ、紙の燃え方として
-    //     不自然にもならない（うねりの周期を3つ重ねてある）。
-    //   ⚠ 振れ幅は**割合**なので、穴が大きくなるほどギザギザも大きくなる＝紙の燃え方と同じ。
-    const 穴の点数 = 72;
-    const 穴の向き = [];
-    for (let i = 0; i < 穴の点数; i++) {
-      const a = (i / 穴の点数) * Math.PI * 2;
-      const f =
-        1 +
-        0.045 * Math.sin(3 * a + 0.7) +
-        0.03 * Math.sin(7 * a + 2.1) +
-        0.022 * Math.sin(13 * a + 4.3) +
-        0.015 * Math.sin(23 * a + 1.2);
-      穴の向き.push({ cos: Math.cos(a), sin: Math.sin(a), f });
-    }
-    const 穴の形 = (r) => {
-      let d = "";
-      for (let i = 0; i < 穴の点数; i++) {
-        const p = 穴の向き[i];
-        const rr = r * p.f;
-        d += (i === 0 ? "M" : "L") + (cx + p.cos * rr).toFixed(2) + " " + (cy + p.sin * rr).toFixed(2) + " ";
-      }
-      return d + "Z";
-    };
-    const hole = 作("path", { d: 穴の形(0), fill: "url(#" + uid + "-hole)" });
-    mask.appendChild(hole);
-    defs.appendChild(mask);
-
-    // ── 燃えぎわの色。内から外へ **熾火 → 炎 → 白熱 → 焦げ茶 → 黒**（実物の並び）──
-    // 半径は穴の 1.10倍にして、外側の「焦げ」が**まだ残っている紙の下に潜る**ようにする。
-    // 🔴 色の帯は**絶対の幅**で持つ（穴のふちから何単位 内／外か）。割合で持つと、
-    //   穴が大きくなるほど帯も太って**焼けたタイヤみたいな極太の黒い輪**になる（撮って分かった）。
-    //   実物の紙の焦げは、穴が大きくなっても幅はだいたい変わらない。
-    //   並びは内から外へ 熾火 → 炎 → 白熱 → 橙 → 焦げ茶 → 黒。
-    // ⚠ 焦げ（茶・黒）は**穴のふちより内側**に置く。外に置くと**まだ厚い紙の下に完全に潜って
-    //   1ミリも見えない**（撮って分かった。紙はふちより外では不透明だから当然だった）。
-    const EDGE_BANDS = [
-      { d: -52, color: 色, op: 0 },
-      { d: -40, color: 色, op: 0.42 }, // 熾火
-      { d: -30, color: "#ffc24d", op: 0.95 }, // 炎
-      { d: -23, color: "#fff3cf", op: 1 }, // 白熱
-      { d: -16, color: "#ff8c1f", op: 0.95 },
-      { d: -8, color: "#6b3410", op: 0.95 }, // 焦げ茶
-      { d: -1, color: "#140902", op: 0.95 }, // 黒
-      { d: 25, color: "#140902", op: 0.55 },
-    ];
-    const EDGE_OUTER = 25; // いちばん外の帯の位置＝この円の半径（穴のふちからの距離）
-    const HOLE_FADE_IN = -20; // 紙が薄くなり始める所
-    const HOLE_FADE_MID = -7; // 半分くらい透けている所
-    const edge = 作("radialGradient", { id: uid + "-edge" });
-    const edgeStops = EDGE_BANDS.map((b) =>
-      作("stop", { offset: "0", "stop-color": b.color, "stop-opacity": String(b.op) })
-    );
-    edge.append(作("stop", { offset: "0", "stop-color": 色, "stop-opacity": "0" }), ...edgeStops);
-    defs.appendChild(edge);
-
-    // 紙の上にうっすら出す光（紙の向こう側の火が紙を透かす分）。**控えめに。**
-    // ⚠ ここも絶対の幅。割合にすると、穴が小さいうちは**本体から離れた所に大きな輪**が
-    //   浮いて見えた（撮って分かった）。
-    const BLOOM_IN = -5;
-    const BLOOM_PEAK = 12;
-    const BLOOM_OUT = 45;
-    const bloom = 作("radialGradient", { id: uid + "-bloom" });
-    const bloomIn = 作("stop", { offset: "0", "stop-color": 色, "stop-opacity": "0" });
-    const bloomPeak = 作("stop", { offset: "0", "stop-color": 色, "stop-opacity": "0.14" });
-    bloom.append(
-      作("stop", { offset: "0", "stop-color": 色, "stop-opacity": "0" }),
-      bloomIn,
-      bloomPeak,
-      作("stop", { offset: "1", "stop-color": 色, "stop-opacity": "0" })
-    );
-    defs.appendChild(bloom);
-    svg.appendChild(defs);
-
-    // 🔴🔴 **いびつさの出し方（ここが肝）。**
-    //   前の作りは「紙のマスクだけを乱流で歪ませ、炎は真円のまま下に敷く」だった。
-    //   撮ったら **炎の輪だけがつるんとした真円**で、その外側にだけ焦げがギザギザ、という
-    //   ちぐはぐな絵になった（炎と紙のふちが別々の形だから当然だった）。
-    //   ⇒ **炎と紙を1つの <g> にまとめて、グループごと乱流で歪ませる。**
-    //     こうすると炎のふちと紙のふちが**まったく同じ形で**ぐにゃぐにゃになる。
-    //   ⚠ 歪ませると紙の**外周**も波打つので、紙は画面より BURN_MARGIN だけ大きく描いて
-    //     波打つ外周を画面の外へ追い出す（内側の穴だけが見える）。
-    //   ⚠ フィルタを掛ける要素は**この <g> 1つだけ**＝費用は前と同じ。
-    const edgeC = 作("circle", { cx, cy, r: 0, fill: "url(#" + uid + "-edge)" });
-    const paper = 作("rect", {
-      x: -BURN_MARGIN,
-      y: -BURN_MARGIN,
-      width: BURN_W + BURN_MARGIN * 2,
-      height: BURN_H + BURN_MARGIN * 2,
-      fill: "#ffffff",
-      mask: "url(#" + uid + "-mask)",
-    });
-    // 🔴【続き846】**指で触る端末では乱流を掛けない。** 報告「HUERISE の燃える時
-    //   iPhone で重たいです」。feDisplacementMap は**画素ごと**の計算で、全画面・dpr3 なら
-    //   1コマ約290万画素。しかも中身（穴）が毎コマ変わるので**毎コマ焼き直し**になる。
-    //   ⚠ 続き845 で**穴そのものをギザギザの形**にしたので、乱流が無くてもいびつなふちは出る
-    //     （乱流は「さらに細かい乱れ」を足す役）。PC は今までどおり。
-    const 触る端末 = (() => { try { return isTouchPrimaryDevice(); } catch (err) { return false; } })();
-    const burning = 作("g", 触る端末 ? {} : { filter: "url(#" + uid + "-rough)" });
-    // 🔴【#826・続き852】**触る端末かどうかを外へ知らせる。** ゲート側の覆い（CSS マスク）を
-    //   畳んでよいかの判断に使う（下の __穴を伝える）。乱流が無い＝紙が遅れて出ることはない。
-    svg.__乱流なし = 触る端末;
-    if (触る端末) { try { logAction("diag-huerise-burn", { 乱流なし: true, 理由: "touch" }); } catch (err) {} }
-    burning.append(edgeC, paper);
-    const bloomC = 作("circle", { cx, cy, r: 0, fill: "url(#" + uid + "-bloom)" });
-    // ⚠ 光（bloom）は歪ませない——あれは「空気が光っている」ぶんなので、輪郭を持たない方が自然。
-    svg.append(burning, bloomC);
-
-    // ── 広がり方 ──
-    // ⚠ **じわじわ**（ユーザー指定）。最初はゆっくり、後になるほど速く＝実際の紙の燃え方。
-    //   rAF で回す（CSS の @property でも動くが、同じコマで半径とフィルタの強さの両方を
-    //   動かしたいので、1か所で決める方が合う）。
-    // 🔴🔴【続き800】**時計は「最初に本当に描けたコマ」で合わせ直す。**
-    //   ここが iPhone の報告（「燃える演出の前からタイトル画面が表示されちゃってます」）の本体。
-    //   前は `performance.now()` をこの行で取っていたので、**1コマ目の描画に時間がかかる端末では、
-    //   最初に目に入ったコマで既に穴が大きく開いていた**（例: 1コマ目に2秒かかると、
-    //   その時点で進み具合 (2000/3800)^1.75 ≒ 0.32 ＝ 半径170px）。
-    //   ⇒ **1コマ目が来た時刻を始まりにする。** こうすれば、どれだけ重い端末でも
-    //     演出は必ず「穴ゼロ」から始まる（終わりが間に合わず途中で切れることはあっても、
-    //     **始まりを飛ばすことはなくなる**）。
-    let 始まり = null;
-    let 止める = false;
-    // 🔴 **遅い端末では乱流をあきらめる保険。** feDisplacementMap は画素ごとの計算なので、
-    //   古い端末だとコマ落ちする可能性がある。最初の数コマの間隔を見て、明らかに重ければ
-    //   フィルタを外す（カクカクするよりはよい）。
-    //   ⚠【#813・続き845】外しても**ふちは真円にならない**——穴そのものがギザギザの形
-    //     （上の `穴の形`）なので、乱流が乗らなくなるだけ。
-    //   ⚠ 0しか出ない見張りではない（わざと遅くすれば必ず外れる）。
-    // 【続き800】**8コマ → 4つの間隔**。8コマ待つ間に演出の大半が終わってしまう端末が在る
-    //   （1コマ 500ms なら 8コマ＝4秒＝演出より長い）。早く捨てるほど効く。
-    // 🔴 **1コマ目は数えない。** 時計をそこで合わせ直すので間隔が必ず 0 になり、
-    //   平均に 0 が混ざって**1回のひっかかりだけでフィルタが落ちる**（撮った絵で気づいた
-    //   ——ふちが真円になっていた）。2コマ目以降の間隔だけを見る。
-    const 見る間隔数 = 4;
-    let コマ数 = 0;
-    let 前の時刻 = 0;
-    let 合計間隔 = 0;
-    let フィルタを外した = false;
-    // ⚠ ひっかかり（1コマが極端に長い）を飲む budget。飲んだ分だけ始まりを後ろへずらす＝
-    //   その間 演出は「止まる」だけで、**飛ばない**。飲みすぎると終わりが間に合わないので上限つき。
-    const 飲める合計 = 600;
-    let 飲んだ = 0;
-    let 前のうねり = -1;
-    const 進む = (now) => {
-      if (止める) return;
-      if (始まり === null) { 始まり = now; 前の時刻 = now; }
-      const 間隔 = now - 前の時刻;
-      // ⚠ 1コマ目（間隔 0）は数えない。2コマ目から 4つの間隔を見る。
-      if (!フィルタを外した && 始まり !== now && コマ数 < 見る間隔数) {
-        合計間隔 += 間隔;
-        コマ数++;
-        if (コマ数 === 見る間隔数 && 合計間隔 / 見る間隔数 > 60) {
-          burning.removeAttribute("filter"); // 触る端末では元から付いていない（続き846）
-          フィルタを外した = true;
-          try { logAction("diag-huerise-burn", { 外した: true, 平均間隔: Math.round(合計間隔 / 見る間隔数) }); } catch (err) {}
-        }
-      }
-      if (間隔 > 180 && 飲んだ < 飲める合計) {
-        const 飲む = Math.min(間隔 - 180, 飲める合計 - 飲んだ);
-        始まり += 飲む;
-        飲んだ += 飲む;
-      }
-      前の時刻 = now;
-      const t = Math.min(1, (now - 始まり) / 時間ms);
-      const p = Math.pow(t, 1.75); // じわじわ始まって、終わりに一気に広がる
-      const r = p * 終わりの半径;
-      hole.setAttribute("d", 穴の形(r));
-      const 割 = (d) => (r > 0 ? Math.min(1, Math.max(0, (r + d) / r)) : 0);
-      holeMid.setAttribute("offset", 割(HOLE_FADE_IN).toFixed(4));
-      holeNear.setAttribute("offset", 割(HOLE_FADE_MID).toFixed(4));
-      // 色の帯を**絶対の幅**で貼り直す（穴のふちから何単位 内／外か）。
-      const R = r + EDGE_OUTER;
-      edgeC.setAttribute("r", String(R));
-      for (let i = 0; i < EDGE_BANDS.length; i++) {
-        const off = R > 0 ? Math.min(1, Math.max(0, (r + EDGE_BANDS[i].d) / R)) : 0;
-        edgeStops[i].setAttribute("offset", off.toFixed(4));
-      }
-      const R2 = r + BLOOM_OUT;
-      bloomC.setAttribute("r", String(R2));
-      bloomIn.setAttribute("offset", (R2 > 0 ? Math.max(0, (r + BLOOM_IN) / R2) : 0).toFixed(4));
-      bloomPeak.setAttribute("offset", (R2 > 0 ? Math.max(0, (r + BLOOM_PEAK) / R2) : 0).toFixed(4));
-      // 広がるほど炎のふちは大きくうねる（小さいうちに強く振ると形が崩れる）。
-      // 🔴【続き800】**毎コマ書き換えない。** フィルタの属性を触るたびに、ブラウザは
-      //   乱流（いちばん高い所）まで含めて**フィルタを丸ごと焼き直す**。段（8刻み）にして
-      //   書き換えの回数を 1/10 以下に落とす。見た目の差は撮っても分からない。
-      // ⚠ 乱流を掛けていない端末では、うねりを書き換える意味が無い（触らない＝費用0）。
-      if (!触る端末) {
-        const うねり = Math.round((10 + 34 * p) / 8) * 8;
-        if (うねり !== 前のうねり) { 前のうねり = うねり; disp.setAttribute("scale", String(うねり)); }
-      }
-      // 🔴【#773・続き811】**紙を1回描けた印**。ゲートの白を手放してよいかの合図に使う。
-      //   時間（300ms）で待っていたら、重い端末では**保険の方が先に勝って**
-      //   紙が出る前にゲートが透明になり、下のタイトルが丸見えになっていた。
-      svg.__描けた = true;
-      // 🔴【#793・続き818】**同じ半径を、フィルタに頼らない覆いにも渡す。**
-      //   紙はフィルタ付きの <g> の中に在るので、重い端末では**焼き上がるまで出ない**。
-      //   ゲート側（CSS の radial-gradient マスク）は合成だけで済むので必ず出る。
-      //   ⚠ 割合（%）で渡す——ゲートは画面いっぱい、SVG は 800x450 の座標系。
-      // ⚠ 割合は**少し大きめ**にする（×1.15）。ゲートの穴は真円・SVG の穴はぎざぎざなので、
-//   ゲートの方が小さいと**真円のふちが内側に見えて二重**になる。大きめにしておけば、
-//   ふちは必ず SVG の焦げた方が決める（SVG が遅れている間だけ、少し広い穴になる）。
-const 穴の割合 = Math.min(130, (r / 終わりの半径) * 100 * 1.15);
-svg.__穴 = { x: (cx / BURN_W) * 100, y: (cy / BURN_H) * 100, r: 穴の割合 };
-      svg.__穴を伝える?.(svg.__穴);
-      if (t < 1) requestAnimationFrame(進む);
-    };
-    requestAnimationFrame(進む);
-    svg.__stop = () => {
-      止める = true;
-    };
-    return svg;
-  } catch (err) {
-    console.error("buildHueriseBurn failed", err);
-    return null;
-  }
-}
 
 // ユーザー要望「1画面で複数人が遊べるモードは、実際にはそういう遊び方をさせる予定が
 // 無いので『テストモード』画面とし、ログインカードからは削除して右下に小さいボタンだけを
@@ -483,6 +137,15 @@ const STORY_LINE_KEYS = [
   "opening.story.23", "",
   "opening.story.24",
 ];
+// 端末の「視差効果を減らす」等。動画を使わず、最後の景色へ直接着く。
+function 動きを控える() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (err) {
+    return false;
+  }
+}
+
 function getStoryLines() {
   return STORY_LINE_KEYS.map((k) => (k === "" ? "" : t(k)));
 }
@@ -771,21 +434,26 @@ export function initOpeningScreen() {
 
   const bg = document.createElement("div");
   bg.className = "opening-screen-bg";
-  bg.style.backgroundImage = 'url("assets/opening.webp")';
+  if (!isUiV2()) bg.style.backgroundImage = 'url("assets/opening.webp")';
   overlay.appendChild(bg);
   // 🔴【続き755】背景は <img> ではないので imgMB に1MBも写らない。抱えている間は名乗る
   //    （close() で手放す。MB は tools/check-held-images.mjs が実寸と照合する）。
   void import("./crash-blackbox.js")
-    .then((m) => m.registerHeldImage("opening-bg", "assets/opening.webp", 3.15))
+    .then((m) => (isUiV2() ? m.registerHeldImage("opening-bg", "assets/title/title-end-v1.webp", 3.52) : m.registerHeldImage("opening-bg", "assets/opening.webp", 3.15)))
     .catch(() => {});
 
   const dim = document.createElement("div");
   dim.className = "opening-screen-dim";
   overlay.appendChild(dim);
 
+  // 【続き1197】新しいタイトル: 荒野の神殿の景色とロゴ。触ると、そこへ飛んでいく動画が流れる。
+  //   動きを控える設定・2D表示では動画を使わず、最後の景色へ直接着く。
+  const 新しい画面 = isUiV2();
+  const 映画 = 新しい画面 ? createTitleFilm(overlay, { 動画を使う: !isFlatten2dMode() && !動きを控える() }) : null;
+
   // タイトル画面のペット散歩演出（ユーザー要望。キュビット→ノクスアエル幼体が交互に
   // 左から右へ歩いて見切れていく）。飾りのみ・クリックは透過（title-pet.js）。
-  startTitlePetWalk(overlay);
+  if (!映画) startTitlePetWalk(overlay);
 
   const content = document.createElement("div");
   content.className = "opening-screen-content";
@@ -827,7 +495,6 @@ export function initOpeningScreen() {
     return BASE + (Date.now() >= LAUNCH.getTime() ? "/view" : "/idea");
   }
   const trialTexts = [];
-  const openingV2Texts = []; // 【続き706】v2 の左の列の文字（言語切替で入れ替える）
   // 試遊パネルの「ログイン中かどうか」の行を描き直す関数（言語切替・ログイン状態の変化で呼ぶ）。
   let refreshTrialAuth = null;
   // 【#420・2026-10-18】**試遊のパネルは「?trial で来た時」だけでなく、常に組み立てておく。**
@@ -1003,7 +670,9 @@ export function initOpeningScreen() {
     noAccountBtn.style.display = "none";
     loginToggleBtn.style.display = "none";
     if (trialPanel) trialPanel.style.display = "";
+    if (映画) card.style.display = "none"; // 新しい画面ではカードが最初から開いている
     refreshTrialAuth?.();
+    構図を合わせる();
   });
   refreshNoAccountBtn();
   onAuthChange(() => refreshNoAccountBtn());
@@ -1139,23 +808,6 @@ export function initOpeningScreen() {
   startBtnImg.alt = "START";
   startBtn.appendChild(startBtnImg);
   startGate.appendChild(startBtn);
-  // 🔴【2026-11-14・試作】HUERISE の「燃え広がる」演出（`?ui=v2` の時だけ）。
-  //   ユーザー案（続き696 で受けたもの）: 「押すと紙が中心から全方位に燃え広がり、次のページが
-  //   現れる。炎の色は起動のたびにランダム」。見た目は全部 ui-v2.css が決める。
-  //   ⚠ **既定の画面は1行も変わらない**（ここは isUiV2() の中だけ。既定は今までどおり
-  //     is-closing の 0.6秒フェード）。
-  //   ⚠ **既定に昇格させたくなったら `燃える` の右辺を true にするだけ**。ただし HUERISE は
-  //     「押しても進まない」の報告が過去に4回ある場所（#277 / #424 / #455 / #460）なので、
-  //     まず v2 で実機を見てから決めたい。
-  // 【続き713〜714】HUERISE の「紙が燃え広がる」演出（?ui=v2 の時だけ）。
-  //   炎の色は起動のたびにランダム（ユーザー案）。このゲームの7色から1つ選ぶ
-  //   （新しい色を作らない＝世界の色のままにする）。
-  let 燃えぎわ = null; // 燃えている間だけ在る SVG。片付けのために持っておく。
-  let 裁いた = null; // 【続き1088】裁いている間だけ在る破片の箱。片付けのために持っておく。
-  const 燃える = isUiV2();
-  const その回の色 = ["#c70025", "#ee781f", "#fabe00", "#22ac38", "#1bb8ce", "#f19ec2", "#915da3"][
-    Math.floor(Math.random() * 7)
-  ];
   overlay.appendChild(startGate);
 
   document.body.appendChild(overlay);
@@ -1176,6 +828,7 @@ export function initOpeningScreen() {
     // ユーザー要望「音楽もフェードアウトしてほしい」。オーバーレイのフェードアウトと
     // 同じ時間をかけて音量を下げる。
     stopOpeningBgm(CLOSE_TRANSITION_MS);
+    stopTitleFilmSound(CLOSE_TRANSITION_MS);
     overlay.classList.add("is-closing");
     setTimeout(() => {
       overlay.style.display = "none";
@@ -1189,6 +842,7 @@ export function initOpeningScreen() {
       //   しかも背景の方は <img> ではないので**不具合報告の imgMB に1MBも写らない**。
       //   ⚠ この画面は閉じたら二度と出ない（出し直す道は無く、再読み込みなら作り直される）。
       //     ⇒ 手放して安全。実測で「出ていない絵」から 1.31MB が消えることを確かめてある。
+      映画?.片付ける();
       try {
         bg.style.backgroundImage = "none";
         startBtnImg.removeAttribute("src");
@@ -1221,6 +875,8 @@ export function initOpeningScreen() {
     function finish() {
       if (done) return;
       done = true;
+      storyCrawl.removeEventListener("click", finish);
+      crawlText.removeEventListener("animationend", finish);
       storyCrawl.style.display = "none";
       revealContent();
     }
@@ -1253,11 +909,7 @@ export function initOpeningScreen() {
     stopAuras();
     playOpeningBgm();
     startGate.style.display = "none";
-    裁いた?.stop?.(); // 【続き1088】飛ばした時も破片を置いていかない
-    裁いた = null;
-    燃えぎわ?.__stop?.(); // 飛ばした時も残骸を置いていかない
-    燃えぎわ?.remove();
-    燃えぎわ = null;
+    映画?.最後の絵へ();
     storyCrawl.style.display = "none";
     overlay.classList.add("stage-title", "stage-content");
   }
@@ -1288,93 +940,43 @@ export function initOpeningScreen() {
   const beginFromStart = () => {
     if (startPressed) return;
     startPressed = true;
+    if (映画) {
+      beginFilm();
+      return;
+    }
     playOpeningBgm();
-    // 【2026-11-14・試作】v2 は「紙が燃え広がる」、既定は今までどおりのフェード。
-    // 🔴 **SVG を作れた時だけ**燃える方へ行く。作れなかったら今までどおりのフェード
-    //   （演出のために画面が消えなくなる、という事故が起きない形にしておく）。
-    let 燃やせた = false;
-    // 🔴【続き1088】**まず「7つに裁つ」方を試す。** 作れなかったら燃える方、
-    //   それも作れなかったら今までどおりの 0.6秒フェード——という3段構え
-    //   （演出のために画面が進まなくなる、という事故を起こさない形は前からの決まり）。
-    if (燃える && 裁つことにした) {
-      裁いた = buildHueriseSlice(startGate, "assets/opening-start-btn.png");
-      // 破片が紙と同じ絵を描いているので、本物の紙は地と中身を手放す。
-      if (裁いた) startGate.classList.add("is-slicing");
-    }
-    if (燃える && !裁いた) {
-      燃えぎわ = buildHueriseBurn(その回の色, BURN_TRANSITION_MS);
-      if (燃えぎわ) {
-        overlay.appendChild(燃えぎわ);
-        燃やせた = true;
-      }
-    }
-    // 🔴🔴【続き800】燃える時は、**SVG の紙が実際に1回描かれてから**ゲートの白を手放す。
-    //   `is-burning` はゲートの地を即座に透明にするので、SVG の最初の描画が遅れる端末だと
-    //   その隙間でタイトルが丸見えになる（iPhone の報告）。2コマ待てば1回は描かれている。
-    //   ⚠ 保険として 300ms で必ず手放す（rAF が来ない状況でも演出が止まらないように）。
-    //   ⚠ 燃えない時（既定のフェード）は今までどおり即座。
-    if (燃やせた) {
-      // 🔴【#793・続き818】**ゲート自身にも紙と穴を持たせる**（フィルタに頼らない覆い）。
-      //   SVG の焼き上がりが遅れても、画面は必ず白い紙で覆われている。
-      //   ⚠ 半径は演出と**同じコマ・同じ値**（割合）で入れる＝二重に動かない。
-      燃えぎわ.__穴を伝える = (穴) => {
-        try {
-          // 🔴🔴【#826・続き852】**触る端末では、紙が出たらゲートの覆いを畳む。**
-          //   ゲートの CSS マスクと SVG の mask は**どちらも画面いっぱい**で、毎コマ
-          //   焼き直される。dpr 3 のスマホでは1枚あたり約360万画素＝それが2枚。
-          //   報告「すごいカクカクぎこちなく燃えていきます」の時、乱流は既に外れていて
-          //   （続き846 が効いていた）なお 1コマ 415ms だった＝重さは乱流ではない。
-          //   ⚠ 畳んでよいのは**紙が本当に描けた後**だけ（__描けた）。これが #793 の
-          //     「燃える前にタイトルが見える」を二度と起こさないための条件。
-          //   ⚠ 触る端末には乱流が無いので、**紙が遅れて出ることはもう無い**（続き846）。
-          //     PC（乱流あり）は今までどおり2枚とも動かす——あちらは軽いし、
-          //     フィルタの焼き上がりを待つ間の覆いが要る。
-          if (渡した && 燃えぎわ?.__乱流なし && 燃えぎわ?.__描けた) {
-            startGate.style.setProperty("--burn-hole-r", "130%"); // 穴が画面より大きい＝全部透ける
-            燃えぎわ.__穴を伝える = null; // 以降この書き換えは走らない
-            try { logAction("diag-huerise-burn", { ゲートを畳んだ: true }); } catch (err) {}
-            return;
-          }
-          startGate.style.setProperty("--burn-hole-x", 穴.x + "%");
-          startGate.style.setProperty("--burn-hole-y", 穴.y + "%");
-          startGate.style.setProperty("--burn-hole-r", 穴.r + "%");
-        } catch { /* 覆いのために演出を止めない */ }
-      };
-      let 渡した = false;
-      const 渡す = () => {
-        if (渡した) return;
-        渡した = true;
-        startGate.classList.add("is-burning");
-      };
-      // 🔴【#773・続き811】**紙が本当に描けるまで待つ**（コマ数でも時間でもなく、印で待つ）。
-      //   印が立った次のコマで手放す＝そのコマではもう紙が画面に出ている。
-      //   ⚠ 保険は 1200ms（演出 BURN_TRANSITION_MS より十分短い）。rAF が来ない端末でも
-      //     演出が止まらないように残すが、**競走にならない長さ**にしてある。
-      const 紙を待つ = () => {
-        if (渡した) return;
-        if (燃えぎわ && 燃えぎわ.__描けた) { requestAnimationFrame(渡す); return; }
-        requestAnimationFrame(紙を待つ);
-      };
-      requestAnimationFrame(紙を待つ);
-      setTimeout(渡す, 1200);
-    } else if (!裁いた) {
-      // 【続き1088】裁いている時は紙を薄れさせない（破片が同じ絵を描いていて、
-      //   それが落ちることで消える）。どちらでもない時だけ今までどおりのフェード。
-      startGate.classList.add("is-closing");
-    }
+    startGate.classList.add("is-closing");
     // ⚠ 人魂は止める（止めないと、薄れていく紙の上で動き続けて目が散る）。
     stopAuras();
-    // 🔴 **何が起きても必ず消える**: この setTimeout は、SVG が動くかどうかに関係なく走る。
+    // 🔴 **何が起きても必ず消える**: この setTimeout は必ず走る。
     setTimeout(() => {
       startGate.style.display = "none";
-      裁いた?.stop?.(); // 【続き1088】破片を片付けてから紙を畳む
-      裁いた = null;
-      燃えぎわ?.__stop?.(); // rAF を止めてから外す（外した要素を描き続けない）
-      燃えぎわ?.remove();
-      燃えぎわ = null;
       beginTitleSequence();
-    }, 裁いた ? SLICE_TRANSITION_MS : 燃やせた ? BURN_TRANSITION_MS : CLOSE_TRANSITION_MS);
+    }, CLOSE_TRANSITION_MS);
   };
+  // 【続き1197】触る → 動画 → 最後の景色 → 入口のボタン。
+  // 🔴 黒い画面（ゲート）は、動画の1コマ目が**本当に出てから**畳む。動画の頭は、ゲートと同じ
+  //   「黒い地に HUERISE」なので、そこで入れ替えても継ぎ目が見えない。
+  // 🔴 動画が流れている間も、触れた指は動画の箱が受け止める（裏のボタンへ通さない＝続き1190）。
+  function beginFilm() {
+    playTitleFilmSound();
+    映画.流す({
+      始まった: (動画が出た) => {
+        stopAuras();
+        overlay.classList.add("stage-title");
+        if (!動画が出た) startGate.classList.add("is-closing");
+        setTimeout(() => { startGate.style.display = "none"; }, 動画が出た ? 0 : CLOSE_TRANSITION_MS);
+      },
+      終わった: () => {
+        // 動画の途中で画面ごと閉じられていたら、タイトルの曲を鳴らし始めない。
+        if (overlay.classList.contains("is-closing") || overlay.style.display === "none") return;
+        stopTitleFilmSound(1200);
+        playOpeningBgm();
+        // 飛ばした指がそのまま「オンラインで続ける」を押さないよう、ひと呼吸おいて出す（続き1190 の家族）。
+        setTimeout(revealContent, 450);
+      },
+    });
+  }
   startBtn.addEventListener("click", beginFromStart);
   startBtn.addEventListener("pointerup", beginFromStart);
   // 【#455 / #460・2026-11-03】**3回目の報告**。#277 の click + pointerup でもまだ取りこぼす。
@@ -1388,12 +990,28 @@ export function initOpeningScreen() {
   startGate.addEventListener("pointerdown", beginFromStart);
   startGate.addEventListener("click", beginFromStart);
 
+  // 【続き1197】ロゴを真ん中に置くか、左へ寄せて右に入口の列を出すか。
+  //   「オンラインで続ける」だけの時（ログイン済み）は真ん中。それ以外は選ぶ物が多いので列にする。
+  // ⚠ ログイン中かどうかは**カードが描いた中身**に合わせる（getCachedUser は通知が届くまで空で、
+  //   カードは「オンラインで続ける」なのに構図だけ右寄せになった）。
+  let カードはログイン済み = false;
+  function 構図を合わせる() {
+    if (!映画) return;
+    const カード = card.style.display !== "none";
+    overlay.classList.toggle("is-panel", !(カードはログイン済み && カード));
+    // カードの✕は、戻る先（試遊の入口）が在る時だけ出す。
+    overlay.classList.toggle("has-back", trialPanelShown || isTestModeRequested());
+  }
+
   function showCard() {
     loginToggleBtn.style.display = "none";
     noAccountBtn.style.display = "none";
     if (trialPanel) trialPanel.style.display = "none";
     card.style.display = "flex";
     renderCard();
+    // 【続き1197】ログイン前なら「アカウントを作らずに試す」をカードの下に残す。
+    if (映画) refreshNoAccountBtn();
+    構図を合わせる();
   }
 
   function hideCard() {
@@ -1406,6 +1024,7 @@ export function initOpeningScreen() {
     } else {
       refreshNoAccountBtn(); // 通常の入口：ログインしていなければ「試す」を戻す
     }
+    構図を合わせる();
     // カードを✕で閉じた（＝ログインを完了せずに引き返した）場合、テストモード経由で
     // あったという記憶は捨てる。捨てておかないと、この後に通常の「ログイン」ボタンから
     // 入り直してログインした時、本来出るはずの「オンラインで続ける」カードが誤って
@@ -1445,6 +1064,19 @@ export function initOpeningScreen() {
     return link;
   }
 
+  // 【続き1197】新しい画面の「物語」。以前は起動のたびに流れていた文章を、読みたい時に開く。
+  function 小さな並び(...釦) {
+    const row = document.createElement("div");
+    row.className = "opening-film-links";
+    const 物語 = document.createElement("button");
+    物語.type = "button";
+    物語.className = "opening-login-signout-link";
+    物語.textContent = t("opening.story");
+    物語.addEventListener("click", showStoryCrawl);
+    row.append(物語, ...釦);
+    return row;
+  }
+
   // 🔴【#635・2026-11-14】報告「なんか二段書きになってる」（ログインのカードの中身が2つ並ぶ）。
   //   renderCard は途中で getCurrentUser() を**待つ**ので、2回続けて呼ばれると
   //   「両方が先に innerHTML を空にし、待ち終わってから**両方が中身を足す**」＝二重になる。
@@ -1460,6 +1092,8 @@ export function initOpeningScreen() {
     const available = isOnlineAvailable();
     const user = available ? await getCurrentUser() : null;
     if (私の回 !== renderCardSeq) return; // 【#635】新しい描き直しが始まっていた＝この回は捨てる
+    カードはログイン済み = !!user;
+    構図を合わせる();
 
     // テストモード経由でログインし終えた場合、「オンラインで続ける」を挟まずそのまま
     // 盤面へ進む（Googleログイン・マジックリンクはページ再読み込みを伴うため、ここが
@@ -1521,7 +1155,7 @@ export function initOpeningScreen() {
         await signOut();
         renderCard();
       });
-      card.appendChild(logoutBtn);
+      card.appendChild(映画 ? 小さな並び(logoutBtn) : logoutBtn);
       return;
     }
 
@@ -1679,6 +1313,7 @@ export function initOpeningScreen() {
       }
     });
     moreSection.appendChild(magicBtn);
+    if (映画) card.appendChild(小さな並び());
   }
 
   // 起動直後にログイン状態を確認する。Googleログインはページ遷移を伴うため、認証完了後は
@@ -1724,57 +1359,14 @@ export function initOpeningScreen() {
     }
   }
 
-  // ═══════════ 【2026-11-14・続き706】タイトル画面を試作の構図へ（?ui=v2 の時だけ）═══════════
-  // ユーザー判断「**試作の構図に変えます。…今の既存のレイアウトや絵は尊重しなくてもいいです。**」
-  // 試作（project/Title.dc.html）の構図:
-  //   左＝英字の肩書き＋ロゴ＋一行コピー＋説明＋仕様の札3つ／右＝入口のパネル（紙＋金の枠）
-  // 🔴 **既定の画面は1行も変わらない**（この塊は isUiV2() の時しか走らない）。
-  // ⚠ 文言は**実際に公開している言葉**を使う（会社HPの題と説明文・2〜4人/約30分/10歳〜）。
-  //   作り話のコピーは置かない。
-  // ⚠ 右は**既にあるログインのカードをそのまま使う**（作り直すと、ゲスト・メール・
-  //   テストモード・試遊の入口など、積み上げてきた経路を全部移し替えることになる）。
-  //   最初から開いた形にするだけ（試作もパネルが開いている）。
-  if (isUiV2()) {
-    overlay.classList.add("is-v2");
-    const left = document.createElement("div");
-    left.id = "opening-v2-left";
-
-    const eyebrow = document.createElement("div");
-    eyebrow.className = "opening-v2-eyebrow";
-    eyebrow.textContent = "0TH EDITION";
-    left.appendChild(eyebrow);
-
-    const logo = document.createElement("img");
-    logo.className = "opening-v2-logo";
-    logo.src = "assets/ui-v2/logo.webp";
-    logo.alt = "7 SHADES OF S:EVEN";
-    left.appendChild(logo);
-
-    const lead = document.createElement("div");
-    lead.className = "opening-v2-lead";
-    lead.textContent = t("opening.v2.lead");
-    left.appendChild(lead);
-
-    const desc = document.createElement("div");
-    desc.className = "opening-v2-desc";
-    desc.textContent = t("opening.v2.desc");
-    left.appendChild(desc);
-
-    const specs = document.createElement("div");
-    specs.className = "opening-v2-specs";
-    for (const key of ["opening.v2.players", "opening.v2.time", "opening.v2.age"]) {
-      const chip = document.createElement("span");
-      chip.className = "opening-v2-chip";
-      chip.textContent = t(key);
-      specs.appendChild(chip);
-      openingV2Texts.push([chip, key]);
-    }
-    left.appendChild(specs);
-    openingV2Texts.push([lead, "opening.v2.lead"], [desc, "opening.v2.desc"]);
-
-    overlay.insertBefore(left, content);
-    // 試作と同じく、入口のパネルは最初から開いた形にする。
-    showCard();
+  // 【続き1197】新しいタイトルの構図。真ん中にロゴ、その下に入口。
+  //   ログインしている人には「オンラインで続ける」だけ。選ぶ物が多い時（ログイン前・試遊）は
+  //   ロゴを左へ寄せて、右に入口の列を出す（is-panel）。
+  // ⚠ 入口は**既にあるカードをそのまま使う**（ゲスト・メール・テストモード・試遊の道を移し替えない）。
+  if (映画) {
+    overlay.classList.add("is-film");
+    if (trialEntryMode) 構図を合わせる();
+    else showCard();
   }
 
   if (isOnlineAvailable()) {
@@ -1790,7 +1382,6 @@ export function initOpeningScreen() {
     updateOpeningLangToggle();
     loginToggleBtn.textContent = t("opening.loginToggle");
     for (const [el, key] of trialTexts) el.textContent = t(key);
-    for (const [el, key] of openingV2Texts) el.textContent = t(key);
     refreshTrialAuth?.(); // ログイン中の行とボタンの文字は trialTexts の後に上書きする
     testModeBtn.textContent = t("opening.testMode");
     testModeBtn.title = t("opening.testMode.tip");

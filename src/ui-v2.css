@@ -818,241 +818,92 @@ body.ui-v2 #ranking-page-title::before {
   flex: 0 0 100%;
 }
 
-/* ═══════════ 【2026-11-14・続き706】タイトル画面を試作の構図へ（?ui=v2 の時だけ）═══════════
-   ユーザー判断「**試作の構図に変えます。…今の既存のレイアウトや絵は尊重しなくてもいいです。**」
-   試作（Title）の構図: 左＝肩書き＋ロゴ＋一行コピー＋説明＋仕様の札3つ／右＝入口のパネル。
-   🔴 **既定の画面は1行も変わらない**（全部 `body.ui-v2 #opening-screen.is-v2` の下）。
-   ⚠ 絵（assets/opening.webp）は v2 では出さない——試作はロゴと余白で見せる構図で、
-     全面の絵を敷くと**どちらも主役になって喧嘩する**（ユーザー了承済み）。 */
+/* ═══════════ 【2026-12-27・続き1197】タイトル画面: 灰色の荒野と神殿 ═══════════
+   流れ: 黒い地に HUERISE → 触る → 動画（約8秒）→ 最後の景色とロゴ → 入口のボタン。
+   組み立ては src/title-film.js（映像）と src/opening-screen.js（入口）。
+   🔴 **ロゴと HUERISE の位置・大きさは動画と同じ値**（1280x720 の動画の中の位置を％にした物）。
+     片方だけ動かすと、入れ替わる瞬間に絵が跳ぶ。
+   ⚠ この画面は明るいテーマでも暗い地のまま（景色の上に文字が載るため）。文字色は必ずここで決める。 */
+body.ui-v2 #opening-screen.is-film { background: #040507; color: #f3ead6; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+body.ui-v2 #opening-screen.is-film :is(.opening-screen-bg, .opening-screen-dim) { display: none; }
+#title-film { position: absolute; inset: 0; overflow: hidden; background: #040507; }
+#title-film.is-playing { pointer-events: auto; cursor: pointer; z-index: 4; }
+#title-film > * { position: absolute; }
+.title-film-scene { inset: 0; background: center / cover no-repeat; }
+.title-film-motes { inset: 0; width: 100%; height: 100%; }
+.title-film-logo { left: 50%; top: 6.11%; height: 67.5%; width: auto; max-width: none; transform: translateX(-50%); filter: none; transition: left 0.9s cubic-bezier(0.3, 0, 0.2, 1), top 0.9s cubic-bezier(0.3, 0, 0.2, 1); }
+.title-film-video { inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.4s linear; }
+.title-film-video.is-out { opacity: 0; }
+#title-film:not(.is-end) :is(.title-film-logo, .title-film-motes) { visibility: hidden; }
+/* 入口の列を出す時: 右を少し暗くして、ロゴは左へ寄る */
+#title-film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, rgba(4, 5, 8, 0.78) 68%); opacity: 0; transition: opacity 0.9s; pointer-events: none; }
+#opening-screen.is-panel #title-film.is-end::after { opacity: 1; }
+#opening-screen.is-panel .title-film-logo { left: 30%; top: 14%; }
 
-body.ui-v2 #opening-screen.is-v2 {
-  display: block;
-  background: var(--v2-ivory, #faf8f3);
-  color: var(--v2-ink, #241f1a);
-  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
-}
-/* 全面の絵と暗幕は出さない。 */
-body.ui-v2 #opening-screen.is-v2 .opening-screen-bg,
-body.ui-v2 #opening-screen.is-v2 .opening-screen-dim {
-  display: none;
-}
-/* 地の重なり（試作と同じ: 左上からの光＋斜めの帯）＋右の大きな破線の円。 */
-body.ui-v2 #opening-screen.is-v2::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    url("../assets/ui-v2/corner-b.svg") no-repeat right -130px bottom -150px / 470px 470px,
-    radial-gradient(1100px 760px at 24% 38%, rgba(255, 255, 255, 0.95), transparent 60%),
-    linear-gradient(118deg, rgba(255, 255, 255, 0.66) 0 30%, rgba(240, 236, 228, 0.5) 30% 48%, rgba(255, 255, 255, 0.5) 48% 100%);
-}
-/* 上辺の金の罫と、下辺の七色の罫（試作の装丁）。 */
-body.ui-v2 #opening-screen.is-v2::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* 上辺＝金の罫4px／下辺＝七色の罫3px（試作の装丁）。
-     🔴 1つの擬似要素にまとめてある。前は下辺を .opening-screen-content に付けていたが、
-     あちらは transform を持つので position:fixed が**その要素**基準になり、
-     カードの真下に線が出ていた（実測の絵で発見）。 */
-  background:
-    linear-gradient(90deg, #b08d3f, #d9b468 40%, #b08d3f) top / 100% 4px no-repeat,
-    linear-gradient(90deg, #cc5b52, #d98b45 16%, #d8b24c 33%, #7fa86f 50%, #6fa2a8 66%, #ce7f90 83%, #9183b5) bottom / 100% 3px no-repeat;
-}
-/* ── 左の列 ───────────────────────────────────────────────── */
-body.ui-v2 #opening-v2-left {
-  position: absolute;
-  left: 6.9rem;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 38.75rem;
-  z-index: 2;
-}
-body.ui-v2 .opening-v2-eyebrow {
-  font-family: "Cormorant Garamond", serif;
-  font-variant-numeric: lining-nums;
-  font-feature-settings: "lnum" 1;
-  font-size: 1.1rem;
-  font-weight: 600;
-  letter-spacing: 0.56em;
-  color: var(--v2-gold-deep, #8a6729);
-  margin-bottom: 1.4rem;
-}
-body.ui-v2 .opening-v2-logo {
-  display: block;
-  width: 26.9rem;
-  height: auto;
-  margin-left: -0.6rem;
-}
-body.ui-v2 .opening-v2-lead {
-  margin-top: 1.6rem;
-  /* 🔴 2.4rem だと「カードが、そのまま盤面にな／る」と1文字あふれて折れた（実測の絵で確認）。 */
-  font-size: 2.1rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  line-height: 1.3;
-}
-body.ui-v2 .opening-v2-desc {
-  margin-top: 1.1rem;
-  font-size: 1.6rem;
-  line-height: 1.9;
-  color: #6b6257;
-}
-body.ui-v2 .opening-v2-specs {
-  margin-top: 1.6rem;
-  display: flex;
-  gap: 0.75rem;
-}
-body.ui-v2 .opening-v2-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 2.2rem;
-  padding: 0 0.85rem;
-  border: 1px solid var(--v2-gold-soft, rgba(176, 141, 63, 0.5));
-  font-family: "Shippori Mincho B1", serif;
-  font-size: 1.3rem;
-  letter-spacing: 0.14em;
-  color: var(--v2-gold-deep, #8a6729);
-  white-space: nowrap;
-}
+/* ── 最初の黒い画面 ── */
+body.ui-v2 #opening-screen.is-film .opening-start-gate { background: #040507; cursor: pointer; }
+body.ui-v2 #opening-screen.is-film .opening-start-btn { width: 46.875%; }
+body.ui-v2 #opening-screen.is-film .opening-start-btn img { width: 100%; max-width: none; }
 
-/* ── 右の入口（既にあるログインのカードをそのまま使う） ───────── */
-body.ui-v2 #opening-screen.is-v2 .opening-screen-content {
-  position: absolute;
-  left: auto;
-  right: 6.9rem;
-  top: 50%;
-  bottom: auto;
-  transform: translateY(-50%);
-  width: 29.25rem;
-  max-width: 29.25rem;
-  z-index: 2;
+/* ── 入口（真ん中・ログイン済み） ── */
+body.ui-v2 #opening-screen.is-film .opening-screen-content { position: absolute; left: 50%; right: auto; top: 76.5%; bottom: auto; width: 36rem; max-width: none; transform: translateX(-50%); z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; visibility: hidden; }
+body.ui-v2 #opening-screen.is-film.stage-content .opening-screen-content { visibility: visible; animation: title-film-content-in 0.9s ease both; }
+@keyframes title-film-content-in { from { opacity: 0; } to { opacity: 1; } }
+body.ui-v2 #opening-screen.is-film .opening-login-card { order: 1; position: relative; width: 100%; max-width: none; box-sizing: border-box; padding: 0; gap: 0.6rem; align-items: stretch; background: none; border: none; border-radius: 0; box-shadow: none; color: #f3ead6; overflow: visible; }
+body.ui-v2 #opening-screen.is-film:not(.has-back) .opening-login-card > .modal-close-x { display: none; }
+body.ui-v2 #opening-screen.is-film .opening-no-account-btn { order: 2; }
+body.ui-v2 #opening-screen.is-film .opening-login-title { order: 3; margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.08em; text-align: center; color: rgba(243, 234, 214, 0.78); text-shadow: 0 0 0.5rem #000; }
+body.ui-v2 #opening-screen.is-film :is(.opening-login-primary-btn, .opening-login-secondary-btn, .opening-screen-menu-btn) {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 4.2rem; box-sizing: border-box; padding: 0 1.2rem; border: solid transparent; border-width: 1.5px 0; border-radius: 0; box-shadow: none; text-decoration: none;
+  border-image: linear-gradient(90deg, transparent, #e8c27a 50%, transparent) 1;
+  background: linear-gradient(90deg, transparent, rgba(10, 9, 8, 0.84) 24% 76%, transparent);
+  color: #ffe9bd; font-family: inherit; font-size: 1.75rem; font-weight: 700; letter-spacing: 0.1em; text-shadow: 0 0 0.6rem #000; transition: color 0.2s, background-color 0.2s;
 }
-body.ui-v2 #opening-screen.is-v2 .opening-login-card {
-  position: relative;
-  width: 100%;
-  max-width: none;
-  box-sizing: border-box;
-  border: 1px solid rgba(176, 141, 63, 0.55);
-  border-radius: 0;
-  background: var(--v2-paper, #fffdf8);
-  color: var(--v2-ink, #241f1a);
-  box-shadow: 0 26px 56px -34px rgba(120, 96, 48, 0.8);
-  overflow: hidden;
+@media (hover: hover) and (pointer: fine) {
+  body.ui-v2 #opening-screen.is-film :is(.opening-login-primary-btn, .opening-login-secondary-btn, .opening-screen-menu-btn):hover:not(:disabled) { color: #fff; background: linear-gradient(90deg, transparent, rgba(92, 68, 26, 0.86) 24% 76%, transparent); }
 }
-/* パネルの天に七色の細い線（試作の印）。 */
-body.ui-v2 #opening-screen.is-v2 .opening-login-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 3px;
-  background: linear-gradient(90deg, #cc5b52, #d98b45 16%, #d8b24c 33%, #7fa86f 50%, #6fa2a8 66%, #ce7f90 83%, #9183b5);
-}
+body.ui-v2 #opening-screen.is-film .opening-film-links { order: 4; display: flex; justify-content: center; gap: 2.4rem; }
+body.ui-v2 #opening-screen.is-film :is(.opening-login-signout-link, .opening-login-tiny-btn, .opening-login-more-row) { width: auto; margin: 0; padding: 0.55rem 0.4rem; background: none; border: none; color: #d9d0bd; font-family: inherit; font-size: 1.1rem; letter-spacing: 0.08em; text-align: center; text-decoration: none; text-shadow: 0 0 0.5rem #000; }
+body.ui-v2 #opening-screen.is-film .opening-login-local-link { color: #d9d0bd; font-size: 1.1rem; }
+body.ui-v2 #opening-screen.is-film .opening-login-status { color: #e6dcc6; font-size: 1.05rem; text-align: center; }
+body.ui-v2 #opening-screen.is-film .opening-login-status:empty { display: none; }
 
-/* 言語の切り替えは、試作と同じ**左下**へ（既定は左上で、肩書きとロゴに被っていた）。 */
-body.ui-v2 #opening-screen.is-v2 .opening-lang-toggle {
-  top: auto;
-  bottom: 1rem;
-  left: 1.2rem;
-  z-index: 3;
-}
+/* ── 入口の列（右・ログイン前と試遊） ── */
+body.ui-v2 #opening-screen.is-film.is-panel .opening-screen-content { left: auto; right: 5.5rem; top: 50%; width: 31rem; transform: translateY(-50%); }
+body.ui-v2 #opening-screen.is-film.is-panel :is(.opening-login-primary-btn, .opening-login-secondary-btn, .opening-screen-menu-btn) { font-size: 1.5rem; min-height: 3.9rem; }
+body.ui-v2 #opening-screen.is-film .opening-login-primary-row { justify-content: center; }
+body.ui-v2 #opening-screen.is-film .opening-login-email-input { background: rgba(10, 9, 8, 0.8); border: 1px solid rgba(232, 194, 122, 0.5); border-radius: 0; color: #f3ead6; font-size: 1.1rem; }
+body.ui-v2 #opening-screen.is-film .opening-lang-toggle { top: auto; bottom: 1rem; left: 1.2rem; z-index: 3; visibility: hidden; }
+body.ui-v2 #opening-screen.is-film.stage-content .opening-lang-toggle { visibility: visible; }
 
-/* ── 入口のパネルの中身も試作の形へ（行が並ぶ・角は立てる・金の細枠） ──
-   🔴 作り直さずに**既にある部品の見た目だけ**を変える（ゲスト・メール・テストモード・
-     試遊の入口など、積み上げてきた経路をそのまま使うため）。 */
-body.ui-v2 #opening-screen.is-v2 .opening-login-card {
-  padding: 2.1rem 2.1rem 1.9rem;
-  gap: 0.7rem;
-  align-items: stretch;
-}
-body.ui-v2 #opening-screen.is-v2 .opening-login-title {
-  font-family: "Shippori Mincho B1", serif;
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--v2-ink, #241f1a);
-  text-align: left;
-}
-/* 「SIGN IN」の肩書き（飾り）。 */
-body.ui-v2 #opening-screen.is-v2 .opening-login-title::before {
-  content: "SIGN IN";
-  display: block;
-  font-family: "Cormorant Garamond", serif;
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.46em;
-  color: var(--v2-gold-deep, #8a6729);
-  margin-bottom: 0.45rem;
-}
-/* ログインの行（Google・ゲスト・その他）を、紙の地＋金の細枠の行にそろえる。 */
-body.ui-v2 #opening-screen.is-v2 .opening-login-primary-btn,
-body.ui-v2 #opening-screen.is-v2 .opening-login-secondary-btn,
-body.ui-v2 #opening-screen.is-v2 .opening-screen-menu-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.8rem;
-  width: 100%;
-  min-height: 3.5rem;
-  box-sizing: border-box;
-  padding: 0 1.25rem;
-  border: 1px solid rgba(176, 141, 63, 0.5);
-  border-radius: 0;
-  background: var(--v2-paper, #fffdf8);
-  color: var(--v2-ink, #241f1a);
-  font-family: "Shippori Mincho B1", serif;
-  font-size: 1.15rem;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: none;
-}
-body.ui-v2 #opening-screen.is-v2 .opening-login-primary-btn:hover,
-body.ui-v2 #opening-screen.is-v2 .opening-login-secondary-btn:hover,
-body.ui-v2 #opening-screen.is-v2 .opening-screen-menu-btn:hover {
-  border-color: rgba(176, 141, 63, 0.95);
-  background: #fffefb;
-}
-/* 「ローカルでプレイ」は試作と同じ**金の一枚ボタン**（この画面の主たる行き先）。 */
-body.ui-v2 #opening-screen.is-v2 .opening-login-local-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 3.75rem;
-  box-sizing: border-box;
-  margin-top: 0.4rem;
-  border: none;
-  border-radius: 0;
-  background: linear-gradient(100deg, #c79a47, #b0812f);
-  color: #fffdf8;
-  font-family: "Shippori Mincho B1", serif;
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-decoration: none;
-  box-shadow: 0 14px 28px -16px rgba(176, 129, 47, 0.95);
-}
-body.ui-v2 #opening-screen.is-v2 .opening-login-status,
-body.ui-v2 #opening-screen.is-v2 .opening-login-more-row {
-  color: #6b6257;
-  font-size: 1rem;
-  text-align: center;
-}
+body.ui-v2 #opening-screen.is-film .opening-login-info-btn { background: rgba(10, 9, 8, 0.7); border: 1px solid rgba(232, 194, 122, 0.6); color: #ffe9bd; }
+body.ui-v2 #opening-screen.is-film .opening-login-more-row { align-self: center; }
 
-/* 「アカウントを作らずに試す」はカードの**下**へ（既定は DOM 順でカードの上に出る）。 */
-body.ui-v2 #opening-screen.is-v2 .opening-screen-content {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.6rem;
-}
-body.ui-v2 #opening-screen.is-v2 .opening-login-card { order: 1; }
-body.ui-v2 #opening-screen.is-v2 .opening-no-account-btn { order: 2; }
+/* 試遊の列 */
+body.ui-v2 #opening-screen.is-film .opening-trial-panel { order: 1; width: 100%; max-width: none; box-sizing: border-box; padding: 0; background: none; border: none; box-shadow: none; }
+body.ui-v2 #opening-screen.is-film .opening-trial-notice { width: 100%; box-sizing: border-box; border-radius: 0; border: 1px solid rgba(232, 194, 122, 0.55); background: linear-gradient(90deg, rgba(122, 30, 14, 0.35), rgba(150, 42, 18, 0.88) 50%, rgba(122, 30, 14, 0.35)); }
+body.ui-v2 #opening-screen.is-film .opening-trial-btn { white-space: nowrap; letter-spacing: 0.06em; }
+body.ui-v2:not(.is-phone-device) #opening-screen.is-film :is(.opening-trial-desc, .opening-trial-notice-note, .opening-trial-cf) { font-size: 0.98rem; }
+body.ui-v2 #opening-screen.is-film :is(.opening-trial-lead, .opening-trial-desc, .opening-trial-auth, .opening-trial-cf) { color: #e6dcc6; text-shadow: 0 0 0.5rem #000; }
+
+body.ui-v2 #opening-screen.is-film .opening-lang-toggle { background: rgba(10, 9, 8, 0.6); border: 1px solid rgba(232, 194, 122, 0.35); border-radius: 0; }
+body.ui-v2 #opening-screen.is-film .opening-lang-toggle-seg { border-radius: 0; color: #cfc6b2; background: none; }
+body.ui-v2 #opening-screen.is-film .opening-lang-toggle-seg.is-current { color: #ffe9bd; background: rgba(232, 194, 122, 0.18); }
+
+/* スマホは画面ごと縮むので、字を大きくする（実画面で11px以上） */
+body.ui-v2.is-phone-device #opening-screen.is-film .opening-screen-content { width: 44rem; top: 75.5%; gap: 0.2rem; }
+body.ui-v2.is-phone-device #opening-screen.is-film .opening-login-primary-btn { font-size: 2.5rem; min-height: 5.2rem; }
+body.ui-v2.is-phone-device #opening-screen.is-film .opening-login-card { gap: 0.2rem; }
+body.ui-v2.is-phone-device #opening-screen.is-film .opening-login-title { font-size: 1.6rem; }
+body.ui-v2.is-phone-device #opening-screen.is-film :is(.opening-login-signout-link, .opening-login-tiny-btn, .opening-login-more-row, .opening-login-status) { font-size: 1.75rem; padding: 0.5rem 1rem; }
+body.ui-v2.is-phone-device #opening-screen.is-film.is-panel .opening-screen-content { width: 38rem; right: 3rem; top: 50%; }
+body.ui-v2.is-phone-device #opening-screen.is-film.is-panel :is(.opening-login-primary-btn, .opening-login-secondary-btn, .opening-no-account-btn, .opening-trial-btn) { font-size: 2.2rem; min-height: 5.2rem; padding: 0.4rem 1rem; }
+body.ui-v2.is-phone-device #opening-screen.is-film .opening-login-info-btn { width: 3rem; height: 3rem; font-size: 1.7rem; }
+body.ui-v2.is-phone-device #opening-screen.is-film .opening-login-email-input { font-size: 1.9rem; min-height: 4.4rem; }
+body.ui-v2.is-phone-device #opening-screen.is-film.is-panel .title-film-logo { left: 26%; }
+
+/* ── 物語（読みたい時に開く） ── */
+body.ui-v2 #opening-screen.is-film .opening-story-crawl { background: rgba(4, 5, 8, 0.86); }
 
 /* ═══════════ 【2026-11-14・続き707】モーダルの装丁を試作へそろえる ═══════════
    ユーザー要望「**モーダルなども雰囲気やレイアウトをあなたのおすすめに変えてください！**」。
@@ -1234,8 +1085,6 @@ body.ui-v2 .home-screen-cf-until {
 }
 body.ui-v2 #home-screen-cf .home-screen-cf-main,
 body.ui-v2 .home-screen-tile-label,
-body.ui-v2 .opening-v2-lead,
-body.ui-v2 .opening-v2-desc,
 body.ui-v2 [class$="-modal-title"],
 body.ui-v2 .options-menu-section-title,
 body.ui-v2 .ranking-page-column-heading,
@@ -1377,69 +1226,6 @@ body.ui-v2 #phase-automation-turn-status {
    自分が書いた死に規則）。外した。行動ログの窓だけが本物。 */
 body.ui-v2 #action-log-panel {
   border-radius: 0;
-}
-
-/* ===================== HUERISE の「燃え広がる」演出（2026-11-14・試作） =====================
-   ユーザー案（続き696）「押すと紙が中心から全方位に燃え広がり、次のページが現れる。炎の色は
-   起動のたびにランダム」＋ 続き714 の指摘「**境界が不規則にいびつにじわじわ**広がってほしい」。
-
-   🔴 **絵は SVG が描く**（opening-screen.js の buildHueriseBurn）。理由は1つで、
-     **CSS の radial-gradient は原理的に真円しか作れない**から。
-     続き713 で「円を2枚ずらす」「粒を重ねる」を試したが、どちらも**ネオンの輪**にしかならなかった。
-     いびつなふちは **feTurbulence（乱流）＋ feDisplacementMap（ふちを押しのける）**で作る。
-   🔴 **canvas も新しい画像も使わない**（全画面の canvas は1枚で約23MB＝#441・#607 の山）。
-   🔴 **フィルタは半分の解像度で焼く**（SVG を 800x450 で作って 2倍に拡大）。
-     feDisplacementMap は画素ごとの計算なので、全画面で毎コマ回すと重い（#634 で見つけた
-     「どの計器にも写らない量」と同じ家族）。半分なら費用は 1/4 で、**ふちの乱れはむしろ大きく出る**。
-   ⚠ 既定の画面は1行も変わらない（CSSは body.ui-v2 の下／JSは isUiV2() の中だけ）。
-   ⚠ **効かない端末でも必ず消える**: JS が終わりの時刻に display:none を必ず入れる。
-     SVG を作れなかった時は、今までどおりの 0.6秒フェード（is-closing）へ落ちる。 */
-
-body.ui-v2 .huerise-burn-svg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  /* 🔴 ステージ（1600x900）の**半分**で作って2倍に伸ばす＝フィルタの費用は 1/4。
-     ふちの乱れも2倍の大きさで出るので、むしろ「大きく破れた紙」に見えて都合がよい。 */
-  width: 800px;
-  height: 450px;
-  transform: scale(2);
-  transform-origin: top left;
-  /* 🔴 **紙（.opening-start-gate＝z 10）より下**に敷く。こうすると HUERISE のボタンと人魂は
-     燃えている紙の**上**に残り、押した瞬間に消えずに静かに薄れていく。
-     （上に重ねるとボタンが一瞬で隠れて「押した途端に消えた」ように見えた。） */
-  z-index: 9;
-  /* このアプリの当たり判定は elementsFromPoint の自前判定なので、透明でも拾われると事故る（教訓4）。 */
-  pointer-events: none;
-}
-
-/* 燃えている間、本物の紙は**地の色だけ**を手放す（白は SVG が描く）。
-   子（HUERISE のボタン・人魂）はそのまま残し、ゆっくり薄れさせる。 */
-/* 🔴【#793・続き818】**ここが「タイトルが一瞬出る」の本体だった。**
-   以前は `background: transparent` ＋ 0.55秒のフェードで、**押した瞬間に地が消えていた**。
-   SVG の紙は feTurbulence のフィルタ付きグループの中に在るので、重い端末では
-   焼き上がるまで出ない——その隙間に下の画面が丸見えになる（報告は「スマホだけ」）。
-   ⇒ **紙は残し、穴で消す。** 穴の半径は opening-screen.js が演出と同じコマで入れる。
-   ⚠ フェードはやめた（穴が画面いっぱいに広がれば、それ自体が消えることになる）。
-   ⚠ 既定（?ui=0）側の同じ規則は style.css に在る（同じ考え方）。 */
-body.ui-v2 .opening-start-gate.is-burning {
-  background: #ffffff;
-  pointer-events: none;
-  animation: none;
-  -webkit-mask-image: radial-gradient(
-    circle at var(--burn-hole-x, 50%) var(--burn-hole-y, 50%),
-    transparent var(--burn-hole-r, 0%),
-    #000 calc(var(--burn-hole-r, 0%) + 1%)
-  );
-  mask-image: radial-gradient(
-    circle at var(--burn-hole-x, 50%) var(--burn-hole-y, 50%),
-    transparent var(--burn-hole-r, 0%),
-    #000 calc(var(--burn-hole-r, 0%) + 1%)
-  );
-}
-@keyframes huerise-gate-fade {
-  0% { opacity: 1; }
-  100% { opacity: 0; }
 }
 
 /* ===================== 盤面のまわり＝「卓の面」（2026-11-14・続き714） =====================
@@ -2805,7 +2591,7 @@ body.ui-v2 #my-deck-page,
 body.ui-v2 #my-deck-list-page,
 body.ui-v2 #my-stack-panel,
 body.ui-v2 #card-pack-panel,
-body.ui-v2 #opening-screen.is-v2 {
+body.ui-v2 #opening-screen.is-film {
   /* 真鍮〜金（素材の真鍮 #b08d3f と、罫で使っている #d8b24c の間） */
   --so7-accent: 176, 141, 63;
 }
@@ -2821,7 +2607,7 @@ body.ui-v2.theme-light #my-deck-page,
 body.ui-v2.theme-light #my-deck-list-page,
 body.ui-v2.theme-light #my-stack-panel,
 body.ui-v2.theme-light #card-pack-panel,
-body.ui-v2.theme-light #opening-screen.is-v2 {
+body.ui-v2.theme-light #opening-screen.is-film {
   --so7-accent: 138, 103, 41;
 }
 /* 🔴 盤面は**必ず既定の空色に戻す**。上の規則は `[id$="-panel"]` 等で広く当たるので、
@@ -2876,125 +2662,6 @@ body.ui-v2.is-phone-device #home-v2-main {
 /* 既定の見た目（?ui=0）のホームも同じ理由で広げる。 */
 body:not(.ui-v2).is-phone-device #home-screen-grid {
   padding-bottom: var(--so7-tap-safe-bottom, 0px);
-}
-
-/* ===================== HUERISE を7つに裁つ（2026-12-13・続き1088） =====================
-   ユーザー要望「燃えていく感じ以外でもっとかっこいい演出案ある？？」⇒ 4案から
-   **「光が紙を7つに裁つ」**を選んでもらった。7色の光の筋が次々に紙を走って断ち切り、
-   7枚の破片がそれぞれの色をまといながら下へ滑り落ちる。
-   🔴 **フィルタ（blur・drop-shadow）を1つも使わない。** 燃える演出は feTurbulence と
-     feDisplacementMap を毎コマ焼いていて実機で「カクカクぎこちない」の報告が出た
-     （#826・続き846/852）。こちらは **transform と opacity だけ**で動く。
-   ⚠ 組み立ては src/opening-slice.js（import を1つも持たない葉）。
-   ⚠ 燃える演出の CSS は上に残してある（公開済みの道を消さない）。 */
-
-/* 破片を入れる箱。紙と同じ大きさで、紙の中身（文字・人魂）より手前に重ねる。 */
-body.ui-v2 .huerise-shards {
-  position: absolute;
-  inset: 0;
-  z-index: 2; /* .opening-start-btn が z-index:1。その上に重ねて差し替える */
-  overflow: hidden;
-  /* このアプリの当たり判定は elementsFromPoint の自前判定なので、透明でも拾われると事故る（教訓4）。 */
-  pointer-events: none;
-}
-
-/* 破片1枚。clip-path は JS が入れる（平行な帯7本）。 */
-body.ui-v2 .huerise-shard {
-  position: absolute;
-  inset: 0;
-  will-change: transform, opacity;
-}
-
-/* 🔴 破片の中身＝**紙とまったく同じ絵**（白い地 ＋ 中央に HUERISE の文字）。
-   7枚重ねると元の紙と1画素も変わらないので、切れ目は「落ち始めて」初めて見える。 */
-body.ui-v2 .huerise-shard-face {
-  position: absolute;
-  inset: 0;
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-/* ⚠ 大きさは style.css の .opening-start-btn img と同じ値にする（ずれると切れ目が出る）。 */
-body.ui-v2 .huerise-shard-face img {
-  display: block;
-  width: 20rem;
-  max-width: 60vw;
-  height: auto;
-}
-
-/* 🔴 切り口に残る色。**破片の中**に置いてあるので、clip-path で帯の上端だけが残り、
-   破片と一緒に落ちる＝「7色の光をまといながら落ちる」になる。
-   （筋＝走る光は消えてしまうので、これが無いと落ちる紙はただの白い板だった。） */
-body.ui-v2 .huerise-shard-edge {
-  position: absolute;
-  left: -2%;
-  width: 104%;
-  height: 0.16rem;
-  transform-origin: left center;
-  background: var(--edge-color, #fabe00);
-  box-shadow: 0 0 0.7rem var(--edge-color, #fabe00);
-  opacity: 0.9;
-}
-
-/* 光の筋。左端から右へ伸び、伸び切ってから消える（width と opacity を JS が動かす）。 */
-body.ui-v2 .huerise-slash {
-  position: absolute;
-  left: -2%;
-  width: 0;
-  height: 0.26rem;
-  z-index: 3; /* 破片より手前 */
-  transform-origin: left center;
-  /* 🔴 **中心を白にしない。** 最初は中心を #ffffff にしていたが、紙が白一色なので
-     **光が地に溶けて、ほとんど見えなかった**（絵で確かめて気づいた）。白地では
-     「光らせる」のではなく**色をそのまま濃く出す**方が、刃が走って見える。 */
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    var(--slash-color, #fabe00) 10%,
-    var(--slash-color, #fabe00) 90%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  /* ⚠ box-shadow は filter ではないので、3D合成を平坦化しない（教訓1）。
-     2つ目は切り口の下に落ちる薄い影＝白地でも「紙が切れた」と分かる。 */
-  box-shadow: 0 0 1.6rem var(--slash-color, #fabe00), 0 0.3rem 0.8rem rgba(0, 0, 0, 0.22);
-  pointer-events: none;
-}
-/* 走っている先端の輝き。width が伸びるので right:0 がそのまま先端を追う。 */
-body.ui-v2 .huerise-slash::after {
-  content: "";
-  position: absolute;
-  right: -0.35rem;
-  top: 50%;
-  width: 1.2rem;
-  height: 1.2rem;
-  margin-top: -0.6rem;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 0%, var(--slash-color, #fabe00) 42%, rgba(255, 255, 255, 0) 72%);
-}
-
-/* 裁っている間、本物の紙は地と中身を手放す（破片が代わりに同じ絵を描いている）。
-   ⚠ 人魂は動いているので破片に入れられない＝ここで消す。 */
-/* 🔴【続き1190】**割れている間も、指はここで受け止める。** none にしていたので、連打すると
-   裏の「オンラインで続ける」が押され、割れる演出・タイトル・ホームが同時に動いて
-   iPhone がページを落としていた。割れ終われば紙ごと display:none になる。 */
-body.ui-v2 .opening-start-gate.is-slicing {
-  background: transparent;
-  pointer-events: auto;
-}
-body.ui-v2 .opening-start-gate.is-slicing .opening-aura-wrap,
-body.ui-v2 .opening-start-gate.is-slicing .opening-aura-dot-static {
-  opacity: 0;
-  visibility: hidden; /* 透明なだけだと、画面1枚ぶんの描画メモリを持ったままになる */
-}
-/* 🔴 **文字は animation を止めないと消えない。** `.opening-start-btn` は
-   `opening-screen-rise-in`（forwards）と `opening-start-btn-blink`（無限）で
-   opacity を持っているので、**ふつうの `opacity: 0` は負ける**（絵で確かめて気づいた
-   ——破片が落ちた後も金文字だけが宙に浮いていた）。燃える演出が紙自身に
-   `animation: none` を書いているのと同じ作法。 */
-body.ui-v2 .opening-start-gate.is-slicing .opening-start-btn {
-  animation: none;
-  opacity: 0;
 }
 
 /* ═══════════ 【2026-12-14・続き1091】見せ場のモーダルを「刷り物」へ ═══════════

@@ -18032,6 +18032,8 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
      管理者モードで「戻す」を押した時に元のうるさい値へ戻ってしまう）。 */
   --sound-volume-victory-bgm: 20%;
   --sound-volume-opening-bgm: 40%;
+  /* 【続き1197】タイトルへ至る動画の音（1回きり） */
+  --sound-volume-title-film: 55%;
   --sound-volume-game-bgm: 40%;
   --sound-volume-waiting-bgm: 40%;
   --opening-story-crawl-duration: 40;
@@ -32796,28 +32798,6 @@ body.is-phone-device .home-screen-tile-count-badge {
   border-width: calc(0.12rem / var(--stage-scale, 1));
   right: calc(0.3rem / var(--stage-scale, 1));
   bottom: calc(0.3rem / var(--stage-scale, 1));
-}
-
-/* 🔴【#793・続き818】HUERISE の燃える演出:【覆いを、フィルタに頼らない層でも確保する】
-   報告「まだHUERISE画面でタップした直後にタイトル画面が一瞬でます（スマホだけ）」。
-   正体は、SVG の紙が **feTurbulence + feDisplacementMap のフィルタ付きグループの中**に
-   在ること——重い端末ではフィルタが焼き上がるまで**紙ごと出ない**ので、
-   その隙間に下の画面が丸見えになる。
-   ⇒ ゲート自身を「白い紙＋同じ穴」にする。マスクは**合成だけ**で済むので必ず出る。
-   ⚠ 穴の中心と半径は opening-screen.js が**演出と同じコマ**で入れる（%）。
-   ⚠ 半径が入る前（既定 0%）は**穴が無い＝真っ白**＝今までの `is-closing` と同じ。 */
-.opening-start-gate.is-burning {
-  background: #ffffff;
-  -webkit-mask-image: radial-gradient(
-    circle at var(--burn-hole-x, 50%) var(--burn-hole-y, 50%),
-    transparent var(--burn-hole-r, 0%),
-    #000 calc(var(--burn-hole-r, 0%) + 1%)
-  );
-  mask-image: radial-gradient(
-    circle at var(--burn-hole-x, 50%) var(--burn-hole-y, 50%),
-    transparent var(--burn-hole-r, 0%),
-    #000 calc(var(--burn-hole-r, 0%) + 1%)
-  );
 }
 
 /* 🔴【続き835】マイ山札の箱の絵を選ぶ画面（ユーザー案「好きなカードのイラストを箱のスキンに」）。

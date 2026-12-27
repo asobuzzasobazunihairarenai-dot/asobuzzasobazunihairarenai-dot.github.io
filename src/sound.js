@@ -380,6 +380,7 @@ let openingBgmGain = null;
 // （呼び出し側に残っている stop*Bgm() は無害な二重呼び出しになるだけなので、そのままでよい）
 function stopOtherBgms(keep) {
   if (keep !== "opening") stopOpeningBgm(250);
+  if (keep !== "titleFilm" && keep !== "opening") stopTitleFilmSound(250);
   if (keep !== "game") stopGameBgm(250);
   if (keep !== "waiting") stopWaitingBgm(250);
   if (keep !== "victory") stopVictoryBgm(250);
@@ -459,6 +460,41 @@ export function stopOpeningBgm(durationMs = 600) {
       openingBgmAudio.currentTime = 0;
     }
   }, stepMs);
+}
+
+// 【続き1197】タイトルへ至る動画の音。動画そのものは音なしで流し、音はこちらで鳴らす
+// （iPhone は動画の音量をページから変えられないため。ここなら音量の設定がそのまま効く）。
+// 1回きり・ループなし。ファイルの頭が動画の頭（HUERISE を触った瞬間）。
+let titleFilmAudio = null;
+let titleFilmGain = null;
+let titleFilmFadeId = null;
+
+export function playTitleFilmSound() {
+  stopOtherBgms("titleFilm");
+  if (titleFilmFadeId) clearInterval(titleFilmFadeId);
+  titleFilmFadeId = null;
+  if (!titleFilmAudio) {
+    titleFilmAudio = createBgmAudio("title-film");
+    titleFilmGain = attachGainNode(titleFilmAudio);
+  }
+  setBgmTrackVolume(titleFilmAudio, titleFilmGain, Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-title-film"))));
+  titleFilmAudio.currentTime = 0;
+  titleFilmAudio.play().catch(() => {});
+}
+
+export function stopTitleFilmSound(durationMs = 600) {
+  if (!titleFilmAudio || titleFilmAudio.paused || titleFilmFadeId) return;
+  const start = titleFilmGain ? titleFilmGain.gain.value : titleFilmAudio.volume;
+  const steps = Math.max(1, Math.round(durationMs / 30));
+  let step = 0;
+  titleFilmFadeId = setInterval(() => {
+    step++;
+    setBgmTrackVolume(titleFilmAudio, titleFilmGain, start * Math.max(0, 1 - step / steps));
+    if (step < steps) return;
+    clearInterval(titleFilmFadeId);
+    titleFilmFadeId = null;
+    titleFilmAudio.pause();
+  }, 30);
 }
 
 // ユーザー要望「ゲーム時のBGM追加しました。ゲーム開始時から流れるようにしたいです」

@@ -56,6 +56,14 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-27",
+    summary: ["タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
+    summaryEn: ["The title screen now opens with a flight to a temple in the wasteland"],
+    items: [
+      "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
+    ],
+    itemsEn: [
+      "The title screen has been rebuilt. Touch the HUERISE screen and a short film flies you to a temple in a wasteland that has lost its colour, where seven lights come down and become the logo. Touch again to skip it. The story text that used to play every time can now be read whenever you like from Story on the title screen",
+    ],
     fixes: [
       "「ゴメンナサイッ！」で奪うカードを選ぶ時、説明がロックエリアに重なって選びづらかったのを直しました",
     ],
@@ -63,9 +71,11 @@ export const CHANGELOG = [
       "When choosing a locked card to take with So Sorry!, the message no longer covers the Lock Area",
     ],
     devItems: [
+      "タイトルの動画は音なしで流し、音は音量の設定が効く形で別に鳴らしている。映像が2.5秒出なければ、最後の景色へ直接着く",
       "最後のロックの承認の帯を、奪う札（追色の札）を選んでいる間は引っ込めた。案内は選ぶ画面の上の帯だけにした",
     ],
     devItemsEn: [
+      "The title film plays muted; its sound is played separately so the volume settings apply. If no frame appears within 2.5 seconds, the final scene is shown directly",
       "The final-lock approval band is hidden while the taker picks a card; only the picker's own hint at the top is shown",
     ],
   },
