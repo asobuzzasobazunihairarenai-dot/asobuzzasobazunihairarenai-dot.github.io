@@ -3113,3 +3113,83 @@ body.ui-v2 .is-world-page :is(.cr-go, .cr-free, .cr-step, .rk-cat) { font-family
 /* ⓘ はスマホで18pxしか無いので、見た目はそのままに押せる範囲だけ広げる */
 .is-world-page #ranking-page-info-btn { position: relative; }
 .is-world-page #ranking-page-info-btn::before { content: ""; position: absolute; inset: -1.6rem; }
+
+/* ── マイページ: 自分の部屋（src/profile-page.js の 部屋にする） ──
+   左に自分の姿とペット、右に段位・戦績・棚に飾った持ち物。中身を作るのは今までどおり my-page.js。 */
+.is-world-page#profile-page { --mf: 1.6rem; }
+body:is(.is-phone-device, .is-tablet-device) .is-world-page#profile-page { --mf: 1.9rem; } /* 指で触る画面は字を一回り大きく（#989） */
+body.ui-v2 #profile-page.is-world-page #profile-page-card:not(#_) { position: absolute; inset: 0; left: 0; display: block; width: auto !important; max-width: none !important; height: auto; margin: 0 !important; padding: 0; transform: none; }
+.is-world-page #profile-page-card > div { position: static !important; width: 100%; height: 100%; }
+body.ui-v2 .is-world-page .profile-v2 { display: block; position: static !important; max-width: none; }
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key]:not(#_) { position: absolute; box-sizing: border-box; margin: 0; padding: 0; background: none; border: none; box-shadow: none; color: #f3ead6; font-family: inherit; }
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key]::before { display: none; }
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key="avatar"]:not(#_) { display: none !important; }
+/* 自分の姿 */
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key="avatar-bg"]:not(#_) { display: block; z-index: 2; left: 1rem; bottom: 0; width: 40rem; height: 42rem; opacity: 1; transform: none; pointer-events: auto; }
+.is-world-page .my-page-bg-avatar::before { content: ""; position: absolute; inset: 4% -6% 0; background: radial-gradient(closest-side, var(--c), transparent); opacity: 0.4; }
+.is-world-page .my-page-bg-avatar img:not(#_) { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; opacity: 1; object-fit: contain; object-position: bottom; border-radius: 0; filter: none; clip-path: none; -webkit-mask: linear-gradient(#000 72%, transparent 97%); mask: linear-gradient(#000 72%, transparent 97%); }
+.is-world-page .my-page-bg-avatar img.is-photo:not(#_) { left: 15%; bottom: 26%; width: 70%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; -webkit-mask: none; mask: none; }
+/* つれているペット */
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key="pet-bg"]:not(#_) { z-index: 4; left: 28.5rem; right: auto; top: auto; bottom: 8.6rem; width: 13rem; height: 13rem; opacity: 1; transform: none; pointer-events: auto; }
+.is-world-page .my-page-bg-pet img:not(#_) { width: 100%; height: 100%; opacity: 1; object-fit: contain; object-position: bottom; }
+/* 称号と名前 */
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key="name"]:not(#_) { z-index: 5; left: 1rem; bottom: 1.6rem; width: 40rem; display: flex; flex-direction: column; align-items: center; text-align: center; text-shadow: 0 0 0.8rem #000, 0 0.1rem 0.3rem #000; }
+.is-world-page .my-page-name-block .my-page-fav-title:not(#_) { margin: 0; padding: 0.4rem 1.4rem; background: none; border: none; box-shadow: none; color: #f0cf90; font: inherit; font-size: 1.8rem; font-weight: 600; }
+.is-world-page .my-page-name-block .my-page-row:not(#_) { justify-content: center; border: none; padding: 0; }
+.is-world-page .my-page-name-block .my-page-row-value:not(#_) { color: #fff; font-size: 3rem; font-weight: 700; line-height: 1.3; }
+/* 段位 */
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key="ranked-rank"]:not(#_) { z-index: 3; left: 42.5rem; top: calc(var(--page-top-safe) + 0.6rem); width: 30rem; height: 12.6rem; display: grid !important; grid-template-columns: 12rem auto; grid-template-rows: 1fr 1fr; column-gap: 1.2rem; justify-content: start; align-items: center; justify-items: start; text-align: left; }
+.is-world-page .my-page-rank-group > .rank-showcase-scale, .is-world-page .my-page-rank-group > .rank-showcase { grid-area: 1 / 1 / 3 / 2; }
+.is-world-page .my-page-rank-title:not(#_) { grid-area: 1 / 2; align-self: end; margin: 0; transform: none; color: #f0cf90; font-size: var(--mf); font-weight: 600; }
+.is-world-page .my-page-rank-name:not(#_) { grid-area: 2 / 2; align-self: start; margin: 0; transform: none; white-space: nowrap; color: #fff; font-size: 2.6rem; font-weight: 700; }
+.is-world-page .my-page-rank-none:not(#_) { grid-area: 2 / 1 / 3 / 3; color: #f3ead6; font-size: var(--mf); }
+/* フレンド */
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key="friends"]:not(#_) { z-index: 5; left: auto; right: 16.4rem; top: calc(var(--page-top-safe) + 4.6rem); width: auto; }
+.is-world-page .my-page-friends-group button:not(#_) { padding: 0.9rem 1.2rem; color: #f0cf90; background: rgba(9, 10, 14, 0.5); border: 1px solid rgba(240, 207, 144, 0.7); border-radius: 0; font: inherit; font-size: 1.7rem; font-weight: 600; }
+/* 戦績 */
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key="stats"]:not(#_) { z-index: 3; left: 42.5rem; top: calc(var(--page-top-safe) + 13.8rem); width: 41.5rem; display: grid; grid-template-columns: repeat(3, auto); gap: 0.6rem 1.2rem; }
+.is-world-page .my-page-stats-group > .my-page-row:not(#_) { display: flex !important; flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; padding: 0 0 0.3rem !important; border-bottom: 1px solid rgba(240, 207, 144, 0.35) !important; }
+.is-world-page .my-page-row-label:not(#_) { color: #cfc8b8 !important; font-size: var(--mf); line-height: 1.3; letter-spacing: 0; white-space: nowrap; }
+.is-world-page .my-page-row-value:not(#_) { color: #fff; font-size: 2.1rem; letter-spacing: 0; line-height: 1.3; white-space: nowrap; }
+.is-world-page .my-page-stats-group > div:not(.my-page-row):not(#_) { grid-column: 1 / -1; order: 9; margin: 0 !important; color: #f0cf90 !important; font-size: var(--mf) !important; }
+.is-world-page .my-page-stats-group .my-page-status:not(#_) { margin-top: 1rem; font-size: 1.8rem !important; text-align: left !important; }
+.is-world-page .my-page-status button:not(#_) { margin-top: 0.6rem; padding: 0.8rem 2.6rem !important; color: #2a1c05 !important; background: linear-gradient(#f8e09c, #d9a93f) !important; border-radius: 0 !important; font: inherit; font-size: 1.9rem !important; font-weight: 700; }
+/* 着せ替え＝石の棚 */
+body.ui-v2 .is-world-page .profile-v2 > [data-layout-key="cosmetics"]:not(#_) { z-index: 3; display: block; left: 42.5rem; right: auto; top: auto; bottom: 1.4rem; width: 41.5rem; height: auto; }
+.is-world-page .my-page-cosmetics-title:not(#_) { margin: 0 0 0.6rem; text-align: left; color: #f0cf90; font-size: var(--mf); font-weight: 600; }
+.is-world-page .my-page-cosmetics-grid:not(#_) { display: grid; grid-template-columns: repeat(5, auto); gap: 0; justify-content: stretch; }
+.is-world-page .my-page-cosmetic-btn:not(#_) { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 1rem; width: 100%; margin: 0; padding: 0; background: none; border: none; box-shadow: none; color: #fff; font: inherit; }
+.is-world-page .my-page-cosmetic-btn::before { content: ""; position: absolute; left: 0; right: 0; top: 7.1rem; height: 0.7rem; background: linear-gradient(#8d8a86, #34343a); }
+.is-world-page .my-page-cosmetic-label:not(#_) { color: #fff; font-size: var(--mf); font-weight: 600; white-space: nowrap; }
+.is-world-page .my-page-cosmetic-thumb:not(#_) { width: 100%; height: 7.2rem; display: flex; align-items: flex-end; justify-content: center; background: none; border: none; border-radius: 0; box-shadow: none; color: #cfc8b8; font-size: var(--mf); overflow: visible; }
+.is-world-page .my-page-cosmetic-thumb.is-none { align-items: center; }
+.is-world-page .my-page-cosmetic-thumb img:not(#_) { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0; }
+/* メインデッキとメイン山札 */
+body.ui-v2 .is-world-page:not(#_) > :is(#profile-maindeck, #profile-mainstack) { z-index: 3; right: 1.8rem; bottom: auto; width: 13.5rem; padding: 0; transform: none; background: none; border: none; box-shadow: none; }
+body.ui-v2 .is-world-page:not(#_) > :is(#profile-maindeck, #profile-mainstack)::before { display: none; }
+body.ui-v2 .is-world-page > #profile-maindeck:not(#_) { top: calc(var(--page-top-safe) + 1.4rem); }
+body.ui-v2 .is-world-page > #profile-mainstack:not(#_) { top: 33rem; }
+body.ui-v2 .is-world-page :is(.profile-maindeck-badge, .profile-mainstack-badge):not(#_):not(#_) { transform: none; margin: 0 0 0.6rem; color: #f0cf90; font-size: var(--mf); font-weight: 600; text-align: center; }
+body.ui-v2 .is-world-page .profile-maindeck-name:not(#_):not(#_) { transform: none; margin: 1.2rem 0 0; color: #fff; font-size: var(--mf); font-weight: 600; text-align: center; }
+.is-world-page .profile-maindeck-cover:not(#_) { width: 100%; background: none; font: inherit; }
+.is-world-page .profile-maindeck-cover.is-empty:not(#_) { min-height: 11rem; padding: 1rem; border: 1px dashed rgba(240, 207, 144, 0.6); border-radius: 0; color: #f3ead6; font-size: var(--mf); }
+@media (hover: hover) and (pointer: fine) { .is-world-page .my-page-cosmetic-btn:hover .my-page-cosmetic-thumb img { transform: translateY(-0.4rem); } }
+.is-world-page .my-page-cosmetic-label:not(#_) { padding: 0 0.3rem; letter-spacing: 0; }
+.is-world-page .my-page-cosmetic-thumb img:not(#_) { max-width: 10rem; }
+.is-world-page .my-page-cosmetic-label:not(#_) { padding: 0 0.2rem; font-size: calc(var(--mf) - 0.1rem); }
+.is-world-page .my-page-cosmetic-thumb:not(#_) { box-sizing: border-box; padding: 0 0.4rem; }
+.is-world-page .my-page-cosmetic-thumb img:not(#_) { max-width: 8.4rem; }
+.is-world-page .my-page-rank-group:has(.my-page-rank-none) .my-page-rank-title:not(#_) { grid-area: 1 / 1 / 2 / 3; }
+.is-world-page :is(.profile-maindeck-badge, .profile-mainstack-badge, .profile-maindeck-name) { text-transform: none; letter-spacing: 0.02em; white-space: nowrap; }
+.is-world-page .my-page-stats-group .my-page-status:not(#_) { margin-top: 0.4rem !important; padding: 0 !important; font-size: 1.7rem !important; line-height: 1.35; letter-spacing: 0; }
+/* 名前の編集（iPhone は 16px 未満の入力欄で画面を拡大するので、実画面で16px以上にする） */
+.is-world-page .my-page-name-pencil:not(#_) { position: relative; font-size: 1.9rem; color: #f0cf90; opacity: 1; }
+.is-world-page .my-page-name-pencil::before { content: ""; position: absolute; inset: -1.4rem; }
+.is-world-page .my-page-name-input:not(#_) { width: 20rem; padding: 0.5rem 0.8rem; font: inherit; font-size: max(1.9rem, calc(1rem / var(--stage-scale, 1))) !important; }
+.is-world-page :is(.my-page-name-save, .my-page-name-cancel):not(#_) { padding: 0.7rem 1.3rem; border-radius: 0; font: inherit; font-size: var(--mf); font-weight: 700; }
+.is-world-page .my-page-name-block .my-page-row > :has(> .my-page-name-input) { max-width: none !important; gap: 0.8rem; }
+.is-world-page .my-page-name-input:not(#_) { flex: none !important; width: 19rem !important; }
+.is-world-page .my-page-name-save:not(#_) { color: #2a1c05 !important; background: linear-gradient(#f8e09c, #d9a93f) !important; border: none !important; }
+.is-world-page .my-page-name-cancel:not(#_) { color: #f0cf90 !important; background: rgba(9, 10, 14, 0.7) !important; border: 1px solid rgba(240, 207, 144, 0.7) !important; }
+.is-world-page .my-page-name-pencil:not(#_) { font-size: 1.9rem !important; }
+body:is(.is-phone-device, .is-tablet-device) .is-world-page .my-page-cosmetics-title { display: none; } /* 案内の文が長い時（未連携）と重なる。棚と名札だけで分かる */

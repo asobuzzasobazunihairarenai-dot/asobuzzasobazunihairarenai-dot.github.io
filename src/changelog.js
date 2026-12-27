@@ -57,12 +57,15 @@ export const CHANGELOG = [
   {
     date: "2026-12-27",
     summary: [
+      "マイページが、自分の部屋になりました",
       "ランキングが、荒野の石の表彰台になりました",
       "CPU戦の段位が、石の柱の階段になりました","物語チュートリアルを作り直しました。最初の1手から、すぐ駒を動かして覚えられます", "ファーストカード7種とエターナルカード7種に、それぞれ専用の演出がつきました", "ホーム画面が、7つのキューブが浮かぶ景色に変わりました", "タイトル画面が、荒野の神殿へ飛び込む映像に変わりました"],
     summaryEn: [
+      "My Page is now your own room",
       "Rankings now stand on a stone podium in the wasteland",
       "CPU ranks are now a staircase of stone pillars","The Story Tutorial has been rebuilt: you move your piece from the very first moment", "Seven First Cards and seven Eternal Cards each have their own effect scene", "The home screen is now a scene with seven floating cubes", "The title screen now opens with a flight to a temple in the wasteland"],
     items: [
+      "マイページを、荒野の中の自分の部屋に作り直しました。アバターとペットが大きく並び、段位・戦績・持ち物がひと目で見えます。棚に飾ってある駒やカード裏を押すと、その場で着せ替えられます。",
       "ランキングの上位3人が、アバターの姿で石の表彰台に立ちます。勝率・勝利数・対戦数の1位とあなたの順位は、右上に3つともいつも出ています。20位より下でも、あなたの順位は一覧のいちばん下に出ます。",
       "CPU戦の段位が、一段から七段までの石の柱になりました。越えた段のキューブには色が灯り、次に挑む段がひと目で分かります。柱を押すと、その段がすぐ始まります。",
       "物語チュートリアルを作り直しました。案内人エイドスが盤のそばで話しながら、動く・到達・ロック・手札・接触・侵攻・勝利の7つを、実際に触って覚えていきます。1つ覚えるたびに、画面の左上のキューブが1つ灯ります。触る所は光で示し、カメラも寄ります。スマホでも読めるように字を大きくし、かかる時間も短くなりました。",
@@ -71,6 +74,7 @@ export const CHANGELOG = [
       "タイトル画面を作り直しました。HUERISE の画面に触れると、色を失った荒野の神殿へ飛んでいく短い映像が流れ、7色の光が降りてロゴになります。映像は、触れば飛ばせます。毎回流れていた物語の文章は、タイトル画面の「物語」からいつでも読めます",
     ],
     itemsEn: [
+      "My Page is now a room of your own in the wasteland. Your avatar and pet stand together at full size, with your tier, record and belongings in one view. Tap an item on the shelf to change it on the spot.",
       "The top three players now stand on a stone podium as their avatars. First place and your own rank for win rate, wins and matches are always shown together at the top right, and your row stays at the bottom of the list even below 20th place.",
       "CPU ranks one to seven are now stone pillars. The cube of every rank you have cleared lights up, and the next one to try stands out. Tap a pillar to start that rank right away.",
       "The Story Tutorial has been rebuilt. Eidos the Guide stands beside the board and teaches you seven things by letting you do them: move, arrive, lock, hand, contact, invade and win. Each time you learn one, a cube lights up at the top left. The place to touch glows, and the camera moves in on it. The text is large enough to read on a phone, and the whole thing takes less time.",

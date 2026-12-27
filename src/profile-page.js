@@ -20,6 +20,8 @@ import { getSelectedDeckId, getDeckById, getAllDecks } from "./my-deck.js";
 // 【#676・2026-11-15】メイン山札（マイ山札）の箱。my-stack.js は import を1つも持たない葉。
 import { isMyStackActive, getMyStackRecipe } from "./my-stack.js";
 import { getCardDefinition } from "./cards-data.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 
 let overlayEl = null;
@@ -72,6 +74,7 @@ async function renderProfileBody() {
   const 骨 = 骨組みを出す();
   try {
     await renderMyPageBody(bodyEl, closeProfilePage);
+    if (isUiV2()) return; // 【続き1203】荒野の部屋は置き場所が決まっている（ui-v2.css）ので、測って寄せる処理は要らない
     applyProfileLayout(bodyEl); // PROFILE_LAYOUT適用＋編集モードなら移動/リサイズ配線
     fitProfilePageContent();
     alignProfileSideColumn();
@@ -407,6 +410,9 @@ export function openProfilePage(onClose) {
   bodyEl = document.createElement("div");
   card.appendChild(bodyEl);
 
+  // 【続き1203】荒野の「自分の部屋」。白い札は無くし、左に自分の姿、右に段位・戦績・棚に飾った持ち物。
+  if (isUiV2()) dressPageWorld(overlayEl, { キューブ: 5, 戻る: backBtn, 題: title });
+
   document.body.appendChild(overlayEl);
   // ユーザー要望（続き75）「ホーム画面やプロフ全画面でも上のオプションエリアのアイコン等は
   // 表示していてください」。full-screen-page-active共通クラス（style.css参照）。
@@ -417,7 +423,7 @@ export function openProfilePage(onClose) {
   // ここでのcloseもこのページ自体を閉じる処理にする。レイアウト編集モードの適用込みで描く。
   renderProfileBody();
   // 画面の高さが変わったら測り直す（スマホはツールバーの出入りで実際に変わる）。
-  window.addEventListener("resize", fitProfilePageContent);
+  if (!isUiV2()) window.addEventListener("resize", fitProfilePageContent);
 }
 
 export function closeProfilePage() {

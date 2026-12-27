@@ -64,9 +64,15 @@ if (typeof window !== "undefined") {
     if (imgs.length === 0) return;
     const src = getPlayerAvatar(getSelfSeat());
     imgs.forEach((img) => {
+      img.style.display = ""; // 前の絵が読めずに隠されていても、新しい絵は出す
       img.src = src;
+      img.classList.toggle("is-photo", 写真か(src));
     });
   });
+}
+// 切り抜いた立ち姿ではなく、自分で入れた写真か（写真は丸く切って出す）。
+function 写真か(src) {
+  return !/assets\/avatars\//.test(src || "");
 }
 export function registerAvatarPickerHelper(fn) {
   avatarPickerFn = fn;
@@ -298,6 +304,15 @@ export async function renderMyPageBody(body, close) {
   const bgAvatarImg = document.createElement("img");
   bgAvatarImg.src = getPlayerAvatar(seat);
   bgAvatarImg.alt = "";
+  bgAvatarImg.classList.toggle("is-photo", 写真か(bgAvatarImg.src));
+  // 絵が読めない時は、灰色の旅人で代わりをする（左半分が丸ごと空かないように）。
+  const 代わり = "assets/avatars/protagonist-gray-front.webp";
+  bgAvatarImg.addEventListener("error", () => {
+    if (bgAvatarImg.src.endsWith(代わり)) return;
+    bgAvatarImg.classList.remove("is-photo");
+    bgAvatarImg.style.display = ""; // index.html の共通処理が先に隠している
+    bgAvatarImg.src = 代わり;
+  });
   bgAvatar.appendChild(bgAvatarImg);
   // ユーザー要望2026-08-16「マイページのアバタークリックでアバターを変えれるように」。
   // 大アバター（背面の飾り）自体を押してもピッカーを開く。レイアウト編集モード中は
