@@ -1,0 +1,180 @@
+// 【続き1223】物語の動画。全文版（タイトルの「物語」ボタン・語りつき・約1分40秒）と、
+// 短い版（初めて開いた人にだけ1回・字幕だけ・36秒）。
+//
+// 🔴 字幕は動画に焼き込まない（言語の切り替えに付いていく。文は ui-text.js の opening.story.*）。
+// 🔴 **動画のために先へ進めなくならないこと。** 絵が出ない・途中で止まった時は、必ず「終わった」を呼ぶ。
+// 🔴 指で触る端末は、触れた瞬間（pointerdown）には音つきの再生を許さない。その時は音なしで始め、
+//   指を離した時に音を出す（続き1201 と同じ罠）。音量は sound.js の1か所（iPhone は動画の音量を変えられない）。
+// ⚠ 動画を作り直したら、ファイル名と、下の時刻も一緒に直す。
+import { t } from "./ui-text.js";
+import { onLangChange } from "./i18n.js";
+import { attachStoryFilmSound } from "./sound.js";
+
+const 版 = {
+  full: {
+    src: "assets/story/story-full-v1.mp4", 秒: 102.5,
+    字幕: [
+      [0.9, 3.8, 1], [3.95, 6.7, 2], [7.8, 11, 3], [11.1, 14.7, 4], [15.6, 21.5, 5], [22.6, 27.6, 6], [30, 34, 7],
+      [35.9, 39.2, 8], [39.35, 42.7, 9], [43.6, 46.6, 10], [46.75, 49.7, 11], [51.2, 57.3, 12], [58.9, 61.3, 13], [61.4, 64.4, 14],
+      [64.5, 68.4, 15], [68.9, 70.7, 16], [70.7, 72.6, 17], [72.7, 76.5, 18], [77.4, 81.7, 19], [82.5, 84.75, 20], [84.85, 88.05, 21],
+      [88.15, 92.6, 22], [92.7, 94.8, 23], [95.5, 98.2, 24],
+    ],
+  },
+  short: {
+    src: "assets/story/story-short-v1.mp4", 秒: 36,
+    字幕: [[0.5, 3, 1], [3.1, 5.7, 2], [5.95, 8.95, "s3"], [9.6, 13.6, 6], [15.25, 17.65, 7], [17.9, 21, "s10"], [21.45, 24.95, 20], [29, 31.7, 24]],
+  },
+};
+const 見た印 = "so7-story-film-seen";
+
+// ⚠ 訪問の印（so7-visitor-key）は起動してすぐ online.js が付けるので、**読み込まれた瞬間に**見ておく。
+const 初めて = (() => {
+  try {
+    return !["so7-visitor-key", "so7-changelog-read", 見た印].some((k) => localStorage.getItem(k));
+  } catch (err) {
+    return false; // 覚えておけない端末では、毎回流れてしまうので出さない
+  }
+})();
+/** 初めて開いた人か（前に遊んだことがある人には、勝手に流さない）。 */
+export const shouldAutoPlayStory = () => 初めて;
+
+/**
+ * 画面を作る（この時点では流さない）。
+ * @param {HTMLElement} 置き場
+ * @param {{ 種類: "full"|"short", 終わった: (なぜ: "end"|"skip"|"fail"|"full"|"text") => void }} 設定
+ */
+export function createStoryFilm(置き場, { 種類, 終わった }) {
+  const { src, 秒, 字幕 } = 版[種類];
+  const 短い = 種類 === "short";
+  const 箱 = document.createElement("div");
+  箱.id = "story-film";
+  箱.className = 短い ? "is-short" : "is-full";
+  const 映像 = document.createElement("video");
+  映像.playsInline = true;
+  映像.setAttribute("playsinline", "");
+  映像.preload = "auto";
+  映像.disablePictureInPicture = true;
+  映像.src = src;
+  const 文 = document.createElement("p");
+  文.className = "story-film-line";
+  const 釦 = (key, なぜ, name) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `story-film-btn ${name}`;
+    b.textContent = t(key);
+    b.addEventListener("click", (e) => { e.stopPropagation(); 済ませる(なぜ); });
+    return b;
+  };
+  const とばす = 釦("storyFilm.skip", "skip", "is-skip");
+  const もう1つ = 短い ? 釦("storyFilm.full", "full", "is-more") : 釦("storyFilm.text", "text", "is-more");
+  const 待ち札 = document.createElement("div");
+  待ち札.className = "story-film-wait";
+  待ち札.textContent = t("storyFilm.loading");
+  箱.append(映像, 文, 待ち札, とばす, もう1つ);
+  置き場.appendChild(箱);
+
+  let 映った時 = 0;
+  let 済んだ = false;
+  let 番号 = 0;
+  let 前の行 = null;
+  let 進んだ = [0, 0]; // 最後に進んだ位置と、その時刻
+  let 音 = null;
+  const 言葉 = (k) => (typeof k === "number" ? t(`opening.story.${k}`) : t(`storyFilm.${k}`));
+  const 言語の見張り = onLangChange(() => {
+    とばす.textContent = t("storyFilm.skip");
+    もう1つ.textContent = t(短い ? "storyFilm.full" : "storyFilm.text");
+    前の行 = null;
+  });
+
+  function 済ませる(なぜ, 知らせる = true) {
+    if (済んだ) return;
+    済んだ = true;
+    cancelAnimationFrame(番号);
+    clearInterval(見張り);
+    document.removeEventListener("visibilitychange", 隠れた);
+    for (const n of ["pointerup", "touchend", "click"]) window.removeEventListener(n, 音を出す, true);
+    言語の見張り();
+    音?.止める();
+    箱.classList.add("is-leaving");
+    setTimeout(() => {
+      try {
+        映像.pause();
+        映像.removeAttribute("src");
+        映像.load(); // iPhone は src を外しただけでは動画のメモリを返さない
+      } catch (err) {
+        /* 手放せなくても先へ進む */
+      }
+      箱.remove();
+    }, 700);
+    if (知らせる) 終わった?.(なぜ);
+  }
+
+  const 回す = () => {
+    番号 = requestAnimationFrame(回す);
+    const now = 映像.currentTime;
+    const 行 = 字幕.find(([a, b]) => now >= a - 0.3 && now < b) || null;
+    if (行 !== 前の行) {
+      前の行 = 行;
+      文.classList.toggle("is-on", !!行);
+      if (行) 文.textContent = 言葉(行[2]);
+    }
+    if (短い) もう1つ.classList.toggle("is-on", now > 24.5);
+  };
+  const 映った = () => {
+    if (映った時 || 済んだ) return;
+    映った時 = performance.now();
+    箱.classList.add("is-on");
+    進んだ = [映像.currentTime, performance.now()];
+  };
+  // 止まったまま取り残さない（通信が切れた時など）。裏に回っている間は数えない
+  const 見張り = setInterval(() => {
+    if (document.hidden || !始めた) { 進んだ[1] = performance.now(); return; }
+    if (映像.currentTime !== 進んだ[0]) 進んだ = [映像.currentTime, performance.now()];
+    const 止まり = performance.now() - 進んだ[1];
+    箱.classList.toggle("is-waiting", 止まり > 700);
+    if (止まり > (映った時 ? 12000 : 短い ? 4000 : 12000) || 映像.currentTime > 秒 + 1) 済ませる(映った時 ? "end" : "fail");
+  }, 250);
+  const 隠れた = () => {
+    if (!始めた || 済んだ) return;
+    if (document.hidden) 映像.pause();
+    else 映像.play()?.catch?.(() => { 映像.muted = true; 映像.play()?.catch?.(() => {}); });
+  };
+  function 音を出す() {
+    if (済んだ || !映像.muted) return;
+    音?.用意();
+    映像.muted = false;
+    映像.play()?.catch?.(() => { 映像.muted = true; 映像.play()?.catch?.(() => {}); });
+  }
+  let 始めた = false;
+
+  映像.addEventListener("playing", 映った);
+  映像.addEventListener("ended", () => 済ませる("end"));
+  映像.addEventListener("error", () => 済ませる("fail"));
+  document.addEventListener("visibilitychange", 隠れた);
+  for (const n of ["pointerup", "touchend", "click"]) window.addEventListener(n, 音を出す, true);
+  // 短い版は、どこに触れても飛ばせる（始まってすぐの連打では飛ばさない）
+  if (短い) 箱.addEventListener("click", () => { if (映った時 && performance.now() - 映った時 > 1200) 済ませる("skip"); });
+
+  return {
+    流す() {
+      if (始めた || 済んだ) return;
+      始めた = true;
+      進んだ = [0, performance.now()];
+      if (短い) {
+        try { localStorage.setItem(見た印, "1"); } catch (err) { /* 覚えられなくても流す */ }
+      }
+      箱.classList.add("is-open");
+      音 = attachStoryFilmSound(映像);
+      番号 = requestAnimationFrame(回す);
+      映像.muted = false;
+      映像.play()?.catch?.(() => {
+        if (済んだ) return;
+        映像.muted = true;
+        映像.play()?.catch?.(() => 済ませる("fail"));
+      });
+    },
+    済ませる,
+    /** 流さないまま手放す。 */
+    捨てる: () => 済ませる("skip", false),
+  };
+}

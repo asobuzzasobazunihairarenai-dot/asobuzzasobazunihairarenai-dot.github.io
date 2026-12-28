@@ -18042,6 +18042,7 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
   --sound-volume-opening-bgm: 40%;
   /* 【続き1197】タイトルへ至る動画の音（1回きり） */
   --sound-volume-title-film: 55%;
+  --sound-volume-story-film: 100%;
   --sound-volume-game-bgm: 40%;
   --sound-volume-waiting-bgm: 40%;
   --opening-story-crawl-duration: 40;

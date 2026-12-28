@@ -526,6 +526,12 @@ const UI = {
     "opening.story.22": "各国のそれぞれの野望、思惑、理想が交錯する中",
     "opening.story.23": "7色を巡る戦いが",
     "opening.story.24": "今、はじまる",
+    "storyFilm.s3": "7つの国は、それぞれの色を治めている",
+    "storyFilm.s10": "ただ「キューブ」だけは「色」を失わなかった",
+    "storyFilm.skip": "とばす",
+    "storyFilm.full": "全文を見る",
+    "storyFilm.text": "文章で読む",
+    "storyFilm.loading": "読み込んでいます",
 
     // --- ショップ（shop.js / shop-content.js） ---
     "shop.title": "ショップ",
@@ -3487,6 +3493,12 @@ const UI = {
     "opening.story.22": "As each nation's ambition, scheme, and ideal collide,",
     "opening.story.23": "the battle over the seven colors",
     "opening.story.24": "begins now.",
+    "storyFilm.s3": "Seven nations, each ruling over its own color.",
+    "storyFilm.s10": "Only the Cubes never lost their color.",
+    "storyFilm.skip": "Skip",
+    "storyFilm.full": "Watch the full story",
+    "storyFilm.text": "Read as text",
+    "storyFilm.loading": "Loading",
 
     // --- Shop ---
     "shop.title": "Shop",

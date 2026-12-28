@@ -880,7 +880,27 @@ export function setBgmVolume(next) {
 // 方が.volumeを継続的に上書きするため、ここでの変更はフェードに飲まれるが実害は無い
 // （フェード終了＝停止するだけなので、フェード中に音量を変えたいという要求自体が
 // 稀なケース）。
+// 【続き1223】物語の動画の音。動画の中の音を、ほかの曲と同じ音量の設定に通す（動画の側は story-film.js）。
+let 物語の音 = null; // { v, gain }
+function 物語の音量を合わせる() {
+  if (物語の音) setBgmTrackVolume(物語の音.v, 物語の音.gain, Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-story-film"))));
+}
+export function attachStoryFilmSound(v) {
+  stopOtherBgms("story");
+  const 私 = (物語の音 = { v, gain: attachGainNode(v) });
+  物語の音量を合わせる();
+  return {
+    用意: () => void getAudioContext(), // 触れた時に、止まっている音の仕組みを起こす
+    止める() {
+      if (物語の音 === 私) 物語の音 = null;
+      if (私.gain && audioCtx) 私.gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.18);
+      else v.volume = 0;
+    },
+  };
+}
+
 function applyLiveBgmVolume() {
+  物語の音量を合わせる();
   if (openingBgmAudio && !openingBgmAudio.paused) {
     setBgmTrackVolume(openingBgmAudio, openingBgmGain, Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-opening-bgm"))));
   }

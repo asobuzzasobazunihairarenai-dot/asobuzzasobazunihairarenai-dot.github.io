@@ -526,6 +526,7 @@ const GROUPS = [
         previewToggle: () => toggleBgmPreview("--sound-volume-opening-bgm"),
       },
       { key: "--sound-volume-title-film", label: "タイトル動画の音", unit: "%", min: 0, max: 100, step: 5, default: 55 },
+      { key: "--sound-volume-story-film", label: "物語の動画の音", unit: "%", min: 0, max: 100, step: 5, default: 100 },
       // ユーザー要望「ゲーム時のBGM追加しました。ゲーム開始時から流れるようにしたい」
       // への対応（sound.jsのplayGameBgm参照）。
       {

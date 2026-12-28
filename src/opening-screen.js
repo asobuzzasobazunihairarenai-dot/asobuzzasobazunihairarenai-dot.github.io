@@ -40,6 +40,7 @@ import { t } from "./ui-text.js";
 import { isUiV2 } from "./ui-v2.js"; // 【続き706】タイトル画面の v2 の構図
 // 【続き1197】タイトルの景色と、そこへ至る動画（HUERISE を触った後の約8秒）。
 import { createTitleFilm } from "./title-film.js";
+import { createStoryFilm, shouldAutoPlayStory } from "./story-film.js"; // 物語の動画（続き1223）
 import { getLang, setLangWithNotice, onLangChange, SUPPORTED_LANGS, LANG_LABEL } from "./i18n.js";
 import { RULE_VIDEO_SHORT_ID, ruleVideoUrl } from "./rule-videos.js";
 import { isTrialEntry, clearTrialParam, forgetTrialEntry, rememberTrialEntry } from "./trial-entry.js";
@@ -449,8 +450,12 @@ export function initOpeningScreen() {
   // 【続き1197】新しいタイトル: 荒野の神殿の景色とロゴ。触ると、そこへ飛んでいく動画が流れる。
   //   動きを控える設定・2D表示では動画を使わず、最後の景色へ直接着く。
   const 新しい画面 = isUiV2();
-  const 映画 = 新しい画面 ? createTitleFilm(overlay, { 動画を使う: !isFlatten2dMode() && !動きを控える() }) : null;
-  if (映画) playTitleFilmSound({ prepare: true }); // 先に読み込んでおく（ここでは鳴らさない）
+  const 動画を使う = 新しい画面 && !isFlatten2dMode() && !動きを控える();
+  // 【続き1223】初めて開いた人には、神殿へ飛ぶ動画の代わりに、物語の短い版を1回だけ流す（どちらもロゴで終わる）。
+  const 初めての物語 = 動画を使う && shouldAutoPlayStory();
+  const 映画 = 新しい画面 ? createTitleFilm(overlay, { 動画を使う: 動画を使う && !初めての物語 }) : null;
+  if (映画 && !初めての物語) playTitleFilmSound({ prepare: true }); // 先に読み込んでおく（ここでは鳴らさない）
+  let 物語の画面 = null; // いま出ている（または出番を待っている）物語の動画
 
   // タイトル画面のペット散歩演出（ユーザー要望。キュビット→ノクスアエル幼体が交互に
   // 左から右へ歩いて見切れていく）。飾りのみ・クリックは透過（title-pet.js）。
@@ -812,6 +817,19 @@ export function initOpeningScreen() {
   overlay.appendChild(startGate);
 
   document.body.appendChild(overlay);
+  if (初めての物語) {
+    物語の画面 = createStoryFilm(overlay, {
+      種類: "short",
+      終わった: (なぜ) => {
+        物語の画面 = null;
+        if (閉じた() || !startPressed) return; // 触る前に読み込みに失敗した時は、触った後にタイトルへ着く
+        映画.最後の絵へ();
+        if (なぜ === "full") 全文を流す();
+        else playOpeningBgm();
+        setTimeout(revealContent, 450); // 飛ばした指が、そのまま入口のボタンを押さないように
+      },
+    });
+  }
   // ユーザー要望「オプションマークはタイトル画面から常に表示させてほしい（BGM音量など
   // 重要な設定が含まれているため）」への対応。#opening-screen自体がz-index:50000と
   // 非常に高く、#options-menu-button（900）・#options-menu-panel（1002）が普段のまま
@@ -820,6 +838,22 @@ export function initOpeningScreen() {
   // （#options-menu-panelのコメント参照）が再発するため、オープニング画面が実際に
   // 表示されている間だけ有効なbody classでスコープを絞る（style.css参照）。
   document.body.classList.add("opening-screen-active");
+
+  const 閉じた = () => overlay.classList.contains("is-closing") || overlay.style.display === "none";
+  // 【続き1223】「物語」ボタンと、短い版の「全文を見る」。終わったらタイトルへ戻る。動画が出せない時は文章を開く。
+  function 全文を流す() {
+    if (物語の画面) return;
+    物語の画面 = createStoryFilm(overlay, {
+      種類: "full",
+      終わった: (なぜ) => {
+        物語の画面 = null;
+        if (閉じた()) return;
+        playOpeningBgm();
+        if (なぜ === "text" || なぜ === "fail") showStoryCrawl();
+      },
+    });
+    物語の画面.流す();
+  }
 
   function close(after) {
     if (overlay.classList.contains("is-closing") || overlay.style.display === "none") {
@@ -831,6 +865,7 @@ export function initOpeningScreen() {
     stopOpeningBgm(CLOSE_TRANSITION_MS);
     stopTitleFilmSound(CLOSE_TRANSITION_MS);
     overlay.classList.add("is-closing");
+    物語の画面?.済ませる("skip");
     setTimeout(() => {
       overlay.style.display = "none";
       document.body.classList.remove("opening-screen-active");
@@ -908,6 +943,8 @@ export function initOpeningScreen() {
   // ——という2点から、鳴らそうとしないのはただの機会損失だった。呼ぶようにする。
   function skipIntroToContent() {
     stopAuras();
+    物語の画面?.捨てる(); // 出番が来なかった短い版
+    物語の画面 = null;
     stopTitleFilmSound(0); // 映像を流さないので、読み込んだ音も手放す
     playOpeningBgm();
     startGate.style.display = "none";
@@ -961,6 +998,14 @@ export function initOpeningScreen() {
   //   「黒い地に HUERISE」なので、そこで入れ替えても継ぎ目が見えない。
   // 🔴 動画が流れている間も、触れた指は動画の箱が受け止める（裏のボタンへ通さない＝続き1190）。
   function beginFilm() {
+    if (物語の画面) {
+      stopAuras();
+      overlay.classList.add("stage-title");
+      物語の画面.流す();
+      startGate.classList.add("is-closing");
+      setTimeout(() => { startGate.style.display = "none"; }, CLOSE_TRANSITION_MS);
+      return;
+    }
     映画.流す({
       始まった: (動画が出た) => {
         if (動画が出た) playTitleFilmSound(); // 映像の1コマ目に、音の頭をそろえる
@@ -1074,7 +1119,7 @@ export function initOpeningScreen() {
     物語.type = "button";
     物語.className = "opening-login-signout-link";
     物語.textContent = t("opening.story");
-    物語.addEventListener("click", showStoryCrawl);
+    物語.addEventListener("click", 全文を流す);
     row.append(物語, ...釦);
     return row;
   }
