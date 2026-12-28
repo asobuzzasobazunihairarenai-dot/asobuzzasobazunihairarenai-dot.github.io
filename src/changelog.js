@@ -56,10 +56,11 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-28",
-    summary: ["物語の動画ができました", "盤の舞台が、荒野の神殿になりました", "勝利の演出が、大きく変わりました", "効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました", "ランキングが、1回押すだけで開くようになりました", "マイデッキの一覧で、駒が立体のキューブになりました", "5枚のカードに、そのカードらしい演出が付きました", "観戦中のボタンが、すっきり見やすくなりました"],
-    summaryEn: ["The story is now a film", "The board now stands in a temple in the wasteland", "The victory scene has been remade", "Many of the sound effects have been remade", "The news page now shows which items you have not read", "Rankings now open with a single press", "My Decks now shows your piece as a solid cube", "Five cards now have playful scenes of their own", "The spectator controls are now tidy and easy to read"],
-    kinds: ["look", "look", "look", "look", "play", "play", "look", "look", "look"],
+    summary: ["対戦の背景に「青の国」が加わりました", "物語の動画ができました", "盤の舞台が、荒野の神殿になりました", "勝利の演出が、大きく変わりました", "効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました", "ランキングが、1回押すだけで開くようになりました", "マイデッキの一覧で、駒が立体のキューブになりました", "5枚のカードに、そのカードらしい演出が付きました", "観戦中のボタンが、すっきり見やすくなりました"],
+    summaryEn: ["A new match background: The Blue Country", "The story is now a film", "The board now stands in a temple in the wasteland", "The victory scene has been remade", "Many of the sound effects have been remade", "The news page now shows which items you have not read", "Rankings now open with a single press", "My Decks now shows your piece as a solid cube", "Five cards now have playful scenes of their own", "The spectator controls are now tidy and easy to read"],
+    kinds: ["look", "look", "look", "look", "look", "play", "play", "look", "look", "look"],
     items: [
+      "盤が、国を二つに分ける大きな壁の上に置かれます。左は青い屋根の貴族の街と、丸屋根の壊れた古い書庫。右は、小屋がひしめき火の灯る街です。マイページの「背景」から選べます。選ぶと、ホームや各ページの景色も同じ国になります。",
       "タイトル画面の「物語」を押すと、この世界の物語を語りと字幕つきの動画で見られます（約1分40秒）。今までどおり文章で読みたい時は、左上の「文章で読む」を押してください。初めて開いた人には、最初に1回だけ流れます。途中で飛ばしたい時は、画面に触れると出る「とばす」を押してください。",
       "対戦の背景を作り直しました。物語に合わせて、盤は灰色の荒野に建つ古い神殿の上に置かれています。まわりには、砂丘と、倒れた柱や門が見えます。タイトル画面の映像も、同じ荒野になりました。",
       "7色がそろうと、盤から荒野の祭壇へ場面が移ります。ロックした7枚が光になって勝者のキューブへ吸い込まれ、最後に光の中から、勝者の姿が大きく現れます。勝者の姿は、画面に触れるまでゆっくり見られます。",
@@ -71,6 +72,7 @@ export const CHANGELOG = [
       "観戦中に並ぶボタンを、左上の「視点」「エモート」「観戦をやめる」の3つにまとめました。「視点」を押すと下に一覧が開き、見たい人を選べます。すべて見える部屋では、手札をのぞくボタンもここにあります。",
     ],
     itemsEn: [
+      "The board sits on top of a great wall that divides a country in two. On the left is a noble quarter of blue roofs with an old library whose dome has broken. On the right, crowded huts and small fires. Choose it from Background on My Page. The home screen and the other pages change to the same country.",
       "Press \"Story\" on the title screen to watch the story of this world as a film, with Japanese narration and English subtitles (about 1 minute 40 seconds). To read it as before, press \"Read as text\" at the top left. It plays once for people opening the app for the first time. To skip it, touch the screen and press the \"Skip\" button that appears.",
       "The background of matches has been remade. To match the story, the board now sits on an old temple in the gray wasteland, with dunes, fallen columns and gates around it. The title film now shows the same wasteland.",
       "When all seven colors come together, the scene moves from the board to an altar in the wasteland. The seven locked cards turn into light and are drawn into the winner's cube, and then the winner appears, large, out of the light. The winner stays on screen until you tap.",
@@ -82,6 +84,9 @@ export const CHANGELOG = [
       "While spectating, the controls at the top left are now just three buttons: View, Emote and Stop spectating. Press View to open a list and choose whose side to watch from. In rooms where everything is visible, the buttons for peeking at a hand are there too.",
     ],
     fixes: [
+      "起動に時間がかかった時、起動した後も「読み込みが終わりませんでした」の画面が残っていた",
+      "観戦中に、見ている人のことが「あなた」や「自分」と表示されていた",
+      "勝利の演出を触って早送りすると、背景が真っ白のまま残ることがあった",
       "ファーストカードなどの見せ場に、窓やお知らせが重なっていた",
       "エイドス戦の説明が、起きた時ではなく、次の番に出ることがあった",
       "エイドス戦の説明で、ゲートがどこにあるのか分かりにくかった",
@@ -98,6 +103,9 @@ export const CHANGELOG = [
       "スマホで、放置中に出る「復帰する」の帯が、小さくて下のボタンに重なっていた",
     ],
     fixesEn: [
+      "When starting up took a long time, the \"loading did not finish\" screen stayed even after the app had started",
+      "While spectating, the player you were watching was shown as \"you\"",
+      "Tapping to speed up the victory scene could leave the background plain white",
       "Windows and notices covered the special scenes of First Cards and others",
       "In the battle against Eidos, explanations sometimes appeared on the next turn instead of when things happened",
       "Explanations in the battle against Eidos did not show clearly where the Gates are",

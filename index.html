@@ -532,6 +532,13 @@
         中.appendChild(題); 中.appendChild(説); 中.appendChild(列); 中.appendChild(欄);
         p.appendChild(中);
         document.body.appendChild(p);
+        // 🔴【続き1230】止まったのではなく遅いだけだった時は、起動できた時点で片付ける
+        //   （前は、起動して対局が進んでいても、この画面がかぶさったままだった）。
+        var 遅れて起動 = setInterval(function () {
+          if (!起動できているか()) return;
+          clearInterval(遅れて起動);
+          p.remove();
+        }, 500);
       }
       var 見張り = setInterval(function () {
         if (起動できているか()) { clearInterval(見張り); return; }

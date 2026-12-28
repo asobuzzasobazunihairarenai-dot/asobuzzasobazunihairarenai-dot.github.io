@@ -14,7 +14,9 @@ export const BACKGROUND_OPTIONS = [
   // 【続き1157】色を失った異世界（このゲームの舞台）。1枚の床ではなく、盤のまわりに立つ立体。
   // world: true の背景は .table-background-bg を使わず、gray-world.js（WebGL）と
   // style.css の body.table-bg-world（WebGL が無い時）が描く。絵は tools/make-gray-world.py が作る。
-  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world3.webp", dark: true, world: true, home: "assets/home/wasteland.webp" },
+  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world3.webp", dark: true, world: true, mesh: "assets/world/gray-world3.json", home: "assets/home/wasteland.webp" },
+  // 【続き1230】2つめの世界（ユーザー案）。絵と立体は tools/make-blue-country.py が作る。🔴 path と mesh は必ず同じ回の組。
+  { id: "blue", labelKey: "bg.blue", path: "assets/backgrounds/blue-country.webp", dark: true, world: true, mesh: "assets/world/blue-country.json", home: "assets/home/blue-country.webp" },
   // ユーザー指定の既定背景（assets/backgrounds/gray.webp、元は画像素材/背景/灰.webp）。
   // 選択保存の無い人はこれで開始する（下のselectedBackgroundId初期値＝"gray"）。
   { id: "gray", labelKey: "bg.gray", path: "assets/backgrounds/gray.webp" },
@@ -31,13 +33,12 @@ export const BACKGROUND_OPTIONS = [
   { id: "3", labelKey: "bg.n", labelParams: { n: 3 }, path: "assets/backgrounds/3.webp", hidden: true },
 ];
 
-// 🔴【続き1179】**背景は「色を失った世界」だけにする**（ユーザー指示 2026-12-26「背景設定している
+// 🔴【続き1179】**背景は立体の世界（world: true）だけにする**（続き1230 で2種類になった）（ユーザー指示 2026-12-26「背景設定している
 //   ユーザー達も強制的にこの3D背景に…一旦他の背景はラインナップから一旦なくそう！持ち物からも非表示」）。
 //   「一旦」なので、消さずに**ここ1つで隠している**。false に戻せば、ほかの背景とショップの棚が全部戻る。
 //   ⚠ **変える入口（マイページ・左下・右クリック）は残す**（同日の続き「後々変えれるようにするから、
-//     マイページで変更できるようにはしておいて」）。選択画面には、いま選べる1種類だけが並ぶ。
-// ⚠ アカウントに保存された選択（background_id）と購入の記録には**触らない**＝戻した時に、その人が
-//   選んでいた背景と買った背景がそのまま戻る。
+//     マイページで変更できるようにはしておいて」）。選択画面には、立体の世界だけが並ぶ。
+// ⚠ 前に選んだ平らな背景（アカウントの background_id）は、本人が世界を選び直すまで残る。購入の記録には触らない。
 export const ONLY_WORLD_BACKGROUND = true;
 function isBackgroundOffered(option) {
   return !option.hidden && (!ONLY_WORLD_BACKGROUND || option.world);
@@ -50,6 +51,12 @@ function isBackgroundOffered(option) {
 //   `if (backgroundId)` で復元するため。変わるのは一度も選んでいない人だけ）。
 // 【続き1157】その後、既定を「色を失った世界」へ替えた（同じく、選んだことのない人だけ変わる）。
 let selectedBackgroundId = "world";
+// 【続き1230】この端末で最後に選んだ世界。ログインの返事を待つ間に、前の景色が一瞬見えるのを防ぐ（正はアカウントの方）。
+const LAST_KEY = "so7-background-last";
+try {
+  const last = localStorage.getItem(LAST_KEY);
+  if (BACKGROUND_OPTIONS.some((b) => b.id === last && b.world)) selectedBackgroundId = last;
+} catch (e) { /* 読めなければ既定のまま */ }
 
 // 【続き1156】背景が暗いかどうかを body に伝える。盤面のライト配色（theme-light-ingame）は
 // 「盤面のまわりは明るい」前提で文字を焦げ茶にしているので、暗い背景では**文字が沈んで読めない**
@@ -59,8 +66,18 @@ function applyBackgroundTone() {
   const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
   document.body?.classList.toggle("table-bg-dark", !!option?.dark);
   document.body?.classList.toggle("table-bg-world", !!option?.world);
+  // 立体が出るまでと、WebGL が使えない端末のための控えの絵（style.css の .scene が使う）
+  if (option?.world) document.body?.style.setProperty("--world-image", `url("${new URL(option.path, document.baseURI)}")`);
+  // ホームと各ページの景色。変数にしてあるので、開いている画面もその場で替わる（続き1230）
+  if (option) document.body?.style.setProperty("--home-scene", `url("${new URL(option.home || option.path, document.baseURI)}")`);
 }
 applyBackgroundTone();
+
+// 立体の世界の絵と形（gray-world.js が読む）。立体でない背景なら null。
+export function getSelectedWorld() {
+  const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
+  return option.world ? { image: option.path, mesh: option.mesh } : null;
+}
 
 // 盤の下に敷く床の絵。立体の世界を選んでいる時は床を敷かない（null）。
 export function getSelectedFloorPath() {
@@ -84,7 +101,7 @@ export function getSelectedBackgroundPath() {
 // プレースホルダー（対局終了ごとの通貨獲得額50、supabase_setup_so7.sqlの
 // so7_award_match_currency参照、が基準）。実際の値は後で調整すること。
 function getBackgroundCost(id) {
-  if (id === "world") return 0; // 既定背景は無料
+  if (id === "world" || id === "blue") return 0; // 既定背景は無料
   if (id === "gray") return 0;
   if (id === "1") return 0;
   if (id === "1-hq") return 150;
@@ -109,9 +126,11 @@ export function getBackgroundShopItems() {
 // ログイン直後、アカウントに保存済みの選択を読み込んで適用する時にも使う
 // （online.jsのloadMyPreferences経由、registerAppearanceApplier参照）。
 export function setSelectedBackgroundId(id) {
-  if (ONLY_WORLD_BACKGROUND) return; // 前に選んだ背景が届いても、いまは切り替えない
-  if (!BACKGROUND_OPTIONS.some((b) => b.id === id)) return;
+  const option = BACKGROUND_OPTIONS.find((b) => b.id === id);
+  if (!option || (ONLY_WORLD_BACKGROUND && !option.world)) return; // 前に選んだ平らな背景が届いても、いまは切り替えない
+  if (selectedBackgroundId === id) return;
   selectedBackgroundId = id;
+  try { localStorage.setItem(LAST_KEY, id); } catch (e) { /* 覚えられなくても、いまの表示は変わる */ }
   applyBackgroundTone();
   helpers?.render();
   window.dispatchEvent(new CustomEvent("admin:change")); // マイページ着せ替えのサムネ即時更新用
@@ -152,6 +171,15 @@ export function openBackgroundPicker() {
     setThumbSrc(img, option.path);
     img.alt = backgroundLabel(option);
     swatch.appendChild(img);
+    if (option.world) {
+      // 真ん中はどれも灰色の床なので、まわりの景色が見える左側を切り出し、名前も添える（続き1230）
+      img.style.objectPosition = "0% 50%";
+      swatch.classList.add("has-name");
+      const name = document.createElement("span");
+      name.className = "piece-skin-swatch-name";
+      name.textContent = backgroundLabel(option);
+      swatch.appendChild(name);
+    }
     // ユーザー要望「背景画像を購入できるようにする」への対応。未所持の有料背景は
     // 選べないようにし、代わりにショップを開く。
     const itemKey = `background:${option.id}`;
@@ -171,8 +199,7 @@ export function openBackgroundPicker() {
         return;
       }
       setSelectedBackgroundId(option.id);
-      // 1種類しか無い間は保存しない（ほかの背景を戻した時に、前の選択が消えていないように）
-      if (!ONLY_WORLD_BACKGROUND) saveMyPreference({ background_id: option.id }).catch((err) => console.error("saveMyPreference failed", err));
+      saveMyPreference({ background_id: option.id }).catch((err) => console.error("saveMyPreference failed", err));
       close();
     });
     grid.appendChild(swatch);
@@ -181,12 +208,6 @@ export function openBackgroundPicker() {
   modal.appendChild(createModalCloseX(close));
   modal.appendChild(title);
   modal.appendChild(grid);
-  if (ONLY_WORLD_BACKGROUND) {
-    const note = document.createElement("p");
-    note.className = "background-picker-note";
-    note.textContent = t("bg.onlyOne");
-    modal.appendChild(note);
-  }
   document.body.appendChild(backdrop);
   document.body.appendChild(modal);
 }

@@ -92,7 +92,7 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) return null;
   const C = { x: W / 2, y: H * 0.54 }; // キューブの居場所
-  const T = { enter: 0, gather: 0, gatherMs: 1, beats: [], burst: 0, burstMs: 1, reveal: 0, settled: false, stopped: false };
+  const T = { enter: 0, gather: 0, gatherMs: 1, beats: [], burst: 0, burstMs: 1, reveal: 0, stopped: false };
   // カードの浮かぶ所: 祭壇の上に弧を描く
   const gap = Math.min(150 * U, (W * 0.92) / 7);
   const spots = names.map((_, i) => {
@@ -364,6 +364,7 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
   }
 
   let raf = 0;
+  let restAt = Infinity; // これを過ぎたら最後の1枚で止める
   const frame = () => {
     if (T.stopped) return;
     const now = performance.now();
@@ -371,7 +372,7 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
     if (T.reveal) light(now);
     else altar(now);
     // 結果の画面の後ろに数分残るので、見せ終わったら最後の1枚で止める（発熱対策）
-    if (!T.settled) raf = requestAnimationFrame(frame);
+    if (now < restAt) raf = requestAnimationFrame(frame);
   };
   const stamp = () => performance.now();
   return {
@@ -383,7 +384,9 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
     pulse(power) { T.beats.push({ at: stamp(), power }); },
     burst(ms) { T.burst = stamp(); T.burstMs = Math.max(120, ms); },
     reveal() { T.reveal = stamp(); },
-    settle() { T.settled = true; },
+    // 🔴【続き1230】触って早送りすると、勝者が現れた直後にここへ来る。白が引き切って紋章がそろうまでは描き続ける
+    //   （すぐ止めると、真っ白な1枚が勝者の後ろに残ったままになった）。
+    settle() { restAt = T.reveal ? Math.max(stamp(), T.reveal + 2200) : 0; },
     stop() { T.stopped = true; cancelAnimationFrame(raf); canvas.width = canvas.height = 0; canvas.remove(); },
   };
 }

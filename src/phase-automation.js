@@ -180,7 +180,7 @@ function getDisplayedPhase() {
   const st = getState();
   const turnPlayer = st.turnPlayer;
   if (!turnPlayer) return null;
-  if (turnPlayer === getSelfSeat()) return currentPhase;
+  if (turnPlayer === getSelfSeat() && !isSpectatingGame()) return currentPhase;
   if (remotePhase && remotePhase.player === turnPlayer) return remotePhase.phase;
   // 🔴🔴【#967・続き999】**中継は一度きりなので、再読み込みした後は何も残っていない。**
   //   報告「落ちて戻ってきたら右下のフェイズ進行のハイライトが出ない」。
@@ -1233,9 +1233,10 @@ export function updateSkipButtonVisibility() {
     // **名指し**にしてほしい」。4人対戦では「相手」が3人いるので、誰の番かが分からなかった。
     // 名前が取れない時（座席はあるのに名前が空＝参加直後など）だけ、従来の「相手のターンです」に
     // 落とす——名前のつもりで空文字が出ると「のターンです」になってしまうため。
-    const turnName = state.turnPlayer === getSelfSeat() ? null : (getPlayerName(state.turnPlayer) || "").trim();
+    const myTurn = state.turnPlayer === getSelfSeat() && !isSpectatingGame(); // 観戦中は「見ている席」であって自分ではない（続き1230）
+    const turnName = myTurn ? null : (getPlayerName(state.turnPlayer) || "").trim();
     let text =
-      state.turnPlayer === getSelfSeat()
+      myTurn
         ? t("phaseautomation.L731")
         : turnName
           ? t("pa.turnOfNamed", { name: turnName })
@@ -1244,7 +1245,7 @@ export function updateSkipButtonVisibility() {
     // ボタン発光（updatePhaseGuideGlow）に加え、相手の手番中はこのターン表示にも相手の
     // 現在フェイズ名を添える（中継で受け取ったremotePhaseベース。まだ届いていなければ何も
     // 添えない）。
-    if (state.turnPlayer !== getSelfSeat()) {
+    if (!myTurn) {
       const shown = getDisplayedPhase();
       if (shown) text += t("pa.phaseParen", { name: phaseKatakana(shown) });
     }

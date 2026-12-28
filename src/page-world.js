@@ -20,7 +20,7 @@ export function dressPageWorld(ページ, { キューブ, 戻る, 題, 添え書
 
   const 景色 = document.createElement("div");
   景色.className = "pw-scene";
-  景色.style.backgroundImage = `url("${getHomeScene().path}")`;
+  景色.style.backgroundImage = `var(--home-scene, url("${getHomeScene().path}"))`; // 変数は background.js が決める
 
   const 頭 = document.createElement("div");
   頭.className = "pw-head";

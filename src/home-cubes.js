@@ -39,7 +39,7 @@ export function buildHomeCubes(ホーム, { 札を作る, 名, 添え書き, 景
 
   const 絵 = document.createElement("div");
   絵.className = "home-cubes-scene";
-  絵.style.backgroundImage = `url("${景色}")`;
+  絵.style.backgroundImage = `var(--home-scene, url("${景色}"))`; // 変数は background.js が決める（続き1230）
   const 柱 = document.createElement("div");
   柱.className = "home-cubes-beams";
   場.append(絵, 柱);

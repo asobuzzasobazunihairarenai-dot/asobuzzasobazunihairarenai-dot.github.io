@@ -10,7 +10,7 @@ import { showCardFace } from "./card-face-display.js";
 import { attachCardHoverPreview } from "./card-hover-preview.js"; // 【#1059】長押しでカード詳細
 import { getPlayerName } from "./player-identity.js";
 import { createOpenGuard } from "./ui-helpers.js";
-import { getSelfSeat, isOnlineMode } from "./online.js";
+import { getSelfSeat, isOnlineMode, isSpectatingGame } from "./online.js";
 import { pushTurnEventStock, getTurnEventStockTargetRect, getTurnEventStockKey } from "./turn-event-stock.js";
 import { stageClientToLocal, stageDelta } from "./main.js";
 // 勝利演出中は対局中のお知らせを出さない（ユーザー報告2026-09-02）。
@@ -46,7 +46,8 @@ function cardNameOf(cardId) {
 // 「自分」の概念が実質無意味なため対象外（isOnlineMode()でガード）。gate-invasion-modal.js
 // も同じ考え方を使うため、isPickupVisibleと同様にここからexportして再利用する。
 export function getPlayerNameOrYou(player) {
-  return isOnlineMode() && player === getSelfSeat() ? t("game.you") : getPlayerName(player);
+  // 観戦中の getSelfSeat() は「見ている席」なので、本人ではない（続き1230）
+  return isOnlineMode() && !isSpectatingGame() && player === getSelfSeat() ? t("game.you") : getPlayerName(player);
 }
 
 // 表示時間（秒）は管理者モードの「カード獲得ポップアップ」グループで調整できる

@@ -3333,6 +3333,7 @@ export async function maybeTriggerRematch(gameId) {
 // 値を巻き込んで上書きしないため）で、PostgRESTのUPDATEはSQL式を送れないため専用の
 // SECURITY DEFINER関数(so7_merge_hourglass_stock)経由にする。
 export async function updatePriorityState(patch) {
+  if (spectating) return; // 観戦者は書き込めない（毎回断られて記録にエラーが残っていた・続き1230）
   // 【重要・不具合#128「タイマーが完全に止まる」の根本対策】まずローカル状態へ即時（楽観的に）
   // 反映する。以前はso7_gamesへの書き込み＋broadcast（priority_changed）だけで、自分の
   // ローカル状態は self:true の自己エコーが返ってきて初めて更新される作りだった。ところが

@@ -10493,6 +10493,10 @@ body.diagnostic-flatten-3d.is-touch-device #hand-shuffle-button {
 .piece-skin-swatch {
   position: relative;
 }
+/* 名前つきの見本（背景・続き1230） */
+.piece-skin-swatch.has-name { grid-column: span 2; }
+.piece-skin-swatch.has-name img { aspect-ratio: 16 / 10; }
+.piece-skin-swatch-name { display: block; padding: 0.45rem 0.2rem; font-size: 1rem; line-height: 1.2; }
 .piece-skin-swatch.is-locked img {
   filter: grayscale(0.8) brightness(0.6);
 }
@@ -35072,7 +35076,7 @@ body.table-bg-dark #turn-round-counter {
    立体と同じ見え方になる）。135% は tools/make-gray-world.py の OVER と同じ値。
    ⚠ 2D表示は真上から見るので、斜めに見下ろした絵は合わない＝暗い地だけにする。 */
 body.table-bg-world .scene {
-  background: #131416 url("../assets/backgrounds/gray-world3.webp") center / 135% 135% no-repeat;
+  background: #131416 var(--world-image, url("../assets/backgrounds/gray-world3.webp")) center / 135% 135% no-repeat; /* --world-image は background.js */
 }
 body.table-bg-world.diagnostic-flatten-3d .scene {
   background-image: none;

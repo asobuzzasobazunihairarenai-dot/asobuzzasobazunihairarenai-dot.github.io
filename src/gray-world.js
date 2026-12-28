@@ -10,37 +10,38 @@
 // ⚠ WebGL が使えない時は、同じ絵を style.css が .scene の地として敷く（視点が同じなので
 //   カメラが定位置なら見た目は変わらない）。
 import * as THREE from "../vendor/three.module.min.js";
+import { getSelectedWorld } from "./background.js"; // 【続き1230】どの世界かは、選んでいる背景が決める
 
-const IMAGE_URL = "assets/backgrounds/gray-world3.webp";
-const MESH_URL = "assets/world/gray-world3.json"; // 🔴 絵と立体は同じ回に作った組でないとずれる。作り直したら**両方の名前を変える**（端末に古い片方が残るため）
 const UNIT_PX = 100; // 立体の 1.0 ＝ 盤面の 100px（make-gray-world.py と同じ）
 
 let mesh = null;
 let loading = null;
 let failed = false;
+let shownMesh; // いま出している（読んでいる）世界の形
 let onReady = null;
 let drawBoard = null; // 盤をもう1コマ描いてもらう（板の作り直しはしない）
 let centerX = 0; // 盤の中心（#game-table の中の座標）
 let centerY = 0;
 
 const VERT = `
-attribute float shade; varying vec3 vWorld; varying float vShade;
+attribute vec3 shade; varying vec3 vWorld; varying vec3 vShade;
 void main() { vWorld = position; vShade = shade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 // 絵を描いた時の視点から、この点が絵のどこに写っていたかを求める。
 const FRAG = `
 precision highp float;
 uniform sampler2D map; uniform vec3 eye; uniform vec2 pitch; uniform vec4 lens;
 uniform vec4 wave; uniform vec4 tint; // wave = 中心x, 中心y, 広がり, 強さ / tint = 色, 虹か
-varying vec3 vWorld; varying float vShade;
+varying vec3 vWorld; varying vec3 vShade;
 void main() {
   vec3 v = vWorld - eye;
   float depth = max(v.y * pitch.x - v.z * pitch.y, 0.01);
   float up = v.y * pitch.y + v.z * pitch.x;
   vec2 uv = vec2(0.5 + lens.x * v.x / depth, 0.5 + lens.y * up / depth + lens.z);
   // 絵の外（カメラが大きく動いた時だけ見える）は、縁の色を引き延ばさず、焼いておいた頂点の色へ。
-  vec3 baked = vShade * vec3(0.985, 0.995, 1.03);
-  vec2 over = max(abs(uv - 0.5) - 0.47, 0.0);
-  float fade = clamp(1.0 - length(over) * 9.0, 0.0, 1.0);
+  // 🔴 溶け切るのは縁（0.5）の手前。外まで続けると縁の1列が伸びて縞になる（続き1230）。
+  vec3 baked = vShade;
+  vec2 over = max(abs(uv - 0.5) - 0.43, 0.0);
+  float fade = clamp(1.0 - length(over) * 15.0, 0.0, 1.0);
   vec3 seen = mix(baked, texture2D(map, clamp(uv, 0.002, 0.998)).rgb, fade);
   // 絵の視点から見えなかった面（対戦開始の一周で裏へ回った時の台の裏側など）には、映すものが無い。
   // そのまま映すと絵が縞に伸びるので、面の向きを見て頂点の色にする。
@@ -63,15 +64,17 @@ void main() {
   gl_FragColor = vec4(stone, 1.0);
 }`;
 
-async function build() {
-  const [res, texture] = await Promise.all([fetch(MESH_URL), new THREE.TextureLoader().loadAsync(IMAGE_URL)]);
+async function build(world) {
+  const [res, texture] = await Promise.all([fetch(world.mesh), new THREE.TextureLoader().loadAsync(world.image)]);
   if (!res.ok) throw new Error("gray-world: 立体を読めない " + res.status);
   const d = await res.json();
   const pos = new Float32Array(d.v.length);
   for (let i = 0; i < pos.length; i++) pos[i] = d.v[i] / d.unit;
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  geometry.setAttribute("shade", new THREE.BufferAttribute(new Uint8Array(d.c), 1, true));
+  // c3＝頂点の色（赤緑青）。c だけの古い立体は明るさだけなので、石の色を付ける。
+  const shade = d.c3 ? new Uint8Array(d.c3) : Uint8Array.from({ length: d.c.length * 3 }, (_, i) => Math.min(255, d.c[(i / 3) | 0] * [0.985, 0.995, 1.03][i % 3]));
+  geometry.setAttribute("shade", new THREE.BufferAttribute(shade, 3, true));
   geometry.setIndex(d.i);
   texture.colorSpace = THREE.NoColorSpace; // 下の描き方は色を変換しない＝絵のままの色で出す
   texture.generateMipmaps = false; // 縮小版の控えを作らない（メモリ 1/3 ぶん）
@@ -106,13 +109,19 @@ export function syncGrayWorld(rootGroup, table, wanted, requestRebuild, requestD
   onReady = requestRebuild;
   drawBoard = requestDraw;
   const mat = wanted && table ? table.querySelector(".playmat-bg") : null;
-  if (!wanted || failed || !mat) {
+  const world = getSelectedWorld();
+  if (world?.mesh !== shownMesh) { // 別の世界に選び直した
+    releaseGrayWorld();
+    failed = false;
+    shownMesh = world?.mesh;
+  }
+  if (!wanted || failed || !mat || !world) {
     if (!wanted) releaseGrayWorld();
     return;
   }
   if (!mesh) {
     if (!loading) {
-      const mine = (loading = build().then(
+      const mine = (loading = build(world).then(
         (m) => {
           if (loading !== mine) { dispose(m); return; } // 待っている間に外された
           loading = null;

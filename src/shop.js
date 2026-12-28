@@ -766,7 +766,7 @@ export function openShopPanel(initialCategoryKey) {
   refreshBalance();
   // この画面は起動の時に1回だけ作るので、景色は開くたびに今の背景へ合わせる
   const 景色 = panelEl.querySelector(".pw-scene");
-  if (景色) 景色.style.backgroundImage = `url("${getHomeScene().path}")`;
+  if (景色) 景色.style.backgroundImage = `var(--home-scene, url("${getHomeScene().path}"))`;
   panelEl.style.display = "flex";
   // ユーザー報告2026-08-08「ショップで画面上端の黒帯（オプションエリア）が見えない」。ショップは
   // z-index:2601でオプションエリア(通常900/全画面ページ時1600)を覆うため、開いている間だけ

@@ -26319,7 +26319,8 @@ function updateSelfHandStatus() {
   }
   // 「（自分）」はここ（実際に見ている本人にしか意味を持たない場所）でだけ動的に付け足す。
   // SEAT_LABELS側にはもう含めていない（「自分」がAとは限らないため）。
-  selfStatusNameEl.textContent = t("game.self.meSuffix", { name: getPlayerName(getSelfSeat()) });
+  // 観戦中は「見ている席」なので付けない（続き1230）。
+  selfStatusNameEl.textContent = isSpectatingGame() ? getPlayerName(getSelfSeat()) : t("game.self.meSuffix", { name: getPlayerName(getSelfSeat()) });
   selfStatusHandCountEl.textContent = t("game.self.handCount", { n: count });
 }
 
@@ -28059,7 +28060,8 @@ subscribe(() => {
         // このタイミングで、サーバーが決めたスタートプレイヤー(turnPlayer)を告知する。
         // blocksInput:false・自動で閉じる保険付きなので、直後のreconcilePhaseAutomation()
         // による自動処理進行を妨げない。
-        const starter = getState().turnPlayer;
+        // 🔴【続き1230】配る演出が長引いて2ターン目に入っていたら出さない（いまの手番の人を「先攻」と発表してしまう。観戦で起きた）。
+        const starter = (getState().turnNumber ?? 1) <= 1 ? getState().turnPlayer : null;
         // スタートプレイヤー告知が閉じた（自動8秒 or クリック）直後に、セットアップ完了として
         // フェイズ自動処理を解禁（setSetupRevealActive(false)がreconcilePhaseAutomation()を
         // 呼ぶ＝ここで初めて盤面ハイライト・タイマーが始まる）＋不具合報告の案内を一度だけ出す
