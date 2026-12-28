@@ -32,7 +32,7 @@ const UI = {
     //   match の方は**消していない**（2択のモーダルを戻せるように残してある）。
     "home.tile.cpu": "CPU戦",
     // 【続き1097】詰め7シェイズ（一人用の問題）
-    "home.tile.puzzle": "詰め7シェイズ",
+    "home.tile.puzzle": "七色の試練",
     "dp.movesLeft": "のこり {n} ターン",
     "dp.colors": "そろえた色 {n} / 7",
     "dp.clearTitle": "正解！",
@@ -609,8 +609,6 @@ const UI = {
     "rank.loading": "読み込み中…",
     "rank.loadFail": "ランキングの取得に失敗しました。通信環境を確認してください。",
     "rank.iconTip": "ランキングを開きます",
-    "rank.choice.inApp": "ランキングを見る",
-    "rank.choice.statsSite": "戦績システムへ（別サイト）",
     "rank.iconCaption": "ランキング",
     "rank.iconDetail": "勝率・勝利数・対戦数のランキングを確認できます。",
 
@@ -1625,8 +1623,7 @@ const UI = {
     "ce.sameColor": "同じ色の",
     "postgamepanel.L83": "対戦結果メニューを開く",
     "postgamepanel.L105": "このモーダルを最小化して盤面を確認します。いつでも画面左上のアイコンから元に戻せます。",
-    "postgamepanel.L159": "戦績を確認してみる",
-    "postgamepanel.L161": "戦績サイトのURLが未設定です",
+    "postgamepanel.L159": "対戦の記録を見る",
     "postgamepanel.L173": "もう一度遊ぶ",
     "postgamepanel.L181": "他の参加者を待っています…（誰かが部屋を抜けたらその人数で再開します）",
     "postgamepanel.waitingFor": "{names} さんを待っています（{ready}/{total}人が準備OK）。全員が押すと始まります。抜けた人がいればその人数で再開します。",
@@ -3028,7 +3025,7 @@ const UI = {
     "home.tile.match": "CPU & Friendly Match",
     "home.tile.cpu": "Play vs CPU",
     // 【続き1097】詰め7シェイズ（一人用の問題）
-    "home.tile.puzzle": "Seven Puzzle",
+    "home.tile.puzzle": "Trial of Seven",
     "dp.movesLeft": "{n} turns left",
     "dp.colors": "Colors locked {n} / 7",
     "dp.clearTitle": "Solved!",
@@ -3576,8 +3573,6 @@ const UI = {
     "rank.loading": "Loading…",
     "rank.loadFail": "Failed to load rankings. Please check your connection.",
     "rank.iconTip": "Open rankings",
-    "rank.choice.inApp": "View the ranking",
-    "rank.choice.statsSite": "Open the match-record site",
     "rank.iconCaption": "Rankings",
     "rank.iconDetail": "Check the win-rate, wins, and matches rankings.",
 
@@ -4557,7 +4552,6 @@ const UI = {
     "postgamepanel.L83": "Open the match result menu",
     "postgamepanel.L105": "Minimizes this window so you can look at the board. Bring it back any time from the icon in the top left.",
     "postgamepanel.L159": "View the battle records",
-    "postgamepanel.L161": "The battle-record site URL isn't set",
     "postgamepanel.L173": "Play again",
     "postgamepanel.L181": "Waiting for the other players… (if someone leaves, you'll restart with whoever is left)",
     "postgamepanel.waitingFor": "Waiting for {names} ({ready} of {total} ready). It starts once everyone taps it; if someone leaves, you restart with whoever is left.",

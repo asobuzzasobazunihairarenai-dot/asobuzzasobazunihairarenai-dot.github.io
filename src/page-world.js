@@ -5,6 +5,7 @@
 // 🔴 キューブの色とページに意味は付けない（7色に属性は無い）。ホームのキューブと同じ色にするだけ。
 // 🔴 この世界のページは、明るいテーマでも暗い地のまま。文字の色は必ず ui-v2.css の「続き1202」で決める。
 import { getHomeScene } from "./background.js";
+import { t } from "./ui-text.js";
 
 export const キューブの色 = ["#c70025", "#ee781f", "#fabe00", "#22ac38", "#1bb8ce", "#f19ec2", "#915da3"];
 
@@ -42,6 +43,7 @@ export function dressPageWorld(ページ, { キューブ, 戻る, 題, 添え書
   const 灯 = document.createElement("div");
   灯.className = "pw-emblem";
   灯.append(柱, 絵);
+  戻る.textContent = t("common.back"); // 【続き1226・#1135】文も形も場所も、全ページここで同じにする
   頭.append(戻る, 灯, 字);
   ページ.prepend(景色, 頭);
   return 頭;

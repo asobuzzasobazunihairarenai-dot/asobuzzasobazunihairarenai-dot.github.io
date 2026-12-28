@@ -375,61 +375,8 @@ export function closeRankingPage() {
 // ヘルプアイコンとマイページアイコンの間にお願いします」。my-page.js/help.jsと同じ
 // 部品（icon-action-button.js）・同じ「アイコンのみ」見た目にする。option-areaから
 // はいつでも開けるため、戻るボタンはこのページ自体を閉じるだけでよい（onCloseなし）。
-// 【ユーザー要望2026-09-07】「オプションエリアのランキングアイコンをタップしたら、
-// 『ランキングを見る』『戦績システムへ』の2つを選べるようにしたい」。
-// 戦績システムは別サイト（姉妹プロジェクト BATTLE-log）なので新しいタブで開く。
-// 他の簡易モーダルと同じ createBackdrop / createModalCloseX の作りにそろえる。
-// 【2026-09-07・続き475】独自ドメイン（seven.asobuzz.net）へ引っ越しても壊れないよう、
-// アドレスを直書きせず「今開いているページの1つ上」から組み立てる。
-//   引っ越し前: .../github.io/7-SHADES-.../ → ../BATTLE-log/ → .../github.io/BATTLE-log/
-//   引っ越し後: seven.asobuzz.net/         → ../BATTLE-log/ → seven.asobuzz.net/BATTLE-log/
-// URLの ".." はドメイン直下より上へは行かないので、両方の形で正しく解決される。
-// ローカルの確認用サーバーには戦績システムが無いので、そこだけ公開アドレスへ逃がす。
-const STATS_SITE_URL =
-  location.hostname === "localhost" || location.hostname === "127.0.0.1"
-    ? "https://asobuzzasobazunihairarenai-dot.github.io/BATTLE-log/"
-    : new URL("../BATTLE-log/", location.href).href;
-let choiceBackdropEl = null;
-let choiceMenuEl = null;
-
-function closeRankingChoiceMenu() {
-  choiceBackdropEl?.remove();
-  choiceBackdropEl = null;
-  choiceMenuEl?.remove();
-  choiceMenuEl = null;
-}
-
-function openRankingChoiceMenu() {
-  if (choiceMenuEl) return;
-  // 【#443】覆いの z は CSS ではなくここで決まるので、メニュー(style.css で 2703)と
-  // 一緒に上げる。片方だけ上げると、覆いが全画面ページの後ろに取り残されて暗くならない。
-  choiceBackdropEl = createBackdrop(closeRankingChoiceMenu, { dim: true, zIndex: 2702 });
-  choiceMenuEl = document.createElement("div");
-  choiceMenuEl.id = "ranking-choice-menu";
-
-  const title = document.createElement("div");
-  title.className = "ranking-choice-title";
-  title.textContent = t("rank.iconCaption");
-  choiceMenuEl.appendChild(title);
-
-  const add = (labelKey, onClick) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "ranking-choice-item";
-    b.textContent = t(labelKey);
-    b.addEventListener("click", () => {
-      closeRankingChoiceMenu();
-      onClick();
-    });
-    choiceMenuEl.appendChild(b);
-  };
-  add("rank.choice.inApp", () => openRankingPage());
-  add("rank.choice.statsSite", () => window.open(STATS_SITE_URL, "_blank", "noopener"));
-
-  choiceMenuEl.appendChild(createModalCloseX(closeRankingChoiceMenu));
-  document.body.appendChild(choiceMenuEl);
-}
-
+// 【続き1226・#1136】戦績システム（別サイト）への入口はやめた（ユーザー要望）。自分の記録はアプリの中で見られる
+//   （match-history.js）。前は、ここで「ランキングを見る／戦績システムへ」の2つを選ぶ小さい窓が開いていた。
 export function initRankingIcon() {
   const btn = document.createElement("button");
   btn.id = "ranking-page-button";
@@ -441,7 +388,7 @@ export function initRankingIcon() {
   wireIconButtonClick(btn, {
     detailTitle: () => t("rank.iconCaption"),
     detailParagraphs: () => [t("rank.iconDetail")],
-    onAction: () => openRankingChoiceMenu(),
+    onAction: () => openRankingPage(),
   });
   getOptionArea().appendChild(btn);
   onLangChange(() => {

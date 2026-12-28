@@ -3054,7 +3054,13 @@ body.ui-v2 .is-world-page:not(#_)::before, body.ui-v2 .is-world-page:not(#_)::af
 .pw-head { position: absolute; z-index: 5; left: 0; top: calc(var(--page-top-safe) + 0.8rem); display: flex; align-items: center; pointer-events: none; }
 .pw-head > * { pointer-events: auto; }
 /* :not(#_) は、ページごとの id の決まり（真鍮の板・紙の上の字色）より強くするための物 */
-body.ui-v2 .is-world-page .pw-head > button:first-child:not(#_) { position: static; width: auto; height: auto; min-height: 5rem; align-self: center; margin: 0; padding: 0.9rem 1.4rem 0.9rem 2rem; background: none; border: none; box-shadow: none; color: #f0cf90; font-size: 1.7rem; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; text-shadow: 0 0.1rem 0.4rem #000; transform: none; }
+/* 【続き1226・#1135】戻るは、どの画面でもこの形。設定の画面も同じ（置き場所は下の「設定」） */
+body.ui-v2 #options-menu-panel > #options-menu-back:not(#_),
+body.ui-v2 .is-world-page .pw-head > button:first-child:not(#_) { position: static; width: auto; height: auto; min-height: 5rem; align-self: center; margin: 0; padding: 0.9rem 1.4rem 0.9rem 2rem; background: none; border: none; box-shadow: none; color: #f0cf90; font-size: 1.7rem; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; text-shadow: 0 0.1rem 0.4rem #000; transform: none; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+body.ui-v2 #options-menu-panel > #options-menu-back:not(#_) { position: absolute; z-index: 3; left: 0; top: calc(var(--page-top-safe) + 2rem); }
+body.ui-v2 #options-menu-panel:not(#_) { padding-top: calc(var(--page-top-safe) + 2rem); }
+body.ui-v2 #options-menu-panel > #options-menu-back + .options-menu-section-title:not(#_) { display: flex; align-items: center; justify-content: center; min-height: 5rem; margin-top: 0; padding: 0; font-size: 2.2rem; }
+#rule-manual .pw-head { min-height: 7.4rem; }
 .pw-emblem { position: relative; flex: none; width: 7.4rem; height: 7.4rem; margin-left: 0.6rem; }
 .pw-emblem::before { content: ""; position: absolute; inset: -45%; background: radial-gradient(closest-side, var(--c), transparent); opacity: 0.5; }
 .pw-cube { position: relative; display: block; width: 100%; height: 100%; animation: home-cube-float 5.6s ease-in-out infinite alternate; }
@@ -3438,6 +3444,7 @@ body.ui-v2 #titles-page .tt-item.is-selected:not(#_) { background: linear-gradie
 
 /* ═══════════ 【続き1207】対戦の記録（src/match-history.js）。マイページ／ランキングの中に重ねる ═══════════ */
 body.ui-v2 #match-history-page.is-world-page:not(#_) { position: absolute; inset: 0; z-index: 30; }
+body.ui-v2 #match-history-page.is-over-match.is-world-page:not(#_) { position: fixed; z-index: 10700; } /* 対戦の後の画面から開いた時 */
 .vsr-people { position: absolute; z-index: 3; left: 2rem; top: calc(var(--page-top-safe) + 11rem); bottom: 0; width: 31rem; padding: 0 0.6rem 2.4rem 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(240, 207, 144, 0.5) transparent; }
 body.ui-v2 #match-history-page .vsr-person:not(#_) { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 5rem; padding: 0.3rem 1.2rem; text-align: left; color: #d9d2c3; background: linear-gradient(90deg, rgba(240, 207, 144, 0.4), transparent) bottom / 100% 1px no-repeat; border: none; border-left: 0.3rem solid transparent; font-family: inherit; font-size: 1.8rem; font-weight: 600; cursor: pointer; }
 body.ui-v2 #match-history-page .vsr-person.is-active:not(#_) { color: #fff; border-left-color: var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, transparent), transparent); }
@@ -3564,6 +3571,9 @@ body.ui-v2 #my-deck-list-page #mdl-grid:not(#_) { position: absolute; z-index: 3
 body.ui-v2 #my-deck-list-page .mdl-deck:not(#_) { width: 22rem; flex: none; overflow: visible; background: radial-gradient(closest-side at 50% 44%, color-mix(in srgb, var(--mdl-accent, #334155) 55%, transparent), transparent); border: none; border-radius: 0; box-shadow: none; color: #fff; font-family: inherit; }
 body.ui-v2 #my-deck-list-page .mdl-deck-art { background: none; }
 body.ui-v2 #my-deck-list-page .mdl-deck-cosmetics { order: 1; margin-top: -6.2rem; padding: 0 0 0.6rem; transform: none; } /* 箱の手前に重ねる（続き717）。名前には重ねない */
+body.ui-v2 #my-deck-list-page .mdl-deck-cosmetics .mdl-cos.is-cube:first-child { transform: none; } /* 【#1134】立体のキューブは、横へ向けると輪郭がゆがむ */
+body.ui-v2 #my-deck-list-page .mdl-deck-cosmetics .mdl-cos.is-cube:first-child:hover { transform: translateY(-0.18rem) scale(1.06); }
+body.ui-v2 #my-deck-list-page .mdl-cos.is-cube img { transform: scale(1.12); }
 body.ui-v2 #my-deck-list-page .pw-title #mdl-title:not(#_) { display: block; width: auto; text-align: left; }
 body.ui-v2 #my-deck-list-page :is(.mdl-deck-name, .mdl-deck-meta) { order: 2; }
 body.ui-v2 #my-deck-list-page .mdl-deck-name { padding: 0 0.4rem; color: #fff; font-size: 2.1rem; line-height: 1.4; }

@@ -1594,7 +1594,7 @@ export async function recordVisit() {
   // カウントしないでほしい」。開発（localhost）でのリロードと、管理者本人の訪問は記録しない。
   const host = location.hostname;
   if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0") return;
-  if (isAdminUser()) return;
+  if (isAdminUser() || window.__so7FirstView) return; // 【続き1226】管理者が「初めての人として見る」で開いた時も数えない
   // 【2026-09-18 続き517・ユーザー要望（試遊の効果測定）】どこから来たか（source: 試遊の入口なら
   // "trial" / "trial:<値>"、それ以外は null）と、端末ごとの無作為な印（visitor_key: 同じ人の
   // 2回目以降を「人数」から除くため。名前やメールとは結び付かない）も残す。

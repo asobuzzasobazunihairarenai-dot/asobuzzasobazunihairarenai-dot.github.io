@@ -56,15 +56,17 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-28",
-    summary: ["物語の動画ができました", "盤の舞台が、荒野の神殿になりました", "勝利の演出が、大きく変わりました", "効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました"],
-    summaryEn: ["The story is now a film", "The board now stands in a temple in the wasteland", "The victory scene has been remade", "Many of the sound effects have been remade", "The news page now shows which items you have not read"],
-    kinds: ["look", "look", "look", "look", "play"],
+    summary: ["物語の動画ができました", "盤の舞台が、荒野の神殿になりました", "勝利の演出が、大きく変わりました", "効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました", "ランキングが、1回押すだけで開くようになりました", "マイデッキの一覧で、駒が立体のキューブになりました"],
+    summaryEn: ["The story is now a film", "The board now stands in a temple in the wasteland", "The victory scene has been remade", "Many of the sound effects have been remade", "The news page now shows which items you have not read", "Rankings now open with a single press", "My Decks now shows your piece as a solid cube"],
+    kinds: ["look", "look", "look", "look", "play", "play", "look"],
     items: [
       "タイトル画面の「物語」を押すと、この世界の物語を語りと字幕つきの動画で見られます（約1分40秒）。今までどおり文章で読みたい時は、左上の「文章で読む」を押してください。初めて開いた人には、短い版が1回だけ流れます。どちらも途中で飛ばせます。",
       "対戦の背景を作り直しました。物語に合わせて、盤は灰色の荒野に建つ古い神殿の上に置かれています。まわりには、砂丘と、倒れた柱や門が見えます。",
       "7色がそろうと、盤から荒野の祭壇へ場面が移ります。ロックした7枚が光になって勝者のキューブへ吸い込まれ、最後に光の中から、勝者の姿が大きく現れます。勝者の姿は、画面に触れるまでゆっくり見られます。",
       "勝利の場面、ゲート侵攻、ロックの鎖、「あと1色」、覚醒、対戦の始まり、防いだ時、割り込み、残り時間が少ない時の鼓動などの音を作り直しました。勝利の場面は、7色がそろう瞬間へ向けて音がひと続きで高まります。セヴルをもらった時には、コインの音が鳴ります。",
       "お知らせのページで、まだ開いていないものに1つずつ「NEW」が付きます。開いて読むと消えます。左の列の「すべて既読にする」を押すと、まとめて消せます。",
+      "右上のトロフィーのボタンから、ランキングがすぐに開きます。オンライン対戦の後の「対戦の記録を見る」も、別のサイトへ移らず、アプリの中で見られます。遊び方の説明書は、最初に動画が出るようになりました。",
+      "マイデッキの一覧で、箱の手前に並ぶ駒が、選んだ駒スキンの立体のキューブで見えます。押すと、今までどおり駒スキンを選べます。",
     ],
     itemsEn: [
       "Press \"Story\" on the title screen to watch the story of this world as a film, with Japanese narration and English subtitles (about 1 minute 40 seconds). To read it as before, press \"Read as text\" at the top left. People opening the app for the first time see a short version once. You can skip either one at any time.",
@@ -72,6 +74,8 @@ export const CHANGELOG = [
       "When all seven colors come together, the scene moves from the board to an altar in the wasteland. The seven locked cards turn into light and are drawn into the winner's cube, and then the winner appears, large, out of the light. The winner stays on screen until you tap.",
       "New sounds for the victory scene, gate invasions, lock chains, \"one color to go\", awakenings, the start of a match, blocks, interruptions, the heartbeat when time is running out and more. In the victory scene, the sound now builds in one sweep toward the moment all seven colors come together. Receiving Sevre now plays a coin sound.",
       "On the news page, each item you have not opened yet now has a NEW mark. Opening the item removes it. Press \"Mark all as read\" in the left column to clear them all at once.",
+      "The trophy button at the top right now opens the rankings right away. After an online match, \"View match history\" also stays inside the app instead of opening another site. The how-to-play manual now starts with the video.",
+      "In My Decks, the piece standing in front of each box is now a solid cube with the piece skin you chose. Press it to choose a piece skin, as before.",
     ],
     fixes: [
       "ファーストカードなどの見せ場に、窓やお知らせが重なっていた",

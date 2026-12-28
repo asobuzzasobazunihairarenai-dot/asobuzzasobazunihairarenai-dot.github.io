@@ -402,7 +402,6 @@ function applyOptionsTilesV3(panel, { 行動も札に = false, 残りの名 = nu
       for (const g of 群たち) if (g.中身) 控え.appendChild(g.中身);
       送り.hidden = true;
       panel.classList.remove("is-v3-group-open");
-      if (戻る) 戻る.textContent = t("opt.backToBasic");
     };
     const 開く = (i) => {
       const g = 群たち[i];
@@ -411,7 +410,6 @@ function applyOptionsTilesV3(panel, { 行動も札に = false, 残りの名 = nu
       群箱.insertBefore(g.中身, 送り);
       g.中身.open = true;
       panel.classList.add("is-v3-group-open");
-      if (戻る) 戻る.textContent = t("opt.v3.backToTiles");
       頁を組む();
     };
 
@@ -1546,7 +1544,7 @@ export function initOptionsMenu() {
     const backBtn = document.createElement("button");
     backBtn.type = "button";
     backBtn.id = "options-menu-back";
-    backBtn.textContent = detailMode ? t("opt.backToBasic") : t("common.back");
+    backBtn.textContent = isUiV2() || !detailMode ? t("common.back") : t("opt.backToBasic");
     backBtn.addEventListener("click", () => {
       if (detailMode) {
         detailMode = false;
@@ -2406,6 +2404,16 @@ export function initOptionsMenu() {
           openCardDevMode();
         })
       );
+      // 【続き1226・ユーザー要望】初めての人の画面を見る。記録は空に見せるだけで、消さない・変えない
+      //   （仕掛けは index.html の先頭）。読み直すので、対局中は出さない。
+      if (!isOnlineMode() && !isCpuBattleActive()) {
+        panel.appendChild(
+          buildMenuItem("初めての人として見る（自分の記録は変わりません）", () => {
+            sessionStorage.setItem("so7-first-view", "1");
+            location.replace(location.pathname);
+          })
+        );
+      }
       // 🔴【続き757】**実機の動作確認。** 検査もテストもスモークも全部ヘッドレスで、
       //   毎回「実機では見ていない」で終わっていた。ヘッドレスは CSS の遷移の速さ・
       //   WebGL の重さ・メモリ・通知の可否について平気で嘘をつくので、**実機から数字を

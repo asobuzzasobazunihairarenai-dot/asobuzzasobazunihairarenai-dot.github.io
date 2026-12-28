@@ -6267,3 +6267,44 @@ end;
 $$;
 revoke execute on function so7_friends_owning(text) from public, anon;
 grant execute on function so7_friends_owning(text) to authenticated;
+
+-- ============================================================================
+-- 【続き1226・2026-12-28】管理者が送った不具合報告では、メールの知らせを出さない（ユーザー要望）。
+--   メールは、ダッシュボードで作った Webhook（＝表に付いたトリガー）が Google Apps Script を呼んで出している。
+--   そのトリガーに「送った人が管理者でない時だけ」の条件を足す。報告そのものは今までどおり残る。
+--   ⚠ ログインせずに送った報告（user_id が空）は、誰か分からないので今までどおり届く。
+--   ⚠ Webhook をダッシュボードで作り直したら、条件は消えるので、もう一度ここを実行する。
+--   何度実行しても安全（条件が付いている物は飛ばす。失敗したら元のまま）。
+-- ============================================================================
+do $$
+declare
+  r record;
+  v_admins uuid[];
+begin
+  select array_agg(id) into v_admins from auth.users
+    where email in ('asobuzz.asobazunihairarenai@gmail.com', 'shogoshogo0929@gmail.com');
+  if v_admins is null then
+    raise notice '管理者のアカウントが見つからないので、何もしていません';
+    return;
+  end if;
+  for r in
+    select g.tgname, pg_get_triggerdef(g.oid) as def
+    from pg_trigger g
+    where g.tgrelid = 'public.so7_bug_reports'::regclass
+      and not g.tgisinternal
+      and g.tgqual is null
+      and pg_get_triggerdef(g.oid) ilike '%supabase_functions.http_request%'
+  loop
+    begin
+      execute format('drop trigger %I on public.so7_bug_reports', r.tgname);
+      execute regexp_replace(
+        r.def,
+        ' EXECUTE (FUNCTION|PROCEDURE) ',
+        format(' WHEN (NEW.user_id IS NULL OR NEW.user_id <> ALL (%L::uuid[])) EXECUTE \1 ', v_admins)
+      );
+      raise notice 'メールの知らせに、管理者を除く条件を付けました: %', r.tgname;
+    exception when others then
+      raise notice '条件を付けられなかったので、元のままです: % / %', r.tgname, sqlerrm;
+    end;
+  end loop;
+end $$;

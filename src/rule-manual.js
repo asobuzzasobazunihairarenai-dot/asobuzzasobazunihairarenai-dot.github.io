@@ -152,12 +152,12 @@ const 塊の文 = (b) => [b.h, b.p, b.note, b.ex, ...(b.list ?? []), ...(b.steps
 function 章たち() {
   const 節 = (h, body) => [{ h }, ...body.map((p) => ({ p }))];
   return [
+    { id: "video", title: t("help.sec.video"), blocks: [], 動画: true }, // 【#1137】まず動画。読むより先に、流れが分かる
     ...(getLang() === "ja" ? 日本語 : 英語).RULE_MANUAL,
     { id: "app", title: t("help.sec.digital"), 調べる: true, blocks: getDigitalFeatures().flatMap((e) => 節(e.title, e.body)) },
     { id: "ranked", title: t("help.sec.ranked"), 調べる: true, blocks: getRankExplainSections().flatMap((e) => 節(e.title, e.body)) },
     { id: "glossary", title: t("help.sec.glossary"), 調べる: true, blocks: getGlossary().flatMap((e) => 節(e.term, e.body)) },
     { id: "faq", title: t("help.sec.faq"), 調べる: true, blocks: getFaqCategories().flatMap((c) => c.items.flatMap((e) => 節(e.question, e.answer))) },
-    { id: "video", title: t("help.sec.video"), 調べる: true, blocks: [], 動画: true },
   ];
 }
 
@@ -202,7 +202,7 @@ export function closeRuleManual() {
   f?.();
 }
 
-export function openRuleManual({ chapter = "goal", onClose = null } = {}) {
+export function openRuleManual({ chapter = "video", onClose = null } = {}) {
   closeRuleManual();
   閉じた後 = onClose;
   const 全部 = 章たち();

@@ -5,6 +5,7 @@
 import { syncFullScreenPageActive } from "./option-area.js";
 import { setIconLabel } from "./ui-icons.js";
 import { isUiV2 } from "./ui-v2.js";
+import { buildCube } from "./hex-cube.js"; // 【続き1226・#1134】駒は立体のキューブで見せる
 import { dressPageWorld } from "./page-world.js"; // 【続き1210】荒野のページ
 import { t } from "./ui-text.js"; // UI英語化フェーズ10
 import { getCardImagePath, getCardIllustPath } from "./cards-data.js";
@@ -43,6 +44,30 @@ function pieceThumbSrc(color, idx) {
   if (color === "noir") return "assets/pieces/noir.webp";
   const c = color || "red";
   return idx ? `assets/pieces/${c}-${idx}.webp` : `assets/pieces/${c}.webp`;
+}
+// 駒の絵を、立体のキューブに。標準の駒はホームと同じ宝石のキューブ、ほかは駒の絵を3面に貼る。
+//   作るまでは（作れない時も）平らな絵のまま。
+const 宝石の順 = ["red", "orange", "yellow", "green", "blue", "pink", "purple"];
+const 作ったキューブ = new Map(); // 絵の場所 → data URL
+function キューブにする(img, color, idx) {
+  const 宝石 = 宝石の順.indexOf(color || "red");
+  if (!idx && 宝石 >= 0) {
+    img.src = `assets/home/cube-${宝石}.webp`;
+    return;
+  }
+  const src = pieceThumbSrc(color, idx);
+  img.src = 作ったキューブ.get(src) ?? src;
+  if (作ったキューブ.has(src)) return;
+  const 元 = new Image();
+  元.onload = () => {
+    try {
+      作ったキューブ.set(src, buildCube(元, 256).toDataURL("image/webp", 0.92));
+      img.src = 作ったキューブ.get(src);
+    } catch (err) {
+      console.error("[mdl cube]", err);
+    }
+  };
+  元.src = src;
 }
 function backPathFor(idx) {
   const suffix = idx === 0 ? "" : `-${idx}`;
@@ -153,7 +178,10 @@ function buildDeckBox(deck) {
   pieceCos.className = "mdl-cos";
   pieceCos.title = t("mydecklist.L136");
   const pieceImg = document.createElement("img");
-  pieceImg.src = pieceThumbSrc(deck.firstColor, deck.pieceSkinIndex ?? 0);
+  if (isUiV2()) {
+    pieceCos.classList.add("is-cube");
+    キューブにする(pieceImg, deck.firstColor, deck.pieceSkinIndex ?? 0);
+  } else pieceImg.src = pieceThumbSrc(deck.firstColor, deck.pieceSkinIndex ?? 0);
   pieceImg.alt = "";
   pieceImg.loading = "lazy";
   pieceCos.appendChild(pieceImg);

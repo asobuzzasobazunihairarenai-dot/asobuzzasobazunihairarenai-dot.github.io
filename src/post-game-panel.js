@@ -77,17 +77,6 @@ export function registerVictoryHelpers({ getLockedCount, resetVictoryTracking })
   resetVictoryTrackingFn = resetVictoryTracking;
 }
 
-// 【2026-09-07・続き475】独自ドメイン（seven.asobuzz.net）へ引っ越しても壊れないよう、
-// アドレスを直書きせず「今開いているページの1つ上」から組み立てる。
-//   引っ越し前: .../github.io/7-SHADES-.../ → ../BATTLE-log/ → .../github.io/BATTLE-log/
-//   引っ越し後: seven.asobuzz.net/         → ../BATTLE-log/ → seven.asobuzz.net/BATTLE-log/
-// URLの ".." はドメイン直下より上へは行かないので、両方の形で正しく解決される。
-// ローカルの確認用サーバーには戦績システムが無いので、そこだけ公開アドレスへ逃がす。
-const STATS_SITE_URL =
-  location.hostname === "localhost" || location.hostname === "127.0.0.1"
-    ? "https://asobuzzasobazunihairarenai-dot.github.io/BATTLE-log/"
-    : new URL("../BATTLE-log/", location.href).href;
-
 let panelEl = null;
 let backdropEl = null;
 let pollTimerId = null;
@@ -217,15 +206,20 @@ function buildButtonsSection(gameId) {
   statsBtn.type = "button";
   statsBtn.className = "pgp-sub";
   statsBtn.textContent = t("postgamepanel.L159");
-  statsBtn.disabled = !STATS_SITE_URL;
-  if (!STATS_SITE_URL) statsBtn.title = t("postgamepanel.L161");
   statsBtn.style.cssText = `
     padding: 0.5rem 1rem; background: #0369a1; border: none; border-radius: 0.3rem;
     color: white; cursor: pointer; font-size: 0.85rem;
   `;
-  if (!STATS_SITE_URL) statsBtn.style.opacity = "0.5";
-  statsBtn.addEventListener("click", () => {
-    if (STATS_SITE_URL) window.open(STATS_SITE_URL, "_blank", "noopener");
+  // 【続き1226】別サイトではなく、アプリの中の「対戦の記録」を開く（閉じるとこの画面へ戻る）
+  statsBtn.addEventListener("click", async () => {
+    try {
+      const { openMatchHistory } = await import("./match-history.js");
+      const 開く = openMatchHistory(document.body);
+      document.getElementById("match-history-page")?.classList.add("is-over-match");
+      await 開く;
+    } catch (err) {
+      console.error("openMatchHistory failed", err);
+    }
   });
 
   const rematchBtn = document.createElement("button");

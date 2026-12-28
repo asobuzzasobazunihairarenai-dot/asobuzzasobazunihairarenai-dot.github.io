@@ -2,6 +2,56 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<script>
+  // 【続き1226】管理者の「初めての人として見る」（設定のボタンが印を付けて読み直す）。
+  //   端末の記録（localStorage / sessionStorage）を、空の入れ物に見せかける。本物には触らないので、
+  //   終わると元のまま（ログインも戻る）。入れ物はこのタブだけの物で、途中の読み直しでは続きから。
+  //   🔴 どの script よりも先に置く（先に読まれた印は、空にならない）。
+  (function () {
+    try {
+      var 本物 = window.sessionStorage, 印 = "so7-first-view";
+      if (本物.getItem(印) !== "1") return;
+      var 入れ物 = function (名) {
+        var 鍵 = 印 + ":" + 名, 中 = Object.assign(Object.create(null), JSON.parse(本物.getItem(鍵) || "{}"));
+        var 残す = function () { try { 本物.setItem(鍵, JSON.stringify(中)); } catch (e) { /* 入り切らない時は、このページの間だけ */ } };
+        var 手 = {
+          getItem: function (k) { return k in 中 ? 中[k] : null; },
+          setItem: function (k, v) { 中[k] = String(v); 残す(); },
+          removeItem: function (k) { delete 中[k]; 残す(); },
+          clear: function () { for (var k in 中) delete 中[k]; 残す(); },
+          key: function (i) { return Object.keys(中)[i] ?? null; },
+        };
+        return new Proxy({}, {
+          get: function (_, k) { return k === "length" ? Object.keys(中).length : 手[k] || 中[k]; },
+          set: function (_, k, v) { 手.setItem(k, v); return true; },
+          deleteProperty: function (_, k) { 手.removeItem(k); return true; },
+          has: function (_, k) { return k in 手 || k in 中; },
+          ownKeys: function () { return Object.keys(中); },
+          getOwnPropertyDescriptor: function (_, k) { return k in 中 ? { value: 中[k], writable: true, enumerable: true, configurable: true } : undefined; },
+        });
+      };
+      var 端末 = 入れ物("local"), タブ = 入れ物("session");
+      Object.defineProperty(window, "localStorage", { configurable: true, value: 端末 });
+      Object.defineProperty(window, "sessionStorage", { configurable: true, value: タブ });
+      window.__so7FirstView = true;
+      document.addEventListener("DOMContentLoaded", function () {
+        var b = document.createElement("button");
+        b.id = "first-view-end";
+        b.type = "button";
+        b.textContent = "確認を終える";
+        b.style.cssText = "position:fixed;left:0;top:50%;z-index:2147483000;transform:translateY(-50%);writing-mode:vertical-rl;padding:12px 6px;border:1px solid rgba(240,207,144,.7);border-left:0;background:rgba(9,10,14,.82);color:#f0cf90;font:700 12px/1.2 sans-serif;letter-spacing:.12em;cursor:pointer";
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          [印, 印 + ":local", 印 + ":session"].forEach(function (k) { 本物.removeItem(k); });
+          location.replace(location.pathname);
+        });
+        document.documentElement.appendChild(b); // body の縮小の外に置く
+      });
+    } catch (e) {
+      console.error("[first-view]", e);
+    }
+  })();
+</script>
 <!-- 【2026-09-18 続き517・ユーザー判断】試遊版の宣伝を始めるので、検索結果に出す（以前は noindex）。
      あわせて、X・LINE・Discord 等にリンクを貼った時に出る「画像と説明」（OGP）を付けた。
      画像・アドレスは絶対パスでないと各サービスが読めない。 -->
@@ -333,7 +383,7 @@
       // 🔴【続き1078】どこまで進んだか。
       //   **分母は推測しない**——main.js から静的な import をたどって数えた実数で、
       //   ずれたら tools/check-boot-modules.mjs が落ちて正しい数を教えてくれる。
-      var BOOT_MODULE_TOTAL = 271;
+      var BOOT_MODULE_TOTAL = 272;
       //   🔴 資源の記録は**既定で250件まで**しか残らない（起動で297件読むので取りこぼす）。
       //     ⇒ ①枠を広げる ②数えるのは見張り（PerformanceObserver）で、届いた端から足す。
       try { performance.setResourceTimingBufferSize(2000); } catch (e) {}
