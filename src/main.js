@@ -4026,9 +4026,23 @@ function playHandEffectUseV4(cardId, optionLabel, seat) {
 const マスを選ぶ見せ場 = new Set(["first-orange", "eternal-red", "eternal-blue", "eternal-purple"]);
 const カードの見せ場を見た = new Set(); // 同じ対局の2回目からは早回し
 function 使う見せ場を続ける(done, cardId, seat) {
-  if (seat && hasCardScene(cardId) && !マスを選ぶ見せ場.has(cardId) && cardId !== "eternal-pink") void Promise.resolve(done).then(() => カードの見せ場(cardId, { seat }));
-  else if (seat && verbOf(cardId, "hand")) void Promise.resolve(done).then(() => することの見せ場(cardId, "hand", pieceOfSeat(seat)?.location));
+  if (seat && hasCardScene(cardId) && !マスを選ぶ見せ場.has(cardId) && cardId !== "eternal-pink") {
+    return Promise.resolve(done).then(() => { カードの見せ場(cardId, { seat }); return 見せ場を見終わる(); });
+  }
+  if (seat && verbOf(cardId, "hand")) void Promise.resolve(done).then(() => することの見せ場(cardId, "hand", pieceOfSeat(seat)?.location));
   return done;
+}
+// 【続き1224・#1123】見せ場の間は、次の窓を開かず（効果の続きと、お知らせの列が待つ）、もう出ている物は薄くする（body.card-scene-on）。
+let 見せ場の終わり = 0;
+const 見せ場を見終わる = () => new Promise((ok) => setTimeout(ok, Math.max(0, 見せ場の終わり - Date.now())));
+function 見せ場に集中する(ms) {
+  見せ場の終わり = Date.now() + ms;
+  document.body.classList.add("card-scene-on");
+  beginBoardAnimation();
+  setTimeout(() => {
+    endBoardAnimation();
+    if (Date.now() >= 見せ場の終わり - 30) document.body.classList.remove("card-scene-on");
+  }, ms);
 }
 // 【続き1216】通常カード。カードごとではなく「していること」ごとの短い形（verb-scenes.js）を、使った人の足元に出す。
 function することの見せ場(cardId, from, at) {
@@ -4084,6 +4098,7 @@ function カードの見せ場(cardId, { seat, at, from } = {}) {
         seats: 席.map(手札).filter(Boolean), from: from ? boardSpot(from) : 山("deck") ?? spot,
       }) || 出た;
     }
+    if (出た) 見せ場に集中する(quick ? 750 : 1250); // 消え際に次の窓が重なるのはよい
     return 出た;
   } catch (err) {
     console.warn("カードの見せ場を出せなかった", err); // 飾りなので、対局は止めない
@@ -11528,6 +11543,7 @@ async function requestCellChoiceForEffect(...args) {
   if (args[2]?.stillNeeded && !args[2].stillNeeded()) return null; // 【#1091】待っている間に要らなくなった
   const 選んだ = await requestCellChoiceForEffect__inner(...args);
   紋章を飛ばす(選んだ?.zone ? 選んだ : null);
+  await 見せ場を見終わる(); // 選んだマスに見せ場が出た時だけ待つ（出ていなければ 0）
   return 選んだ;
 }
 async function requestCellChoiceForEffect__inner(candidates, hint, options = {}) {
@@ -16525,7 +16541,13 @@ function waitForRevealNext(reveal) {
   });
 }
 
-async function playCenterCardFlipReveal(cardId, { labelText = t("game.label.reveal"), suspenseMs = 850, holdMs = 850, onFlip, waitForNext = false, avoidEl = null } = {}) {
+// 【続き1224・#1123】中央に大きく見せている間は、お知らせを上に重ねない（出ていれば右下へ畳み、これからの物は待つ）。
+// 「次へ」を押すまで出しておく時は、いつ終わるか分からないので待たせない。
+function playCenterCardFlipReveal(cardId, options = {}) {
+  const 見せる = () => playCenterCardFlipReveal__inner(cardId, options);
+  return options.waitForNext || isArrivalEffectDisabled() ? 見せる() : withBoardAnimation(見せる);
+}
+async function playCenterCardFlipReveal__inner(cardId, { labelText = t("game.label.reveal"), suspenseMs = 850, holdMs = 850, onFlip, waitForNext = false, avoidEl = null } = {}) {
   // 【#287】「開く瞬間」に呼ぶ合図。1回しか呼ばない（呼び忘れ・二重呼び出しの両方を防ぐ）。
   let flipSignalled = false;
   const signalFlip = () => {

@@ -12122,6 +12122,11 @@ body.reduce-glow #final-lock-approval-banner.is-visible {
 /* タイマーオン/オフの承認バナー（src/timer-toggle.js、続き64）。最後のロック承認
    バナーと全く同じ見た目・仕組み（final-lock-approval-*クラスを流用）だが、
    万一両方が同時に出てもさすがに完全に重ならないよう、縦位置だけ少しずらす。 */
+/* 【続き1224・#1124】透明なだけだと、出ていない間も描画の層（スマホ相当で13MBの見積もり）を持ち続ける。消えきったら隠す。 */
+:is(#timer-toggle-approval-banner, #auto-processing-toggle-approval-banner):not(.is-visible) {
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s 0.3s !important;
+}
 #timer-toggle-approval-banner {
   position: fixed;
   top: 30%;
@@ -18523,6 +18528,19 @@ body.card-effect-picking-cells .cell:not(.card-effect-target-cell)::after {
 body.card-effect-picking-hand .hand-card:not(.card-effect-target-cell):not(.phase-lock-highlight) {
   filter: brightness(0.45) saturate(0.6);
   transition: filter 0.2s ease;
+}
+/* 【続き1224・#1122】手札の候補は、枠だけだと札の縁の色に紛れる。持ち上げて、太い金の枠と光で示す。 */
+.hand-card.is-self.card-effect-target-cell {
+  outline: 0.4rem solid #ffdc55;
+  outline-offset: 0.05rem;
+  translate: 0 -1.8rem;
+  box-shadow: 0 0 1.6rem 0.5rem rgba(255, 214, 80, 0.75);
+  transition: transform 0.2s ease-out, translate 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+/* 【続き1224・#1123】ファースト・エターナルの見せ場の間は、出ている知らせを薄くして見せ場を通す（1秒ほど。main.js の 見せ場に集中する） */
+body.card-scene-on :is(.hand-effect-use-modal, .hand-pickup-toast, .card-arrival-modal, #card-effect-picker-hint, #turn-announce-toast) {
+  opacity: 0 !important;
+  transition: opacity 0.15s !important;
 }
 .cell.card-effect-target-cell .board-card {
   box-shadow: 0 0 1.2rem 0.3rem rgba(250, 204, 21, 0.85);
@@ -35069,7 +35087,7 @@ body.table-bg-dark #turn-round-counter {
    立体と同じ見え方になる）。135% は tools/make-gray-world.py の OVER と同じ値。
    ⚠ 2D表示は真上から見るので、斜めに見下ろした絵は合わない＝暗い地だけにする。 */
 body.table-bg-world .scene {
-  background: #131416 url("../assets/backgrounds/gray-world2.webp") center / 135% 135% no-repeat;
+  background: #131416 url("../assets/backgrounds/gray-world3.webp") center / 135% 135% no-repeat;
 }
 body.table-bg-world.diagnostic-flatten-3d .scene {
   background-image: none;

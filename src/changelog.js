@@ -56,22 +56,27 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-28",
-    summary: ["物語の動画ができました", "勝利の演出が、大きく変わりました", "効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました"],
-    summaryEn: ["The story is now a film", "The victory scene has been remade", "Many of the sound effects have been remade", "The news page now shows which items you have not read"],
-    kinds: ["look", "look", "look", "play"],
+    summary: ["物語の動画ができました", "盤の舞台が、荒野の神殿になりました", "勝利の演出が、大きく変わりました", "効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました"],
+    summaryEn: ["The story is now a film", "The board now stands in a temple in the wasteland", "The victory scene has been remade", "Many of the sound effects have been remade", "The news page now shows which items you have not read"],
+    kinds: ["look", "look", "look", "look", "play"],
     items: [
       "タイトル画面の「物語」を押すと、この世界の物語を語りと字幕つきの動画で見られます（約1分40秒）。今までどおり文章で読みたい時は、左上の「文章で読む」を押してください。初めて開いた人には、短い版が1回だけ流れます。どちらも途中で飛ばせます。",
+      "対戦の背景を作り直しました。物語に合わせて、盤は灰色の荒野に建つ古い神殿の上に置かれています。まわりには、砂丘と、倒れた柱や門が見えます。",
       "7色がそろうと、盤から荒野の祭壇へ場面が移ります。ロックした7枚が光になって勝者のキューブへ吸い込まれ、最後に光の中から、勝者の姿が大きく現れます。勝者の姿は、画面に触れるまでゆっくり見られます。",
       "勝利の場面、ゲート侵攻、ロックの鎖、「あと1色」、覚醒、対戦の始まり、防いだ時、割り込み、残り時間が少ない時の鼓動などの音を作り直しました。勝利の場面は、7色がそろう瞬間へ向けて音がひと続きで高まります。セヴルをもらった時には、コインの音が鳴ります。",
       "お知らせのページで、まだ開いていないものに1つずつ「NEW」が付きます。開いて読むと消えます。左の列の「すべて既読にする」を押すと、まとめて消せます。",
     ],
     itemsEn: [
       "Press \"Story\" on the title screen to watch the story of this world as a film, with Japanese narration and English subtitles (about 1 minute 40 seconds). To read it as before, press \"Read as text\" at the top left. People opening the app for the first time see a short version once. You can skip either one at any time.",
+      "The background of matches has been remade. To match the story, the board now sits on an old temple in the gray wasteland, with dunes, fallen columns and gates around it.",
       "When all seven colors come together, the scene moves from the board to an altar in the wasteland. The seven locked cards turn into light and are drawn into the winner's cube, and then the winner appears, large, out of the light. The winner stays on screen until you tap.",
       "New sounds for the victory scene, gate invasions, lock chains, \"one color to go\", awakenings, the start of a match, blocks, interruptions, the heartbeat when time is running out and more. In the victory scene, the sound now builds in one sweep toward the moment all seven colors come together. Receiving Sevre now plays a coin sound.",
       "On the news page, each item you have not opened yet now has a NEW mark. Opening the item removes it. Press \"Mark all as read\" in the left column to clear them all at once.",
     ],
     fixes: [
+      "ファーストカードなどの見せ場に、窓やお知らせが重なっていた",
+      "エイドス戦の説明が、起きた時ではなく、自分の番の初めにまとめて出ていた",
+      "捨てるカードを手札から選ぶ時、どれを選べるのか分かりにくかった",
       "ハンドフェイズが終わった後も、ファーストカードがまだ使えるように見えていた",
       "CPUが、ロックだけで番を終えることがあった",
       "デッキを選ぶ画面などで、効果の書かれていないカードが出ていた",
@@ -82,6 +87,9 @@ export const CHANGELOG = [
       "スマホで、対戦の始まりと勝利の演出の負担を大きく減らした",
     ],
     fixesEn: [
+      "Windows and notices covered the special scenes of First Cards and others",
+      "In the battle against Eidos, explanations appeared all at once at the start of your turn instead of when things happened",
+      "When choosing a card to discard from your hand, it was hard to see which cards you could pick",
       "First cards still looked usable after the hand phase had ended",
       "The CPU sometimes ended its turn after only locking",
       "Some screens, such as deck selection, showed cards without their effect text",

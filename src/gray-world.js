@@ -11,8 +11,8 @@
 //   カメラが定位置なら見た目は変わらない）。
 import * as THREE from "../vendor/three.module.min.js";
 
-const IMAGE_URL = "assets/backgrounds/gray-world2.webp";
-const MESH_URL = "assets/world/gray-world2.json"; // 🔴 絵と立体は同じ回に作った組でないとずれる。作り直したら**両方の名前を変える**（端末に古い片方が残るため）
+const IMAGE_URL = "assets/backgrounds/gray-world3.webp";
+const MESH_URL = "assets/world/gray-world3.json"; // 🔴 絵と立体は同じ回に作った組でないとずれる。作り直したら**両方の名前を変える**（端末に古い片方が残るため）
 const UNIT_PX = 100; // 立体の 1.0 ＝ 盤面の 100px（make-gray-world.py と同じ）
 
 let mesh = null;

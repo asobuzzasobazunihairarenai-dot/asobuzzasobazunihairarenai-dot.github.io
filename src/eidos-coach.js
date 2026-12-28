@@ -5,7 +5,11 @@
 //  - 読んでいる間は、相手の番も持ち時間も止まる（setSetupRevealActive。番の進行と時計が見ている既存の門）。
 //  - 「わかった」＝閉じるだけ（次の対戦ではまた出る。続き 2026-08-13 の「操作の説明」と同じ決まり）。
 //    「今後表示しない」＝その説明だけ、もう出さない。チュートリアルを「はじめから」やり直すと、また出る。
-//  - 同じ対戦では、1つの説明は1回だけ。同じフェイズの間に続けて出すのは2つまで（出来事の説明は別）。
+//  - 同じ対戦では、1つの説明は1回だけ。同じフェイズの間に出すのは1つまで（出来事の説明は別）。
+//  - 【続き1224・#1120 #1121】**起きた事は、起きた直後に教える。** 相手の番は切れ目なく進むので、静かになるのを
+//    待つだけだと自分の番の頭にまとめて出てしまう。⇒ 効果が片づいたら、次へ進むのを少し待たせて（待たせる）すぐ出す。
+//    自分がマスや手札を選ぶ所で止まっている時（ジャンプ台に乗った直後など）は、選ぶ前に出す。
+//    一度に出すのは1つだけ。残りは、次に同じ事が起きた時に教える。
 // 文は eidos-coach-text.js。条件（下の 説明たち）と文の鍵は1対1。tools/check-eidos-coach.mjs が見張る。
 // 押された時に読む（動的 import）。
 import { getState, setPriorityState } from "./state.js";
@@ -105,7 +109,7 @@ function 出来事を拾う(c) {
         if (++この番の到達.数 === 2) 出来事.set("chain", null);
       }
     }
-    if (e.category === "hand-effect" && d.player === 相手) 出来事.set("oppHand", d.cardId);
+    if (e.category === "hand-effect" && d.player === 相手) 出来事.set(通常({ cardId: d.cardId ?? "" }) ? "oppHand" : "oppLocked", d.cardId); // ロックエリアから使うカードは、捨て場へ行かない
     if (e.category === "contact") 出来事.set(d.attacker === c.私 ? "iContacted" : "contacted", null);
     if (e.category === "gate-invasion" && d.step === "steal-hand" && d.attacker === 相手) 出来事.set("invaded", null);
   }
@@ -128,7 +132,7 @@ const 自分の帯 = (c) => ({ 光: [`.lock-slot[data-side="${SEAT_TO_SIDE[c.私
 const 起きた = (k) => (c) => (出来事.has(k) ? { card: 出来事.get(k), 出来事: true, ...(k === "eternal" || k === "lostLock" ? 自分の帯(c) : {}) } : null);
 const 説明たち = [
   { k: "goal", いつ: (c) => c.番号 <= 2 && 自分の帯(c) },
-  ...["contacted", "iContacted", "invaded", "eternal", "notToHand", "everyone", "chain", "oppHand", "lostLock", "refill"].map((k) => ({ k, いつ: 起きた(k) })),
+  ...["contacted", "iContacted", "invaded", "eternal", "notToHand", "everyone", "chain", "oppLocked", "oppHand", "lostLock", "refill"].map((k) => ({ k, いつ: 起きた(k) })),
   { k: "myLast", いつ: (c) => c.自番 && getLockedCount(c.私) === 6 && 自分の帯(c) },
   { k: "oppLast", いつ: (c) => c.自番 && getLockedCount(相手) >= 5 },
   // ムーブ
@@ -208,6 +212,7 @@ function 閉じる() {
   // CPU戦で「自分にも持ち時間」を付けている人の時計は、読んでいた分だけ延ばす
   const 期限 = getState().priorityDeadline;
   if (typeof 期限 === "number") setPriorityState({ deadline: 期限 + (Date.now() - 開いた時刻) });
+  待たせ始め = 0;
   setSetupRevealActive(false); // 止めていた進行と時計を動かす
 }
 function 話す(k, { card = null, 光 = [] } = {}, 上に = false) {
@@ -216,7 +221,7 @@ function 話す(k, { card = null, 光 = [] } = {}, 上に = false) {
     s.id = "eidos-coach-styles";
   }
   const [say, note] = COACH_TEXT[getLang() === "ja" ? "ja" : "en"][k];
-  開いた時刻 = Date.now();
+  開いた時刻 = 待たせ始め || Date.now(); // 待たせていた分も、時計を延ばす
   setSetupRevealActive(true);
   // 光らせた所（自分のロックエリア・手札・近くのマス）が画面の下の方なら、文字で隠さないよう上に出す
   const 光る = 光.flatMap((s) => [...document.querySelectorAll(s)]);
@@ -251,17 +256,33 @@ function 話す(k, { card = null, 光 = [] } = {}, 上に = false) {
 
 /* ── いつ出すか ─────────────────────── */
 const 見える = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0);
-function 静か() {
+const 覆い = ".so7-modal-backdrop, #home-screen, #rule-manual, #eidos-dialogue-root";
+// 効果や窓の途中ではない（次のフェイズや行動へ進むのを、待たせてもよい）
+function 片づいた() {
   const s = getState();
   return (
     !!s.turnPlayer && !s.pendingContact && !s.pendingFinalLock && !hasAnyoneWon() &&
-    !isSetupRevealActive() && !isAnyEffectProcessingBusy() && !isArrivalBusyNow() &&
+    (待たせ始め > 0 || !isSetupRevealActive()) && !isAnyEffectProcessingBusy() && !isArrivalBusyNow() && !見える(覆い)
+  );
+}
+// 自分がマスや手札を選ぶ所で止まっている（この印は、人が選ぶ時だけ付く）
+const 選ぶ所 = () => ["card-effect-picking-cells", "card-effect-picking-hand"].some((c) => document.body.classList.contains(c)) && !hasAnyoneWon() && !isSetupRevealActive() && !見える(覆い);
+function 静か(選ぶ前 = false) {
+  return (
+    (片づいた() || (選ぶ前 && 選ぶ所())) &&
     !isBoardAnimationPlaying() && !isCenterBusyNow() && !isNoticeQueueBusy() && !isPhaseAnnounceVisible() &&
-    !見える(".so7-modal-backdrop, .card-impact-canvas, .arrival-effect-burst, #turn-announce-toast.show, #home-screen, #rule-manual, #eidos-dialogue-root, .drag-ghost, .card-draw-ghost, .card-flip-ghost")
+    !見える(".card-impact-canvas, .arrival-effect-burst, #turn-announce-toast.show, .drag-ghost, .card-draw-ghost, .card-flip-ghost")
   );
 }
 let 見張り = 0;
 let 静かになった = 0;
+let 待たせ始め = 0; // 起きた事を教えるために、次へ進むのを待たせ始めた時刻（0＝待たせていない）
+const 待つ上限 = 6000;
+function 待たせる(する) {
+  if (する === 待たせ始め > 0) return;
+  待たせ始め = する ? Date.now() : 0;
+  setSetupRevealActive(する);
+}
 let 出した = new Set();
 let 段の数 = { 段: "", 数: 0 };
 let 指 = false;
@@ -274,21 +295,26 @@ function 見る() {
   const c = 盤を読む();
   if (!c.s.turnPlayer) return;
   出来事を拾う(c);
-  if (指 || !静か()) {
+  const 無し = 出さない一覧();
+  for (const k of [...出来事.keys()]) if (出した.has(k) || 無し.has(k)) 出来事.delete(k);
+  // 起きた事があれば、次へ進むのを待たせる。待っても静かにならない時は、あきらめて先へ進める。
+  if (待たせ始め && Date.now() - 待たせ始め > 待つ上限) 出来事.clear();
+  待たせる(出来事.size > 0 && 片づいた());
+  if (指 || !静か(出来事.size > 0)) {
     静かになった = 0;
     return;
   }
   静かになった ||= Date.now();
-  if (Date.now() - 静かになった < 600) return; // 続けて始まる演出の合間に割り込まない
+  if (Date.now() - 静かになった < (出来事.size ? 200 : 600)) return; // 続けて始まる演出の合間に割り込まない
   const 段 = `${c.番号}/${c.段}`;
   if (段の数.段 !== 段) 段の数 = { 段, 数: 0 };
-  const 無し = 出さない一覧();
   for (const { k, いつ } of 説明たち) {
     if (出した.has(k) || 無し.has(k)) continue;
     const 当 = いつ(c);
-    if (!当 || (!当.出来事 && 段の数.数 >= 2)) continue;
+    if (!当 || (!当.出来事 && (段の数.数 >= 1 || 出来事.size))) continue;
     出した.add(k);
-    if (!当.出来事) 段の数.数++;
+    if (!当.出来事 && k !== "goal") 段の数.数++;
+    出来事.clear(); // 一度に教えるのは1つ。残りは、次に起きた時に
     静かになった = 0;
     話す(k, 当 === true ? {} : 当, c.段 === "lock" || c.段 === "hand");
     return;
@@ -321,6 +347,7 @@ export function stopEidosCoach() {
   window.removeEventListener("pointerdown", 触った, true);
   window.removeEventListener("pointerup", 離した, true);
   window.removeEventListener("pointercancel", 離した, true);
+  待たせる(false);
   閉じる();
 }
 // ⓘ 使っていない: 窓の点検（tools/check-hidden-windows.mjs）が、対戦を進めずに1つ開くための口。

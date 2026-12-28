@@ -7,6 +7,7 @@
 import { getState, subscribe } from "./state.js";
 import { logAction } from "./action-log.js";
 import { registerSyncedPref } from "./pref-registry.js";
+import { noteStep } from "./crash-blackbox.js";
 
 // ユーザー報告「iPhoneで基本設定のBGM音量を下げようとしたけど変化がありません」の
 // 原因: iOS Safariは仕様として<audio>/<video>要素の.volumeプロパティのsetterを
@@ -479,7 +480,7 @@ export function stopOpeningBgm(durationMs = 600) {
 //   指で触った時、許可が下りるのは**指を離した時**なので、断られたまま8秒間ずっと無音だった。
 //   ⇒ 先に読み込んでおき、**鳴らせるようになった瞬間に、映像の進んだ位置から**鳴らす。
 // ファイルの頭が動画の頭（1コマ目）。使い終えたら波形は手放す（約3MB）。
-const TITLE_FILM_PATH = "assets/sounds/title-film.mp3";
+const TITLE_FILM_PATH = "assets/sounds/title-film-v2.mp3";
 let titleFilmLoad = null; // 読み込み中・済みの Promise
 let titleFilmBuffer = null;
 let titleFilmNodes = null; // { src, gain }
@@ -1270,6 +1271,7 @@ export function playSound(name, options) {
   if (typeof document !== "undefined" && document.hidden) return;
   const def = SOUND_DEFS[name];
   if (!def) return;
+  noteStep(name); // 落ちた時に、直前の演出が分かるように（続き1224）
   const rate = Number(options?.rate) > 0 ? Number(options.rate) : 1;
   const gain = Number.isFinite(Number(options?.gain)) ? Math.max(0, Number(options.gain)) : 1;
   const volume = Math.min(1, Math.max(0, masterVolume * getPerSoundVolume(def.cssVar) * gain));

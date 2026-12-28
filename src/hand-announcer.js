@@ -86,6 +86,8 @@ async function showToast(innerHTML, opts = {}) {
   // 次のお知らせ（ターン告知）が飛翔の最後に約0.1秒だけ重なっていた（実測）。
   await waitForNoticeSlot(flashDurationMs() + STOCK_FLIGHT_MS + 200);
   if (isCelebrationActive()) return;
+  // 【続き1224・#1123】カードを中央に大きく見せている所なら、上に重ねず、右下のチップにだけ残す。
+  if (document.querySelector(".eternal-reveal-card")) return void pushTurnEventStock({ ...opts, html: innerHTML }, turnKey);
   const toast = document.createElement("div");
   toast.className = "hand-pickup-toast is-flash";
   let done = false;

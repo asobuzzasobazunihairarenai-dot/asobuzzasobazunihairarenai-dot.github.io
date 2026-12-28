@@ -623,6 +623,32 @@ export function noteBlackboxWeight(tag, extraMB) {
   });
 }
 
+// 【続き1224・#1124】**落ちる直前の数秒に、何が起きていたか。** 上の記録は5秒ごと、行動ログの保存も最後の数秒が
+//   欠けるので、「選べる罠の後に落ちた」までしか分からなかった。鳴らした音の名前（＝どの演出か）を、起きた瞬間に
+//   1つずつ書く。重さは測らない（DOM を見て回らない）ので、続けて呼んでよい。
+const STEP_KEY = "so7-blackbox-steps-v1";
+const STEP_MAX = 24;
+let steps = [];
+export function noteStep(name) {
+  try {
+    steps.push([Date.now(), String(name).slice(0, 32)]);
+    if (steps.length > STEP_MAX) steps = steps.slice(-STEP_MAX);
+    localStorage.setItem(STEP_KEY, JSON.stringify(steps));
+  } catch {
+    /* 書けなくても対局は止めない */
+  }
+}
+// 前回の分。「落ちたと分かる最後の記録」から何秒前か、ではなく時刻のまま返す（読む側が並べる）
+function readSteps() {
+  try {
+    const a = JSON.parse(localStorage.getItem(STEP_KEY) || "null");
+    localStorage.removeItem(STEP_KEY);
+    return Array.isArray(a) ? a.slice(-STEP_MAX) : null;
+  } catch {
+    return null;
+  }
+}
+
 // 起動時に判定した「前回は不審終了っぽい」レポート（無ければnull）。main.jsがアクションログへ流す。
 export function getBlackboxBootReport() {
   return bootReport;
@@ -681,6 +707,7 @@ function readTrail() {
 function init() {
   const prev = readRecord();
   const prevTrail = readTrail();
+  const prevSteps = readSteps();
   try {
     localStorage.removeItem(TRAIL_KEY);
   } catch {
@@ -726,6 +753,7 @@ function init() {
       //   ⚠ **増え方**を読むための欄。1枚の静止画（prevPeak*）では分からなかった
       //     「どこから急に増えたか」をここで見る。
       prevTrail: prevTrail ?? null,
+      prevSteps, // 【続き1224】落ちる直前に鳴らした音（[時刻, 名前]）
       prevImgCount: prev.imgCount ?? null,
       prevDomNodes: prev.domNodes ?? null,
       // 【#543・2026-11-10】画像・canvas に写らない量。勝利演出の後に落ちる報告が6回目で、

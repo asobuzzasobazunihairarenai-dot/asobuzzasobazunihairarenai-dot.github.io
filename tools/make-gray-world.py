@@ -63,15 +63,30 @@ def rock(cx, cy, z, r, sub, to, flat=.7, down=0.0, seed=None):  # seed: 粗い�
     o = bpy.data.objects.new("rock", m); o.location = (cx, cy, z); o.rotation_euler = (0, 0, U(0, 6)); S.collection.objects.link(o); to.append(o)
     if keep: random.setstate(keep)
     return o
-# ---- はるか下の地面（映写幕）----
-N = 26; R = 62.0; v = []; f = []
-for j in range(N + 1):
-    for i in range(N + 1):
-        x = (i / N * 2 - 1) * R; y = (j / N * 2 - 1) * R + 14
-        v.append((x, y, GROUND + (0 if math.hypot(x, y) < 30 else U(-.6, .6))))
-for j in range(N):
-    for i in range(N): k = j * (N + 1) + i; f.append((k, k + 1, k + N + 2, k + N + 1))
-mesh("ground", v, f)
+# ---- はるか下の荒野: 灰の砂丘。gh(x, y) がその場所の高さ。神殿のまわりと参道だけは平らに近い ----
+ROAD = 2.42  # 参道の向き（左奥へ。まっすぐ奥は橋に隠れる）
+def road_off(x, y):  # 参道の中心線からの離れ（ゆるく曲がる）と、神殿からの道のり
+    d = x * math.cos(ROAD) + y * math.sin(ROAD); return -x * math.sin(ROAD) + y * math.cos(ROAD) - 1.6 * math.sin(d * .11), d
+def gh(x, y, fine=True):
+    wx = x + 2.6 * MN.noise(Vector((x * .07, y * .07, 3))); wy = y + 2.6 * MN.noise(Vector((x * .07, y * .07, 9)))
+    u = wx * .8 + wy * .6; w_ = -wx * .6 + wy * .8
+    k = MN.noise(Vector((u * .16, w_ * .045, 1))); ridge = 1 - abs(k) * 2.4  # 風に流された長い尾根
+    z = 2.3 * max(ridge, -.2) ** 2 + .9 * MN.noise(Vector((x * .11, y * .11, 5)))
+    o, d = road_off(x, y); r = math.hypot(x, y)
+    flat = max(0, 1 - max(0, r - 7) / 5) ; flat = max(flat, (1 - min(1, max(0, abs(o) - 1.0) / 2.2)) * (1 if d > 0 else 0) * max(.35, 1 - r / 60))
+    z = z * (1 - .88 * flat)
+    if fine: z += .05 * math.sin((u + 1.1 * MN.noise(Vector((x * .5, y * .5, 7)))) * 8.5) * (1 - flat * .7) + .05 * MN.noise(Vector((x * 1.3, y * 1.3, 2)))
+    return GROUND - .5 + z
+def ground(n, to, fine):
+    R = 62.0; v = []; f = []
+    for j in range(n + 1):
+        for i in range(n + 1): x = (i / n * 2 - 1) * R; y = (j / n * 2 - 1) * R + 14; v.append((x, y, gh(x, y, fine)))
+    for j in range(n):
+        for i in range(n): k = j * (n + 1) + i; f.append((k, k + 1, k + n + 2, k + n + 1))
+    return mesh("ground", v, f, to)
+ground(40, objs, False).hide_render = True  # 映写幕（絵には細かい方だけ写す）
+_g = ground(820 if SPP > 12 else 420, det, True)
+for q in _g.data.polygons: q.use_smooth = True
 # ---- 盤を載せる塔の頂上 ----
 top = box(0, 0, -.6, -.075, 3.35, 3.35); box(0, 0, -1.5, -.6, 3.7, 3.7); box(0, 0, -2.6, -1.5, 4.25, 4.25); box(0, 0, GROUND - 1, -2.6, 3.9, 3.9, top=1.0)
 T = Many()  # 敷石: 大きさのばらばらな長い石を互い違いに積む（🔴 碁盤の目にするとカードのマスとまぎらわしい）
@@ -108,6 +123,13 @@ for i in range(420):
     d, z = (U(2.35, 3.3), -.05) if lv < .55 else ((U(3.4, 3.68), -.6) if lv < .75 else (U(3.75, 4.2), -1.5))
     m = U(-d, d); a = U(.008, .03) * (2.2 if random.random() < .1 else 1); T.box(c * d - sn * m, sn * d + c * m, z - .02, z + a * U(.8, 1.8), a, a * U(.6, 1.2), U(0, 3), a * .4, top=.7)
 T.done("top-detail")
+# 神殿の名残り: 台の段の上に、折れた円柱の根もとが並ぶ（盤と手札をさえぎらない高さまで）
+for q in range(4):
+    r = q * math.pi / 2; c, sn = math.cos(r), math.sin(r)
+    for k in range(-3, 4):
+        if q in (0, 1, 2) and k == 0: continue  # 橋の出入り口
+        m = k * 1.17; X, Y = c * 3.98 - sn * m, sn * 3.98 + c * m; e = random.random(); zt = -1.5 + (.16 if e < .25 else U(.35, 1.15))
+        lathe(X, Y, [(.25, -1.5), (.25, -1.42), (.2, -1.38), (.185, zt)], 20, .07, .016)
 # ---- 四方へ伸びる、途中で落ちた大橋 ----
 B = Many()
 for q, (n, gap) in enumerate(((11, {7, 9}), (9, {6}), (12, {5, 8, 10}), (9, {6}))):
@@ -130,62 +152,58 @@ for q, (n, gap) in enumerate(((11, {7, 9}), (9, {6}), (12, {5, 8, 10}), (9, {6})
         if k in gap: continue
         x, y = P2(4.75 + k, 0); lathe(x, y, [(.62, GROUND), (.5, -9), (.42, -3.6), (.6, -2.95)], 10)
 B.done("bridge-detail")
-# ---- 7本の大塔（都を囲む。どれも折れている）----
-W2 = Many()
-for i in range(7):
-    t = TAU * (i + .5) / 7 + math.pi / 2; d = (10.2, 11.5, 9.6, 12, 12, 9.8, 11.4)[i]; x, y = math.cos(t) * d * 1.12, math.sin(t) * d
-    h = (-3.4, -5.2, -4.2, -7.5, -7.8, -3.6, -4.8)[i]; H = h - GROUND; r = 1.25
-    lathe(x, y, [(r * 1.7, GROUND), (r * 1.55, GROUND + H * .1), (r * 1.2, GROUND + H * .13), (r * 1.05, GROUND + H * .62), (r * 1.18, GROUND + H * .65), (r * .95, GROUND + H * .68), (r * .88, h - .9)], 22, .1)
-    a0 = U(0, TAU)
-    for k in range(30):  # 折れ口: 崩れ残った壁の輪
-        a = TAU * k / 30; q = h - .5 + .75 * math.cos(a - a0) + U(-.28, .22); W2.box(x + math.cos(a) * r * .8, y + math.sin(a) * r * .8, h - 1.2, max(h - 1.0, q), .11, r * .092, a, .09)
-    for k in range(4):  # 帯と縦の柱と、暗い窓
-        z = GROUND + H * (.2 + k * .2); lathe(x, y, [(r * 1.16, z - .08), (r * 1.2, z), (r * 1.16, z + .1), (r * .9, z + .11)], 26, .03, 0, det)
-    for k in range(13):
-        a = TAU * k / 13; W2.box(x + math.cos(a) * r * 1.08, y + math.sin(a) * r * 1.08, GROUND + H * .13, h - U(.1, 2.2), .09, .1, a, .15)
-    for k in range(26): a = U(0, TAU); q = U(r * .2, r * 2.9); rock(x + math.cos(a) * q, y + math.sin(a) * q, GROUND + .15, U(.12, .4), 2, det)
-# ---- 滅びた都: 盤の塔を中心に、輪になった町並みと7本の大通り ----
-CITY = Many()
-def house(cx, cy, rot, w, d, h):  # 屋根の落ちた家: 壁4枚（窓で切れる）と、中の仕切り
-    c, s = math.cos(rot), math.sin(rot); th = .05
-    for (ox, oy, ln, ax) in ((0, -d, w, 0), (0, d, w, 0), (-w, 0, d, 1), (w, 0, d, 1)):
-        n = max(2, int(ln / .17)); hh = h * U(.55, 1.05)
-        for k in range(n):
-            u = -ln + (k + .5) * 2 * ln / n; px, py = (ox + u, oy) if ax == 0 else (ox, oy + u); hh = max(.12, min(h * 1.1, hh + U(-.3, .24) * h))
-            full = ln / n; a, b = (full, th) if ax == 0 else (th, full); X, Y = cx + px * c - py * s, cy + px * s + py * c
-            if k % 2 and hh > h * .5:
-                CITY.box(X, Y, GROUND - .3, GROUND + h * .22, a, b, rot); CITY.box(X, Y, GROUND + h * .5, GROUND + hh, a, b, rot, .05)
-            else: CITY.box(X, Y, GROUND - .3, GROUND + hh, a, b, rot, .06)
-    if random.random() < .5: CITY.box(cx, cy, GROUND - .3, GROUND + h * U(.2, .7), w * .95, th, rot, .12)
-    if random.random() < .42: CITY.box(cx, cy, GROUND + h * .5, GROUND + h * .55, w * .96, d * U(.4, .95), rot, .08)
-rr = 6.6
-while rr < 44:
-    n = int(TAU * rr / U(1.7, 2.1)); depth = U(.5, .85)
-    for k in range(n):
-        t = TAU * (k + U(-.08, .08)) / n; av = (t / TAU * 7) % 1.0
-        if min(av, 1 - av) * TAU * rr / 7 < 1.15: continue  # 大通り
-        if random.random() < .09: continue
-        x, y = math.cos(t) * rr, math.sin(t) * rr
-        if y < -13 or abs(x) > 34: continue
-        tall = 2.6 if random.random() < .06 else 1
-        house(x, y, t + math.pi / 2, U(.5, .82), depth * U(.7, 1), U(.6, 1.7) * tall)
-    rr += depth * 2 + U(.55, .8) + (1.4 if random.random() < .22 else 0)
-for i in range(7):  # 大通りの列柱と敷石
-    t = TAU * i / 7
-    for k in range(52):
-        d = 6 + k * .62; x, y = math.cos(t) * d, math.sin(t) * d
-        if y < -13: continue
-        CITY.box(x, y, GROUND - .2, GROUND + .05, .29, .78, t, .02)
-        for sd in (-1, 1):
-            if random.random() < .3: continue
-            h = U(.3, 1.5); ox, oy = x - math.sin(t) * sd * .95, y + math.cos(t) * sd * .95; CITY.box(ox, oy, GROUND, GROUND + h, .075, .075, t, .04); 
-            if h > 1.2: CITY.box(ox, oy, GROUND + h, GROUND + h + .1, .13, .13, t, .02)
-CITY.done("city")
-RUB = Many()
-for i in range(5200):
-    t = U(0, TAU); d = U(5, 36); a = U(.03, .15); x, y = math.cos(t) * d, math.sin(t) * d
-    if y > -13: RUB.box(x, y, GROUND - .1, GROUND + a * U(.5, 1.6), a, a * U(.6, 1.3), U(0, 3), a * .5, top=.65)
-RUB.done("rubble")
+# ---- 荒野に残った神殿の跡: 砂に埋もれた参道・倒れた円柱・まぐさ石の門 ----
+RU = Many()
+def drum(x, y, z, r, ln_, rot, tilt=0.0):  # 横倒しの円柱の1切れ（溝つき）
+    n_ = 20; v = []; f = []; c, s = math.cos(rot), math.sin(rot)
+    for e in (-ln_ / 2, ln_ / 2):
+        for i in range(n_):
+            q = TAU * i / n_; k = r - (.045 * r / .3 if i % 2 else 0); a_, b_ = k * math.cos(q), k * math.sin(q); v.append((x + c * e - s * a_, y + s * e + c * a_, z + b_ + e * tilt))
+    for i in range(n_): j = (i + 1) % n_; f.append((i, j, j + n_, i + n_))
+    f.append(tuple(range(n_ - 1, -1, -1))); f.append(tuple(range(n_, 2 * n_))); RU.add(v, f)
+def column(x, y, h, r=.34, cap=False):
+    z = gh(x, y); prof = [(r * 1.45, z - .6), (r * 1.45, z + .12), (r * 1.15, z + .2), (r, z + .3), (r * .86, z + h)]
+    lathe(x, y, prof, 24, 0 if cap else .22, r * .1, det)
+    if cap: RU.box(x, y, z + h, z + h + .12, r * 1.15, r * 1.15, ROAD); RU.box(x, y, z + h + .12, z + h + .26, r * 1.4, r * 1.4, ROAD)
+def road_at(d, o):  # 参道の上の点
+    o += 1.6 * math.sin(d * .11); return math.cos(ROAD) * d - math.sin(ROAD) * o, math.sin(ROAD) * d + math.cos(ROAD) * o
+for d10 in range(60, 460, 6):  # 敷石は、ところどころ砂の下
+    for k in range(7):
+        if random.random() < .08 + d10 / 1100: continue
+        x, y = road_at(d10 / 10, (k - 3) * .46 + U(-.02, .02)); z = gh(x, y); RU.box(x, y, z - .3, z + U(.0, .09), .28, .215, ROAD + U(-.04, .04), .02)
+for i in range(15):  # 参道の両側の柱。残っている物・折れた物・倒れて転がった物
+    for sd in (-1, 1):
+        d = 7.5 + i * 2.6; x, y = road_at(d, sd * 2.15); e = random.random()
+        if e < .45: column(x, y, U(2.3, 2.7), cap=True)
+        elif e < .85: column(x, y, U(.5, 1.7))
+        else: column(x, y, .35)
+        if e > .72:
+            q = ROAD + sd * U(1.2, 1.8); X, Y = x, y
+            for k in range(random.randrange(2, 5)): X += math.cos(q) * .95; Y += math.sin(q) * .95; drum(X, Y, gh(X, Y) + U(-.02, .2), .32, .8, q + U(-.25, .25), U(-.12, .12))
+for i in range(26):  # 神殿の足もとを囲む円柱の輪
+    t = TAU * i / 26 + .06; x, y = math.cos(t) * 8.4, math.sin(t) * 8.4
+    if y < -7 or abs(road_off(x, y)[0]) < 1.5 and y > 0: continue
+    e = random.random(); column(x, y, U(2.8, 3.2) if e < .3 else U(.4, 2.0), .4, e < .3)
+    if e > .6:
+        q = t + U(-.6, .6)
+        for k in range(3): X = x + math.cos(q) * (1.1 + k); Y = y + math.sin(q) * (1.1 + k); drum(X, Y, gh(X, Y) + .1, .38, .85, q + U(-.2, .2), U(-.1, .1))
+for (x, y, q) in ((14.5, 9.5, .5), (18.5, 17, -.3), (-17.5, 3.5, 1.3), (13, -2.5, 1.9), (27, 11, .2), (-26, 13, .9), (7.5, 24, 1.1)):  # 砂に半分沈んだ門と壁
+    c, s = math.cos(q), math.sin(q); z = gh(x, y); tl = U(-.08, .08)
+    for sd in (-1, 1): RU.box(x + c * sd * 1.15, y + s * sd * 1.15, z - .8, z + 1.5 + tl * sd, .3, .38, q, .02)
+    if random.random() < .7: RU.box(x, y, z + 1.5, z + 1.95, 1.75, .44, q, .04)
+    for k in range(9):
+        w_ = 1.9 + k * .52
+        if random.random() < .75: RU.box(x + c * w_, y + s * w_, z - .8, z + max(.1, U(.3, 1.5) - k * .08), .25, .24, q + U(-.03, .03), .1)
+for i in range(1500):  # 神殿と参道のまわりに散った石
+    if i % 2: t = U(0, TAU); d = 6 + 9 * random.random() ** 2; x, y = math.cos(t) * d, math.sin(t) * d
+    else: x, y = road_at(U(6, 44), random.gauss(0, 3))
+    a = U(.04, .2) * (1.8 if random.random() < .07 else 1); z = gh(x, y)
+    if y > -13: RU.box(x, y, z - .15, z + a * U(.3, 1.2), a, a * U(.6, 1.3), U(0, 3), a * .5, top=.7)
+RU.done("ruins")
+for i in range(46):  # 風で削れた岩
+    t = U(0, TAU); d = U(13, 44); x, y = math.cos(t) * d, math.sin(t) * d
+    if y < -12 or abs(road_off(x, y)[0]) < 3: continue
+    rock(x, y, gh(x, y) - .1, U(.3, 1.5), 4, det, U(.5, .9))
 # ---- 宙に止まったままの岩・橋のかけら ----
 for (x, y, z, r) in ((-6.9, 3.1, -4.3, .95), (7.1, 2.4, -3.9, .8), (-8.6, -1.6, -5.4, 1.15), (8.9, -1.9, -5.8, 1.25), (-6.2, -3.7, -4.6, .55), (6.5, -3.9, -4.4, .6), (-10.8, 5.2, -6.4, 1.3), (11.2, 5.4, -6.8, 1.4), (4.6, 8.2, -5.2, .7), (-4.2, 8.6, -5.4, .8)):
     sd = int(x * 100); lo = rock(x, y, z, r, 2, objs, .55, 3.0, sd); rock(x, y, z, r, 6, det, .55, 3.0, sd)
@@ -221,6 +239,7 @@ v3 = math2("MULTIPLY", v2, rng(stain, 0, 1, .5, 1.08))
 v4 = math2("ADD", v3, math2("MULTIPLY", math2("MULTIPLY", edge, rng(mid, .4, .6, .1, 1)), .2))
 xyz = n.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Normal"], xyz.inputs[0])
 v5 = math2("MULTIPLY", v4, rng(xyz.outputs[2], .2, .9, .72, 1.18))  # 上の面には灰が積もる
+pz = n.new("ShaderNodeSeparateXYZ"); L.new(POS, pz.inputs[0]); v5 = math2("MULTIPLY", v5, rng(pz.outputs[2], -15.6, -12, .74, 1))  # 地面は一段暗く（上に載る手札と名前を読みやすく）
 rgb = n.new("ShaderNodeCombineColor"); L.new(math2("MULTIPLY", v5, .97), rgb.inputs[0]); L.new(math2("MULTIPLY", v5, .985), rgb.inputs[1]); L.new(math2("MULTIPLY", v5, 1.03), rgb.inputs[2])
 L.new(rgb.outputs[0], bs.inputs["Base Color"]); L.new(rng(stain, 0, 1, .42, .9), bs.inputs["Roughness"])  # しみは濡れて鈍く光る
 vo = n.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 2.3; L.new(POS, vo.inputs["Vector"])
@@ -229,7 +248,7 @@ hgt = math2("ADD", math2("ADD", math2("MULTIPLY", mid, .8), math2("MULTIPLY", fi
 bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .85; bp.inputs["Distance"].default_value = .09; L.new(hgt, bp.inputs["Height"]); L.new(bev.outputs[0], bp.inputs["Normal"]); L.new(bp.outputs[0], bs.inputs["Normal"])
 # ---- 霧: 深いほど濃く、流れるむらがある ----
 em = n.new("ShaderNodeEmission"); px = n.new("ShaderNodeSeparateXYZ"); L.new(POS, px.inputs[0])
-deep = rng(px.outputs[2], -2.8, GROUND + 2.5, 0, .84, True)
+deep = rng(px.outputs[2], -2.8, GROUND + 2.5, 0, .5, True)
 ln = n.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; L.new(POS, ln.inputs[0]); far = rng(ln.outputs["Value"], 20, 50, 0, .95, True)
 wisp = rng(noise(.13, 5, .6), .36, .66, .62, 1.3, True)
 amt = math2("MINIMUM", math2("MULTIPLY", math2("MAXIMUM", deep, far), wisp), .97)
