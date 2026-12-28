@@ -75,7 +75,9 @@ export const CHANGELOG = [
     ],
     fixes: [
       "ファーストカードなどの見せ場に、窓やお知らせが重なっていた",
-      "エイドス戦の説明が、起きた時ではなく、自分の番の初めにまとめて出ていた",
+      "エイドス戦の説明が、起きた時ではなく、次の番に出ることがあった",
+      "エイドス戦の説明で、ゲートがどこにあるのか分かりにくかった",
+      "iPhoneの不具合報告で、最初に打った文字が見えないことがあった",
       "捨てるカードを手札から選ぶ時、どれを選べるのか分かりにくかった",
       "ハンドフェイズが終わった後も、ファーストカードがまだ使えるように見えていた",
       "CPUが、ロックだけで番を終えることがあった",
@@ -88,7 +90,9 @@ export const CHANGELOG = [
     ],
     fixesEn: [
       "Windows and notices covered the special scenes of First Cards and others",
-      "In the battle against Eidos, explanations appeared all at once at the start of your turn instead of when things happened",
+      "In the battle against Eidos, explanations sometimes appeared on the next turn instead of when things happened",
+      "Explanations in the battle against Eidos did not show clearly where the Gates are",
+      "On iPhone, the first text typed into a bug report was sometimes not visible",
       "When choosing a card to discard from your hand, it was hard to see which cards you could pick",
       "First cards still looked usable after the hand phase had ended",
       "The CPU sometimes ended its turn after only locking",

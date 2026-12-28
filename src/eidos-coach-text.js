@@ -28,9 +28,11 @@ export const COACH_TEXT = {
     contacted: ["接触されると、手札を1枚奪われる\n駒は、自分のゲートへ戻される", "手札が無い時は、ゲートへ戻されるだけです"],
     iContacted: ["いい接触だ\n私の駒は、自分のゲートへ戻された", "接触か移動をしたら、その番は終わりに向かいます"],
     invaded: ["ゲート侵攻だ。君の手札の半分をもらった\n相手を自分のゲートに乗せたままにしないことだ", "手札の枚数の半分です。端数は切り捨てます"],
+    invadedNone: ["ゲート侵攻が成功した\n相手を自分のゲートに乗せたままにしないことだ", "手札が1枚以下なら奪われませんが、エターナルカードは渡ります"],
     eternal: ["エターナルカードは、ロックされた状態で届く\nロックしたまま、手札効果も使える", "ほかのカードの効果の対象になりません"],
     oppHand: ["今のは、私の手札効果だ\n使ったカードは、捨て場で確かめられる"],
     oppLocked: ["今のは、ロックエリアに置いたカードの力だ\nファーストとエターナルは、使っても残る", "手札から使ったカードとちがい、捨て場へは行きません"],
+    keep: ["右に出たカードは、番が終わると消える\nゆっくり読みたい時は、しおりの印を押すんだ", "押すと残ります。となりの印では、くわしい説明が読めます"],
     noir: ["私の黒いカードは、無色だ\n置いてあるだけで、色の数には入らない"],
     lostLock: ["ロックも、効果で外れることがある\nファーストとエターナルは、その対象にならない"],
     refill: ["山札が尽きた\n捨て場をそのまま裏返して、山札にする", "混ぜないので、捨てた順に出てきます"],
@@ -62,13 +64,21 @@ export const COACH_TEXT = {
     contacted: ["When someone makes contact, they take one of your cards\nYour piece goes back to your own Gate", "With no cards in hand, you are only sent back"],
     iContacted: ["A fine contact\nMy piece went back to my own Gate", "After a move or contact, your turn comes to its end"],
     invaded: ["A Gate Invasion. I took half of your hand\nDo not leave me standing on your Gate", "Half of your cards, rounded down"],
+    invadedNone: ["My Gate Invasion succeeded\nNever leave an opponent standing on your Gate", "With one card or fewer you lose none, but I still gain an Eternal Card"],
     eternal: ["An Eternal Card arrives already locked\nYou can use its Hand Effect while it is locked", "Other cards' effects cannot target it"],
     oppHand: ["That was my Hand Effect\nYou can check the used card in the discard pile"],
     oppLocked: ["That came from a card in my Lock Area\nFirst and Eternal Cards stay there after use", "Unlike cards used from the hand, they do not go to the discard pile"],
+    keep: ["The card on the right disappears when the turn ends\nPress the bookmark if you want to read it slowly", "It stays until you close it. The button beside it shows full details"],
     noir: ["My black card is colorless\nIt is only placed there and does not count as a color"],
     lostLock: ["Effects can remove locked cards too\nFirst Cards and Eternal Cards cannot be targeted"],
     refill: ["The deck has run out\nThe discard pile is turned over to become the deck", "It is not shuffled, so cards come in the order they were discarded"],
     myLast: ["You need just one more color\nSome cards can interrupt a final lock", "Look for the last color so you can lock it next time"],
     oppLast: ["I will soon have all seven colors\nTurn the game around with contact or an effect"],
   },
+};
+
+// 盤のゲートに付ける名札（エイドスの言葉なので「私」＝エイドス）
+export const GATE_LABEL = {
+  ja: { 自: "君のゲート", 敵: "私のゲート" },
+  en: { 自: "Your Gate", 敵: "My Gate" },
 };

@@ -118,7 +118,6 @@ export function createStoryFilm(置き場, { 種類, 終わった }) {
       文.classList.toggle("is-on", !!行);
       if (行) 文.textContent = 言葉(行[2]);
     }
-    if (短い) もう1つ.classList.toggle("is-on", now > 24.5);
   };
   const 映った = () => {
     if (映った時 || 済んだ) return;
@@ -152,8 +151,22 @@ export function createStoryFilm(置き場, { 種類, 終わった }) {
   映像.addEventListener("error", () => 済ませる("fail"));
   document.addEventListener("visibilitychange", 隠れた);
   for (const n of ["pointerup", "touchend", "click"]) window.addEventListener(n, 音を出す, true);
-  // 短い版は、どこに触れても飛ばせる（始まってすぐの連打では飛ばさない）
-  if (短い) 箱.addEventListener("click", () => { if (映った時 && performance.now() - 映った時 > 1200) 済ませる("skip"); });
+  // 【続き1225・#1125】ボタンは隠しておき、画面に触れる（マウスを動かす）と3.5秒だけ出す。指なら、もう一度触れると隠れる。
+  // 右上の設定の歯車も一緒に隠す（ui-v2.css。#story-film.is-ui を見ている）。
+  let 隠す予約 = 0;
+  const 釦を見せる = (出す) => {
+    clearTimeout(隠す予約);
+    箱.classList.toggle("is-ui", 出す);
+    if (出す) 隠す予約 = setTimeout(() => 釦を見せる(false), 3500);
+  };
+  let 指 = false;
+  箱.addEventListener("pointerdown", (e) => { 指 = e.pointerType !== "mouse"; });
+  箱.addEventListener("click", () => {
+    if (!映った時 || performance.now() - 映った時 < 500) return; // 動画を始めた時のタップは数えない
+    釦を見せる(!(指 && 箱.classList.contains("is-ui")));
+  });
+  箱.addEventListener("focusin", () => 釦を見せる(true));
+  箱.addEventListener("pointermove", (e) => { if (映った時 && e.pointerType === "mouse" && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) 釦を見せる(true); });
 
   return {
     流す() {

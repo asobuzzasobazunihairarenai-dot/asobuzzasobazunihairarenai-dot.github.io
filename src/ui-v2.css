@@ -773,8 +773,11 @@ body.ui-v2.is-phone-device #opening-screen.is-film.is-panel .title-film-logo { l
 #story-film .story-film-line.is-on { opacity: 1; }
 #story-film .story-film-btn { position: absolute; right: 5rem; /* 右端は設定の歯車（いつも手前） */ top: 1.4rem; padding: 0.6rem 1.4rem; border: 1px solid rgba(232, 194, 122, 0.45); border-radius: 0; background: rgba(6, 7, 11, 0.6); color: #ffe9bd; font: inherit; font-size: 1.25rem; letter-spacing: 0.08em; cursor: pointer; }
 #story-film .story-film-btn.is-more { right: auto; left: 1.6rem; }
-#story-film.is-short .story-film-btn.is-more { visibility: hidden; opacity: 0; transition: opacity 0.6s; }
-#story-film.is-short .story-film-btn.is-more.is-on { visibility: visible; opacity: 1; }
+/* 【続き1225・#1125】ボタンと右上の歯車は、画面に触れた時だけ */
+#story-film .story-film-btn { transition: opacity 0.35s; }
+#story-film:not(.is-ui) .story-film-btn { opacity: 0; pointer-events: none; }
+#option-area { transition: opacity 0.35s; }
+body:has(#story-film.is-open:not(.is-ui, .is-leaving)) #option-area:not(#_) { opacity: 0; pointer-events: none; }
 #story-film .story-film-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.4rem; letter-spacing: 0.1em; opacity: 0; }
 #story-film.is-waiting .story-film-wait { opacity: 0.85; transition: opacity 0.4s 0.4s; }
 body.is-phone-device #story-film .story-film-line { font-size: 3.1rem; bottom: 4%; max-width: 96%; padding-inline: 1.6em; letter-spacing: 0.03em; }

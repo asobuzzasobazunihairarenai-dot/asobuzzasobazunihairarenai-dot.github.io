@@ -1405,7 +1405,7 @@ function scheduleEnterPhaseRetry() {
     enterPhaseRetryTimer = null;
     const next = pendingEnterPhase;
     if (!next) return;
-    if (phaseDisplayBusy() && Date.now() - enterPhaseDeferStartedAt < enterPhaseDeferMaxMs()) {
+    if (setupRevealActive || (phaseDisplayBusy() && Date.now() - enterPhaseDeferStartedAt < enterPhaseDeferMaxMs())) {
       scheduleEnterPhaseRetry();
       return;
     }
@@ -1415,7 +1415,8 @@ function scheduleEnterPhaseRetry() {
 }
 
 function enterPhase(phase, player) {
-  if (phaseDisplayBusy() && (!enterPhaseDeferStartedAt || Date.now() - enterPhaseDeferStartedAt < enterPhaseDeferMaxMs())) {
+  // 【続き1225・#1127】説明を読んでいる間（setupRevealActive）は、上限なしで待つ。外すのは必ず説明の側。
+  if (setupRevealActive || (phaseDisplayBusy() && (!enterPhaseDeferStartedAt || Date.now() - enterPhaseDeferStartedAt < enterPhaseDeferMaxMs()))) {
     if (!enterPhaseDeferStartedAt) enterPhaseDeferStartedAt = Date.now();
     pendingEnterPhase = { phase, player };
     scheduleEnterPhaseRetry();
@@ -1873,6 +1874,7 @@ export function reconcilePhaseAutomation() {
   // 何も起きないターンが猛スピードで流れる（ユーザー報告「プレゼントに到達した後とか、
   // CPUの処理をゆっくりに設定しているのにすごく早く感じる」＝プレゼントは全員がドローするので
   // お知らせが並び、その間ずっとこの早期returnに入っていた）。
+  if (setupRevealActive) return; // 【続き1225】説明の間はフェイズを進めない。解けた時に、ここへ呼び直される
   if (isBoardAnimationPlaying() || isNoticeQueueBusy()) {
     const waitedSoFar = reconcileDeferStartedAt ? Date.now() - reconcileDeferStartedAt : 0;
     if (waitedSoFar < RECONCILE_DEFER_MAX_MS) {

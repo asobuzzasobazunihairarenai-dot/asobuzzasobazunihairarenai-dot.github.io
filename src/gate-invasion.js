@@ -64,7 +64,8 @@ let cpuAutoAdvanceChecker = null; // (seat) => boolean
 export function registerGateInvasionCpuChecker(fn) {
   cpuAutoAdvanceChecker = fn;
 }
-const CPU_BONUS_MODAL_MS = 1000; // CPUが告知モーダルを読ませてから自動で閉じるまでの間
+// CPUが告知を自動で閉じるまでの間。【続き1225・#1131】1秒では長い文が読めなかった ⇒ 文の長さに合わせる（押せばすぐ進む）。
+const cpuModalMs = (text) => Math.min(5000, Math.max(1600, 1000 + [...text].reduce((n, c) => n + (c > "\u2fff" ? 65 : 32), 0)));
 
 function showBonusStepModal(text, onOk, attacker) {
   const backdrop = document.createElement("div");
@@ -107,7 +108,7 @@ function showBonusStepModal(text, onOk, attacker) {
   document.body.appendChild(modal);
   // 攻撃側がCPUなら、少し読ませてから自動でOKを押して進める（人間が観戦できる程度の間は残す）。
   if (attacker && cpuAutoAdvanceChecker?.(attacker)) {
-    setTimeout(() => { if (!done) proceed(); }, CPU_BONUS_MODAL_MS);
+    setTimeout(() => { if (!done) proceed(); }, cpuModalMs(text));
   }
 }
 
@@ -332,6 +333,10 @@ function runBonusFor(attacker, defender, done) {
 // （isGateInvasionQueueActive()はオンラインのモーダルキュー専用）ため、この専用フラグを
 // main.jsのcomputeShouldEmphasize()に組み込み、侵攻フロー中は自動ターン終了を抑止する。
 let localGateInvasionActive = false;
+let afterInvasion = null; // async () => void。侵攻が全部終わり、番が変わる前に待つ物（eidos-coach.js）
+export function registerAfterInvasion(fn) {
+  afterInvasion = fn;
+}
 export function isLocalGateInvasionActive() {
   return localGateInvasionActive;
 }
@@ -365,7 +370,10 @@ export function runGateInvasionsIfNeeded(done) {
   // 呼ぶと二重にターンが進んで相手の手札を全部奪う・エターナルを複数回獲得してしまう。
   if (localGateInvasionActive) return;
   localGateInvasionActive = true;
-  const finish = () => {
+  let 起きた = false;
+  const finish = async () => {
+    // エイドス戦の説明は、番が変わる前にここで出す（待つ間も「侵攻の途中」のまま＝二重に終わらない）。
+    try { if (起きた) await afterInvasion?.(); } catch (err) { console.error("afterInvasion failed", err); }
     localGateInvasionActive = false;
     done();
   };
@@ -380,6 +388,7 @@ export function runGateInvasionsIfNeeded(done) {
       processNext(index + 1);
       return;
     }
+    起きた = true;
     runBonusFor(attacker, defender, () => processNext(index + 1));
   }
   processNext(0);

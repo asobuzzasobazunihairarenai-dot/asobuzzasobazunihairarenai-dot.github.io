@@ -35417,6 +35417,8 @@ body #final-lock-approval-banner .final-lock-approval-title { color: #f0d699; }
 body:has(.so7-gate-notice) .hand-pickup-toast.is-flash { top: 22%; }
 /* 【続き1178】閉じる時は中身が先に空になるので、消えていく間に空の細い帯だけが見えていた。すぐ消す。 */
 body :is(#final-lock-approval-banner, #contact-approval-modal):not(.is-visible) { transition: none; }
+/* 【続き1225】カードの詳細を開いている間は、到達の拡大カード（キープした物も）を引っ込める。詳細の絵と文に重なっていた。 */
+body:has(#card-note-modal) .card-arrival-modal { visibility: hidden; }
 /* 【続き1220】透明なまま置いてあるだけで、画面1枚ぶんの絵のメモリを持っていた（続き1190 と同じ形）。 */
 body #contact-approval-modal:not(.is-visible) { visibility: hidden; }
 

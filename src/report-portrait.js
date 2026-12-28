@@ -75,7 +75,10 @@ export function 打つ画面を付ける(modal, textarea) {
     const 短辺 = Math.min(screen.width, screen.height);
     const 横長 = window.innerWidth > 短辺 * 1.05;
     const 高さ = 横長 ? 短辺 : Math.max(screen.width, screen.height);
-    const 縮んだ = vv.height < 高さ * 0.7; // キーボードが出た
+    // 🔴【#1126・続き1225】iPhone は、最初にキーボードを出した時だけ「見えている高さ＝0」と答える（報告の記録で確認）。
+    //   そのまま使うと入力欄の高さが0になり、打った字が見えない。⇒ 小さすぎる値は信じず、端末の大きさから見積もる。
+    const 高さが分かる = vv.height > 100;
+    const 縮んだ = !高さが分かる || vv.height < 高さ * 0.7; // キーボードが出た
     const 出ている = 縮んだ || Date.now() - 始めた時 < 1200; // 出てくる前から、上へ置いておく
     modal.classList.toggle("is-typing", 出ている);
     document.body.classList.toggle("so7-report-typing", 出ている);
@@ -89,7 +92,7 @@ export function 打つ画面を付ける(modal, textarea) {
     const 動いた = Math.max(0, 元の上 - b.top);
     const 押し上げ = Math.abs(動いた - vv.offsetTop) < 4 ? vv.offsetTop : 動いた + vv.offsetTop;
     // 横向きは、帯まで含めると画面の約43%しか残らない（添付の絵を測った）。縦は帯のぶんだけ空ける。
-    let 使える = 縮んだ ? vv.height : 高さ * 0.5;
+    let 使える = 縮んだ && 高さが分かる ? vv.height : 高さ * 0.5;
     if (帯) 使える = 横長 ? Math.min(使える, 高さ * 0.43) : 使える - 52;
     if (縮んだ && !記録した && Date.now() - 始めた時 > 1200) {
       記録した = true; // 台では iPhone のキーボードを出せない。次の報告に実物の値を残す
@@ -97,7 +100,7 @@ export function 打つ画面を付ける(modal, textarea) {
     }
     modal.style.left = (vv.offsetLeft + 余白 - b.left) / 倍 + "px";
     modal.style.top = (押し上げ + 余白 - 元の上) / 倍 + "px";
-    modal.style.width = (vv.width - 余白 * 2) / 倍 + "px";
+    modal.style.width = ((vv.width > 100 ? vv.width : window.innerWidth) - 余白 * 2) / 倍 + "px";
     modal.style.height = modal.style.maxHeight = (使える - 余白 * 2) / 倍 + "px";
     modal.style.transform = "none";
   };

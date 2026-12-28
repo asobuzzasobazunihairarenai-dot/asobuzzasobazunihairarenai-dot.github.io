@@ -119,6 +119,7 @@ import {
   registerContractBrandHandler,
   registerMyDeckDrawAnnouncer,
   setSetupRevealActive,
+  isSetupRevealActive,
   canDrawFromMyDeck,
   hasPlacedNewLockThisPhase,
   computePhaseMoveCandidates,
@@ -24349,6 +24350,14 @@ function fireAutoEndTurn() {
   // shouldEmphasizeが再評価されず、古い「安全」判定のまま1.5秒後に発火していた。
   // 発火時点で必ずcomputeShouldEmphasize()を呼び直してから撃つ。
   if (!computeShouldEmphasize()) return;
+  // 【続き1225・#1127】エイドス戦の説明を待っている間・読んでいる間は、番を終えない（上限なし。外すのは説明の側）。
+  if (isSetupRevealActive()) {
+    autoEndTurnTimer ??= setTimeout(() => {
+      autoEndTurnTimer = null;
+      fireAutoEndTurn();
+    }, 200);
+    return;
+  }
   // 【#267】中央にお知らせが出ている／盤面の演出が流れている間はターンを終えない。
   // ユーザー報告「CPUの処理をゆっくりに設定しているのにすごく早く感じるときがある」。
   // #266 で決めた「画面の中央は一度に1つだけ・中央がふさがっている間はゲームを進めない」

@@ -333,6 +333,11 @@ export function isNoticeQueueBusy() {
   return noticePending > 0 || Date.now() < noticeFreeAt;
 }
 
+// いま実際に出ているか（順番待ちは数えない。マス選びの案内が出ている間、お知らせはその後ろで待っている）。
+export function isNoticeShowing() {
+  return Date.now() < noticeFreeAt;
+}
+
 // 対局のリセット・勝利演出などで、溜まっている順番待ちを無かったことにする。
 export function resetNoticeQueue() {
   noticeChain = Promise.resolve();
