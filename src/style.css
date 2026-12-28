@@ -14889,7 +14889,7 @@ body.victory-celebration-active #option-area {
 /* 【#1113/#1118・続き1220】白が覆った後は、下の盤を描かせない（札100枚ぶんの層が、結果の画面の間ずっと残っていた）。 */
 body:is(.vic-board-hidden, .match-intro-covering) :is(#scene, #scene *, #scene-vignette, #piece-pet-layer, #board-3d-canvas) { visibility: hidden !important; }
 /* 指の端末では、暗い幕の間、隅の陰りとペットの層も休ませる（どちらも画面1枚ぶん）。 */
-body.is-touch-device:is(.victory-celebration-active, .match-intro-active) :is(#scene-vignette, #piece-pet-layer) { visibility: hidden; }
+body.is-touch-device:is(.victory-celebration-active, .match-intro-active) :is(#scene-vignette, #piece-pet-layer), body.victory-celebration-active #piece-pet-layer { visibility: hidden; }
 
 /* GATHER: 光の帯・霧を描くキャンバス（位置に依らない大量描画はここ） */
 #victory-celebration .vic-canvas {
@@ -35632,3 +35632,37 @@ body:not(.opening-screen-active) :is(#so7-notice-modal, #so7-confirm-modal) .mod
 @keyframes mf-shine { to { transform: translateX(110%); } }
 @keyframes mf-pillar { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { #match-film, #match-film * { animation: none !important; } #match-film .mf-shine { display: none; } }
+
+/* ==== 続き1222: 勝利演出の後半（荒野の祭壇 → 光の中の勝者）。絵は victory-film.js の canvas、ここは人と文字 ==== */
+#victory-celebration .vf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#victory-celebration.is-film { background: #04050b; }
+#victory-celebration.is-film :is(.vic-veil, .vic-slots, .vic-canvas, .vic-cubes, .vic-flash, .vic-silhouettes) { display: none; }
+#victory-celebration.is-film .vic-text.is-stage { display: block; opacity: 1; transform: none; transition: none; color: #fff6e0; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; text-shadow: none; }
+#victory-celebration .vf-figure { position: absolute; left: 50%; bottom: 15%; height: 83%; aspect-ratio: 1; transform: translateX(-50%); transform-origin: 50% 60%; animation: vf-figure 1.5s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
+#victory-celebration .vf-figure img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; filter: none; }
+#victory-celebration .vf-figure:not(.is-round) img { -webkit-mask-image: linear-gradient(0deg, transparent 1%, #000 26%); mask-image: linear-gradient(0deg, transparent 1%, #000 26%); }
+#victory-celebration .vf-figure.is-round { top: 16%; bottom: auto; height: 46%; display: flex; align-items: center; justify-content: center; font-size: calc(var(--vf-h, 720px) * 0.3); line-height: 1; }
+#victory-celebration .vf-figure.is-round img { object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 0.25rem #fff3d6, 0 0 3rem rgba(255, 240, 205, 0.8); }
+@keyframes vf-figure {
+  0% { opacity: 0; transform: translateX(-50%) scale(1.22); filter: brightness(6) saturate(0); }
+  25% { opacity: 1; filter: brightness(3.4) saturate(0.2); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); filter: brightness(1) saturate(1); }
+}
+#victory-celebration .vf-words { position: absolute; left: 0; right: 0; bottom: 0; padding: calc(70 * var(--vf-u, 1px)) 0 2.6%; text-align: center; background: linear-gradient(0deg, rgba(5, 6, 13, 1) 0%, rgba(5, 6, 13, 0.94) 48%, rgba(5, 6, 13, 0) 100%); animation: vf-words 0.9s 0.35s ease-out both; }
+@keyframes vf-words { from { opacity: 0; } }
+#victory-celebration .vf-lead { font-size: calc(27 * var(--vf-u, 1px)); font-weight: 600; letter-spacing: 0.62em; text-indent: 0.62em; color: #ffe9bd; }
+#victory-celebration .vf-title { font-size: calc(118 * var(--vf-u, 1px)); font-weight: 800; line-height: 1.04; letter-spacing: 0.1em; text-indent: 0.1em; white-space: nowrap; filter: drop-shadow(0 0 0.9rem rgba(255, 214, 140, 0.55)); }
+#victory-celebration .vf-title span { display: inline-block; text-indent: 0; background: linear-gradient(178deg, #ffffff 18%, #ffe9b0 44%, #c98f35 56%, #fff3cf 70%, #d9a24a 92%); -webkit-background-clip: text; background-clip: text; color: transparent; animation: vf-letter 0.62s calc(0.42s + var(--i) * 0.055s) cubic-bezier(0.12, 0.9, 0.2, 1) both; }
+@keyframes vf-letter { from { opacity: 0; transform: translateY(0.12em) scale(2.1); } }
+#victory-celebration .vf-name { display: inline-flex; align-items: center; gap: 1.1em; max-width: 90%; margin-top: 0.3em; font-size: calc(34 * var(--vf-u, 1px)); font-weight: 700; letter-spacing: 0.08em; animation: vf-words 0.7s 0.95s ease-out both; }
+#victory-celebration .vf-name::before, #victory-celebration .vf-name::after { content: ""; flex: none; width: 5.5em; height: 1px; background: linear-gradient(90deg, transparent, #ffe0a0); }
+#victory-celebration .vf-name::after { transform: scaleX(-1); }
+/* 勝者の場面の上では、窓を出さずに案内だけ（victory.js の overFilm） */
+body #victory-modal.is-over-film:not(#a#b#c#d#e#f#g#h) { inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; transform: none !important; border: 0 !important; background: none !important; box-shadow: none !important; filter: none; backdrop-filter: none !important; animation: none !important; pointer-events: none; }
+body #victory-modal.is-over-film:not(#a#b#c#d#e#f#g#h)::before, body #victory-modal.is-over-film:not(#a#b#c#d#e#f#g#h)::after { display: none; }
+body .so7-modal-backdrop.is-over-film:not(#a#b#c#d#e#f#g#h) { background: none !important; backdrop-filter: none !important; }
+#victory-modal.is-over-film > :not(.victory-modal-next, .victory-modal-close) { display: none; }
+#victory-modal.is-over-film .victory-modal-close { pointer-events: auto; }
+#victory-modal .victory-modal-next { position: absolute; right: 2.4rem; bottom: 1.6rem; font-size: 1.35rem; letter-spacing: 0.08em; color: #fff3d6; animation: vf-next 2.4s 0.7s ease-in-out infinite both; }
+body.is-phone-device #victory-modal .victory-modal-next { font-size: 2rem; }
+@keyframes vf-next { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }

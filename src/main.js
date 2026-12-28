@@ -232,6 +232,8 @@ import { enqueueGateInvasionSteps, isGateInvasionQueueActive, registerOnGateInva
 import { checkForVictory, wouldCompleteLockWithNewIndex, getLockedCount, resetVictoryTracking, hasAnyoneWon, isColorSlotStillFilled } from "./victory.js";
 // 【2026-10-29・ユーザー案】勝利演出の脈動の間だけキューブへ寄る。寄せる計算は下の
 // focusCameraOnElement（画角・手動ズーム・2D表示と合流する所）にしか無いので、登録で渡す。
+import { preloadVictoryFilm } from "./victory-film.js";
+import { isUiV2 } from "./ui-v2.js";
 import { registerVictoryCameraFocus, syncVictoryCubeToCamera, isVictoryCelebrationRunning } from "./victory-celebration.js";
 // 【続き1085】カード以外の行動の実況（短い一行を画面の上の方に1.8秒）。
 import { showActionTicker } from "./action-ticker.js";
@@ -19319,6 +19321,7 @@ function playReachScene(seat) {
     const rect = findLocationElement(document.getElementById("game-table"), { zone: "lock", side, index: 空き })?.getBoundingClientRect();
     if (!rect || spots().length === 0) return false;
     const strong = !リーチを見せた席.has(seat);
+    if (isUiV2()) void preloadVictoryFilm(); // 勝利の場面の景色を、先に読んでおく（続き1222）
     if (!playReachGather({ spots, colors: 並び.map((i) => impactColors(COLORS[i])[0]), squash: impactSquash(rect), strong })) return false;
     リーチを見せた席.add(seat);
     playReachRise({ burstMs: strong ? REACH_BURST_MS : 260, strong });

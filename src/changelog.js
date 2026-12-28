@@ -56,14 +56,16 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-28",
-    summary: ["効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました"],
-    summaryEn: ["Many of the sound effects have been remade", "The news page now shows which items you have not read"],
-    kinds: ["look", "play"],
+    summary: ["勝利の演出が、大きく変わりました", "効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました"],
+    summaryEn: ["The victory scene has been remade", "Many of the sound effects have been remade", "The news page now shows which items you have not read"],
+    kinds: ["look", "look", "play"],
     items: [
+      "7色がそろうと、盤から荒野の祭壇へ場面が移ります。ロックした7枚が光になって勝者のキューブへ吸い込まれ、最後に光の中から、勝者の姿が大きく現れます。勝者の姿は、画面に触れるまでゆっくり見られます。",
       "勝利の場面、ゲート侵攻、ロックの鎖、「あと1色」、覚醒、対戦の始まり、防いだ時、割り込み、残り時間が少ない時の鼓動などの音を作り直しました。勝利の場面は、7色がそろう瞬間へ向けて音がひと続きで高まります。セヴルをもらった時には、コインの音が鳴ります。",
       "お知らせのページで、まだ開いていないものに1つずつ「NEW」が付きます。開いて読むと消えます。左の列の「すべて既読にする」を押すと、まとめて消せます。",
     ],
     itemsEn: [
+      "When all seven colors come together, the scene moves from the board to an altar in the wasteland. The seven locked cards turn into light and are drawn into the winner's cube, and then the winner appears, large, out of the light. The winner stays on screen until you tap.",
       "New sounds for the victory scene, gate invasions, lock chains, \"one color to go\", awakenings, the start of a match, blocks, interruptions, the heartbeat when time is running out and more. In the victory scene, the sound now builds in one sweep toward the moment all seven colors come together. Receiving Sevre now plays a coin sound.",
       "On the news page, each item you have not opened yet now has a NEW mark. Opening the item removes it. Press \"Mark all as read\" in the left column to clear them all at once.",
     ],

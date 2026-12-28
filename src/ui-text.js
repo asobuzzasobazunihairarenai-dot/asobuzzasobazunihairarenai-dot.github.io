@@ -2932,6 +2932,7 @@ const UI = {
     "game.connection.back": "通信がつながりました",
     "game.victory.title": "{name} の勝利！",
     "game.victory.sub": "7色すべてのカードをロックエリアに揃えました",
+    "game.victory.next": "画面に触れて次へ",
     // 中央フラッシュ（獲得・ドロー・ロック・捨て・ゲート侵攻）
     "game.toast.hiddenGain": "{name}が非公開のカードを{n}枚手札に加えました",
     "game.toast.gained": "{name}が獲得",
@@ -5821,6 +5822,7 @@ const UI = {
     "game.connection.back": "Reconnected",
     "game.victory.title": "{name} wins!",
     "game.victory.sub": "All seven colors are locked in their Lock Area",
+    "game.victory.next": "Tap to continue",
     "game.toast.hiddenGain": "{name} added {n} hidden card(s) to hand",
     "game.toast.gained": "{name} gained",
     "game.toast.hiddenNote": "+{n} hidden card(s)",

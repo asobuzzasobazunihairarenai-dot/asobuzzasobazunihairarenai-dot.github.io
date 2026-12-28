@@ -257,6 +257,8 @@ function tick(now) {
   //   ⇒ 盤面はオープニングに完全に隠れているので、その間は1回も測らない。
   //   ⚠ クラスで見る（軽い）。オープニングは閉じるまで必ず付いている（続き852）。
   if (document.body.classList.contains("opening-screen-active")) return;
+  // 【続き1222】勝利の演出の間と、覆われて盤が見えない間も休む（測るたびにレイアウトをやり直させ、演出がカクついていた）
+  if (document.body.matches(".victory-celebration-active, .vic-board-hidden, .match-intro-covering")) return;
   // ユーザー報告2026-08-17「2D表示だとペットが消える／たまに現れる」＋提案「2D時はジャンプ無しに
   // して駒の足元に落ち着かせては」。2D表示(body.diagnostic-flatten-3d)では盤面が平面化され、
   // ジャンプ/一周/歩き回りでペットがオーバーレイ(#piece-pet-layer, overflow:hidden)の外へ

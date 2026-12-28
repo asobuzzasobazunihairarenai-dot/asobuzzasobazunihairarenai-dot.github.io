@@ -210,7 +210,8 @@ export function forceCloseVictoryModal() {
   dismissCurrentVictoryModal?.();
 }
 
-function showVictoryModal(player, onClose, { subtitleKey = "game.victory.sub" } = {}) {
+// overFilm: 新しい勝利の場面（続き1222）がもう勝者を大きく見せている時。窓で隠さず、触れば次へ進む案内だけにする。
+function showVictoryModal(player, onClose, { subtitleKey = "game.victory.sub", overFilm = false } = {}) {
   playVictoryBgm();
   const modal = document.createElement("div");
   modal.id = "victory-modal";
@@ -230,7 +231,12 @@ function showVictoryModal(player, onClose, { subtitleKey = "game.victory.sub" } 
     onClose?.();
   };
   dismissCurrentVictoryModal = remove;
-  const backdrop = createBackdrop(close, { dim: true, zIndex: 10500 });
+  const 開いた時刻 = Date.now(); // 演出を飛ばすための連打で、勝者の姿まで閉じないように
+  const backdrop = createBackdrop(() => { if (!overFilm || Date.now() - 開いた時刻 > 700) close(); }, { dim: true, zIndex: 10500 });
+  if (overFilm) {
+    modal.className = "is-over-film";
+    backdrop.classList.add("is-over-film");
+  }
 
   // ユーザー要望「勝利モーダルにはアバターも大きく表示させてください」。
   // 手前(front)向きの、その時点の実際のアバター（覚醒/激昂版への差し替えは含まない、
@@ -259,6 +265,12 @@ function showVictoryModal(player, onClose, { subtitleKey = "game.victory.sub" } 
   modal.appendChild(trophy);
   modal.appendChild(title);
   modal.appendChild(subtitle);
+  if (overFilm) {
+    const next = document.createElement("div");
+    next.className = "victory-modal-next";
+    next.textContent = t("game.victory.next");
+    modal.appendChild(next);
+  }
 
   document.body.appendChild(backdrop);
   document.body.appendChild(modal);
@@ -601,7 +613,7 @@ export function concludeMatchWithWinner(player, { reason = "seven" } = {}) {
     //   ⚠ 出せなかった時は、**勝った理由だけでも**伝えてから進む（黙って終わらせない＝#729 の家族）。
     let 出せた = false;
     try {
-      showVictoryModal(player, 結果へ進む, { subtitleKey });
+      showVictoryModal(player, 結果へ進む, { subtitleKey, overFilm: !!celebration?.film });
       出せた = !!document.getElementById("victory-modal");
     } catch (err) {
       console.error("showVictoryModal failed", err);

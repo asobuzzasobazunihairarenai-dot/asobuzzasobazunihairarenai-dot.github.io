@@ -25,6 +25,9 @@
 
 import { COLORS, SEAT_TO_SIDE } from "./board-layout.js";
 import { playSound, stopGameBgm, playVictoryChime, playVictoryChimeChord, getVictoryChimeStyle, playSceneSound, playVictoryImpact, playPulseThump, playLockSnap, playPillarRise, playStoneHush } from "./sound.js";
+import { createVictoryFilm } from "./victory-film.js"; // 後半の荒野の場面（続き1222）
+import { isUiV2 } from "./ui-v2.js";
+import { getSkinImagePath } from "./piece-skins.js";
 import { createSevenPillars, playPetrify } from "./climax-fx.js"; // 7本の柱・石になる駒（続き1185）
 import { getSelfSeat, isSpectatingGame } from "./online.js";
 // 演出中は対局中のお知らせ（獲得/ロック/効果の理由など）を出さない（ユーザー報告2026-09-02）。
@@ -65,7 +68,7 @@ import { cinematicAllows, cameraHome, isCinematicCameraHome } from "./cinematic-
 import { buildCardBox } from "./card-face-display.js";
 import { getCardImagePath } from "./cards-data.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
-import { applyAvatarContent } from "./avatar-render.js";
+import { applyAvatarContent, getAvatarVariant, getEnragedVariant } from "./avatar-render.js";
 import { t } from "./ui-text.js";
 import { logAction } from "./action-log.js";
 // 【続き643】全画面 canvas（約23MB）を張った瞬間を墜落の控えに残す。葉モジュールなので循環しない。
@@ -235,6 +238,7 @@ export function setVictoryStageListener(fn) {
 }
 
 // 演出を再生し、勝利表示まで終わったら解決する Promise を返す。
+// 返り値の film: true なら、勝者の姿と名前まで大きく出し終えている（重ねて窓を出さなくてよい）。
 // opts.keepWhite: true なら白い幕を残したまま解決する（リザルトへ地続きで渡すため）。
 //   → 呼び出し側は返り値の dismiss() を、リザルトの表示が終わってから呼ぶ。
 // 例外が起きても必ず解決する（演出のせいでリザルトへ進めないことがあってはならない）。
@@ -276,6 +280,9 @@ export async function playVictoryCelebration(player, opts = {}) {
   let cameraZoomed = false;
   let pillars = null;
   let 石の駒 = null;
+  // 【続き1222】後半を荒野の場面で見せる。用意できない時・控えめの設定・?ui=0 は null のままで、今までの演出になる
+  let film = null;
+  let 用意 = null;
   const ringTimers = [];
   // 【#349「CPUの勝利演出がだいぶはしょられてるように見えた」の切り分け用】手元（iPhone相当の
   // 画面・PC、CPUの勝ち／自分の勝ち）では全段が同じ長さで出て再現しなかった。短く見える原因の候補は
@@ -334,6 +341,7 @@ export async function playVictoryCelebration(player, opts = {}) {
     try { stopGameBgm(ms(BASE.hush)); } catch (e) {}
     root.classList.add("is-hushed");
     if (!light) 石の駒 = turnSelfPieceToStone(root, player);
+    if (!light && isUiV2()) 用意 = prepareFilm(root, player, s).catch((err) => { console.warn("荒野の場面を用意できなかった", err); return null; });
     // 🔴🔴【続き1084・ユーザー要望】**7色が灯る前にカメラを引く。**
     //   7色目のロックは「最後の1色」の見せ場で finalZoom（既定 1.85）まで寄っている。
     //   戻すのは `scheduleCameraHome`（最大 finalHoldMs ＝既定1.8秒後）の**予約**なので、
@@ -385,17 +393,29 @@ export async function playVictoryCelebration(player, opts = {}) {
     if (getVictoryChimeStyle() === "legacy") playSound("arrivalEffect");
     else playVictoryChimeChord();
     await step(ms(BASE.colorAllFlare));
+    film = 用意 ? await Promise.race([用意, wait(400).then(() => null)]) : null;
 
     // --- （任意）ロックした7枚が中央に扇状に並ぶ ----------------------------------
     if (s.fan && !light) {
-      cards = spawnLockedCards(root, player, liveSlots(), { x: viewW() / 2, y: viewH() * 0.42 });
+      cards = spawnLockedCards(root, player, liveSlots(), { x: viewW() / 2, y: viewH() * 0.42 }, film?.spots, film?.boxes);
+      if (film) { // 7本の柱の光を抜けて、荒野の祭壇へ
+        film.enter();
+        stopFlareTrack?.();
+        stopFlareTrack = null;
+        root.classList.add("is-film");
+        pillars?.stop();
+        pillars = null;
+        石の駒?.stop();
+        document.body.classList.add("vic-board-hidden"); // 画面を覆ったので、下の盤は休ませる
+        suspendBoard3dForCelebration();
+      }
       if (cards.length) {
         playSound("victoryFan"); // 【2026-10-31】それまでは「カードを抜く音」の流用だった
         requestAnimationFrame(() => cards.forEach((c) => c.classList.add("is-flying")));
         // 色はカードへ移ったので、ロックエリアの光は残さず落とす（ユーザー報告2026-08-31）。
         flares.forEach((el) => el.firstChild?.classList.add("is-drained"));
         setTimeout(() => { stopFlareTrack?.(); stopFlareTrack = null; }, 700);
-        await step(ms(BASE.fan));
+        await step(ms(BASE.fan * (film ? 1.5 : 1)));
         await step(ms(BASE.fanHold));
       }
     }
@@ -404,7 +424,9 @@ export async function playVictoryCelebration(player, opts = {}) {
     stage("GATHER");
     playSceneSound("gatherIn", { delayMs: ms(BASE.gather / s.gatherSpeed) - 50 }); // 【2026-10-31】それまでは「カードを抜く音」の流用（扇と同じ音）だった
     石の駒?.fade();
-    if (pillars) {
+    if (film) {
+      film.gather(ms(BASE.gather / s.gatherSpeed));
+    } else if (pillars) {
       pillars.gather(ms(BASE.gather / s.gatherSpeed));
     } else if (!light) {
       // 柱を出せなかった時の控え。帯の出どころ: カードが浮いているならカードの位置から、そうでなければスロットから。
@@ -413,11 +435,11 @@ export async function playVictoryCelebration(player, opts = {}) {
         : liveSlots().map((el) => centerOf(el));
       stopCanvas = runGatherCanvas(root, origins, cube, s, ms(BASE.gather / s.gatherSpeed));
     }
-    ghost = spawnGhostCube(root.querySelector(".vic-cubes"), piece, cube, cubeSize, player);
+    if (!film) ghost = spawnGhostCube(root.querySelector(".vic-cubes"), piece, cube, cubeSize, player);
     ghost?.classList.add("is-charging");
     // 【2026-10-29】吸った色がキューブに溜まっていくのを見せる（ユーザー案⑤）。
     // 盤面と同じ傾きで寝かせた環を置き、帯が着くのに合わせて1色ずつ灯す。
-    if (s.cubeRing > 0 && !light) {
+    if (s.cubeRing > 0 && !light && !film) {
       cubeRing = spawnCubeRing(root.querySelector(".vic-cubes"), cubeNow(), cubeSize, s.cubeRing);
       const perColor = Math.max(40, ms(BASE.gather / s.gatherSpeed) / COLORS.length);
       for (let i = 0; i < COLORS.length; i++) {
@@ -427,7 +449,7 @@ export async function playVictoryCelebration(player, opts = {}) {
       }
     }
     // 宙に浮いたカードは、その場で縮むのではなく**キューブへ飛び込んで**消える。
-    absorbCardsIntoCube(cards, cube);
+    absorbCardsIntoCube(cards, film ? film.cube : cube);
     await step(ms(BASE.gather / s.gatherSpeed));
     cards.forEach((c) => c.remove());
     cards = [];
@@ -458,7 +480,7 @@ export async function playVictoryCelebration(player, opts = {}) {
     //   ・動きを減らす設定（light）でも寄せない。
     //   ・戻すのは FLASH の白が画面を覆ってから（下）。寄ったままにすると、この演出が
     //     リザルトの背景として数分間残る間ずっと盤面が歪む。
-    if (s.pulseZoom > 1.01 && !light && piece && focusCameraHelper && cinematicAllows("highlight")) {
+    if (s.pulseZoom > 1.01 && !light && !film && piece && focusCameraHelper && cinematicAllows("highlight")) {
       cameraZoomed = true;
       stopCubeTrack = trackCubeLayers(() => ghost, () => cubeRing, () => cubeCracks, piece, player);
       try {
@@ -469,9 +491,10 @@ export async function playVictoryCelebration(player, opts = {}) {
     }
     for (let i = 0; i < s.pulseCount; i++) {
       const power = ((i + 1) / s.pulseCount) * s.pulsePower;
-      pulseOnce(root, ghost, power, s.shake, ms(BASE.pulse));
+      if (film) film.pulse((i + 1) / s.pulseCount);
+      else pulseOnce(root, ghost, power, s.shake, ms(BASE.pulse));
       // 【#385】脈動のたびに七色の衝撃波。--vic-rings が 0 なら出さない。
-      if (s.rings > 0) spawnPulseRing(root, cubeNow(), power * s.rings, i, ms(BASE.pulse));
+      if (s.rings > 0 && !film) spawnPulseRing(root, cubeNow(), power * s.rings, i, ms(BASE.pulse));
       // 【2026-10-29・ユーザー案⑦】溜まった環が脈動のたびに満ちて光る（3回とも同じ動きの
       // 繰り返しに見えないように、回を追うごとに強くする）。
       if (cubeRing) {
@@ -483,7 +506,7 @@ export async function playVictoryCelebration(player, opts = {}) {
         cubeRing.classList.add("is-beat");
       }
       // 【2026-10-29・ユーザー案⑧】最後の脈動で表面に光のひびが走る＝次の破裂の予告。
-      if (s.cracks > 0 && !light && i === s.pulseCount - 1 && !cubeCracks) {
+      if (s.cracks > 0 && !light && !film && i === s.pulseCount - 1 && !cubeCracks) {
         cubeCracks = spawnCubeCracks(root.querySelector(".vic-cubes"), cubeNow(), cubeSize, s.cracks, ms(BASE.pulse));
       }
       // 【2026-10-31】それまでは「駒を置く音」＋合成の「ドクン」だった（ユーザー報告
@@ -507,13 +530,14 @@ export async function playVictoryCelebration(player, opts = {}) {
     root.style.setProperty("--vic-flash-y", `${burst.y}px`);
     root.style.setProperty("--vic-flash-ms", `${ms(BASE.flash / s.flashSpeed)}ms`);
     root.style.setProperty("--vic-white-alpha", String(s.white));
-    root.classList.add("is-flash");
+    if (film) film.burst(ms(BASE.flash / s.flashSpeed));
+    else root.classList.add("is-flash");
     if (stopCanvas) { stopCanvas(); stopCanvas = null; }
     pillars?.stop();
     石の駒?.stop();
     // 【2026-10-29・ユーザー案⑪】白い光の中に、揃えた7枚のシルエットが一瞬だけ浮く。
     // 「どう勝ったか」が残るディテール。白地の上なので、暗い影として置くだけで見える。
-    if (s.silhouettes > 0 && !light) spawnFlashSilhouettes(root, player, s);
+    if (s.silhouettes > 0 && !light && !film) spawnFlashSilhouettes(root, player, s);
     // 環とひびは白に隠れるので、ここで片付ける（この演出はリザルトの背景として数分間残るため、
     // 見えないものを置いたままにしない）。
     cubeRing?.remove(); cubeRing = null;
@@ -546,10 +570,14 @@ export async function playVictoryCelebration(player, opts = {}) {
     // --- VICTORY: 白を保ったまま勝利表示 ------------------------------------------
     stage("VICTORY");
     playSound("victoryTitle"); // 【2026-10-31】ここは今まで無音だった
-    buildVictoryText(root, player, s);
+    if (film) {
+      film.reveal();
+      buildWinnerStage(root, player);
+    } else buildVictoryText(root, player, s);
     requestAnimationFrame(() => root.classList.add("is-victory"));
     await step(ms(BASE.victoryIn));
-    await step(ms(BASE.victoryHold * s.hold));
+    await step(ms(BASE.victoryHold * s.hold * (film ? 1.6 : 1)));
+    film?.settle();
 
     // 【重さ対策・2026-09-06】ここから先、この演出は「勝利モーダル→通貨→順位→個人結果→
     // 対戦終了パネル」の**背景**として数分間残る。見せ場は終わっているので、白の中の七色残光の
@@ -569,6 +597,7 @@ export async function playVictoryCelebration(player, opts = {}) {
     // 【A-1】例外で落ちた時も、白が出ていなければ盤面はそのまま見えているので即戻す。
     //   白を残して返す通常の道（keepWhite）では畳んだままにし、dismiss() で戻す。
     if (!keepWhite) resumeBoard3dForCelebration();
+    if (root && !root.classList.contains("is-settled")) film?.settle();
     // flares / ghost は root の子なので root ごと消える。盤面側には何も付けていない。
     if (stopCanvas) stopCanvas();
     pillars?.stop();
@@ -599,10 +628,10 @@ export async function playVictoryCelebration(player, opts = {}) {
     if (!el) return;
     el._cleanupSkip?.();
     el.classList.add("is-dismissing");
-    setTimeout(() => el.remove(), 700);
+    setTimeout(() => { film?.stop(); el.remove(); }, 700);
   };
   if (!keepWhite) dismiss();
-  return { dismiss };
+  return { dismiss, film: !!film };
 
   // スキップされたら以降の待ちを一気に詰める
   async function step(msValue) {
@@ -706,19 +735,21 @@ function buildRoot() {
 // 3Dの計算を自前で積み上げるのではなく、**スロットの中に目印を3つ置いて、その3点が画面上の
 // どこに映るかを測り**、同じ写り方（アフィン変換）を光の板にも適用する。これならブラウザが
 // 実際に描いた結果をそのまま使うので、傾き・縮み・せん断・盤面の拡大率が全部込みで一致する。
-function measureSlotQuad(slot) {
-  const W = slot.clientWidth || slot.offsetWidth || 0;
-  const H = slot.clientHeight || slot.offsetHeight || 0;
-  if (!W || !H) return null;
+// 🔴 何枚かまとめて測る時は、目印を全部置いてから測る（1枚ずつ置いて測ると、そのたびに画面全体の配置を計算し直す）
+function placeSlotMarks(slot) {
   const mark = (left, top) => {
     const d = document.createElement("div");
     d.style.cssText = `position:absolute;left:${left};top:${top};width:0;height:0;pointer-events:none;`;
     slot.appendChild(d);
     return d;
   };
-  const o = mark("0", "0"), x = mark("100%", "0"), y = mark("0", "100%");
+  return [mark("0", "0"), mark("100%", "0"), mark("0", "100%")];
+}
+function measureSlotQuad(slot, [o, x, y]) {
+  const W = slot.clientWidth || slot.offsetWidth || 0;
+  const H = slot.clientHeight || slot.offsetHeight || 0;
+  if (!W || !H) return null;
   const po = rectOf(o), px = rectOf(x), py = rectOf(y);
-  o.remove(); x.remove(); y.remove();
   const m11 = (px.left - po.left) / W, m12 = (px.top - po.top) / W;
   const m21 = (py.left - po.left) / H, m22 = (py.top - po.top) / H;
   const det = m11 * m22 - m12 * m21;
@@ -733,9 +764,14 @@ function flareTargetOf(slot) {
   return slot.querySelector(".board-card") || slot;
 }
 
-function applySlotQuad(el, slot) {
-  const target = flareTargetOf(slot);
-  const q = measureSlotQuad(target);
+function applySlotQuads(els, slots) {
+  const targets = slots.map(flareTargetOf);
+  const marks = targets.map(placeSlotMarks);
+  const found = targets.map((target, i) => [measureSlotQuad(target, marks[i]), rectOf(target)]);
+  marks.flat().forEach((el) => el.remove());
+  els.forEach((el, i) => applySlotQuad(el, ...found[i]));
+}
+function applySlotQuad(el, q, r) {
   if (q) {
     el.style.width = `${q.W}px`;
     el.style.height = `${q.H}px`;
@@ -743,7 +779,6 @@ function applySlotQuad(el, slot) {
     return;
   }
   // 予備（測れなかった時）: 実測の矩形にそのまま重ねる
-  const r = rectOf(target);
   el.style.width = `${Math.max(10, r.width)}px`;
   el.style.height = `${Math.max(10, r.height)}px`;
   el.style.transform = `translate(${r.left}px, ${r.top}px)`;
@@ -751,10 +786,9 @@ function applySlotQuad(el, slot) {
 
 function spawnSlotFlares(layer, slots) {
   if (!layer) return [];
-  return slots.map((slot, i) => {
+  const els = slots.map((slot, i) => {
     const el = document.createElement("div");
     el.className = "vic-slot";
-    applySlotQuad(el, slot);
     el.style.setProperty("--vic-slot-rgb", hexToRgb(VIVID[COLORS[i]] || "#ffffff"));
     const plate = document.createElement("div");
     plate.className = "vic-slot-plate";
@@ -762,6 +796,8 @@ function spawnSlotFlares(layer, slots) {
     layer.appendChild(el);
     return el;
   });
+  applySlotQuads(els, slots);
+  return els;
 }
 
 // 演出の途中で盤面が動くことがある（render() で手札の枚数が変わると fitTableToViewport が
@@ -782,7 +818,7 @@ function trackSlotFlares(flares, getSlots) {
     }
     if (key === last) return;
     last = key;
-    flares.forEach((el, i) => applySlotQuad(el, slots[i]));
+    applySlotQuads(flares, slots);
   };
   raf = requestAnimationFrame(tick);
   return () => cancelAnimationFrame(raf);
@@ -1156,8 +1192,51 @@ function buildVictoryText(root, player, s) {
   box.append(avatar, lead, title, name);
 }
 
+// 【続き1222】後半の場面の材料をそろえる。標準の駒は宝石のキューブ、ほかの駒スキンはその絵で組んだキューブになる。
+async function prepareFilm(root, player, s) {
+  const own = getState().tokens.find((tk) => tk.kind === "piece" && tk.player === player)?.color;
+  const src = getSkinImagePath(own || "red", player);
+  const gem = COLORS.indexOf(own);
+  // カードの面は、間を取っている間に1枚ずつ作っておく（まとめて作ると、浮かび上がる瞬間に固まる）
+  const boxes = new Map();
+  const side = SEAT_TO_SIDE[player];
+  for (const tk of getState().tokens.filter((k) => k.kind === "card" && k.location.zone === "lock" && k.location.side === side)) {
+    boxes.set(tk.id, buildCardBox(tk.cardId, getCardImagePath(tk.cardId)));
+    await wait(16);
+  }
+  const film = await createVictoryFilm({
+    host: root, view: { w: viewW(), h: viewH() }, names: COLORS, colors: COLORS.map((c) => VIVID[c]), own: VIVID[own] || "#fff0cf",
+    pieceSrc: src, gemSrc: gem >= 0 && src === `assets/pieces/${own}.webp` ? `assets/home/cube-${gem}.webp` : null, mobile: s.mobile,
+  });
+  if (film) film.boxes = boxes;
+  return film;
+}
+
+// 光の中に立つ勝者。7色がそろった時の姿（絵が無いアバターは、写真や絵文字を丸く）。
+function buildWinnerStage(root, player) {
+  const box = root.querySelector(".vic-text");
+  box.innerHTML = "";
+  box.classList.add("is-stage");
+  box.style.setProperty("--vf-u", `${Math.min(viewH() / 720, viewW() / 900)}px`);
+  box.style.setProperty("--vf-h", `${viewH()}px`);
+  const avatar = getPlayerAvatar(player);
+  const figure = document.createElement("div");
+  const drawn = typeof avatar === "string" && /assets\/avatars\//.test(avatar);
+  figure.className = drawn ? "vf-figure" : "vf-figure is-round";
+  applyAvatarContent(figure, drawn ? getEnragedVariant(getAvatarVariant(avatar, "front")) : avatar, { large: true });
+  const words = document.createElement("div");
+  words.className = "vf-words";
+  const line = (name, text) => { const el = document.createElement("div"); el.className = name; el.textContent = text; words.appendChild(el); return el; };
+  line("vf-lead", t("vic.lead"));
+  const title = line("vf-title", "");
+  [...t("vic.title")].forEach((ch, i) => { const c = document.createElement("span"); c.textContent = ch; c.style.setProperty("--i", i); title.appendChild(c); });
+  line("vf-name", getPlayerName(player));
+  box.append(figure, words);
+}
+
 // ロックした7枚を、いまロックエリアに見えている位置そのままで作り、中央へ扇状に集める。
-function spawnLockedCards(root, player, slots, mid) {
+// spots を渡すと、扇ではなくその場所（荒野の祭壇の上の弧）へ集める。
+function spawnLockedCards(root, player, slots, mid, spots = null, boxes = null) {
   const side = SEAT_TO_SIDE[player];
   const state = getState();
   const vmin = Math.min(viewW(), viewH()) / 100;
@@ -1181,8 +1260,15 @@ function spawnLockedCards(root, player, slots, mid) {
     el.style.setProperty("--vic-card-rot", `${offset * 13}deg`);
     el.style.setProperty("--vic-card-scale", String((13 * vmin) / r.width));
     el.style.setProperty("--vic-card-color", VIVID[color] || "#fff");
+    const spot = spots?.[index];
+    if (spot) {
+      el.style.setProperty("--vic-card-tx", `${spot.x - (r.left + r.width / 2)}px`);
+      el.style.setProperty("--vic-card-ty", `${spot.y - (r.top + r.height / 2)}px`);
+      el.style.setProperty("--vic-card-rot", `${spot.rot}deg`);
+      el.style.setProperty("--vic-card-scale", String(spot.size / r.width));
+    }
     el.style.zIndex = String(10 + (7 - Math.abs(offset)));
-    el.appendChild(buildCardBox(token.cardId, getCardImagePath(token.cardId)));
+    el.appendChild(boxes?.get(token.id) || buildCardBox(token.cardId, getCardImagePath(token.cardId)));
     root.appendChild(el);
     out.push(el);
   });
