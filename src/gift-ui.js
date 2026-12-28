@@ -148,7 +148,7 @@ export function openGiftPicker(品, opts = {}) {
             if (品.pack) await giftPacks(f.userId, 品.qty || 1);
             else await giftItem(品.itemKey, f.userId);
             音("cardPlace", { rate: 1.15 });
-            setTimeout(() => 音("victoryColor", { rate: 1.2, gain: 0.9 }), 150);
+            setTimeout(() => 音("victoryFan"), 150);
             伝える(t("gift.sent", { name: f.name || "" }));
             if (typeof opts.onSent === "function") await opts.onSent();
             setTimeout(() => close(), 1200);

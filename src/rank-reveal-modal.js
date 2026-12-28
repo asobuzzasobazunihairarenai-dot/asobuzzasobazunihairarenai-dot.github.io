@@ -204,7 +204,7 @@ export async function showRankRevealModal() {
       rowEls[myIndex]?.classList.add("is-arrived");
       // 🔴 着地の一撃。上がった／下がった／変わらずで鳴らし分ける
       //   （下がった時に明るい音を鳴らすと嫌味になる）。
-      let 着地音 = "victoryGather";
+      let 着地音 = "victoryColorAll";
       let 速さ = 1;
       if (previousRank != null && previousRank !== myRank) {
         const diff = previousRank - myRank; // 正なら順位アップ
@@ -219,7 +219,7 @@ export async function showRankRevealModal() {
       //   （続き1019 と同じ判断＝音は演出の設定とは別物）。
       if (!飾りを控えるか()) rowEls[myIndex]?.classList.add("is-landed");
       try {
-        playSound(着地音, { rate: 速さ });
+        playSound(着地音, { rate: 速さ, gain: 着地音 === "victoryColorAll" ? 0.5 : 1 });
       } catch {
         /* 音は best-effort */
       }

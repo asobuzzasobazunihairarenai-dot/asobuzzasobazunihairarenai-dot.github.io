@@ -560,7 +560,6 @@ import {
   initSoundUnlock,
   startHeartbeat,
   stopHeartbeat,
-  playVictoryChime,
   playPulseThump,
   playSceneSound,
   playLockSnap,
@@ -15195,13 +15194,8 @@ function spawnRainbowLockEffect(hostEl) {
   setTimeout(() => sweep.remove(), RAINBOW_LOCK_MS);
   beginBoardAnimation();
   setTimeout(endBoardAnimation, RAINBOW_LOCK_MS);
-  // 七色ぶん、音が上がっていく。
-  // ⚠ 間隔95msは**変えていない**。白い閃光が 620ms に出る作りなので（style.css の
-  //   .rainbow-lock-flash は 0.62s 遅れで始まる）、間隔を広げると音と光がずれる。
-  // ⚠ 【2026-10-31】勝利演出の音を録音に差し替えた時点で、**ここの7音も一緒に録音の音へ
-  //   変わっている**（playVictoryChime を流用しているため）。合成音は一瞬で減衰するが、
-  //   録音は 0.49秒 鳴るので、重なり方はこれまでと違う。
-  for (let i = 0; i < 7; i++) setTimeout(() => playVictoryChime(i), i * 95);
+  // 【続き1221】7音をやめて、閃光へ向けてひと続きで高まる音に。
+  playSceneSound("colorsRise", { delayMs: 700 });
   // 🔴 【2026-10-31・ユーザー要望「なないろの欠片が2枚ロックされる時の音も変更して」】
   //   締めを、どのロックでも鳴る一般の「ロック」音から**「7色が同時に灯る」和音**へ変えた。
   //   なないろの欠片は**すべての色**を兼ねる札（docs/cards.md「★ これはすべての色であり」）
@@ -28535,9 +28529,7 @@ function showDailyBonusToast(amount) {
     amountEl.style.display = "block";
     連続.style.display = 連続日数 > 0 ? "block" : "none";
     okBtn.textContent = t("game.loginBonus.close");
-    // 🔴 音。⚠ **専用の音源は無い**ので、勝利の段の1本目（短い確認音）を流用している。
-    //   私は音を聴けないので、合わなければここの名前を差し替えてほしい（続き1003）。
-    playSound("victoryColor");
+    playSound("coins"); // 専用の音（続き1221）
     // コインが降る。⚠ 要素は**この箱の中だけ**（画面いっぱいに降らせると、
     //   後ろの盤面のタップ判定に被る＝教訓3 の家族）。
     rainCoins(modal);

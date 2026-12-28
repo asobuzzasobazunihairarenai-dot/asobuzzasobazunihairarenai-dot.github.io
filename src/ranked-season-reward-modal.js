@@ -103,7 +103,7 @@ export function showSeasonRewardModal({ season, rank, amount }) {
     timers.push(
       setTimeout(() => {
         if (!modal?.isConnected) return;
-        playSound("victoryColor");
+        playSound("coins");
         rainCoins(backdrop, { count: 36 }); // 月に1度の報酬なので多め。枠が無いので画面いっぱいに降らせる
         数えを止める = countUpNumber({
           to: amount ?? 0,

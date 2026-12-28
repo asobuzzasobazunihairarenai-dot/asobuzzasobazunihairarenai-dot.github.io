@@ -24,7 +24,7 @@
 // （victory-preview.js）が同じ変数を書き換えるので、**シミュレーターと本番で数値が分かれない**。
 
 import { COLORS, SEAT_TO_SIDE } from "./board-layout.js";
-import { playSound, stopGameBgm, playVictoryChime, playVictoryChimeChord, getVictoryChimeStyle, playVictoryImpact, playPulseThump, playLockSnap, playPillarRise, playStoneHush } from "./sound.js";
+import { playSound, stopGameBgm, playVictoryChime, playVictoryChimeChord, getVictoryChimeStyle, playSceneSound, playVictoryImpact, playPulseThump, playLockSnap, playPillarRise, playStoneHush } from "./sound.js";
 import { createSevenPillars, playPetrify } from "./climax-fx.js"; // 7本の柱・石になる駒（続き1185）
 import { getSelfSeat, isSpectatingGame } from "./online.js";
 // 演出中は対局中のお知らせ（獲得/ロック/効果の理由など）を出さない（ユーザー報告2026-09-02）。
@@ -360,6 +360,10 @@ export async function playVictoryCelebration(player, opts = {}) {
     flares = spawnSlotFlares(root.querySelector(".vic-slots"), slots);
     stopFlareTrack = trackSlotFlares(flares, liveSlots);
     if (!light) pillars = startPillars(root, liveSlots, cube, s);
+    // 【続き1221】1色ごとの音をやめて、そろう瞬間へ向けてひと続きで高まる音に（管理者の別の鳴らし方では今までどおり）
+    const ひと続き = getVictoryChimeStyle() === "sample";
+    const 間 = (i) => ms((BASE.colorFirst + (BASE.colorLast - BASE.colorFirst) * (slots.length > 1 ? i / (slots.length - 1) : 1)) * s.colorStep);
+    if (ひと続き) playSceneSound("colorsRise", { delayMs: slots.reduce((sum, _, i) => sum + 間(i), 0) });
     for (let i = 0; i < slots.length; i++) {
       flares[i]?.firstChild?.classList.add("is-lit");
       pillars?.light(i);
@@ -367,11 +371,9 @@ export async function playVictoryCelebration(player, opts = {}) {
       // 音）を7回鳴らしていたのが賑やかすぎたので、鐘の響きだけで見せる形にした。以前の鳴り方は
       // 管理者モードの「鳴らし方」で "legacy" を選べば戻る（その時だけ到達効果音も重ねる）。
       if (getVictoryChimeStyle() === "legacy") playSound("arrivalEffect");
-      playVictoryChime(i); // 色が灯るたびに1段ずつ音が上がる（ユーザー要望2026-09-03）
+      if (!ひと続き) playVictoryChime(i); // 色が灯るたびに1段ずつ音が上がる（ユーザー要望2026-09-03）
       // 前半はゆっくり、後半に向けてテンポを上げる
-      const k = slots.length > 1 ? i / (slots.length - 1) : 1;
-      const gap = BASE.colorFirst + (BASE.colorLast - BASE.colorFirst) * k;
-      await step(ms(gap * s.colorStep));
+      await step(間(i));
     }
     flares.forEach((el) => el.firstChild?.classList.add("is-all"));
     if (pillars) {
@@ -400,7 +402,7 @@ export async function playVictoryCelebration(player, opts = {}) {
 
     // --- GATHER: 七色が帯・霧になってキューブへ吸い込まれる -------------------------
     stage("GATHER");
-    playSound("victoryGather"); // 【2026-10-31】それまでは「カードを抜く音」の流用（扇と同じ音）だった
+    playSceneSound("gatherIn", { delayMs: ms(BASE.gather / s.gatherSpeed) - 50 }); // 【2026-10-31】それまでは「カードを抜く音」の流用（扇と同じ音）だった
     石の駒?.fade();
     if (pillars) {
       pillars.gather(ms(BASE.gather / s.gatherSpeed));

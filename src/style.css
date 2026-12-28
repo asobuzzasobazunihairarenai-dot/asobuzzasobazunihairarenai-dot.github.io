@@ -18020,7 +18020,7 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
   --sound-volume-victory-gather: 100%;
   --sound-volume-victory-pulse: 60%;
   --sound-volume-victory-burst: 100%;
-  --sound-volume-victory-title: 45%;
+  --sound-volume-victory-title: 80%;
   /* 【#440・2026-11-03】ゲート侵攻成功。85% にした根拠: ゲート侵攻の告知の直前には
      「駒を置く音」(-21.2 LUFS) が鳴っており、その近くで、しかし山場なので少し上に置きたい。
      音源は -15 LUFS なので 85% で実効 -16.4 LUFS ＝ 駒を置く音より 4.8dB 大きい。

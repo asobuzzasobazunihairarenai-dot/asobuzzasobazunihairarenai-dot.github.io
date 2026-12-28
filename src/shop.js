@@ -357,7 +357,7 @@ function buildItemCard(item) {
         //   「置く音」＋「色が揃った音」の2段で『支払って手に入った』を作る。
         try {
           playSound("cardPlace", { rate: 1.15 });
-          setTimeout(() => playSound("victoryColor", { rate: 1.2, gain: 0.9 }), 150);
+          setTimeout(() => playSound("coins", { gain: 0.9 }), 150);
         } catch {
           /* 音は best-effort（ここで転ぶと買えたのに棚が直らない） */
         }

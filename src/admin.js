@@ -485,16 +485,16 @@ const GROUPS = [
       { key: "--sound-volume-swap", label: "入れ替え（マスチェンジ）", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       { key: "--sound-volume-jump", label: "ジャンプ（ジャンプ台）", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       // 【2026-10-31】勝利演出の7段（既定値の根拠は style.css の同名の変数のコメント）。
-      { key: "--sound-volume-victory-color", label: "勝利: 色が1つ灯る（×7）", unit: "%", min: 0, max: 100, step: 5, default: 95 },
+      { key: "--sound-volume-victory-color", label: "勝利: 7色が灯る間の高まり", unit: "%", min: 0, max: 100, step: 5, default: 95 },
       { key: "--sound-volume-victory-color-all", label: "勝利: 7色が同時に灯る", unit: "%", min: 0, max: 100, step: 5, default: 75 },
       { key: "--sound-volume-victory-fan", label: "勝利: カードが扇状に並ぶ", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       { key: "--sound-volume-victory-gather", label: "勝利: 七色が吸い込まれる", unit: "%", min: 0, max: 100, step: 5, default: 100 },
       { key: "--sound-volume-victory-pulse", label: "勝利: キューブの脈動（×3）", unit: "%", min: 0, max: 100, step: 5, default: 60 },
       { key: "--sound-volume-victory-burst", label: "勝利: 白く弾ける（山場）", unit: "%", min: 0, max: 100, step: 5, default: 100 },
-      { key: "--sound-volume-victory-title", label: "勝利: あなたの勝ち", unit: "%", min: 0, max: 100, step: 5, default: 45 },
+      { key: "--sound-volume-victory-title", label: "勝利: あなたの勝ち", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       // 【#440・2026-11-03】ゲート侵攻成功（既定値の根拠は style.css の同名の変数のコメント）。
       { key: "--sound-volume-gate-invasion", label: "ゲート侵攻成功", unit: "%", min: 0, max: 100, step: 5, default: 85 },
-      { key: "--sound-volume-scene", label: "見せ場（防いだ・割り込み・対戦紹介・あと1色・覚醒）", unit: "%", min: 0, max: 100, step: 5, default: 80 },
+      { key: "--sound-volume-scene", label: "見せ場（防いだ・割り込み・対戦紹介・あと1色・覚醒・鼓動・重い一打・コイン）", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       // ユーザー要望「『勝利時.mp3』をBGMフォルダへ移した。音量調整ではBGMとして
       // 扱ってほしい」への対応で、専用のCSS変数（-bgm接尾辞、オープニングBGMと
       // 同じ命名規則）に切り替えた（sound.jsのplayVictoryBgm参照）。

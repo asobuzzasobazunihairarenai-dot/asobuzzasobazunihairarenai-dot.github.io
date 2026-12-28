@@ -40,7 +40,7 @@ import { openDeckSelect } from "./my-deck-select.js";
 import { getHomeScene } from "./background.js"; // 【続き1209】対戦成立の場面の景色
 import { isUiV2 } from "./ui-v2.js";
 import { diveIntoMatch } from "./match-dive.js";
-import { playSound } from "./sound.js";
+import { playSound, playSceneSound } from "./sound.js";
 import { 飾りを控えるか } from "./reward-flair.js"; // 🔴【続き1024】動きを控える設定を見るため
 import {
   primeNotifyPermission,
@@ -627,7 +627,7 @@ function notifyMatchFound() {
     //   対局中に何度も鳴る音だと「相手が見つかった」が埋もれる。⇒ 2段のファンファーレ
     //   （溜め → 弾ける）。⚠ 新しい音源は足していない＝勝利演出と同じ音の鳴らし分け。
     //   ⚠ 前面で見ている時用（隠れている間は sound.js 側で鳴らない）。
-    playSound("victoryGather", { rate: 1.08 });
+    playSceneSound("gatherIn", { delayMs: 260 });
     setTimeout(() => {
       try {
         playSound("victoryBurst");

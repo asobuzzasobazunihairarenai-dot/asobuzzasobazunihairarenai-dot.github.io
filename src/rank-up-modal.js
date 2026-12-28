@@ -24,7 +24,7 @@
 import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
 import { addBurst, 飾りを控えるか } from "./reward-flair.js";
-import { playSound } from "./sound.js";
+import { playSound, playSceneSound } from "./sound.js";
 
 // 溜め（モーダルが出てから新しいバッジが弾けるまで）。ランク戦の結果の
 // GEM_START_DELAY（500ms）と同じ間合いにそろえてある。
@@ -93,7 +93,7 @@ export function showRankUpModal({ fromTier, toTier }) {
   }
   // ① 溜め（「集まる」音）。新しいバッジはまだ出さない。
   新.style.opacity = "0";
-  playSound("victoryGather");
+  playSceneSound("gatherIn", { delayMs: ARRIVE_DELAY_MS });
   // ② 弾けて出る（「弾ける」音）。同時に古いバッジが薄れる。
   timers.push(
     setTimeout(() => {

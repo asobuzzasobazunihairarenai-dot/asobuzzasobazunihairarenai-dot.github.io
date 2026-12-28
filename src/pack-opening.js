@@ -512,8 +512,8 @@ function すすむ() {
     } else {
       段 = "done";
       描く();
-      // 🔴 7枚が揃って並ぶ所。勝利演出の「集まる」を流用。
-      playSound("victoryGather");
+      // 🔴 7枚が揃って並ぶ所。勝利演出の「7色が同時に灯る」を流用。
+      playSound("victoryColorAll", { gain: 0.8 });
     }
     return;
   }

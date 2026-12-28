@@ -442,7 +442,7 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
         setTimeout(() => {
           try {
             // 自分の行だけ明るい音。上から順に音程を下げる＝「1位から読み下げている」感じ。
-            if (row.classList.contains("is-self")) playSound("victoryColor", { rate: 1.12, gain: 0.8 });
+            if (row.classList.contains("is-self")) playSound("victoryColorAll", { rate: 1.12, gain: 0.45 });
             else playSound("cardFlip", { rate: Math.max(0.8, 1.26 - i * 0.08), gain: 0.45 });
           } catch {
             /* 音は best-effort（ここで転んでも結果の表示は残る＝#807 の家族） */

@@ -338,13 +338,14 @@ const SOUND_DEFS = {
   // 【2026-10-31】勝利演出の7段ぶん（ElevenLabs で作ってユーザーが選んだもの）。
   // それまでは「カードを抜く音」「駒を置く音」「ターン切替の音」を流用していた（続き637 で判明）。
   // ⚠ 段ごとの音量は実測で決めてある（style.css の同名の変数のコメント参照）。
-  victoryColor: { path: "assets/sounds/victory-color.mp3", cssVar: "--sound-volume-victory-color" },
-  victoryColorAll: { path: "assets/sounds/victory-color-all.mp3", cssVar: "--sound-volume-victory-color-all" },
-  victoryFan: { path: "assets/sounds/victory-fan.mp3", cssVar: "--sound-volume-victory-fan" },
-  victoryGather: { path: "assets/sounds/victory-gather.mp3", cssVar: "--sound-volume-victory-gather" },
-  victoryPulse: { path: "assets/sounds/victory-pulse.mp3", cssVar: "--sound-volume-victory-pulse" },
-  victoryBurst: { path: "assets/sounds/victory-burst.mp3", cssVar: "--sound-volume-victory-burst" },
-  victoryTitle: { path: "assets/sounds/victory-title.mp3", cssVar: "--sound-volume-victory-title" },
+  // 【続き1221】1色ごとに鳴らすのをやめ、7色がそろう瞬間へ向けてひと続きで高まる（山は1.5秒の所）
+  victoryRise: { path: "assets/sounds/victory-rise.mp3", cssVar: "--sound-volume-victory-color" },
+  victoryColorAll: { path: "assets/sounds/victory-color-all-2.mp3", cssVar: "--sound-volume-victory-color-all" },
+  victoryFan: { path: "assets/sounds/victory-fan-2.mp3", cssVar: "--sound-volume-victory-fan" },
+  victoryGather: { path: "assets/sounds/victory-gather-2.mp3", cssVar: "--sound-volume-victory-gather" },
+  victoryPulse: { path: "assets/sounds/heavy-thump.mp3", cssVar: "--sound-volume-victory-pulse" },
+  victoryBurst: { path: "assets/sounds/victory-burst-2.mp3", cssVar: "--sound-volume-victory-burst" },
+  victoryTitle: { path: "assets/sounds/victory-title-2.mp3", cssVar: "--sound-volume-victory-title" },
   // 【#440・2026-11-03】ゲート侵攻成功。ユーザー報告「ゲート侵攻成功した時がなんか静か」。
   //   それまでこの場面には音を鳴らすコードが1行も無かった（続き637 で調査済み）。
   //   ⚠ 音源は ElevenLabs で4候補作り、**数字で選んだ**（私は音を聴けない）。採ったのは
@@ -352,16 +353,20 @@ const SOUND_DEFS = {
   //     スピーカーは300Hz以下がほとんど出ないので、ここが聞こえるかどうかを決める
   //     （続き641 の S5＝脈動が「低音に全振りでスマホでほぼ聞こえない」になった失敗の対策）。
   //     -15 LUFS / 真のピーク -3 dBFS に整えてある（2.20秒）。
-  gateInvasion: { path: "assets/sounds/gate-invasion.mp3", cssVar: "--sound-volume-gate-invasion" },
+  gateInvasion: { path: "assets/sounds/gate-invasion-2.mp3", cssVar: "--sound-volume-gate-invasion" },
+  // 🔴【続き1221】末尾が -2 の音は、同じ場面を商用に使える形で作り直した物（ユーザーが聞き比べて選択）。前の版は古い端末のために残す。
   // 【続き1188】見せ場の音（ElevenLabs で4つずつ作り、ユーザーが聞き比べて選んだ物）。-15 LUFS・ピーク -3dB 台
-  lockChain: { path: "assets/sounds/lock-chain.mp3", cssVar: "--sound-volume-lock" },
+  lockChain: { path: "assets/sounds/lock-chain-2.mp3", cssVar: "--sound-volume-lock" },
   // 光の門が破れる音。石の砕ける gate-break.mp3 は使わなくなったが、古い版の端末のために置いてある
-  gateBreak: { path: "assets/sounds/gate-burst.mp3", cssVar: "--sound-volume-gate-invasion" },
-  matchPoint: { path: "assets/sounds/match-point.mp3", cssVar: "--sound-volume-scene" },
-  shieldBlock: { path: "assets/sounds/shield-block.mp3", cssVar: "--sound-volume-scene" },
-  timeStop: { path: "assets/sounds/time-stop.mp3", cssVar: "--sound-volume-scene" },
-  versusClash: { path: "assets/sounds/versus-clash.mp3", cssVar: "--sound-volume-scene" },
-  awakenAura: { path: "assets/sounds/awaken-aura.mp3", cssVar: "--sound-volume-scene" },
+  gateBreak: { path: "assets/sounds/gate-burst-2.mp3", cssVar: "--sound-volume-gate-invasion" },
+  matchPoint: { path: "assets/sounds/match-point-2.mp3", cssVar: "--sound-volume-scene" },
+  shieldBlock: { path: "assets/sounds/shield-block-2.mp3", cssVar: "--sound-volume-scene" },
+  timeStop: { path: "assets/sounds/time-stop-2.mp3", cssVar: "--sound-volume-scene" },
+  versusClash: { path: "assets/sounds/versus-clash-2.mp3", cssVar: "--sound-volume-scene" },
+  heavyThump: { path: "assets/sounds/heavy-thump.mp3", cssVar: "--sound-volume-scene" }, // 重い一打（前は合成音）
+  heartBeat: { path: "assets/sounds/heart-beat.mp3", cssVar: "--sound-volume-scene" }, // 1回ぶんの「ドクン」
+  coins: { path: "assets/sounds/coins.mp3", cssVar: "--sound-volume-scene" }, // セヴルをもらった・払った時
+  awakenAura: { path: "assets/sounds/awaken-aura-2.mp3", cssVar: "--sound-volume-scene" },
 };
 
 // オープニングBGM（ユーザー提供、音声/BGM/オープニング.mp3）。効果音(playSound)と違い
@@ -1122,6 +1127,7 @@ function schedulePartial(ctx, when, freq, peak, decay) {
     /* 合成に失敗しても進行は止めない */
   }
 }
+// ⓘ 使っていない: 続き1221 で鼓動を録音に替えた。戻す時のために残してある。
 function scheduleThump(ctx, when, freq, peak) {
   schedulePartial(ctx, when, freq, peak, 0.18); // 低音（本体）
   schedulePartial(ctx, when, freq * 2.6, peak * 0.45, 0.12); // 中音（スマホでも聞こえる成分）
@@ -1211,14 +1217,7 @@ export function startHeartbeat() {
       return;
     }
     if (c && c.state === "running") {
-      // 以前は上限0.5・master×0.9。上限0.62・master×1.35に上げ、さらに中音成分を足した
-      // （上のscheduleThump参照）。合計ピークは0.90までで歪まない。
-      const peak = Math.min(0.62, Math.max(0, masterVolume) * 1.35);
-      if (peak > 0) {
-        const t = c.currentTime + 0.02;
-        scheduleThump(c, t, 62, peak); // ドク（lub）
-        scheduleThump(c, t + 0.19, 48, peak * 0.72); // ドクッ（dub）
-      }
+      playSound("heartBeat"); // 【続き1221】合成音をやめて、録音の「ドクン」に
     }
     // 鼓動に合わせてスマホを短く2回振動させる（ドク・ドクッ）。対応端末のみ。
     vibrate([32, 158, 24]);
@@ -1268,8 +1267,7 @@ export function playSound(name, options) {
 }
 
 // ユーザー要望2026-09-03「追色演出時のカードの脈動に効果音をつけたい／勝利時の演出にも」。
-// 専用の音源ファイルは持たず、鼓動と同じ合成（schedulePartial）で作る。効果音のマスター音量に
-// 連動し、画面が隠れている間は鳴らさない（playSound と同じ扱い）。
+// 【続き1221】合成音をやめて、録音の重い一打にした（ユーザー「合成音のものは基本気に入ってない」）。
 function canPlaySynth() {
   if (typeof document !== "undefined" && document.hidden) return false;
   return masterVolume > 0;
@@ -1277,13 +1275,7 @@ function canPlaySynth() {
 
 // 追色演出：カードが脈打つ瞬間の「ドクン」。強さ0〜1（演出側の脈動の強さに合わせる）。
 export function playPulseThump(strength = 1) {
-  if (!canPlaySynth()) return;
-  const ctx = getAudioContext();
-  if (!ctx || ctx.state !== "running") return;
-  const peak = Math.min(0.5, masterVolume * 0.85 * Math.max(0.2, Math.min(1, strength)));
-  const t = ctx.currentTime + 0.01;
-  schedulePartial(ctx, t, 78, peak, 0.2); // 低音（体で感じる）
-  schedulePartial(ctx, t, 205, peak * 0.4, 0.13); // 中音（スマホでも聞こえる）
+  playSound("heavyThump", { gain: Math.max(0.3, Math.min(1.1, strength * 0.8)) });
 }
 
 // 勝利演出：七色が1つずつ灯る時の音。index 0〜6 で音が上がっていく（集まっていく高揚感）。
@@ -1390,7 +1382,8 @@ export function playVictoryChime(index = 0) {
   // 音源は1つで済む（2^(2i/12) ＝ 7音目でちょうど1オクターブ上）。
   // ⚠ 速くすると音も短くなるが、7回の間隔も 0.26→0.12秒 と詰まっていくので噛み合う。
   if (victoryChimeStyle === "sample") {
-    playSound("victoryColor", { rate: Math.pow(2, (2 * Math.max(0, Math.min(6, index))) / 12) });
+    // 【続き1221】ランク戦の結果で段が灯る所だけが使う（勝利は victoryRise のひと続き）
+    playSound("piecePlace", { rate: Math.pow(2, (2 * Math.max(0, Math.min(6, index))) / 12), gain: 0.8 });
     return;
   }
   if (!canPlaySynth()) return;
@@ -1449,28 +1442,30 @@ export function playVictoryChimeChord() {
 //    null ＝ その瞬間に別の録音（ロック・到達・ゲート侵攻・勝利の音）が鳴っているので、何も重ねない。
 // lead: 音の頭から山までの長さ（ミリ秒）。そのぶん早く鳴らし始め、山を絵の衝突に合わせる。
 const SCENE_SOUNDS = {
-  lockForge: { name: "lockChain", lead: 130 },
-  gateBreak: { name: "gateBreak", lead: 95 },
-  gateHit: { name: "shieldBlock", rate: 0.85, gain: 0.55, lead: 70 }, // 光の門を打つ2回
+  lockForge: { name: "lockChain", lead: 160 },
+  gateBreak: { name: "gateBreak", lead: 120 },
+  gateHit: { name: "shieldBlock", rate: 0.85, gain: 0.55, lead: 60 }, // 光の門を打つ2回
   pillarRise: null, // 「勝利: 7色が同時に灯る」が鳴る
   colorTone: null, // 「到達効果」が鳴る
   whiteHush: null, // 「ロック」が鳴る
   blackSwallow: null,
   stoneHush: null, // 負けは静かに
   eternalDawn: { name: "arrivalEffect" },
-  reach: { name: "matchPoint", lead: 535 }, // だんだん高まって、光がそろう瞬間に山が来る
-  lockSnap: { name: "lock", rate: 0.8 },
+  reach: { name: "matchPoint", lead: 330 }, // だんだん高まって、光がそろう瞬間に山が来る
+  lockSnap: null, // 「勝利: 7色が同時に灯る」が鳴る
+  colorsRise: { name: "victoryRise", lead: 1500 }, // 7色が灯る間。そろう瞬間に山が来る
+  gatherIn: { name: "victoryGather", lead: 1070 }, // 吸い込まれる間。吸い終わりに山が来る
   shadow: { name: "cardDraw", rate: 0.8 },
-  faceCut: { name: "awakenAura", lead: 100 }, // 覚醒・激昂。オーラが立ちのぼる音（ユーザー選択・続き1191）
-  versus: { name: "versusClash", lead: 140 },
-  matchDive: { name: "gateBreak", rate: 1.06, gain: 0.7, lead: 95 }, // 対戦へ飛び込んで、光を抜ける瞬間（光の門と同じ録音）
+  faceCut: { name: "awakenAura", lead: 80 }, // 覚醒・激昂。オーラが立ちのぼる音（ユーザー選択・続き1191）
+  versus: { name: "versusClash", lead: 150 },
+  matchDive: { name: "gateBreak", rate: 1.06, gain: 0.7, lead: 120 }, // 対戦へ飛び込んで、光を抜ける瞬間（光の門と同じ録音）
   starterPass: { name: "piecePlace", rate: 1.5, gain: 0.35 }, // スタートプレイヤー決定: 光が席を通るたび
   starterDecided: { name: "arrivalEffect" }, // 選ばれた人の所で止まった瞬間
   filmCard: { name: "cardPlace" }, // 名場面: 札が現れる
   filmFinale: { name: "victoryColorAll" }, // 名場面: 7本の光が立つ
   shield: { name: "shieldBlock" },
-  timeStop: { name: "timeStop", lead: 260 },
-  heart: { name: "victoryPulse", rate: 0.9 }, // 残り時間わずか・最後のロックの鼓動
+  timeStop: { name: "timeStop", lead: 340 },
+  heart: { name: "heartBeat" }, // 残り時間わずか・最後のロックの鼓動
 };
 export function playSceneSound(scene, { delayMs = 0, gain = 1 } = {}) {
   const def = SCENE_SOUNDS[scene];

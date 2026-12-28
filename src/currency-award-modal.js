@@ -64,10 +64,7 @@ export function showCurrencyAwardModal(amount) {
     document.body.appendChild(backdrop);
     document.body.appendChild(modal);
 
-    // 🔴 音。⚠ **専用の音源は無い**ので、勝利の段の1本目（短い確認音）を流用している
-    //   ＝ログインボーナス（#953）と同じ音。私は音を聴けないので、合わなければ
-    //   ここの名前を差し替えてほしい。
-    playSound("victoryColor");
+    playSound("coins"); // ログインボーナスと同じ、専用の音（続き1221）
     // コインが降る。⚠ 要素は**この箱の中だけ**（画面いっぱいに降らせると、後ろの
     //   盤面のタップ判定に被る＝教訓3 の家族）。
     rainCoins(modal);
