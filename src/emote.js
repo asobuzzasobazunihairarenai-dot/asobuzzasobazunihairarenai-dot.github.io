@@ -115,8 +115,13 @@ export function openEmotePicker(anchorEl) {
     // 実画面座標を直に入れるとスマホで位置がズレる）。
     let left = rect.right + 12;
     if (left + pickerRect.width > window.innerWidth - 8) left = window.innerWidth - pickerRect.width - 8;
-    pickerEl.style.left = `${stageClientToLocal(left, 0).x}px`;
-    pickerEl.style.bottom = `${Math.max(8, window.innerHeight - rect.bottom)}px`;
+    // 【続き1229】縦も実画面で決めてから直す。押した所が画面の上の方（観戦の帯）なら、その下へ開く。
+    const 下へ = rect.top < window.innerHeight * 0.3;
+    const top = Math.max(8, Math.min(下へ ? rect.bottom + 8 : rect.bottom - pickerRect.height, window.innerHeight - pickerRect.height - 8));
+    const 置く = stageClientToLocal(下へ ? Math.min(rect.left, window.innerWidth - pickerRect.width - 8) : left, top);
+    pickerEl.style.left = `${置く.x}px`;
+    pickerEl.style.top = `${置く.y}px`;
+    pickerEl.style.bottom = "auto";
   }
 }
 

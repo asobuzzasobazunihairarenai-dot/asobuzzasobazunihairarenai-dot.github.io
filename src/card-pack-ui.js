@@ -21,6 +21,8 @@
 import { EX0_NORMAL_CARDS } from "./cards-data-ex0.js";
 import { NORMAL_CARDS } from "./cards-data.js";
 import { sortCardDefsByColor, CARD_COLOR_ORDER } from "./card-sort.js";
+import { isUiV2 } from "./ui-v2.js";
+import { dressPageWorld } from "./page-world.js";
 import { FIRST_ED_NORMAL_CARDS } from "./cards-data-1st.js";
 import { CF_NORMAL_CARDS } from "./cards-data-cf.js"; // 志炎者7枚（限定報酬・パックには入らない）
 import { getCardImagePath, getCardBackImagePath, hasNoPrintedFace, getCardDefinition } from "./cards-data.js";
@@ -887,9 +889,13 @@ export async function openCardPackPanel(admin) {
     status.id = "card-pack-status";
     panel.appendChild(status);
 
-    const closeX = createModalCloseX(close);
-    closeX.style.position = "fixed"; // 全画面＋縦スクロールなので貼り付ける（#641 と同じ）
-    panel.appendChild(closeX);
+    if (isUiV2()) {
+      dressPageWorld(panel, { キューブ: 6, 戻る: back, 題: title }); // 【続き1229】ほかのページと同じ荒野の世界
+    } else {
+      const closeX = createModalCloseX(close);
+      closeX.style.position = "fixed"; // 全画面＋縦スクロールなので貼り付ける（#641 と同じ）
+      panel.appendChild(closeX);
+    }
 
     const inner = document.createElement("div");
     inner.id = "card-pack-inner";

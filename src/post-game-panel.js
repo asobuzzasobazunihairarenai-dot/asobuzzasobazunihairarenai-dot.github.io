@@ -200,6 +200,7 @@ function buildButtonsSection(gameId) {
   const col = document.createElement("div");
 
   const row = document.createElement("div");
+  row.className = "pgp-four";
   row.style.cssText = "display: flex; gap: 0.6rem; flex-wrap: wrap;";
 
   const statsBtn = document.createElement("button");

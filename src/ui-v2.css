@@ -776,7 +776,6 @@ body.ui-v2.is-phone-device #opening-screen.is-film.is-panel .title-film-logo { l
 /* 【続き1225・#1125】ボタンと右上の歯車は、画面に触れた時だけ */
 #story-film .story-film-btn { transition: opacity 0.35s; }
 #story-film:not(.is-ui) .story-film-btn { opacity: 0; pointer-events: none; }
-#story-film.is-first:not(.is-ui) .story-film-btn.is-skip { opacity: 0.8; pointer-events: auto; } /* 【続き1228】初めての人には「とばす」をずっと見せる */
 #option-area { transition: opacity 0.35s; }
 body:has(#story-film.is-open:not(.is-ui, .is-leaving)) #option-area:not(#_) { opacity: 0; pointer-events: none; }
 #story-film .story-film-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.4rem; letter-spacing: 0.1em; opacity: 0; }
@@ -3964,3 +3963,53 @@ body.ui-v2 #rule-manual .rm-hit:not(#_) { display: grid; grid-template-columns: 
 /* 図鑑の右側 */
 body.ui-v2 #codex-page.is-world-page .rm-index:not(#_) { position: absolute; right: 2rem; top: calc(var(--page-top-safe) + 2rem); bottom: 0; width: 46rem; padding: 0 1.4rem 3rem 1rem; pointer-events: auto; }
 body.ui-v2 #codex-page.is-world-page .rm-tab:not(#_) { min-height: 4.6rem; font-size: 2rem; }
+
+/* ═════════ 【続き1229】まだ見ていなかった画面（パック・放置中・練習中・対戦の後） ═════════ */
+/* パックを開けるページ（管理者だけ） */
+body.ui-v2 #card-pack-panel.is-world-page #card-pack-inner:not(#_) { position: absolute; z-index: 6; left: 3rem; right: 3rem; top: calc(var(--page-top-safe) + 9.4rem); bottom: 0; padding-bottom: 3rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#card-pack-panel.is-world-page #card-pack-inner::-webkit-scrollbar { display: none; }
+body.ui-v2 #card-pack-panel.is-world-page #card-pack-status:not(#_) { z-index: 7; right: 3rem; top: calc(var(--page-top-safe) + 3rem); color: #f0cf90; font-size: 1.7rem; font-weight: 600; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-hero { margin-top: 0; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-hero-text { max-width: 60rem; gap: 0.8rem; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-hero-eyebrow { color: #f0cf90; font-size: 1.4rem; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-hero-edition { color: #fff; font-size: 4rem; text-shadow: 0 0.2rem 1rem #000; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-left { margin-top: 0.4rem; color: #ece4d2; font-size: 1.7rem; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-left b { color: #ffe08a; font-size: 3.6rem; }
+body.ui-v2 #card-pack-panel.is-world-page :is(.card-pack-lead, .card-pack-wilds, .card-pack-note, .card-pack-why, .card-pack-progress, .card-pack-cell-name, .card-pack-cell-count):not(#_) { color: #ece4d2; font-size: 1.6rem; opacity: 1; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-diag:not(#_) { color: #cfc8b8; font-size: 1.5rem; opacity: 1; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-actions { gap: 0.8rem; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-why:not(#_) { margin: 0; text-align: left; }
+body.ui-v2 #card-pack-panel.is-world-page :is(.card-pack-open-btn, .card-pack-sub-btn, .card-pack-filter-chip):not(#_) { min-height: 3.8rem; padding: 0.4rem 1.5rem; border-radius: 0; font-family: inherit; font-size: 1.6rem; }
+body.ui-v2 #card-pack-panel.is-world-page :is(.card-pack-sub-btn, .card-pack-filter-chip):not(#_) { background: rgba(9, 10, 14, 0.6); border: 1px solid rgba(240, 207, 144, 0.4); color: #f3ead6; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-open-btn:not(#_), body.ui-v2 #card-pack-panel.is-world-page .card-pack-filter-chip.is-on:not(#_) { background: linear-gradient(#f8e09c, #d9a93f); border-color: transparent; color: #2a1c05; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-open-btn:not(#_) { min-width: 18rem; min-height: 5rem; font-size: 2rem; font-weight: 700; }
+body.ui-v2 #card-pack-panel.is-world-page :is(.card-pack-section, .card-pack-color-head):not(#_) { color: #f0cf90; font-size: 2rem; }
+body.ui-v2 #card-pack-panel.is-world-page .card-pack-cell:not(#_) { background: rgba(9, 10, 14, 0.55); border-color: rgba(240, 207, 144, 0.25); }
+
+/* 封を切る演出。白い袋が主役なので、まわりを荒野の夜にする。ボタンは上のアイコンの列より下へ */
+body.ui-v2 #pack-ceremony:not(#_) { background: #0b0c10; color: #f6efdf; }
+body.ui-v2 #pack-ceremony .pkc-bg { background: radial-gradient(52rem 40rem at 50% 44%, rgba(255, 224, 150, 0.3), transparent 68%), linear-gradient(rgba(9, 10, 14, 0.55), rgba(9, 10, 14, 0.35) 45%, rgba(9, 10, 14, 0.75)), var(--pkc-scene, none) center / cover; }
+body.ui-v2 #pack-ceremony .pkc-topline, #pack-ceremony:has(.pkc-summary) .pkc-skip { display: none; }
+body.ui-v2 #pack-ceremony :is(.pkc-x, .pkc-skip):not(#_) { top: calc(var(--page-top-safe) + 1.4rem); background: rgba(9, 10, 14, 0.7); border: 1px solid rgba(240, 207, 144, 0.55); color: #f0cf90; }
+body.ui-v2 #pack-ceremony .pkc-stage { padding-top: 3rem; }
+body.ui-v2 #pack-ceremony .pkc-caption { text-shadow: 0 0.1rem 0.6rem #000; }
+body.ui-v2 #pack-ceremony :is(.pkc-caption-sub, .pkc-count, .pkc-sum-name):not(#_) { color: #ddd3bd; }
+body.ui-v2 #pack-ceremony .pkc-cardname { color: #fff; }
+body.ui-v2 #pack-ceremony :is(.pkc-new, .pkc-shard):not(#_) { color: #f0cf90; }
+body.ui-v2 #pack-ceremony .pkc-closebtn:not(#_) { background: linear-gradient(#f8e09c, #d9a93f); color: #2a1c05; }
+body:is(.is-phone-device, .is-tablet-device) .pkc-tearhere { font-size: 1.25rem; }
+
+/* 放置中の帯。指で触る画面では、フェイズのボタンの上へ */
+body.ui-v2 #afk-cpu-banner:not(#_) { background: rgba(14, 12, 10, 0.965); border: 1px solid rgba(214, 176, 96, 0.5); border-radius: 0; color: #ece4d2; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 1.05rem; white-space: nowrap; }
+body.ui-v2 .afk-cpu-banner-btn:not(#_) { background: linear-gradient(#f8e09c, #d9a93f); border-radius: 0; color: #2a1c05; font: inherit; font-weight: 700; }
+body.ui-v2:is(.is-phone-device, .is-tablet-device) #afk-cpu-banner:not(#_) { bottom: 10.6rem; gap: 1.4rem; padding: 0.9rem 1.4rem; font-size: 1.75rem; }
+body.ui-v2:is(.is-phone-device, .is-tablet-device) .afk-cpu-banner-btn:not(#_) { min-height: 4.4rem; padding: 0 2rem; }
+
+/* フリーマッチの相手を待つ間の練習の帯（PC では、左上のフェイズの案内の文より下へ） */
+body.ui-v2:not(.is-phone-device):not(.is-tablet-device) #ranked-practice-banner { top: 5.4rem; }
+body.ui-v2 #ranked-practice-banner:not(.is-collapsed):not(#_) { background: rgba(14, 12, 10, 0.95); border: 1px solid rgba(214, 176, 96, 0.5); border-radius: 0; color: #f0cf90; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+body.ui-v2 #ranked-practice-banner .ranked-practice-body button:not(#_) { background: rgba(240, 207, 144, 0.1); border: 1px solid rgba(240, 207, 144, 0.5); border-radius: 0; color: #ece4d2; font-family: inherit; }
+body.ui-v2 #ranked-practice-banner .ranked-practice-chip:not(#_) { background: rgba(14, 12, 10, 0.95); color: #f0cf90; }
+
+/* 対戦の後の4つのボタンは、幅をそろえて2列に */
+body.ui-v2 #post-game-panel .pgp-four:not(#_) { display: grid !important; grid-template-columns: 1fr 1fr; }

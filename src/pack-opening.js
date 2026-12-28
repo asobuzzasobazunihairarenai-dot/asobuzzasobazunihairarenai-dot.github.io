@@ -34,6 +34,7 @@ import { buildOnlyMark, COLOR_WORD } from "./only-mark.js";
 import { buildPackBag, setTear } from "./pack-bag.js";
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { t } from "./ui-text.js";
+import { getHomeScene } from "./background.js";
 // 🔴【続き1019】**音を付けた**（ユーザー要望 2026-12-06「演出強化」→ 選択は「もらう・
 //   上がるをそろえる」）。611行の4段構えの儀式なのに、**音が1つも鳴っていなかった**
 //   （playSound が0件。続き735 で作った時から無音だった）。
@@ -558,6 +559,7 @@ export function openPackCeremony(draw, options = {}) {
   root = document.createElement("div");
   root.id = "pack-ceremony";
   if (isFlatten2dMode()) root.classList.add("is-flat");
+  root.style.setProperty("--pkc-scene", `url("${new URL(getHomeScene().path, document.baseURI)}")`); // 【続き1229】景色はホームと同じ
 
   const bg = document.createElement("div");
   bg.className = "pkc-bg";

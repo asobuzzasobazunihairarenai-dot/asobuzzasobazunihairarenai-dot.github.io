@@ -18447,108 +18447,105 @@ function setSpectateOneHand(v) {
   try { localStorage.setItem(SPECTATE_ONE_HAND_KEY, spectateOneHand ? "1" : "0"); } catch { /* 覚えられなくても動く */ }
 }
 
-// 観戦中の告知バナー（ユーザー要望）。観戦モード（すべて/公開）を表示し、観戦をやめる導線を出す。
+// 観戦中の帯（左上）。【続き1229】1行に10個以上のボタンが並び、スマホでは字が5pxしか無かった。
+// ⇒ いつも出すのは4つだけ（観戦中・視点・エモート・やめる）。人ごとのボタンは「視点」を押すと下に開く。
 let spectatorBannerEl = null;
 function updateSpectatorBanner() {
-  if (isSpectatingGame()) {
-    if (!spectatorBannerEl) {
-      spectatorBannerEl = document.createElement("div");
-      spectatorBannerEl.id = "spectator-banner";
-      const label = document.createElement("span");
-      label.className = "spectator-banner-label";
-      // 🔴【#653・続き740】観戦者も声を出せるように（ユーザー要望）。
-      //   席のアバターからは出せない（席が無い）ので、ここに置く。
-      const emoteBtn = document.createElement("button");
-      emoteBtn.type = "button";
-      emoteBtn.className = "spectator-banner-emote";
-      emoteBtn.textContent = t("game.spectate.emote");
-      emoteBtn.addEventListener("click", () => openEmotePicker(emoteBtn));
-      spectatorBannerEl.appendChild(emoteBtn);
-      spectatorBannerEl._emoteBtn = emoteBtn;
-
-      const exitBtn = document.createElement("button");
-      exitBtn.type = "button";
-      exitBtn.className = "spectator-banner-exit";
-      exitBtn.textContent = t("game.spectate.leave");
-      exitBtn.addEventListener("click", () => leaveGame().catch((err) => console.error("leaveGame (spectator) failed", err)));
-      // 【2026-09-21・ユーザー要望「観戦中は好きなプレイヤーの視点に移動できるように」】
-      // 参加者のぶんだけボタンを並べ、押すとその人を手前にして盤面を描き直す。
-      const seats = document.createElement("span");
-      seats.className = "spectator-banner-seats";
-      spectatorBannerEl.appendChild(label);
-      spectatorBannerEl.appendChild(seats);
-      spectatorBannerEl.appendChild(exitBtn);
-      document.body.appendChild(spectatorBannerEl);
-      spectatorBannerEl._label = label;
-      spectatorBannerEl._seats = seats;
-    }
-    spectatorBannerEl._label.textContent =
-      getSpectateMode() === "all" ? t("game.spectate.all") : t("game.spectate.public");
-    // 視点の切り替え（参加者が変わることもあるので毎回作り直す）。
-    const seatsEl = spectatorBannerEl._seats;
-    const players = getState().activePlayers ?? [];
-    const viewSeat = getSpectateViewSeat();
-    const key = players.join(",") + "|" + (viewSeat ?? "");
-    if (seatsEl && seatsEl.dataset.key !== key) {
-      seatsEl.dataset.key = key;
-      seatsEl.textContent = "";
-      if (players.length > 1) {
-        const cap = document.createElement("span");
-        cap.className = "spectator-banner-seats-label";
-        cap.textContent = t("game.spectate.viewOf");
-        seatsEl.appendChild(cap);
-        for (const p of players) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "spectator-banner-seat" + (p === viewSeat ? " is-current" : "");
-          btn.textContent = getPlayerName(p);
-          btn.addEventListener("click", () => {
-            setSpectateViewSeat(p);
-            render();
-          });
-          seatsEl.appendChild(btn);
-          // 🔴【#654・続き740】ユーザー要望「**観戦時、そのプレイヤーの手札を
-          //   のぞき見するボタンもあるといいかも**」。
-          //   仕組みは既に在った（視点の切り替え＋『視点の人の手札だけ表向き』）が、
-          //   **2つを続けて押さないと辿り着けない**ので気づかれていなかった。
-          //   ⇒ 1押しで「その人を見る＋その人の手札だけ表向き」にする。
-          //   ⚠ 『すべて』モードの時だけ出す。『公開情報のみ』は**元から手札が見えない**
-          //     ——部屋を立てた人がそう決めているので、ここで開けてはいけない。
-          if (getSpectateMode() === "all") {
-            const peek = document.createElement("button");
-            peek.type = "button";
-            peek.className = "spectator-banner-peek";
-            peek.textContent = t("game.spectate.peek");
-            peek.title = t("game.spectate.peekTip", { name: getPlayerName(p) });
-            peek.addEventListener("click", () => {
-              setSpectateViewSeat(p);
-              setSpectateOneHand(true);
-              render();
-            });
-            seatsEl.appendChild(peek);
-          }
-        }
-      }
-    }
-    // 「視点の人の手札だけ表向き」の切り替え。**全員の手札が見える『すべて』モードの時だけ出す**
-    // （『公開情報のみ』では元から全部裏向きなので、出しても何も変わらず紛らわしい）。
-    if (spectatorBannerEl._oneHandBtn) spectatorBannerEl._oneHandBtn.remove();
-    if (getSpectateMode() === "all") {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "spectator-banner-seat" + (isSpectateOneHand() ? " is-current" : "");
-      btn.textContent = isSpectateOneHand() ? t("game.spectate.oneHandOn") : t("game.spectate.oneHandOff");
-      btn.addEventListener("click", () => {
-        setSpectateOneHand(!isSpectateOneHand());
-        render();
-      });
-      spectatorBannerEl._seats.after(btn);
-      spectatorBannerEl._oneHandBtn = btn;
-    }
-    spectatorBannerEl.style.display = "flex";
-  } else if (spectatorBannerEl) {
-    spectatorBannerEl.style.display = "none";
+  if (!isSpectatingGame()) {
+    if (spectatorBannerEl) spectatorBannerEl.style.display = "none";
+    return;
   }
+  const 押す所 = (cls, 文, 何をする) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = 文;
+    b.addEventListener("click", 何をする);
+    return b;
+  };
+  if (!spectatorBannerEl) {
+    const el = (spectatorBannerEl = document.createElement("div"));
+    el.id = "spectator-banner";
+    const label = document.createElement("span");
+    label.className = "spectator-banner-label";
+    label.textContent = t("game.spectate.now");
+    el._view = 押す所("spectator-banner-view", "", () => {
+      const 開く = el.classList.toggle("is-open");
+      el._view.setAttribute("aria-expanded", String(開く));
+    });
+    el._view.setAttribute("aria-expanded", "false");
+    // 🔴【#653・続き740】観戦者も声を出せるように（席のアバターからは出せない＝席が無い）
+    const emote = 押す所("spectator-banner-emote", t("game.spectate.emote"), () => openEmotePicker(emote));
+    const exit = 押す所("spectator-banner-exit", t("game.spectate.leave"), () =>
+      leaveGame().catch((err) => console.error("leaveGame (spectator) failed", err))
+    );
+    el._list = document.createElement("div");
+    el._list.className = "spectator-banner-list";
+    el.append(label, el._view, emote, exit, el._list);
+    document.body.appendChild(el);
+  }
+  const el = spectatorBannerEl;
+  const すべて = getSpectateMode() === "all";
+  const players = getState().activePlayers ?? [];
+  const 視点 = getSpectateViewSeat();
+  const 閉じる = () => {
+    el.classList.remove("is-open");
+    el._view.setAttribute("aria-expanded", "false");
+  };
+  // 参加者・名前・視点が変わった時だけ作り直す
+  const key = JSON.stringify([すべて, 視点, isSpectateOneHand(), players.map((p) => getPlayerName(p))]);
+  if (el.dataset.key !== key) {
+    el.dataset.key = key;
+    el._view.textContent = 視点 ? t("game.spectate.viewing", { name: getPlayerName(視点) }) : t("game.spectate.viewOf");
+    const 説明 = document.createElement("div");
+    説明.className = "spectator-banner-mode";
+    説明.textContent = すべて ? t("game.spectate.all") : t("game.spectate.public");
+    el._list.replaceChildren(説明);
+    for (const p of players) {
+      const 行 = document.createElement("div");
+      行.className = "spectator-banner-row";
+      行.appendChild(
+        押す所("spectator-banner-seat" + (p === 視点 ? " is-current" : ""), getPlayerName(p), () => {
+          閉じる();
+          setSpectateViewSeat(p);
+          render();
+        })
+      );
+      // 🔴【#654・続き740】1押しで「その人の視点＋その人の手札だけ表向き」。
+      //   ⚠『公開情報のみ』の部屋では出さない（元から手札が見えない。部屋を立てた人がそう決めている）
+      if (すべて) {
+        const のぞく = 押す所("spectator-banner-peek", t("game.spectate.peek"), () => {
+          閉じる();
+          setSpectateViewSeat(p);
+          setSpectateOneHand(true);
+          render();
+        });
+        のぞく.title = t("game.spectate.peekTip", { name: getPlayerName(p) });
+        行.appendChild(のぞく);
+      }
+      el._list.appendChild(行);
+    }
+    if (すべて) {
+      const 行 = document.createElement("div");
+      行.className = "spectator-banner-row is-hands";
+      const 名 = document.createElement("span");
+      名.textContent = t("game.spectate.hands");
+      行.appendChild(名);
+      for (const 一人 of [false, true])
+        行.appendChild(
+          押す所(
+            "spectator-banner-seat" + (isSpectateOneHand() === 一人 ? " is-current" : ""),
+            t(一人 ? "game.spectate.oneHandOn" : "game.spectate.oneHandOff"),
+            () => {
+              setSpectateOneHand(一人);
+              render();
+            }
+          )
+        );
+      el._list.appendChild(行);
+    }
+  }
+  el.style.display = "flex";
 }
 
 // #4: 「このターンの出来事」ストックは、誰のでもターンが変わるたびに掃除する

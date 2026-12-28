@@ -1,5 +1,5 @@
 // 【続き1223】物語の動画（語りつき・約1分40秒）。タイトルの「物語」ボタンと、初めて開いた人に1回だけ。
-// 【続き1228】初めての人にも全文を流す（ユーザー判断）。その時は「とばす」をずっと見せておく（初回: true）。
+// 【続き1228】初めての人にも全文を流す（ユーザー判断）。「とばす」は初回も、画面に触れた時だけ出す（同）。
 // 短い版（36秒・字幕だけ）は、いまはどこからも流していない。
 //
 // 🔴 字幕は動画に焼き込まない（言語の切り替えに付いていく。文は ui-text.js の opening.story.*）。
@@ -49,7 +49,7 @@ export function createStoryFilm(置き場, { 種類, 初回 = false, 終わっ�
   const 短い = 種類 === "short";
   const 箱 = document.createElement("div");
   箱.id = "story-film";
-  箱.className = (短い ? "is-short" : "is-full") + (初回 ? " is-first" : "");
+  箱.className = 短い ? "is-short" : "is-full";
   const 映像 = document.createElement("video");
   映像.playsInline = true;
   映像.setAttribute("playsinline", "");
