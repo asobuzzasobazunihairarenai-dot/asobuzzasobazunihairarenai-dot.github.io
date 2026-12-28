@@ -316,6 +316,7 @@ import { playFaceCut, FACE_CUT_MS, playVersusClash } from "./climax-fx.js";
 import { playDrawTrail, playTurnRun, playFootfall, playRefillWhirl } from "./turn-fx.js";
 import { playCardScene, hasCardScene } from "./card-scenes.js";
 import { verbOf, playVerbScene } from "./verb-scenes.js";
+import { playQuip, STAMP_HIT_MS } from "./card-quips.js";
 import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS, crestMark } from "./effect-fx.js";
 import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab, playCardSlip } from "./duel-fx.js";
 import { playGateShatter, GATE_HITS, GATE_SHATTER_MS, playEternalDawn, playCardImpact, playLockCharge, playLockBrand, playContactCharge, playContactRush, playContactClash, playReachGather, REACH_BURST_MS } from "./card-impact.js";
@@ -2269,6 +2270,7 @@ async function moveAndSyncForEffect__inner(tokenId, location, soundName, suppres
     !animOpts?.skipPieceMove;
   const releaseFlightHold = willAnimateMove ? holdGenericRenderForPieceFlight() : () => {};
   try {
+    if (willAnimateMove && currentEffectCardIdForReason === "purple-sorry") 遊び心("bow", null, { id: tokenId }); // 【続き1228】動く前に全員へ
     if (isOnlineMode()) {
       try {
         // 【#285】印は送信より前に付ける（理由は self-handled-tokens.js の冒頭）。
@@ -3154,9 +3156,10 @@ onMassChangeSwapEvents(({ fromPlayer, pieceAId, pieceBId }) => {
 // 自分の操作（confirmBtnのクリックハンドラ）で既にshowDeclaredColorsIndicatorを
 // 呼んでいるため、ここでは自分以外からの通知だけを表示する（onHandEffectUseEventsと
 // 同じ考え方）。
-onColorsDeclaredEvents(({ fromPlayer, colors }) => {
+onColorsDeclaredEvents(({ fromPlayer, cardId, colors }) => {
   if (isSelfAction(fromPlayer)) return;
   showDeclaredColorsIndicator(fromPlayer, colors);
+  if (cardId === "yellow-gamble") 遊び心を出す("wheel", fromPlayer, { colors }); // 【続き1228】
 });
 // 続き65: 色宣言の結果が判明した合図。自分自身の操作で判明した場合は
 // announceColorsResolvedForEffect側で既にローカル表示を消しているため、ここでは
@@ -4047,6 +4050,7 @@ function 見せ場に集中する(ms) {
 }
 // 【続き1216】通常カード。カードごとではなく「していること」ごとの短い形（verb-scenes.js）を、使った人の足元に出す。
 function することの見せ場(cardId, from, at) {
+  if (cardId === "pink-party" && from === "arrive") return 遊び心を出す("party", null, { at }); // 【続き1228】
   const verb = verbOf(cardId, from);
   if (!verb || at?.zone !== "cell" || !canPlayBoardScene()) return false;
   try {
@@ -4106,12 +4110,104 @@ function カードの見せ場(cardId, { seat, at, from } = {}) {
     return false;
   }
 }
+// 【続き1228】個性の強い通常カード5枚の遊び心（絵は card-quips.js）。飾りなので、出せなくても対局は止めない・待たせない。
+//   bow（ゴメンナサイッ！）と ribbon（プレゼント）は、次の移動・ドローに印を付けておき、その動きの中で見せる。
+const お辞儀する駒 = new Map(), リボンの席 = new Map(); // → いつまで有効か
+const 印が有効 = (表, key) => { const ok = (表.get(key) ?? 0) > Date.now(); 表.delete(key); return ok; };
+function 遊び心(name, seat, extra = {}) {
+  if (isOnlineMode()) broadcastCardScene({ fromPlayer: getSelfSeat(), cardId: "", quip: name, seat, extra });
+  return 遊び心を出す(name, seat, extra);
+}
+function 遊び心を出す(name, seat, { at = null, colors = [], id = null } = {}) {
+  if (!canPlayBoardScene()) return false;
+  try {
+    if (name === "bow") return !!お辞儀する駒.set(id, Date.now() + 4000);
+    if (name === "ribbon") リボンの席.set(seat, Date.now() + 2500);
+    const table = document.getElementById("game-table");
+    const 基準 = boardSpot({ zone: "cell", row: 3, col: 3 });
+    const 手札の所 = () => {
+      const area = document.querySelector(`.hand-area[data-player="${seat}"]`), r = area?.getBoundingClientRect();
+      if (!(r?.width > 1) || !基準) return null;
+      const 札 = stageDelta(area.querySelector(".hand-card")?.getBoundingClientRect().width || 0);
+      return { ...stageClientToLocal(r.left + r.width / 2, r.top + r.height / 2), cell: Math.max(基準.cell * 0.9, 札) };
+    };
+    const 足元 = at ?? (name === "wheel" ? pieceOfSeat(seat)?.location : null);
+    const track = 足元 ? () => boardSpot(足元) : 手札の所;
+    const spot = track();
+    if (!spot) return false;
+    const 前 = `${name === "party" ? "" : seat}/遊び心/${name}`, quick = カードの見せ場を見た.has(前);
+    カードの見せ場を見た.add(前);
+    const 色 = { party: "pink", stamp: "blue", ribbon: "pink" }[name] ?? "yellow";
+    const back = name === "scatter" ? Object.assign(new Image(), { src: getCardBackImagePath(null) }) : null; // もう画面に出ている絵なので、すぐ描ける
+    const go = () => playQuip(name, {
+      back,
+      ...(track() ?? spot), track, quick, squash: impactSquash(findLocationElement(table, 足元 ?? { zone: "cell", row: 3, col: 3 }).getBoundingClientRect()),
+      color: impactColors(色)[0], colors: colors.map((c) => impactColors(c)[0]), seven: COLORS.map((c) => impactColors(c)[0]),
+    });
+    if (name === "ribbon") return setTimeout(go, CARD_DRAW_FLY_MS * 0.9), true; // 札が手札に着く頃
+    if (name === "stamp") playSceneSound("stamp", { delayMs: STAMP_HIT_MS });
+    if (name === "party") みんなで跳ねる(quick);
+    return go();
+  } catch (err) {
+    console.warn("遊び心の演出を出せなかった", err);
+    return false;
+  }
+}
+// 盤の上の本物の駒を、その場で動かす。形(割合, 駒の大きさ) → transform。描き直しで要素が替わっても付いていく。
+const 動かしている駒 = new Map(); // id → 止める
+function 駒を動かす(id, ms, 形, 待つ = 0) {
+  if (isFlightAnimationDisabled()) return;
+  動かしている駒.get(id)?.();
+  const 引く = () => document.querySelector(`#game-table .piece[data-token-id=${JSON.stringify(String(id))}]`);
+  let el = null, 終わり = false;
+  const 放す = () => {
+    if (!el) return;
+    el.style.transform = "";
+    trackBoard3dAnim(el, false);
+    const 旧 = el;
+    el = null;
+    requestAnimationFrame(() => { if (!動かしている駒.has(id)) 旧.style.transition = ""; });
+  };
+  const 止める = () => { 終わり = true; 動かしている駒.delete(id); 放す(); };
+  動かしている駒.set(id, 止める);
+  let t0 = 0; // 最初のコマから数える（描き直しで1コマ目が遅れても、途中から始まらない）
+  const 進む = () => {
+    if (終わり) return;
+    t0 ||= performance.now() + 待つ;
+    const q = (performance.now() - t0) / ms, いま = 引く();
+    if (q >= 1 || !いま || いま.classList.contains("is-setup-pending")) return 止める();
+    if (いま !== el) {
+      放す();
+      el = いま;
+      el.style.transition = "none"; // .piece は transform をなめらかに追うので、切らないと遅れて付いてくる
+      trackBoard3dAnim(el, true);
+    }
+    if (q > 0) el.style.transform = 形(q, el.offsetHeight || 0);
+    requestAnimationFrame(進む);
+  };
+  requestAnimationFrame(進む);
+  setTimeout(() => 動かしている駒.get(id) === 止める && 止める(), 待つ + ms + 2500); // 画面が隠れていて進まない時も必ず戻す
+}
+function みんなで跳ねる(quick) {
+  const 駒 = getState().tokens.filter((tk) => tk.kind === "piece" && tk.location?.zone === "cell");
+  駒.forEach((tk, i) => 駒を動かす(tk.id, quick ? 420 : 780, (q, h) => {
+    const 回 = quick ? 1 : 2, e = (q * 回) % 1, 何回目 = Math.floor(q * 回), 高 = Math.sin(Math.PI * e) * h * (何回目 ? 0.5 : 0.95);
+    const 潰 = e < 0.12 ? 1 - e / 0.12 : e > 0.88 ? (e - 0.88) / 0.12 : 0;
+    return `translate3d(0px, 0px, ${高.toFixed(1)}px) rotateZ(${(Math.sin(Math.PI * 2 * q) * 14).toFixed(1)}deg) scale3d(${(1 + 0.1 * 潰).toFixed(3)}, ${(1 + 0.1 * 潰).toFixed(3)}, ${(1 - 0.18 * 潰).toFixed(3)})`;
+  }, 60 + i * 90));
+}
+// 手前の下の辺を軸に、見ている人の方へ頭を下げる
+const ぺこり = (id) => 駒を動かす(id, 720, (q, h) => {
+  const 深 = q < 0.3 ? Math.sin((q / 0.3) * (Math.PI / 2)) : q < 0.58 ? 1 : Math.cos(((q - 0.58) / 0.42) * (Math.PI / 2));
+  return `translate3d(0px, ${h / 2}px, 0px) rotateX(${(-46 * 深).toFixed(1)}deg) translate3d(0px, ${-h / 2}px, 0px)`;
+});
 function カードの見せ場を全員に(cardId, at, from) {
   const seat = getState().turnPlayer ?? getSelfSeat();
   if (isOnlineMode()) broadcastCardScene({ fromPlayer: getSelfSeat(), cardId, seat, at, from });
   return カードの見せ場(cardId, { seat, at, from });
 }
-onCardSceneEvents(({ fromPlayer, cardId, seat, at, from }) => {
+onCardSceneEvents(({ fromPlayer, cardId, seat, at, from, quip, extra }) => {
+  if (quip) return void (isSelfAction(fromPlayer) || 遊び心を出す(quip, seat, extra ?? {})); // 【続き1228】
   if (!isSelfAction(fromPlayer) && hasCardScene(cardId) && at) カードの見せ場(cardId, { seat, at, from });
 });
 // 【続き1183】カードが砕けて紋章になり、選んだ相手（マス・人）へ飛んで刻まれる。待ち時間は足していない
@@ -4910,6 +5006,7 @@ function declareColorsForEffect(requirement, cardId, player) {
         logAction("declare-colors", { player, cardId, colors: result });
         if (isOnlineMode()) broadcastColorsDeclared({ fromPlayer: player, cardId, colors: result });
         showDeclaredColorsIndicator(player, result);
+        if (cardId === "yellow-gamble") 遊び心を出す("wheel", player, { colors: result }); // 【続き1228】宣言した色だけが回る
         // 意思決定（色宣言の確定）＝行動として扱いタイマー回復（ユーザー要望2026-08-16）。
         // 1回の「宣言する」で確定する単一決定なので、複数選択の無限回復にはならない。
         notifyPlayerDecision();
@@ -8022,7 +8119,7 @@ function playPieceHopGhost(fromRect, toRect, token, durationMs, opts = {}) {
   if (style.lean > 0) {
     pitch.style.setProperty("--piece-hop-lean", `${style.lean}deg`);
     pitch.style.animationDuration = `${durationMs}ms`;
-    pitch.classList.add("is-leaning");
+    pitch.classList.add(opts.bow ? "is-bowing" : "is-leaning");
   }
   const unyaw = document.createElement("div");
   unyaw.className = "piece-hop-yaw";
@@ -8767,7 +8864,7 @@ function playInterruptDeclaration(cardId, declareText) {
   void cameraHome(320);
   if (isArrivalEffectDisabled()) return Promise.resolve(); // 「演出をやめる」設定を尊重
   const root = document.createElement("div");
-  root.className = "gomennasai-declare";
+  root.className = "gomennasai-declare" + (cardId === "purple-sorry" ? " is-bowing" : ""); // 【続き1228】札が深々と頭を下げる
   const hex = impactColors(getCardDefinition(cardId)?.color ?? null)[0];
   root.style.setProperty("--declare-color", hex);
   const card = document.createElement("div");
@@ -9407,6 +9504,8 @@ function spawnPieceLandingRing(hostEl, color) {
 const lastPieceMoveAt = new Map();
 const PIECE_MOVE_CHAIN_MS = 2600;
 async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {}) {
+  const お辞儀 = 印が有効(お辞儀する駒, pieceId); // 【続き1228】
+  動かしている駒.get(pieceId)?.(); // その場で跳ねている途中なら、先に戻す（着地点を測るため）
   if (isFlightAnimationDisabled()) return; // 「駒やカードが飛ぶ動きをやめる」設定を尊重
   if (!fromLocation || fromLocation.zone !== "cell") return;
   const table = document.getElementById("game-table");
@@ -9471,13 +9570,13 @@ async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {
         // 動かせなかった時はゴーストに落とす（WebGLが止まっている端末など）。
         setSetupPendingTokenIds(new Set([pieceId]));
         render();
-        const { done } = playPieceHopGhost(fromRect, toRect, token, durationMs, { style: styleName, trail: chained, fromLocation, toLocation: to });
+        const { done } = playPieceHopGhost(fromRect, toRect, token, durationMs, { style: styleName, trail: chained, fromLocation, toLocation: to, bow: お辞儀 });
         await done;
         setSetupPendingTokenIds(new Set());
         render();
       }
     } else {
-      const { done } = playPieceHopGhost(fromRect, toRect, token, durationMs, { style: styleName, trail: chained, fromLocation, toLocation: to });
+      const { done } = playPieceHopGhost(fromRect, toRect, token, durationMs, { style: styleName, trail: chained, fromLocation, toLocation: to, bow: お辞儀 });
       await done;
     }
   } finally {
@@ -9491,6 +9590,7 @@ async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {
     // 着地の輪は、実物の駒が描き直された後のマスへ出す（render で作り直されるため）。
     const landedHost = findLocationElement(document.getElementById("game-table"), to);
     spawnPieceLandingRing(landedHost, token.color);
+    if (お辞儀) ぺこり(pieceId); // 着いてからもう一度。待たせない
     // 相手のゲートに乗ったら、そのゲートの持ち主の色で警告の輪を出す。
     const gateOwner = gateOwnerAtCell(to);
     if (gateOwner && gateOwner !== token.player && (getState().activePlayers || []).includes(gateOwner)) {
@@ -12222,6 +12322,20 @@ function 引く光の尾(player, from, mid, to, w, flight, ms) {
     console.warn("引く光を出せなかった", err);
   }
 }
+// 【続き1228】プレゼント: 引く札にリボンを掛け、手札の手前でほどく。返り値は「ほどく動きを始める」。
+function リボンを掛ける(ghost) {
+  const 箱 = document.createElement("div");
+  箱.className = "gift-ribbon";
+  const [縦, 横, 左, 右] = ["is-v", "is-h", "is-l", "is-r"].map((c) => { const e = document.createElement("i"); e.className = c; 箱.appendChild(e); return e; });
+  ghost.appendChild(箱);
+  return (ms) => {
+    const 動 = (el, a, b) => el.animate([{ offset: 0, ...a }, { offset: 0.52, ...a }, { offset: 0.92, ...b, opacity: 0 }, { offset: 1, ...b, opacity: 0 }], { duration: ms, easing: "ease-in", fill: "forwards" });
+    動(縦, { transform: "scaleY(1)", opacity: 1 }, { transform: "scaleY(1.7) skewX(24deg)" });
+    動(横, { transform: "scaleX(1)", opacity: 1 }, { transform: "scaleX(1.7) skewY(-24deg)" });
+    動(左, { transform: "rotate(18deg) scale(1)", opacity: 1 }, { transform: "translate(-120%, 30%) rotate(-60deg) scale(0.4, 1.5)" });
+    動(右, { transform: "rotate(-18deg) scale(1)", opacity: 1 }, { transform: "translate(120%, 30%) rotate(60deg) scale(0.4, 1.5)" });
+  };
+}
 async function flyDrawnCardToHand(player, cardId) {
   if (isFlightAnimationDisabled()) return;
   const deckEl = document.querySelector('.stack[data-pile="deck"]');
@@ -12280,6 +12394,7 @@ async function flyDrawnCardToHand(player, cardId) {
   flip.appendChild(表);
   flip.appendChild(裏);
   ghost.appendChild(flip);
+  const リボン = 印が有効(リボンの席, player) ? リボンを掛ける(ghost) : null; // 【続き1228】
   // 金の線は、着地の瞬間に**見えている面の上**を走らせる（面の子にするので、めくりの
   // 3D の重なり順に悩まなくてよい＝教訓3 を避ける作り）。
   let 線 = null;
@@ -12304,6 +12419,7 @@ async function flyDrawnCardToHand(player, cardId) {
         { duration: MS, easing: "ease-in-out", fill: "forwards" },
       );
       引く光の尾(player, from, 中, to, w, 飛行, MS);
+      リボン?.(MS);
       if (表に返す) {
         // 180deg＝裏が見えている状態から 0deg＝表へ。上空に居る間にめくる。
         flip.animate(
@@ -12814,6 +12930,7 @@ async function drawCardsForEffect(player, count, opts = {}) {
   const pickups = [];
   const drawnTokenIds = [];
   for (let i = 0; i < count; i++) {
+    if (currentEffectCardIdForReason === "pink-present") 遊び心("ribbon", player); // 【続き1228】リボンを掛けて引く
     // ユーザー要望「ドローで得たカードは手札の中で数秒ハイライトしてください」用に、
     // ドロー前後の手札トークンidの差分から新しく増えた1枚を特定する（山札からの
     // 応答自体にトークンidが含まれないため、findNewHandTokenIdsと同じ考え方）。
@@ -14148,6 +14265,7 @@ async function runAutoHandEffect(cardId, cardTokenId, player) {
         announceEffectReason: announceEffectReasonForEffect,
         announceEffectNotice: announceEffectNoticeForEffect, // 続き214: 非ブロックの軽い通知
         celebrate: celebrateForEffect,
+        quip: 遊び心, // 【続き1228】到達側と手札側の両方に要る
         gambleReveal: (cardId) => revealCenterCardForAll(cardId, t("game.label.gambleReveal")),
         // 【#502・2026-11-04】足下の隠し財産: 「表向きで置く」＝**公開情報**。ところが
         //   １番下へ沈めると上の札に隠れて誰にも見えなくなる（ユーザー報告「一度全プレイヤーに
@@ -14337,6 +14455,7 @@ function buildArrivalEffectHelpers(player) {
       announceEffectReason: announceEffectReasonForEffect,
       announceEffectNotice: announceEffectNoticeForEffect, // 続き214: 非ブロックの軽い通知
       celebrate: celebrateForEffect,
+      quip: 遊び心,
       gambleReveal: (cardId) => revealCenterCardForAll(cardId, t("game.label.gambleReveal")),
       // 【#502】足下の隠し財産（手札効果の側）。理由は到達側の同じ行のコメント参照。
       revealCardToAll: (cardId) => revealCenterCardForAll(cardId, t("game.label.reveal")),
@@ -16081,6 +16200,7 @@ async function playContactLunge(...args) {
 // 接触の後半（相手の駒がゲートへ飛ぶ playContactFlight）は元からDOMの影武者を飛ばす
 // 作りで、WebGLの描き直しに頼っていない。**前半だけが取り残されていた**という形。
 function handLungeToDom(pieceEl) {
+  動かしている駒.get(pieceEl?.dataset?.tokenId)?.(); // 【続き1228】
   // 【続き677・ユーザー要望「接触と助走もそのままで行きたい！方法はない？」】
   // 🔴 **DOMへ渡すのをやめた。** 代わりに board-3d へ「この駒だけ毎コマ置き直して」と
   //    頼む（trackBoard3dAnim）。作り直し（実機 56〜280ms）は走らないので、WebGLのまま
@@ -19363,6 +19483,9 @@ export function debugDuelScene(kind, a, b, c) {
   if (kind === "discard") return spawnBoardCardDiscardBurst(a);
   if (kind === "hand") return b ? playHandEffectUseV5(a, null, b) : playHandEffectUseV4(a, null);
   if (kind === "card") return カードの見せ場(a, b);
+  if (kind === "quip") return 遊び心を出す(a, b, c ?? {});
+  if (kind === "bow") return ぺこり(pieceOfSeat(a)?.id);
+  if (kind === "sorry") return void playGomennasaiDeclaration();
   if (kind === "verb") return することの見せ場(a, b, { zone: "cell", row: 5, col: 3 });
   if (kind === "fly") return 紋章を飛ばす(a);
   if (kind === "draw") return flyDrawnCardToHand(a, b);

@@ -1487,6 +1487,7 @@ const SCENE_SOUNDS = {
   filmFinale: { name: "victoryColorAll" }, // 名場面: 7本の光が立つ
   shield: { name: "shieldBlock" },
   timeStop: { name: "timeStop", lead: 340 },
+  stamp: { name: "heavyThump", gain: 0.8 }, // スラム上がりの役人の判子（続き1228）
   heart: { name: "heartBeat" }, // 残り時間わずか・最後のロックの鼓動
 };
 export function playSceneSound(scene, { delayMs = 0, gain = 1 } = {}) {

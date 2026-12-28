@@ -1,5 +1,6 @@
-// 【続き1223】物語の動画。全文版（タイトルの「物語」ボタン・語りつき・約1分40秒）と、
-// 短い版（初めて開いた人にだけ1回・字幕だけ・36秒）。
+// 【続き1223】物語の動画（語りつき・約1分40秒）。タイトルの「物語」ボタンと、初めて開いた人に1回だけ。
+// 【続き1228】初めての人にも全文を流す（ユーザー判断）。その時は「とばす」をずっと見せておく（初回: true）。
+// 短い版（36秒・字幕だけ）は、いまはどこからも流していない。
 //
 // 🔴 字幕は動画に焼き込まない（言語の切り替えに付いていく。文は ui-text.js の opening.story.*）。
 // 🔴 **動画のために先へ進めなくならないこと。** 絵が出ない・途中で止まった時は、必ず「終わった」を呼ぶ。
@@ -41,14 +42,14 @@ export const shouldAutoPlayStory = () => 初めて;
 /**
  * 画面を作る（この時点では流さない）。
  * @param {HTMLElement} 置き場
- * @param {{ 種類: "full"|"short", 終わった: (なぜ: "end"|"skip"|"fail"|"full"|"text") => void }} 設定
+ * @param {{ 種類: "full"|"short", 初回?: boolean, 終わった: (なぜ: "end"|"skip"|"fail"|"full"|"text") => void }} 設定
  */
-export function createStoryFilm(置き場, { 種類, 終わった }) {
+export function createStoryFilm(置き場, { 種類, 初回 = false, 終わった }) {
   const { src, 秒, 字幕 } = 版[種類];
   const 短い = 種類 === "short";
   const 箱 = document.createElement("div");
   箱.id = "story-film";
-  箱.className = 短い ? "is-short" : "is-full";
+  箱.className = (短い ? "is-short" : "is-full") + (初回 ? " is-first" : "");
   const 映像 = document.createElement("video");
   映像.playsInline = true;
   映像.setAttribute("playsinline", "");
@@ -131,7 +132,7 @@ export function createStoryFilm(置き場, { 種類, 終わった }) {
     if (映像.currentTime !== 進んだ[0]) 進んだ = [映像.currentTime, performance.now()];
     const 止まり = performance.now() - 進んだ[1];
     箱.classList.toggle("is-waiting", 止まり > 700);
-    if (止まり > (映った時 ? 12000 : 短い ? 4000 : 12000) || 映像.currentTime > 秒 + 1) 済ませる(映った時 ? "end" : "fail");
+    if (止まり > (映った時 ? 12000 : 初回 ? 8000 : 短い ? 4000 : 12000) || 映像.currentTime > 秒 + 1) 済ませる(映った時 ? "end" : "fail");
   }, 250);
   const 隠れた = () => {
     if (!始めた || 済んだ) return;
@@ -173,7 +174,7 @@ export function createStoryFilm(置き場, { 種類, 終わった }) {
       if (始めた || 済んだ) return;
       始めた = true;
       進んだ = [0, performance.now()];
-      if (短い) {
+      if (初回) {
         try { localStorage.setItem(見た印, "1"); } catch (err) { /* 覚えられなくても流す */ }
       }
       箱.classList.add("is-open");

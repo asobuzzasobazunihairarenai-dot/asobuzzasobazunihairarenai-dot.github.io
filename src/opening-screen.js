@@ -451,7 +451,7 @@ export function initOpeningScreen() {
   //   動きを控える設定・2D表示では動画を使わず、最後の景色へ直接着く。
   const 新しい画面 = isUiV2();
   const 動画を使う = 新しい画面 && !isFlatten2dMode() && !動きを控える();
-  // 【続き1223】初めて開いた人には、神殿へ飛ぶ動画の代わりに、物語の短い版を1回だけ流す（どちらもロゴで終わる）。
+  // 【続き1223】初めて開いた人には、神殿へ飛ぶ動画の代わりに、物語の動画を1回だけ流す（どちらもロゴで終わる。続き1228 から全文）。
   const 初めての物語 = 動画を使う && shouldAutoPlayStory();
   const 映画 = 新しい画面 ? createTitleFilm(overlay, { 動画を使う: 動画を使う && !初めての物語 }) : null;
   if (映画 && !初めての物語) playTitleFilmSound({ prepare: true }); // 先に読み込んでおく（ここでは鳴らさない）
@@ -819,13 +819,14 @@ export function initOpeningScreen() {
   document.body.appendChild(overlay);
   if (初めての物語) {
     物語の画面 = createStoryFilm(overlay, {
-      種類: "short",
+      種類: "full",
+      初回: true,
       終わった: (なぜ) => {
         物語の画面 = null;
         if (閉じた() || !startPressed) return; // 触る前に読み込みに失敗した時は、触った後にタイトルへ着く
         映画.最後の絵へ();
-        if (なぜ === "full") 全文を流す();
-        else playOpeningBgm();
+        if (なぜ === "text") showStoryCrawl(); // 動画が出せなかっただけの時は、文章を勝手に開かない
+        playOpeningBgm();
         setTimeout(revealContent, 450); // 飛ばした指が、そのまま入口のボタンを押さないように
       },
     });
@@ -840,7 +841,7 @@ export function initOpeningScreen() {
   document.body.classList.add("opening-screen-active");
 
   const 閉じた = () => overlay.classList.contains("is-closing") || overlay.style.display === "none";
-  // 【続き1223】「物語」ボタンと、短い版の「全文を見る」。終わったらタイトルへ戻る。動画が出せない時は文章を開く。
+  // 【続き1223】「物語」ボタン。終わったらタイトルへ戻る。動画が出せない時は文章を開く。
   function 全文を流す() {
     if (物語の画面) return;
     物語の画面 = createStoryFilm(overlay, {
@@ -943,7 +944,7 @@ export function initOpeningScreen() {
   // ——という2点から、鳴らそうとしないのはただの機会損失だった。呼ぶようにする。
   function skipIntroToContent() {
     stopAuras();
-    物語の画面?.捨てる(); // 出番が来なかった短い版
+    物語の画面?.捨てる(); // 出番が来なかった動画
     物語の画面 = null;
     stopTitleFilmSound(0); // 映像を流さないので、読み込んだ音も手放す
     playOpeningBgm();

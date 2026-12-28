@@ -142,7 +142,7 @@ const VERBS = {
 const 到達 = {
   "red-jump-pad": "jump", "red-counter-lock": "draw", "orange-mass-change": "swap", "orange-harvest-sow": "gather",
   "yellow-sleight-of-hand": "swap", "yellow-gamble": "chance", "green-joint-construction": "build", "green-growing-trees": "build",
-  "blue-slum-official": "drop", "blue-choosable-trap": "close", "pink-party": "choose", "pink-present": "draw", "purple-trial-ritual": "chance",
+  "blue-slum-official": "drop", "blue-choosable-trap": "close", "pink-party": "choose" /* 到達は card-quips.js の紙吹雪（続き1228） */, "pink-present": "draw", "purple-trial-ritual": "chance",
   "white-radiance": "draw", "white-awakening": "drop", "black-faded-cat": "drop",
 };
 const 手札 = {

@@ -776,6 +776,7 @@ body.ui-v2.is-phone-device #opening-screen.is-film.is-panel .title-film-logo { l
 /* 【続き1225・#1125】ボタンと右上の歯車は、画面に触れた時だけ */
 #story-film .story-film-btn { transition: opacity 0.35s; }
 #story-film:not(.is-ui) .story-film-btn { opacity: 0; pointer-events: none; }
+#story-film.is-first:not(.is-ui) .story-film-btn.is-skip { opacity: 0.8; pointer-events: auto; } /* 【続き1228】初めての人には「とばす」をずっと見せる */
 #option-area { transition: opacity 0.35s; }
 body:has(#story-film.is-open:not(.is-ui, .is-leaving)) #option-area:not(#_) { opacity: 0; pointer-events: none; }
 #story-film .story-film-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.4rem; letter-spacing: 0.1em; opacity: 0; }

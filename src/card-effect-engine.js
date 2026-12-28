@@ -5531,6 +5531,7 @@ async function runAction(action, ctx, helpers) {
       // 「自分が成功した」ように見えないように。ユーザー要望2026-08-08の総点検）。
       const gambleName = helpers.getPlayerName?.(ctx.player) ?? "";
       if (!matches) {
+        helpers.quip?.("golden", ctx.player); // 【続き1228】守れた手札が輝く
         // ユーザー要望2026-08-07: 宣言色が出なかった＝良い結果（手札を捨てずに済む）を、
         // 紙吹雪＋大きな英語見出しでお祝いする（案A、「おめでとう」ではなく英語で）。
         if (helpers.celebrate) {
@@ -5585,6 +5586,7 @@ async function runAction(action, ctx, helpers) {
         }
       }
       const discardedIds = [];
+      if (orderedToDiscard.length > 0) helpers.quip?.("scatter", ctx.player); // 【続き1228】手札が散る
       for (const token of orderedToDiscard) {
         try {
           const shownId = token.cardId;
@@ -5784,6 +5786,7 @@ async function runAction(action, ctx, helpers) {
         if (await helpers.delegateToPlayer(p, "slum-official-discard")) hadEffect = true;
         // お知らせ（ユーザー要望）: 誰が何枚捨てたか（対象ごと）。委任前後の手札枚数の差から算出。
         const discarded = beforeCount - getHandTokens(p).length;
+        if (discarded > 0) helpers.quip?.("stamp", p); // 【続き1228】手札が3枚に決まった判子
         if (discarded > 0)
           await helpers.announceEffectReason?.(ctx.cardId, t("ce.discardedN", { name: helpers.getPlayerName(p), n: discarded }));
       }

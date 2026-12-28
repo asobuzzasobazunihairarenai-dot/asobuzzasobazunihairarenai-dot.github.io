@@ -16469,6 +16469,15 @@ body.cpu-battle-mode #quick-start-bar {
   );
 }
 
+/* 【続き1228】プレゼント: 引く札に掛かったリボン（main.js の リボンを掛ける） */
+.gift-ribbon { position: absolute; inset: 0; --ribbon: linear-gradient(90deg, #ff9fce, #fff3f9 45%, #ff86bf); }
+.gift-ribbon i { position: absolute; display: block; background: var(--ribbon); box-shadow: 0 0 0.5rem rgba(255, 170, 215, 0.9); }
+.gift-ribbon .is-v { left: 43%; top: -2%; width: 14%; height: 104%; }
+.gift-ribbon .is-h { left: -2%; top: 43%; width: 104%; height: 14%; }
+.gift-ribbon .is-l, .gift-ribbon .is-r { top: 32%; width: 32%; height: 24%; background: none; border: 0.18rem solid #ffd3e8; }
+.gift-ribbon .is-l { left: 18%; border-radius: 80% 20% 20% 80%; transform: rotate(18deg); transform-origin: 100% 60%; }
+.gift-ribbon .is-r { left: 50%; border-radius: 20% 80% 80% 20%; transform: rotate(-18deg); transform-origin: 0% 60%; }
+
 .piece-hop-ghost {
   position: fixed;
   left: 0;
@@ -16511,6 +16520,17 @@ body.cpu-battle-mode #quick-start-bar {
   animation-name: piece-hop-lean;
   animation-timing-function: ease-in-out;
   animation-fill-mode: both;
+}
+/* 【続き1228】ゴメンナサイッ！: 進む向きへ深くお辞儀したまま跳ぶ */
+.piece-hop-pitch.is-bowing {
+  animation-name: piece-hop-bow;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+@keyframes piece-hop-bow {
+  0%, 100% { transform: rotateY(0deg); }
+  28% { transform: rotateY(40deg); }
+  72% { transform: rotateY(32deg); }
 }
 @keyframes piece-hop-lean {
   0% {
@@ -35517,6 +35537,17 @@ body.so7-report-typing #bug-report-modal.is-typing .bug-report-typing-done { dis
   20% { transform: translate(0, 0) rotateZ(-4deg) scale(1); }
   82% { transform: translate(0, 0) rotateZ(-2.5deg) scale(1.035); opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.5); }
   100% { transform: translate(0, 0) rotateZ(-2deg) scale(1.75); opacity: 0; }
+}
+/* 【続き1228】ゴメンナサイッ！だけ: 叩きつけの後、札が下の辺を軸に深々と頭を下げる（長さは同じ） */
+.is-time-stop.is-bowing .gomennasai-declare-card { transform-origin: 50% 100%; animation-name: time-stop-card-bow; }
+@keyframes time-stop-card-bow {
+  0% { transform: translate(130%, -46%) rotateY(-70deg) rotateZ(26deg) scale(2.6); opacity: 0; animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); }
+  4% { opacity: 1; }
+  12% { transform: translate(0, 0) rotateX(0deg) scale(1.12); opacity: 1; animation-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1); }
+  20%, 30% { transform: translate(0, 0) rotateX(0deg) scale(1); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  42%, 62% { transform: translate(0, 0) rotateX(-58deg) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  74%, 84% { transform: translate(0, 0) rotateX(0deg) scale(1.02); opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.5); }
+  100% { transform: translate(0, 0) scale(1.6); opacity: 0; }
 }
 .is-time-stop .gomennasai-declare-text {
   top: calc(50% + 9.8rem);
