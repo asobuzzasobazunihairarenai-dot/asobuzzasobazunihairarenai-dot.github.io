@@ -12,7 +12,7 @@
 // ⚠ 動画と最後の絵のロゴは同じ場所・同じ大きさ（tools ではなく合成の台で合わせた値）。
 //   片方だけ動かすと、切り替わる瞬間にロゴが跳ぶ。
 
-const 動画 = "assets/title/title-film-v1.mp4";
+const 動画 = "assets/title/title-film-v2.mp4";
 const 景色 = "assets/title/title-end-v1.webp";
 const ロゴ = "assets/ui-v2/logo.webp";
 const 動画の長さMS = 8100;

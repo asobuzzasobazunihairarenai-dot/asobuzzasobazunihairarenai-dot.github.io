@@ -61,7 +61,7 @@ export const CHANGELOG = [
     kinds: ["look", "look", "look", "look", "play", "play", "look"],
     items: [
       "タイトル画面の「物語」を押すと、この世界の物語を語りと字幕つきの動画で見られます（約1分40秒）。今までどおり文章で読みたい時は、左上の「文章で読む」を押してください。初めて開いた人には、短い版が1回だけ流れます。どちらも途中で飛ばせます。",
-      "対戦の背景を作り直しました。物語に合わせて、盤は灰色の荒野に建つ古い神殿の上に置かれています。まわりには、砂丘と、倒れた柱や門が見えます。",
+      "対戦の背景を作り直しました。物語に合わせて、盤は灰色の荒野に建つ古い神殿の上に置かれています。まわりには、砂丘と、倒れた柱や門が見えます。タイトル画面の映像も、同じ荒野になりました。",
       "7色がそろうと、盤から荒野の祭壇へ場面が移ります。ロックした7枚が光になって勝者のキューブへ吸い込まれ、最後に光の中から、勝者の姿が大きく現れます。勝者の姿は、画面に触れるまでゆっくり見られます。",
       "勝利の場面、ゲート侵攻、ロックの鎖、「あと1色」、覚醒、対戦の始まり、防いだ時、割り込み、残り時間が少ない時の鼓動などの音を作り直しました。勝利の場面は、7色がそろう瞬間へ向けて音がひと続きで高まります。セヴルをもらった時には、コインの音が鳴ります。",
       "お知らせのページで、まだ開いていないものに1つずつ「NEW」が付きます。開いて読むと消えます。左の列の「すべて既読にする」を押すと、まとめて消せます。",
@@ -70,7 +70,7 @@ export const CHANGELOG = [
     ],
     itemsEn: [
       "Press \"Story\" on the title screen to watch the story of this world as a film, with Japanese narration and English subtitles (about 1 minute 40 seconds). To read it as before, press \"Read as text\" at the top left. People opening the app for the first time see a short version once. You can skip either one at any time.",
-      "The background of matches has been remade. To match the story, the board now sits on an old temple in the gray wasteland, with dunes, fallen columns and gates around it.",
+      "The background of matches has been remade. To match the story, the board now sits on an old temple in the gray wasteland, with dunes, fallen columns and gates around it. The title film now shows the same wasteland.",
       "When all seven colors come together, the scene moves from the board to an altar in the wasteland. The seven locked cards turn into light and are drawn into the winner's cube, and then the winner appears, large, out of the light. The winner stays on screen until you tap.",
       "New sounds for the victory scene, gate invasions, lock chains, \"one color to go\", awakenings, the start of a match, blocks, interruptions, the heartbeat when time is running out and more. In the victory scene, the sound now builds in one sweep toward the moment all seven colors come together. Receiving Sevre now plays a coin sound.",
       "On the news page, each item you have not opened yet now has a NEW mark. Opening the item removes it. Press \"Mark all as read\" in the left column to clear them all at once.",
