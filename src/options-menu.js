@@ -10,6 +10,7 @@ import { t } from "./ui-text.js";
 //   「次回から表示しない」で切った人が、ここから戻せるようにする
 //   （切りっぱなしで二度と戻せない設定を作らない＝このセクションの決まり）。
 import { isCpuRankedPromptOff, setCpuRankedPromptOff } from "./cpu-ranked-prompt.js";
+import { isRivalWordsOn, setRivalWordsOn } from "./rival-words.js";
 import { isAutoDragRestrictionEnabled, setAutoDragRestrictionEnabled } from "./auto-drag-restriction.js";
 import { openActionLogPanel } from "./action-log.js";
 import { markCleanExit } from "./crash-blackbox.js";
@@ -1652,6 +1653,12 @@ export function initOptionsMenu() {
             content.appendChild(
               buildCheckboxRow(t("opt.chk.cpuRankedPrompt"), !isCpuRankedPromptOff(), (checked) => {
                 setCpuRankedPromptOff(!checked);
+              })
+            );
+            // 【続き1240】対戦中の、相手（エイドス）の一言
+            content.appendChild(
+              buildCheckboxRow(t("opt.chk.rivalWords"), isRivalWordsOn(), (checked) => {
+                setRivalWordsOn(checked);
               })
             );
             // 【#489】追色コストの候補が1枚しか無い時に、選ばせずに払う。既定は切。

@@ -9,6 +9,9 @@
 // 🔴 使うのは3D表示の時だけ。平面表示や WebGL なしでは今までどおり盤の上に置く（standsWanted が false）。
 // ⚠ 要素は .player-avatar を名乗る。エモートの吹き出し・相手選び・ミュートは、この名前で探しに来る。
 import { applyAvatarContent } from "./avatar-render.js";
+import { isDeviceLight } from "./device-light.js";
+import { animatePortrait, canLive, reactPortrait, setLivingVisibility, setPortraitTurn, stopPortrait } from "./living-portrait.js";
+import { isContinuousGlowDisabled } from "./motion-prefs.js";
 
 const SIZE = 390; // 立ち絵の元の大きさ（ステージ座標）。カメラが動いても作り直さず scale で合わせる
 let layer = null;
@@ -16,6 +19,18 @@ const stands = new Map(); // 席 → { root, fig, art, ghost, plate, side, avata
 let box = null; // 盤の置き場所（描き直しのたびに測り直す）
 
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// 【続き1240】絵を生きているように動かすのは、光り続ける演出を切っていない・動きを控えていない時だけ
+const 生かす = (avatar) => canLive(avatar) && !isDeviceLight() && !isContinuousGlowDisabled() && !reduced();
+// ホームなどの全画面ページや、覆い切る演出の下では描かない
+const 覆い = "#home-screen, #profile-page, #ranking-page, #codex-page, #my-deck-page, #my-deck-list-page, #opening-screen, .match-intro.is-covering, #match-film";
+setLivingVisibility((art) => !document.hidden && art.closest(".opp-stand")?.style.visibility !== "hidden" && !document.querySelector(覆い));
+
+// 立っている人に起きた事（手番・やられた・攻めた・色が増えた）を知らせる先。一言を言わせるのに使う
+let 知らせる = () => {};
+export function onStandEvent(fn) {
+  知らせる = fn;
+}
 
 export function standsWanted() {
   const c = document.body.classList;
@@ -48,6 +63,7 @@ export function syncOpponentStands(people) {
   const on = standsWanted() && people.length > 0;
   document.body.classList.toggle("opp-stands-on", on);
   if (!on) {
+    for (const s of stands.values()) stopPortrait(s.art);
     layer?.remove();
     layer = null;
     stands.clear();
@@ -61,6 +77,7 @@ export function syncOpponentStands(people) {
   }
   for (const [player, s] of stands) {
     if (people.some((p) => p.player === player)) continue;
+    stopPortrait(s.art);
     s.root.remove();
     stands.delete(player);
   }
@@ -86,6 +103,17 @@ export function syncOpponentStands(people) {
       if (s.avatar && p.tier > s.tier) react(s, "awake");
       s.avatar = p.avatar;
     }
+    // スマホでは小さくて動きが見えないので、立っている方は動かさない（一言の時に大きく出る＝rival-words.js）
+    if (!phone && 生かす(p.avatar)) animatePortrait(s.art, p.avatar, { color: p.color });
+    else stopPortrait(s.art);
+    setPortraitTurn(s.art, p.isTurn);
+    if (s.locks !== undefined && p.locks > s.locks) {
+      reactPortrait(s.art, "glad");
+      知らせる(p.player, "gain", p.locks);
+    }
+    if (s.wasTurn === false && p.isTurn) 知らせる(p.player, "turn", p.locks);
+    s.locks = p.locks;
+    s.wasTurn = !!p.isTurn;
     s.tier = p.tier;
     if (s.plate.innerHTML !== p.name) s.plate.innerHTML = p.name;
   }
@@ -280,6 +308,7 @@ function react(s, kind) {
     s.move.animate([{ transform: "none" }, { transform: "scale(1.12)", offset: 0.25 }, { transform: "none" }], { duration: 900, easing: "ease-out" });
     return;
   }
+  if (kind === "hit") reactPortrait(s.art, "hit");
   // 盤と反対へのけぞる（hit）／盤の方へ身を乗り出す（attack）
   const [nx, ny] = SIDE[s.side] || [0, -1];
   const d = kind === "hit" ? 34 : -22;
@@ -296,4 +325,5 @@ function react(s, kind) {
 export function reactOpponentStand(player, kind) {
   const s = stands.get(player);
   if (s) react(s, kind);
+  if (s) 知らせる(player, kind, s.locks);
 }

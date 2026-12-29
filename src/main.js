@@ -629,6 +629,7 @@ import "./ui-v2.js";
 import "./pointer-kind-mark.js";
 import { t } from "./ui-text.js";
 import { isTargetableToken } from "./untargetable-cards.js";
+import { initRivalWords } from "./rival-words.js"; // 【続き1240】
 import { placeOpponentStands, reactOpponentStand, standsWanted, syncOpponentStands } from "./opponent-stands.js";
 import {
   COLORS,
@@ -1309,6 +1310,7 @@ function buildPlayerZone(side, player, isSelf) {
       side,
       avatar: avatarSrc,
       tier: lockedCount >= 6 ? 2 : lockedCount >= 4 ? 1 : 0,
+      locks: lockedCount,
       color: 駒の色(player),
       isTurn: player === getState().turnPlayer,
       turnKnown: !!getState().turnPlayer,
@@ -19729,6 +19731,7 @@ async function playFinalLockCameraPreview() {
   return true;
 }
 // 【続き1239】名場面の再演（match-replay.js）に渡す部品。どれも対局中と同じ演出で、盤の状態は変えない。
+initRivalWords(); // 【続き1240】相手の一言
 registerReplayStage({
   ready: () => canPlayBoardScene() && isBoard3dPainting() && !isFlightAnimationDisabled() && !isContinuousGlowDisabled(),
   render,
