@@ -569,6 +569,7 @@ import {
   initSoundUnlock,
   startHeartbeat,
   stopHeartbeat,
+  setTensionLevel,
   playPulseThump,
   playSceneSound,
   playLockSnap,
@@ -19617,6 +19618,14 @@ subscribe(() => {
 });
 // ⓘ 使っていない: 実測の台からカットインを起こす口（アプリからは呼ばない）。
 export const debugAwakenCut = (seat, rage) => playAwakenCut(seat, rage);
+
+// 【続き1237】誰かがそろえた色の数で、曲に音を重ねる（5色で弦、6色で太鼓も）。減れば静かに戻る。
+// 七色の試練は最初から色がそろっていて、チュートリアルは会話を聞かせたいので、重ねない。
+subscribe(() => {
+  const 対局中 = getState().turnPlayer && !hasAnyoneWon() && !isDailyPuzzleActive() && !isTutorialBattleActive();
+  const 最多 = 対局中 ? Math.max(0, ...SEAT_ORDER.map((seat) => getLockedCount(seat))) : 0;
+  setTensionLevel(最多 >= 6 ? 2 : 最多 === 5 ? 1 : 0);
+});
 
 let 前のリーチ = null;
 subscribe(() => {

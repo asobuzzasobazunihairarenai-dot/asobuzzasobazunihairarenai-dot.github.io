@@ -552,9 +552,86 @@ export function stopTitleFilmSound(durationMs = 600) {
 let gameBgmAudio = null;
 let gameBgmGain = null;
 let gameBgmPlayFailLogs = 0;
+const gameBgmTarget = () => Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-game-bgm")));
+
+// --- 【続き1237】対局の曲の盛り上がり --------------------------------------------
+// 曲はそのままで、上に音を重ねる。誰かが5色そろえたら低い弦、6色（あと1色）なら低い太鼓も。
+// 弦は「ド」だけの長い音。曲の低い音は「ド」と「ラ♭」を行き来するので、どこに重ねても濁らない。
+// 🔴 曲を差し替えたら、弦の音の高さも合うかを必ず測る。
+// 音のファイルは、前後に0.5秒ずつ余白（続きの音）が付いている。輪は 0.25秒目から length 秒ぶん。
+//   余白ごと繰り返すとつなぎ目が二重になるので、loopStart / loopEnd を必ず使う。
+const TENSION_LAYERS = [
+  { path: "assets/sounds/tension-strings.mp3", length: 24.5508, from: 1 },
+  { path: "assets/sounds/tension-drum.mp3", length: 24.48, from: 2 },
+];
+let tensionLevel = 0; // 0=ふつう 1=誰かが5色 2=誰かが6色。盤を見て main.js が決める
+let gameBgmOn = false;
+let tensionMaster = null; // 曲と同じ音量のつまみ
+const tensionPlaying = new Map(); // path → { gain, src }
+
+export function setTensionLevel(level) {
+  if (level === tensionLevel) return;
+  tensionLevel = level;
+  applyTension();
+}
+
+function applyTension(fadeOutSec = 1.5) {
+  const volume = gameBgmTarget();
+  if (tensionMaster && audioCtx) tensionMaster.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.1);
+  for (const layer of TENSION_LAYERS) {
+    const want = gameBgmOn && volume > 0 && tensionLevel >= layer.from;
+    const now = tensionPlaying.get(layer.path);
+    if (want && !now) void startTensionLayer(layer);
+    else if (!want && now) {
+      tensionPlaying.delete(layer.path);
+      if (!now.src) continue; // まだ読み込み中。読み終わった時に、消されていれば鳴らさない
+      now.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+      now.gain.gain.setTargetAtTime(0, audioCtx.currentTime, fadeOutSec / 4);
+      now.src.stop(audioCtx.currentTime + fadeOutSec * 1.6);
+    }
+  }
+}
+
+async function startTensionLayer(layer) {
+  const mine = {};
+  tensionPlaying.set(layer.path, mine);
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    // 5秒ほどで消える効果音と違って大きい（1つ約5MB）ので、使う間だけ持つ。終わればそのまま捨てられる
+    const buffer = await ctx.decodeAudioData(await (await fetch(layer.path)).arrayBuffer());
+    if (tensionPlaying.get(layer.path) !== mine) return; // 読み込む間に、もう要らなくなった
+    if (!tensionMaster) {
+      tensionMaster = ctx.createGain();
+      tensionMaster.gain.value = gameBgmTarget();
+      tensionMaster.connect(ctx.destination);
+    }
+    mine.gain = ctx.createGain();
+    mine.gain.gain.value = 0;
+    mine.gain.gain.setTargetAtTime(1, ctx.currentTime, 1.2); // ゆっくり入る
+    mine.src = ctx.createBufferSource();
+    mine.src.buffer = buffer;
+    mine.src.loop = true;
+    mine.src.loopStart = 0.25;
+    mine.src.loopEnd = 0.25 + layer.length;
+    mine.src.connect(mine.gain).connect(tensionMaster);
+    mine.src.start(0, 0.25);
+  } catch (err) {
+    if (tensionPlaying.get(layer.path) === mine) tensionPlaying.delete(layer.path); // 曲だけで続ける
+  }
+}
+
+// ⓘ 使っていない: 実測の台が、いま重なっている音とその大きさを読む口（アプリからは呼ばない）。
+export const debugTension = () => ({
+  level: tensionLevel,
+  layers: [...tensionPlaying].map(([path, p]) => [path.split("/").pop(), +(p.gain?.gain.value ?? 0).toFixed(2)]),
+  master: +(tensionMaster?.gain.value ?? 0).toFixed(2),
+});
 
 export function playGameBgm() {
   stopOtherBgms("game");
+  gameBgmOn = true;
+  applyTension();
   if (!gameBgmAudio) {
     gameBgmAudio = createBgmAudio("game-bgm");
     gameBgmAudio.loop = true;
@@ -569,7 +646,7 @@ export function playGameBgm() {
       logAction("diag-bgm-play-failed", { name: "game", errorName: err?.name ?? null });
     }
   });
-  const gameTarget = () => Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-game-bgm")));
+  const gameTarget = gameBgmTarget;
   // #456: ホーム・対局のBGMだけ、長く・寝かせて立ち上げる（曲の頭を隠す）。
   fadeInBgm(gameBgmAudio, gameBgmGain, gameTarget, gameFadeTimer, {
     durationMs: HOME_BGM_FADE_IN_MS,
@@ -579,6 +656,8 @@ export function playGameBgm() {
 }
 
 export function stopGameBgm(durationMs = 600) {
+  gameBgmOn = false;
+  applyTension(durationMs / 1000);
   if (!gameBgmAudio) return;
   if (gameBgmFadeIntervalId) clearInterval(gameBgmFadeIntervalId);
   const startVolume = gameBgmGain ? gameBgmGain.gain.value : gameBgmAudio.volume;
@@ -906,7 +985,8 @@ function applyLiveBgmVolume() {
     setBgmTrackVolume(openingBgmAudio, openingBgmGain, Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-opening-bgm"))));
   }
   if (gameBgmAudio && !gameBgmAudio.paused) {
-    setBgmTrackVolume(gameBgmAudio, gameBgmGain, Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-game-bgm"))));
+    setBgmTrackVolume(gameBgmAudio, gameBgmGain, gameBgmTarget());
+    applyTension();
   }
   if (waitingBgmAudio && !waitingBgmAudio.paused) {
     setBgmTrackVolume(waitingBgmAudio, waitingBgmGain, Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-waiting-bgm"))));
