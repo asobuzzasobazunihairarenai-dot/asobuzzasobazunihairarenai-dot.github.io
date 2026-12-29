@@ -257,10 +257,10 @@ ec = n.new("ShaderNodeCombineColor"); L.new(math2("MULTIPLY", glow, .95), ec.inp
 mix = n.new("ShaderNodeMixShader"); L.new(amt, mix.inputs[0]); L.new(bs.outputs[0], mix.inputs[1]); L.new(em.outputs[0], mix.inputs[2]); L.new(mix.outputs[0], out.inputs[0])
 for o in objs + det: o.data.materials.append(mat)
 # ---- 光: 左奥からの低い日ざし（長い影）＋右手前の弱い照り返し＋曇り空 ----
-# 時間帯（続き1235）。GTIME=dawn|noon|dusk|night。🔴 色は付けない（夕焼けの赤を出さないのはユーザー判断）。日の向き・影の長さ・明るさだけで分ける
-GT = {"dawn": (5.6, .06, -34, -70, .22), "noon": (8.6, .03, -40, -52, .2), "dusk": (6.4, .05, -20, 64, .15), "night": (1.0, .05, -30, 26, .075)}[os.environ.get("GTIME") or "noon"]
+# 時間帯（続き1235）。GTIME=dawn|noon|dusk|night（お正月の朝だけ newyear＝白く強い光）。🔴 色は付けない（夕焼けの赤を出さないのはユーザー判断）。日の向き・影の長さ・明るさだけで分ける
+GT = {"newyear": (10.5, .04, -33, -67, .27), "dawn": (5.6, .06, -34, -70, .22), "noon": (8.6, .03, -40, -52, .2), "dusk": (6.4, .05, -20, 64, .15), "night": (1.0, .05, -30, 26, .075)}[os.environ.get("GTIME") or "noon"]
 w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.46, .5, .58, 1); w.node_tree.nodes["Background"].inputs[1].default_value = GT[4]
-em.inputs[1].default_value = {"dawn": 1.5, "noon": 1, "dusk": .8, "night": .32}[os.environ.get("GTIME") or "noon"]  # 霧の明るさ
+em.inputs[1].default_value = {"newyear": 1.9, "dawn": 1.5, "noon": 1, "dusk": .8, "night": .32}[os.environ.get("GTIME") or "noon"]  # 霧の明るさ
 def sun_(e, ang, rx, ry):
     q = bpy.data.lights.new("sun", "SUN"); q.energy = e; q.angle = ang; o = bpy.data.objects.new("sun", q); o.rotation_euler = (math.radians(rx), math.radians(ry), 0); S.collection.objects.link(o)
 sun_(*GT[:4]); sun_(.4 if GT[0] > 8 else .15, .6, 38, 40)

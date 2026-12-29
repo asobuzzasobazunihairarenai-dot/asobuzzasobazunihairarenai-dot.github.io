@@ -9,6 +9,7 @@ import { setIconLabel } from "./ui-icons.js";
 import { saveMyPreference, isItemUnlocked, openShop } from "./online.js";
 import { t } from "./ui-text.js";
 import { setThumbSrc } from "./image-thumbs.js"; // UI英語化フェーズ13
+import { isNewYear } from "./season.js"; // 【続き1236】お正月の初日の出
 
 // 【続き1235】立体の世界の「時間」。2周（ラウンド）ごとに 朝→昼→夕方→夜 と進み、1局がほぼ1日になる。
 //   数字は 2026-12-29 に、実際に遊ばれた48戦を数えて決めた（1局はだいたい6〜10周）。
@@ -23,9 +24,9 @@ export const BACKGROUND_OPTIONS = [
   // 【続き1157】色を失った異世界（このゲームの舞台）。1枚の床ではなく、盤のまわりに立つ立体。
   // world: true の背景は .table-background-bg を使わず、gray-world.js（WebGL）と
   // style.css の body.table-bg-world（WebGL が無い時）が描く。絵は tools/make-gray-world.py が作る。
-  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world3.webp", dark: true, world: true, mesh: "assets/world/gray-world3.json", home: "assets/home/wasteland.webp", times: "assets/backgrounds/gray-world3-", shade: GRAY_SHADE },
+  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world3.webp", dark: true, world: true, mesh: "assets/world/gray-world3.json", home: "assets/home/wasteland.webp", times: "assets/backgrounds/gray-world3-", shade: GRAY_SHADE, newYear: { home: "assets/home/wasteland-newyear.webp", shade: [1.02, 1.02, 1.02] } },
   // 【続き1230】2つめの世界（ユーザー案）。絵と立体は tools/make-blue-country.py が作る。🔴 path と mesh は必ず同じ回の組。
-  { id: "blue", labelKey: "bg.blue", path: "assets/backgrounds/blue-country2.webp", dark: true, world: true, mesh: "assets/world/blue-country.json", home: "assets/home/blue-country.webp", times: "assets/backgrounds/blue-country2-", shade: BLUE_SHADE },
+  { id: "blue", labelKey: "bg.blue", path: "assets/backgrounds/blue-country2.webp", dark: true, world: true, mesh: "assets/world/blue-country.json", home: "assets/home/blue-country.webp", times: "assets/backgrounds/blue-country2-", shade: BLUE_SHADE, newYear: { home: "assets/home/blue-country-newyear.webp", shade: [1.08, 0.92, 0.74] } },
   // ユーザー指定の既定背景（assets/backgrounds/gray.webp、元は画像素材/背景/灰.webp）。
   // 選択保存の無い人はこれで開始する（下のselectedBackgroundId初期値＝"gray"）。
   { id: "gray", labelKey: "bg.gray", path: "assets/backgrounds/gray.webp" },
@@ -79,6 +80,9 @@ function applyBackgroundTone() {
   if (option?.world) document.body?.style.setProperty("--world-image", `url("${new URL(option.path, document.baseURI)}")`);
   // ホームと各ページの景色。変数にしてあるので、開いている画面もその場で替わる（続き1230）
   if (option) document.body?.style.setProperty("--home-scene", `url("${new URL(option.home || option.path, document.baseURI)}")`);
+  // お正月だけ、ホームは初日の出。ほかのページは文字が多いので、いつもの暗い景色のまま（続き1236）
+  if (option?.newYear && isNewYear()) document.body?.style.setProperty("--home-front", `url("${new URL(option.newYear.home, document.baseURI)}")`);
+  else document.body?.style.removeProperty("--home-front");
 }
 applyBackgroundTone();
 
@@ -87,10 +91,11 @@ export function getSelectedWorld() {
   const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
   if (!option.world) return null;
   const time = Math.floor((worldRound - 1) / ROUNDS_PER_TIME) % TIME_NAMES.length;
+  const sunrise = TIME_NAMES[time] === "dawn" && option.newYear && isNewYear(); // お正月の朝は、初日の出（続き1236）
   return {
-    image: TIME_NAMES[time] === "noon" ? option.path : `${option.times}${TIME_NAMES[time]}.webp`,
+    image: TIME_NAMES[time] === "noon" ? option.path : `${option.times}${sunrise ? "newyear" : TIME_NAMES[time]}.webp`,
     mesh: option.mesh,
-    shade: option.shade[time],
+    shade: sunrise ? option.newYear.shade : option.shade[time],
     slow: worldRoundSlow,
   };
 }
@@ -117,7 +122,8 @@ export function getSelectedFloorPath() {
 // 光の輪が描いてある物）を書く。無い背景は、盤の下に敷く絵をそのまま使い、光の輪は CSS が足す。
 export function getHomeScene() {
   const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
-  return { path: option.home || option.path, litFloor: !!option.home };
+  const path = option.home || option.path;
+  return { path, front: option.newYear && isNewYear() ? option.newYear.home : path, litFloor: !!option.home }; // front＝ホームだけの絵（お正月）
 }
 
 export function getSelectedBackgroundPath() {

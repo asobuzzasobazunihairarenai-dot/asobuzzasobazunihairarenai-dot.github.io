@@ -20,11 +20,13 @@ TIME = os.environ.get("TIME") or "noon"
 #        日の強さ, ぼけ, 傾き2つ, 色 / 空の色, 強さ / 遠くの空気 / 光る物 blue win warm fire / 灯り 左, 右 / もやの濃さ
 SKY = {
     "dawn": ((6.6, .05, -34, -66, (1.0, .60, .50)), ((.56, .50, .84), .50), (.40, .28, .36), (6, .4, 2.0, 7), (.5, .3), 1.9),
+    "newyear": ((9.0, .04, -32, -67, (1.0, .70, .32)), ((.62, .50, .52), .46), (.46, .30, .17), (6, .5, 2.2, 7), (.5, .3), 1.5),  # 初日の出（お正月の朝だけ）
     "noon": ((7.4, .025, -34, -46, (1.0, .96, .90)), ((.40, .54, .80), .62), (.17, .23, .33), (6, .2, 1.6, 8), (.6, .3), .8),
     "dusk": ((10.0, .05, -16, 63, (1.0, .50, .19)), ((.52, .37, .56), .36), (.27, .135, .10), (10, 1.6, 3.2, 14), (1.1, .6), 1),
     "night": ((.5, .04, -26, 24, (.5, .68, 1.0)), ((.12, .2, .46), .17), (.012, .022, .05), (14, 5.0, 1.3, 8), (2.0, .3), .8),
 }[TIME]
-AIR = (.036, .056, .092) if HOME else SKY[2]  # 遠くの空気の色
+RISE = HOME and TIME == "newyear"  # ホームの初日の出。日は、キューブの右の空いた所（右の地平線）から昇る
+AIR = (.17, .10, .085) if RISE else (.036, .056, .092) if HOME else SKY[2]  # 遠くの空気の色
 C, SN, R9 = math.cos, math.sin, math.pi / 2
 G = {}
 def M(k): return G.setdefault(k, Many())
@@ -383,7 +385,9 @@ if HOME:  # 床の7つの光の輪（真ん中が赤、右手前から 橙・黄
 # ================= 光・カメラ =================
 w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (*SKY[1][0], 1); bg.inputs[1].default_value = .2 if HOME else SKY[1][1]
 def sun_(e, ang, rx, ry, col): q = bpy.data.lights.new("s", "SUN"); q.energy = e; q.angle = ang; q.color = col; o = bpy.data.objects.new("s", q); o.rotation_euler = (math.radians(rx), math.radians(ry), 0); S.collection.objects.link(o)
-sun_(1.7 if HOME else SKY[0][0], *SKY[0][1:]); sun_(.3 if TIME == "noon" else .12, .6, 38, 40, (.6, .75, 1.0))  # 左奥からの低い日。大壁の影が右の街に落ちる
+if RISE:
+    SUN = Vector((SN(math.radians(23.4)) * C(math.radians(3.6)), C(math.radians(23.4)) * C(math.radians(3.6)), -SN(math.radians(3.6)))); q = bpy.data.lights.new("rise", "SUN"); q.energy = 2.3; q.angle = .03; q.color = (1.0, .62, .26); o = bpy.data.objects.new("rise", q); o.rotation_euler = Vector((-SUN.x, -SUN.y, -.17)).to_track_quat("-Z", "Y").to_euler(); S.collection.objects.link(o)
+sun_(.5 if RISE else 1.7 if HOME else SKY[0][0], *SKY[0][1:]); sun_(.3 if TIME == "noon" else .12, .6, 38, 40, (.6, .75, 1.0))  # 左奥からの低い日。大壁の影が右の街に落ちる
 for x, y, z, e, col, s in LIGHTS: q = bpy.data.lights.new("p", "POINT"); q.energy = e * SKY[4][x > 0]; q.color = col; q.shadow_soft_size = s; o = bpy.data.objects.new("p", q); o.location = (x, y, z); S.collection.objects.link(o)
 cd = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cd); S.collection.objects.link(co); S.camera = co
 co.location = CAM; co.rotation_euler = (math.radians(PITCH), 0, 0); cd.sensor_width = 36; cd.lens = 36 * P / (SW * OVER); cd.shift_y = -(SH / 2 - AX) / (SW * OVER); cd.clip_end = 200
@@ -396,9 +400,17 @@ if HOME:
         for i, k in enumerate(q): x.inputs[i + 1].default_value = k
         L.new(s, x.inputs[0]); return x.outputs[0]
     mu = n.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(mr(sp.outputs[2], 0, .5, 1, .16), mu.inputs[0]); L.new(mr(nz.outputs[0], .34, .7, .55, 1.25), mu.inputs[1]); b2 = n.new("ShaderNodeBackground"); b2.inputs[0].default_value = (*AIR, 1); L.new(mu.outputs[0], b2.inputs[1])
+    if RISE:  # 日の丸い光・そのまわりの金・雲のふち
+        dt = n.new("ShaderNodeVectorMath"); dt.operation = "DOT_PRODUCT"; L.new(tc.outputs["Generated"], dt.inputs[0]); dt.inputs[1].default_value = SUN; ca = lambda d: C(math.radians(d))
+        def lit(src, col, e): b = n.new("ShaderNodeBackground"); b.inputs[0].default_value = (*col, 1); L.new(src, b.inputs[1]); b.inputs[1].default_value = e; return b.outputs[0]
+        def mul(p, q_): x = n.new("ShaderNodeMath"); x.operation = "MULTIPLY"; L.new(p, x.inputs[0]); (L.new(q_, x.inputs[1]) if not isinstance(q_, (int, float)) else setattr(x.inputs[1], "default_value", q_)); return x.outputs[0]
+        def add(p, q_): x = n.new("ShaderNodeAddShader"); L.new(p, x.inputs[0]); L.new(q_, x.inputs[1]); return x.outputs[0]
+        cl = mr(nz.outputs[0], .36, .66, .35, 1.5); low = mr(sp.outputs[2], -.02, .3, 1, 0); b2.inputs[0].default_value = (.05, .06, .13, 1)  # 空の上の方は、まだ夜の藍色
+        sky = add(lit(mul(mr(dt.outputs["Value"], ca(58), ca(3), 0, .62), mul(cl, low)), (1.0, .42, .13), 1), lit(mul(mr(dt.outputs["Value"], ca(15), ca(1.6), 0, .75), cl), (1.0, .66, .28), 1)); sky = add(sky, lit(mr(dt.outputs["Value"], ca(2.1), ca(1.8), 0, 9), (1.0, .82, .5), 1))
+        ad = n.new("ShaderNodeAddShader"); L.new(b2.outputs[0], ad.inputs[0]); L.new(sky, ad.inputs[1]); b2 = ad
     lp = n.new("ShaderNodeLightPath"); ms = n.new("ShaderNodeMixShader"); L.new(lp.outputs["Is Camera Ray"], ms.inputs[0]); L.new(bg.outputs[0], ms.inputs[1]); L.new(b2.outputs[0], ms.inputs[2]); L.new(ms.outputs[0], n["World Output"].inputs[0])
 S.render.engine = "CYCLES"; S.cycles.samples = SPP; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.cycles.transparent_max_bounces = 8; S.cycles.sample_clamp_indirect = 3; S.cycles.device = "CPU"; S.render.threads_mode = "FIXED"; S.render.threads = max(1, (os.cpu_count() or 4) - 3)
-S.view_settings.view_transform = "Standard"; S.render.resolution_x = W; S.render.resolution_y = round(W * SH / SW); S.render.filepath = os.path.join(OUT, "blue-country-home.png" if HOME else "blue-country.png" if TIME == "noon" else f"blue-country-{TIME}.png"); S.render.image_settings.file_format = "PNG"
+S.view_settings.view_transform = "Standard"; S.render.resolution_x = W; S.render.resolution_y = round(W * SH / SW); S.render.filepath = os.path.join(OUT, f"blue-country-home{'' if TIME == 'noon' else '-' + TIME}.png" if HOME else "blue-country.png" if TIME == "noon" else f"blue-country-{TIME}.png"); S.render.image_settings.file_format = "PNG"
 S.use_nodes = True; t = S.node_tree; t.nodes.clear(); rl = t.nodes.new("CompositorNodeRLayers"); gl = t.nodes.new("CompositorNodeGlare"); gl.glare_type = "BLOOM"; cp = t.nodes.new("CompositorNodeComposite"); t.links.new(rl.outputs[0], gl.inputs[0]); t.links.new(gl.outputs[0], cp.inputs[0])
 for k, q in (("Threshold", 1.0), ("Strength", .55), ("Size", .42)):
     if k in gl.inputs: gl.inputs[k].default_value = q

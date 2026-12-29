@@ -63,6 +63,8 @@ import { buildDailyRing } from "./daily-ring.js";
 import { buildHomeCubes } from "./home-cubes.js"; // 【続き1198】7つのキューブの景色
 import { diveIntoMatch, cubeSpotOf } from "./match-dive.js"; // 【続き1213】対戦へ移る時の飛び込み
 import { getHomeScene } from "./background.js";
+import { isNewYear } from "./season.js";
+import { getLang } from "./i18n.js";
 import { isFlatten2dMode } from "./tablet-2d-mode.js";
 import { buildRankShowcase } from "./rank-showcase.js";
 import { showRankExplanationModal } from "./rank-explain.js";
@@ -144,7 +146,7 @@ let toastTimer = null;
 // ファイルだった（他の画像は既にWebP化済みで、これだけPNGのまま残っていた）。元のPNGは
 // 利用者の端末に古いCSSがキャッシュされている場合に備えて assets/ に残してある。
 const homeBgPreload = new Image();
-homeBgPreload.src = isUiV2() ? getHomeScene().path : "assets/home-bg.webp";
+homeBgPreload.src = isUiV2() ? getHomeScene().front : "assets/home-bg.webp";
 // 🔴【続き755・墜落の追跡】**先読みは一度ホームが出たら手放す。**
 //    この絵は 1672x941 ＝ decode 後 **6.0MB**。画像のメモリはファイル容量（230KB）ではなく
 //    **幅×高さ×4バイト**で効く（#223）。しかも `new Image()` は DOM に入っていないので
@@ -1040,6 +1042,20 @@ function buildHomeV2(overlayEl, parts) {
     床の光を足す: !getHomeScene().litFloor,
     静か: isFlatten2dMode() || prefersReducedMotion(),
   });
+
+  // 【続き1236】お正月の挨拶。右の空に縦書きで置くだけ（押す物ではない）
+  if (isNewYear()) {
+    const 賀 = document.createElement("div");
+    賀.id = "home-newyear";
+    賀.classList.toggle("is-en", getLang() === "en");
+    for (const [名前, 文] of [["main", t("home.newyear.main")], ["sub", t("home.newyear.sub")]]) {
+      const el = document.createElement("span");
+      el.className = "is-" + 名前;
+      el.textContent = 文;
+      賀.appendChild(el);
+    }
+    overlayEl.appendChild(賀);
+  }
 
   const rail = document.createElement("div");
   rail.id = "home-v2-rail";

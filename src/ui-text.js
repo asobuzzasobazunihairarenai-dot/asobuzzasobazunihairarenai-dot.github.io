@@ -66,6 +66,8 @@ const UI = {
     //   入らないので、**列の中だけ**短い名前を使う（行き先は同じ）。
     "home.cube.ranked": "フリーマッチ",
     "home.cube.rankedSub": "ランク戦",
+    "home.newyear.main": "謹賀新年",
+    "home.newyear.sub": "ことしも、よい対戦を",
     "home.rail.mypage": "マイページ",
     "home.rail.codex": "図鑑",
     "home.rail.ranking": "ランキング",
@@ -3111,6 +3113,8 @@ const UI = {
     "home.tile.news": "News / Updates",
     "home.cube.ranked": "Free Match",
     "home.cube.rankedSub": "Ranked",
+    "home.newyear.main": "Happy New Year",
+    "home.newyear.sub": "May your matches be bright",
     "home.rail.mypage": "My Page",
     "home.rail.codex": "Codex",
     "home.rail.ranking": "Ranks",
