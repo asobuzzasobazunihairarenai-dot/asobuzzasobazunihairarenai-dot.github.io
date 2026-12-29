@@ -92,6 +92,14 @@ function removeRestoreIcon() {
   restoreIconEl?.remove();
   restoreIconEl = null;
 }
+/** 【続き1232】ホームへ戻った時に、左上へ残した「結果へ戻る」の印を片づける。 */
+export function dropMinimizedPanel() {
+  if (!restoreIconEl) return;
+  removeRestoreIcon();
+  backdropEl?.remove();
+  panelEl?.remove();
+  backdropEl = panelEl = null;
+}
 function minimizePanel() {
   if (backdropEl) backdropEl.style.display = "none";
   if (panelEl) panelEl.style.display = "none";

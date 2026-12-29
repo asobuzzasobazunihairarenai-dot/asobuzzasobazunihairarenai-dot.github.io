@@ -101,7 +101,8 @@ export function getSelectedBackgroundPath() {
 // プレースホルダー（対局終了ごとの通貨獲得額50、supabase_setup_so7.sqlの
 // so7_award_match_currency参照、が基準）。実際の値は後で調整すること。
 function getBackgroundCost(id) {
-  if (id === "world" || id === "blue") return 0; // 既定背景は無料
+  if (id === "world") return 0; // 既定背景は無料
+  if (id === "blue") return 300; // ユーザー判断（続き1232）。本番の値段表にも同じ行を入れてある
   if (id === "gray") return 0;
   if (id === "1") return 0;
   if (id === "1-hq") return 150;

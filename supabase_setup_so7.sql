@@ -4914,6 +4914,8 @@ insert into so7_shop_prices (item_key, cost) values
   ('avatar:avatar-purple-elder-queen', 200),
   ('avatar:avatar-red-king', 200),
   ('avatar:avatar-yellow-light-king', 200),
+  ('background:blue', 300),
+  ('background:world', 0),
   ('card-back:0', 0),
   ('card-back:1', 80),
   ('card-back:10', 80),

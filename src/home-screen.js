@@ -240,6 +240,7 @@ const TILES = [
       closeHomeScreen();
       const m = await import("./daily-puzzle.js");
       m.startDailyPuzzle({ openHome: () => openHomeScreen() });
+      m.showPuzzleIntro();
     },
   },
   {
@@ -1219,6 +1220,8 @@ export function openHomeScreen() {
   // 対局中には出さない（手が止まる）し、起動直後の案内モーダルとも重ならない。
   // 動的import（この画面の起動を重くしない）・投げっぱなし（失敗してもホームは開く）。
   void import("./bug-report-thanks.js").then((m) => m.maybeShowBugReportThanks()).catch(() => {});
+  void import("./post-game-panel.js").then((m) => m.dropMinimizedPanel()).catch(() => {}); // #1142
+  void import("./title-unlock.js").then((m) => m.maybeCelebrateTitles()).catch(() => {}); // #1140
   // 🔴【続き1121】**フレンドからの贈り物**が届いていたら、ここで開けてもらう
   //   （ユーザー要望「贈られた側の画面にでるもらった時の表示を豪華な演出にしたい」）。
   //   ⚠ **届いていなければ窓は1つも作らない**（通信1回だけで済ませる）。

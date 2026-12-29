@@ -3794,6 +3794,30 @@ export const CASES = [
     ],
   },
   {
+    // 【続き1232・#1142】効果の途中で決着が付いたら、残り（ドロー・移動）は行わない。
+    name: "黒のキューブ ノワール/first-noir(手札): そのロックで勝ったら、ドローも移動もしない",
+    kind: "hand",
+    cardId: "first-noir",
+    decidedWhenLocked: "lk", // このカードがロックされたら「決着した」とみなす
+    state: {
+      activePlayers: ["A", "B"], turnPlayer: "A",
+      tokens: [
+        { id: "pieceA", kind: "piece", player: "A", location: { zone: "cell", row: 3, col: 3 } },
+        { id: "self", kind: "card", cardId: "first-noir", faceUp: true, location: { zone: "lock", side: "bottom", index: 0 } },
+        { id: "lk", kind: "card", cardId: "red-jump-pad", faceUp: true, location: { zone: "hand", player: "A" } },
+        { id: "dst", kind: "card", cardId: "green-growing-trees", faceUp: true, location: { zone: "cell", row: 3, col: 4 } },
+      ],
+      piles: { deck: ["blue-choosable-trap"], eternal: [], first: [], discard: [] },
+    },
+    ctx: { player: "A", cardId: "first-noir", cardTokenId: "self", pieceTokenId: "pieceA", pieceLocation: { zone: "cell", row: 3, col: 3 } },
+    picks: { handCard: ["lk"], location: [{ row: 3, col: 4 }] },
+    expect: [
+      { kind: "tokenZone", id: "lk", zone: "lock" },
+      { kind: "deckLen", n: 1 },
+      { kind: "pieceAt", player: "A", row: 3, col: 3 },
+    ],
+  },
+  {
     // 🔴【#895・続き909】印字「カードを１枚ロックする。**そうしたなら**、１枚ドローし、１マス移動する。」
     //   ＝ ロックできなかったら引かないし動かない。それまで条件が無く、**ただで1枚引いて1マス動けた**。
     //   ⚠ 対照は上のケース（ロックできる時はちゃんと引いて動く）。片方だけだと、

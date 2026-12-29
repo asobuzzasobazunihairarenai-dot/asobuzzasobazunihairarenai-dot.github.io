@@ -503,6 +503,9 @@ export async function runOneCase(spec) {
     } catch (e) { diag = { probeError: String(e) }; }
   }
   try {
+    // 効果の途中で決着した場面（続き1232）。指定の無いテストでは、必ず「決着していない」に戻す
+    const 状態 = await import("/src/state.js");
+    eng.registerMatchDecidedCheck?.(() => !!spec.decidedWhenLocked && 状態.getState().tokens.some((x) => x.id === spec.decidedWhenLocked && x.location.zone === "lock"));
     if (spec.kind === "arrival") await eng.runArrivalEffect(spec.ctx, helpers);
     // 🔴 1st EDITION の【状況】カード。場の中央に在る間、**全員のターン開始時に**効く。
     //   本物（main.js の resolveSituationAtTurnStart）と同じ入口を呼ぶ。

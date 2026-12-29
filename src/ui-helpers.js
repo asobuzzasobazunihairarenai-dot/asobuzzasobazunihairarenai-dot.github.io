@@ -308,7 +308,7 @@ export function showNoticeModal(文, { 見出し = null, onClose = null } = {}) 
 //     うっかり外を触って既定へ流れると困る所で使う。既定は今までどおり閉じる。
 //   【続き1231】主役: true … 「はい」が危なくない方（赤でなく金の板にする）。添え物: ボタンの上に足す行。
 //     もう1つ: { 文, 押した } … 「今後表示しない」など、控えめな3つ目の答え（押すと、いいえと同じ扱いで閉じる）。
-export function showConfirmModal(文, { 見出し = null, はい = null, いいえ = null, 覆いで閉じない = false, 絵 = null, 主役 = false, 添え物 = null, もう1つ = null } = {}) {
+export function showConfirmModal(文, { 見出し = null, はい = null, いいえ = null, 覆いで閉じない = false, 閉じる印 = true, 絵 = null, 主役 = false, 添え物 = null, もう1つ = null } = {}) {
   const 既に = document.getElementById("so7-confirm-modal");
   if (既に) 既に.remove();
   return new Promise((resolve) => {
@@ -327,7 +327,7 @@ export function showConfirmModal(文, { 見出し = null, はい = null, いい�
     // dim / blocksGame の理由は showNoticeModal と同じ（上のコメント）。
     const backdrop = createBackdrop(覆いで閉じない ? () => {} : () => finish(false), { zIndex: 100200, dim: true, blocksGame: false });
     modal.style.zIndex = "100201";
-    modal.appendChild(createModalCloseX(() => finish(false)));
+    if (閉じる印) modal.appendChild(createModalCloseX(() => finish(false)));
     if (見出し) {
       const h = document.createElement("div");
       h.className = "so7-notice-modal-title";
@@ -368,7 +368,7 @@ export function showConfirmModal(文, { 見出し = null, はい = null, いい�
       modal.appendChild(b);
     }
     const onKey = (e) => {
-      if (e.key === "Escape") finish(false);
+      if (e.key === "Escape" && 閉じる印) finish(false);
     };
     window.addEventListener("keydown", onKey, true);
     document.body.appendChild(backdrop);

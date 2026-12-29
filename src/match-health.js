@@ -89,6 +89,7 @@ export const MATCH_HEALTH_見る = {
 // ── 見ない印（立って当たり前）────────────────────────────────────
 // 🔴 ここに入れる時は**なぜ正常なのか**を書く。書けないなら見る側へ。
 export const MATCH_HEALTH_見ない = {
+  "diag-picker-after-match": "決着の後に残った選ぶ案内を片づけた＝設計どおり（続き1232）",
   "diag-anytime-skip": "いつでも効果を使わないのはふつうの選択",
   "diag-anytime-cpu-skip": "同上（CPU）",
   "diag-arrival-defer": "到達の順番待ち＝設計どおり（諦めた時は別の印が立つ）",

@@ -784,6 +784,8 @@ function 集めた数を足す(stats) {
   }
 }
 
+export { 集めた数を足す as addCollectionCounts }; // 称号の見せ場（title-unlock.js）も同じ数え方で
+
 async function renderTitleCollection(container) {
   container.innerHTML = "";
   const heading = document.createElement("div");

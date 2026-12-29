@@ -14,11 +14,11 @@
 // ⚠ import は**葉だけ**にする（main.js を引かない＝循環 import を作らない）。
 import { setupTutorialScenario, setTurnPlayer, subscribe, getState, resetGame, isOnlineMode } from "./state.js";
 import { getLockedCount } from "./locked-colors.js";
-import { SEAT_TO_SIDE, GATE_POSITIONS } from "./board-layout.js";
+import { COLORS, SEAT_TO_SIDE, GATE_POSITIONS } from "./board-layout.js";
 import { setAutoProcessingEnabled } from "./card-effect-engine.js";
 import { setTurnTimerEnabled, setPseudoCpuModeEnabled } from "./admin.js";
 import { t } from "./ui-text.js";
-import { createBackdrop, showCelebration } from "./ui-helpers.js";
+import { createBackdrop, showCelebration, showConfirmModal } from "./ui-helpers.js";
 // 🔴【続き1107・不具合報告 #1033】正解した時の見せ場に使う部品。**どれも葉**
 //   （cinematic-camera は import を1つも持たない。motion-prefs / tablet-2d-mode / sound も同じ側）。
 //   ⚠ 見せ場を**新しく作らない**——紙吹雪＋大きな見出し＋音は 2026-08-07 からもう在る
@@ -140,6 +140,48 @@ export function startDailyPuzzle({ openHome = null, puzzle = null } = {}) {
   return true;
 }
 
+// 【続き1232・#1138】始まる時の説明。「次から出さない」を選んだ人にも、ターン表示の「？」からはいつでも出る。
+const 説明しない印 = "so7-puzzle-intro-never";
+export async function showPuzzleIntro({ always = false } = {}) {
+  try {
+    if (!always && localStorage.getItem(説明しない印)) return;
+  } catch (err) { /* 覚えられない端末では毎回出す */ }
+  if (!いまの問題) return;
+  const 中 = document.createElement("div");
+  中.className = "dp-intro";
+  const 列 = document.createElement("div");
+  列.className = "dp-intro-colors";
+  for (const 色 of COLORS) {
+    const 玉 = document.createElement("i");
+    玉.dataset.color = 色;
+    玉.classList.toggle("is-done", いまの問題.lockedColors.includes(色));
+    列.appendChild(玉);
+  }
+  const 表 = document.createElement("ul");
+  for (const n of [1, 2, 3]) {
+    const 行 = document.createElement("li");
+    行.textContent = t("dp.intro" + n, { n: COLORS.length - いまの問題.lockedColors.length });
+    表.appendChild(行);
+  }
+  中.append(列, 表);
+  let 印 = null;
+  if (!always) {
+    const 札 = document.createElement("label");
+    札.className = "so7-confirm-modal-check";
+    印 = document.createElement("input");
+    印.type = "checkbox";
+    札.append(印, document.createTextNode(t("dp.introNever")));
+    中.appendChild(札);
+  }
+  const はじめる = await showConfirmModal(t("dp.introGoal", { n: 上限ターン() }), {
+    見出し: t("home.tile.puzzle"), はい: t(always ? "dp.introBack" : "dp.introStart"), いいえ: t("dp.toHome"), 主役: true, 添え物: 中, 覆いで閉じない: true, 閉じる印: false,
+  });
+  try {
+    if (印?.checked) localStorage.setItem(説明しない印, "1");
+  } catch (err) { /* 覚えられなくても始める */ }
+  if (!はじめる && isDailyPuzzleActive()) finishDailyPuzzle();
+}
+
 export function restartDailyPuzzle() {
   if (!いまの問題) return;
   startDailyPuzzle({ openHome: openHomeFn, puzzle: いまの問題 });
@@ -203,7 +245,9 @@ function ターン表示を出す() {
   el.id = "daily-puzzle-hud";
   // ⚠ ターンが残っていても詰むこと（要る色の札に届かない）はあるので、いつでもやり直せる口を置く。
   el.innerHTML = `<span class="daily-puzzle-hud-turn"></span><span class="daily-puzzle-hud-colors"></span>` +
-    `<button type="button" class="daily-puzzle-hud-retry">${t("dp.retry")}</button>`;
+    `<button type="button" class="daily-puzzle-hud-retry">${t("dp.retry")}</button>` +
+    `<button type="button" class="daily-puzzle-hud-retry daily-puzzle-hud-help" aria-label="${t("dp.introHelp")}">?</button>`;
+  el.querySelector(".daily-puzzle-hud-help").addEventListener("click", () => showPuzzleIntro({ always: true }));
   el.querySelector(".daily-puzzle-hud-retry").addEventListener("click", () => restartDailyPuzzle());
   document.body.appendChild(el);
   ターン表示を直す();

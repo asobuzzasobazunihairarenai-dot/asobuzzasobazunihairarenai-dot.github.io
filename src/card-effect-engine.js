@@ -7196,7 +7196,17 @@ async function 溜めた到達を流す(ctx, helpers) {
   await 到達を起こす(ctx, helpers, 待ち);
 }
 
+// 【続き1232・#1142】決着が付いた後は、効果の残り（引く・動く・選ぶ）を行わない。判定は main.js が差し込む。
+let 決着した = () => false;
+export function registerMatchDecidedCheck(fn) {
+  決着した = fn;
+}
+
 async function runActionSafely(action, ctx, helpers) {
+  if (決着した()) {
+    logAction("effect-verb", { verb: action.verb, cardId: ctx.cardId, player: ctx.player, result: "match-over" });
+    return false;
+  }
   // 🔴【#836・続き869】前の行動が溜めた到達を、次の行動の前に必ず流す（112.3）。
   await 溜めた到達を流す(ctx, helpers);
   try {

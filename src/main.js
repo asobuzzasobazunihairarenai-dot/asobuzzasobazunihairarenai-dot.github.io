@@ -231,6 +231,7 @@ import {
   isEternalStagedHidden,
 } from "./gate-invasion-stage.js";
 import { enqueueGateInvasionSteps, isGateInvasionQueueActive, registerOnGateInvasionQueueDrained, reapplyGateInvasionModal, registerGateInvasionModalEternalAnim, registerGateInvasionModalStealAnim, registerGateInvasionModalStealSkipped, registerGateInvasionModalEternalPreHide, registerGateInvasionModalGateBreak, forceCloseGateInvasionModal } from "./gate-invasion-modal.js";
+import { registerMatchDecidedCheck } from "./card-effect-engine.js"; // #1142
 import { checkForVictory, wouldCompleteLockWithNewIndex, getLockedCount, resetVictoryTracking, hasAnyoneWon, isColorSlotStillFilled } from "./victory.js";
 // 【2026-10-29・ユーザー案】勝利演出の脈動の間だけキューブへ寄る。寄せる計算は下の
 // focusCameraOnElement（画角・手動ズーム・2D表示と合流する所）にしか無いので、登録で渡す。
@@ -26957,6 +26958,15 @@ function runEffectPickerLeakWatchdog() {
     return;
   }
   const stuckMs = Date.now() - 置き去りを見た時刻;
+  // 【続き1232・#1142】決着の後と、ホームに居る間は、答えようが無いのですぐ片づける
+  if (hasAnyoneWon() || document.getElementById("home-screen")) {
+    logAction("diag-picker-after-match", { type: picker.type ?? null, owner: picker.owner ?? null });
+    activeEffectPicker = null;
+    try { picker.resolve(null); } catch (err) { /* 閉じられなくても先へ */ }
+    置き去りの候補選択 = null;
+    render();
+    return;
+  }
   if (stuckMs < PICKER_LEAK_MS) return;
 
   const 旗 = { cpu: !!isCpuSelectingNow(), delegation: !!getEffectDelegationTarget() };
@@ -27236,6 +27246,7 @@ registerMatchIntroPreviewHelper(previewMatchIntro);
 registerGomennasaiPreviewHelper(previewGomennasaiDeclaration);
 registerVictorySummaryHelper(generateVictorySummaryCanvas);
 registerVictoryHelpers({ getLockedCount, resetVictoryTracking });
+registerMatchDecidedCheck(() => hasAnyoneWon() || (isDailyPuzzleActive() && getLockedCount(getSelfSeat()) >= COLORS.length));
 initOptionsMenu();
 initPlayerButtons();
 initQuickStart();
@@ -27369,7 +27380,7 @@ subscribe(() => {
     matchIntroShownForMatch = false; // 対局が終わって盤面が空になったら次の対局のために戻す
     return;
   }
-  if (matchIntroShownForMatch || isTutorialBattleActive()) return;
+  if (matchIntroShownForMatch || isTutorialBattleActive() || isDailyPuzzleActive()) return; // 七色の試練は一人用なので、紹介する相手がいない
   matchIntroShownForMatch = true;
   if (isResumingMatch()) return; // 途中の対戦へ戻った時は、紹介を出し直さない（続き1231）
   void (async () => {

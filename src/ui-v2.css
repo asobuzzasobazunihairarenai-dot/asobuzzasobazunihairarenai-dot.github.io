@@ -778,6 +778,7 @@ body.ui-v2.is-phone-device #opening-screen.is-film.is-panel .title-film-logo { l
 #story-film:not(.is-ui) .story-film-btn { opacity: 0; pointer-events: none; }
 #option-area { transition: opacity 0.35s; }
 body:has(#story-film.is-open:not(.is-ui, .is-leaving)) #option-area:not(#_) { opacity: 0; pointer-events: none; }
+body:has(#story-film.is-open:not(.is-leaving)) #self-status-bug-report:not(#_) { display: none !important; } /* #1143 */
 #story-film .story-film-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.4rem; letter-spacing: 0.1em; opacity: 0; }
 #story-film.is-waiting .story-film-wait { opacity: 0.85; transition: opacity 0.4s 0.4s; }
 body.is-phone-device #story-film .story-film-line { font-size: 3.1rem; bottom: 4%; max-width: 96%; padding-inline: 1.6em; letter-spacing: 0.03em; }
@@ -4021,3 +4022,50 @@ body.ui-v2.is-phone-device #so7-confirm-modal.is-inviting .so7-notice-modal-body
 body.ui-v2 #so7-confirm-modal.is-inviting :is(.so7-confirm-modal-yes, .so7-notice-modal-ok):not(#_) { min-width: 9em; border-radius: 0 !important; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 700; }
 body.ui-v2 #so7-confirm-modal.is-inviting .so7-confirm-modal-yes:not(#_) { background: linear-gradient(#f8e09c, #d9a93f) !important; border: 1px solid #f0cf90 !important; color: #2a1c05 !important; }
 body.ui-v2 #so7-confirm-modal.is-inviting .so7-notice-modal-ok:not(#_) { background: rgba(9, 10, 14, 0.6) !important; border: 1px solid rgba(240, 207, 144, 0.55) !important; color: #f0cf90 !important; }
+
+/* ── 七色の試練の説明（続き1232） ── */
+.dp-intro { margin: 0.4rem auto 0.9rem; font-size: 1rem; }
+.dp-intro ul { list-style: none; margin: 0.7rem auto 0.8rem; padding: 0; width: max-content; max-width: 100%; text-align: left; line-height: 1.75; }
+.dp-intro li { padding-left: 1.3em; text-indent: -1.3em; }
+.dp-intro li::before { content: "◆"; display: inline-block; width: 1.3em; text-indent: 0; font-size: 0.72em; color: #e8c27a; vertical-align: 0.12em; }
+.dp-intro-colors { display: flex; justify-content: center; gap: 0.7em; font-size: 1.15rem; }
+.dp-intro-colors i { width: 1.05em; height: 1.05em; transform: rotate(45deg); border: 2px dashed var(--c); }
+.dp-intro-colors i.is-done { background: var(--c); border-style: solid; box-shadow: 0 0 0.7em var(--c); }
+.dp-intro-colors [data-color="red"] { --c: #e0202f; } .dp-intro-colors [data-color="orange"] { --c: #f58220; } .dp-intro-colors [data-color="yellow"] { --c: #f2c200; }
+.dp-intro-colors [data-color="green"] { --c: #1fae62; } .dp-intro-colors [data-color="blue"] { --c: #2bb0c6; } .dp-intro-colors [data-color="pink"] { --c: #ee7ab2; } .dp-intro-colors [data-color="purple"] { --c: #8a45c8; }
+body.is-phone-device .dp-intro { font-size: 1.7rem; margin-block: 0.2rem 0.5rem; }
+body.is-phone-device .dp-intro ul { line-height: 1.5; margin-block: 0.6rem 0.5rem; }
+body.is-phone-device .dp-intro-colors { font-size: 1.8rem; }
+#daily-puzzle-hud .daily-puzzle-hud-help { min-width: 2.2em; }
+
+/* ── 称号を手に入れた見せ場（title-unlock.js・続き1232） ── */
+#title-unlock { position: fixed; inset: 0; z-index: 10800; overflow: hidden; display: grid; place-items: center; color: #f6e7c1; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  background: radial-gradient(ellipse at 50% 46%, rgba(38, 32, 22, 0.9), rgba(6, 7, 11, 0.97) 62%); animation: tu-in 0.35s ease both; }
+#title-unlock.is-leaving { opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+#title-unlock .tu-rays { position: absolute; left: 50%; top: 46%; width: 150vmax; height: 150vmax; margin: -75vmax; opacity: 0;
+  background: repeating-conic-gradient(rgba(255, 220, 140, 0.17) 0 5deg, transparent 5deg 15deg); -webkit-mask-image: radial-gradient(circle, #000 4%, transparent 46%); mask-image: radial-gradient(circle, #000 4%, transparent 46%); animation: tu-rays 26s linear infinite, tu-on 0.7s 1.15s ease forwards; }
+#title-unlock .tu-ring { position: absolute; left: 50%; top: 46%; }
+#title-unlock .tu-ring i { position: absolute; width: 1.1rem; height: 1.1rem; margin: -0.55rem; background: var(--c); box-shadow: 0 0 1.5rem 0.25rem var(--c); opacity: 0; animation: tu-gather 1.2s calc(var(--i) * 0.045s) cubic-bezier(0.6, 0, 0.75, 0.5) both; }
+#title-unlock .tu-ring i:nth-child(1) { --c: #ff3b4a; } #title-unlock .tu-ring i:nth-child(2) { --c: #ff9135; } #title-unlock .tu-ring i:nth-child(3) { --c: #ffd52e; } #title-unlock .tu-ring i:nth-child(4) { --c: #35d07c; }
+#title-unlock .tu-ring i:nth-child(5) { --c: #3fd0e8; } #title-unlock .tu-ring i:nth-child(6) { --c: #ff8cc4; } #title-unlock .tu-ring i:nth-child(7) { --c: #a763f0; }
+#title-unlock .tu-plate { position: relative; box-sizing: border-box; width: min(44rem, 92%); padding: 2.2rem 1.5rem 1.8rem; text-align: center; animation: tu-plate 0.75s 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+#title-unlock .tu-plate::before, #title-unlock .tu-plate::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #f0cf90 25% 75%, transparent); }
+#title-unlock .tu-plate::before { top: 0; } #title-unlock .tu-plate::after { bottom: 0; }
+#title-unlock p { margin: 0; }
+#title-unlock .tu-head { font-size: 1.25rem; letter-spacing: 0.2em; color: #e8c27a; }
+#title-unlock .tu-name { display: block; margin: 0.7rem 0 0.5rem; font-size: 3.4rem; line-height: 1.25; letter-spacing: 0.08em; color: #fff3cf; text-shadow: 0 0 1.6rem rgba(255, 200, 90, 0.65); }
+#title-unlock .tu-how, #title-unlock .tu-more { font-size: 1.1rem; opacity: 0.85; }
+#title-unlock .tu-more { margin-top: 0.5rem; color: #e8c27a; }
+#title-unlock .tu-buttons { display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; }
+#title-unlock .tu-btn { min-width: 9.5em; padding: 0.7em 1.4em; border: 1px solid rgba(240, 207, 144, 0.55); border-radius: 0; background: rgba(9, 10, 14, 0.6); color: #f0cf90; font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+#title-unlock .tu-btn.is-main { background: linear-gradient(#f8e09c, #d9a93f); border-color: #f0cf90; color: #2a1c05; }
+body.is-phone-device #title-unlock .tu-plate { width: min(66rem, 94%); padding-block: 1.8rem 1.5rem; }
+body.is-phone-device #title-unlock :is(.tu-head, .tu-how, .tu-more, .tu-btn) { font-size: 1.9rem; }
+body.is-phone-device #title-unlock .tu-name { font-size: 4.4rem; }
+@keyframes tu-in { from { opacity: 0; } }
+@keyframes tu-on { to { opacity: 1; } }
+@keyframes tu-rays { to { transform: rotate(360deg); } }
+@keyframes tu-gather { 0% { opacity: 0; transform: rotate(calc(var(--i) * 51.43deg)) translateY(-34rem) rotate(45deg); } 25% { opacity: 1; } 92% { opacity: 1; transform: rotate(calc(var(--i) * 51.43deg + 210deg)) translateY(-1rem) rotate(45deg); } 100% { opacity: 0; transform: rotate(calc(var(--i) * 51.43deg + 230deg)) translateY(0) rotate(45deg) scale(3); } }
+@keyframes tu-plate { from { opacity: 0; transform: scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { #title-unlock *, #title-unlock { animation-duration: 0.01s !important; animation-delay: 0s !important; } #title-unlock .tu-rays { animation: tu-on 0.01s forwards !important; } }
+body.ui-v2:not(.is-phone-device) #so7-confirm-modal:has(.dp-intro) { width: min(40rem, 92%); }

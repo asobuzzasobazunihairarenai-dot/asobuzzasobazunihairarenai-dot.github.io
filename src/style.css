@@ -758,6 +758,7 @@ html, body {
 html {
   background: #000;
   overflow: clip;
+  touch-action: manipulation; /* 【続き1232・#1141】2回続けて触った時に、端末が画面を寄せたり動かしたりするのを止める（巻く・つまむは効く） */
 }
 /* ハマりどころ: overflow:hiddenだと「スクロールコンテナ」自体には変わりなく、フォーカス移動
    （Tabキーで画面外の入力欄にフォーカス等）やscrollIntoView()で見た目には現れないまま
