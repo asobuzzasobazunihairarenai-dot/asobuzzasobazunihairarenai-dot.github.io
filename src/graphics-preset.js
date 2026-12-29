@@ -17,9 +17,11 @@
 
 // 軽い順。`flat` は盤面を平らな2D表示にするかどうか。
 export const GRAPHICS_PRESETS = [
-  { key: "light",    flightOff: true,  arrivalOff: true,  glowOff: true,  lit: false, flat: true },
-  { key: "medium",   flightOff: true,  arrivalOff: true,  glowOff: true,  lit: true,  flat: false },
-  { key: "standard", flightOff: false, arrivalOff: false, glowOff: false, lit: true,  flat: false },
+  { key: "light",    flightOff: true,  arrivalOff: true,  glowOff: true,  lit: false, flat: true,  device: true },
+  { key: "medium",   flightOff: true,  arrivalOff: true,  glowOff: true,  lit: true,  flat: false, device: true },
+  // 【続き1231】短い演出は残して、描き続ける重い物だけを減らす（device-light.js）。重い端末に勧めるのはこれ
+  { key: "trim",     flightOff: false, arrivalOff: false, glowOff: false, lit: true,  flat: false, device: true },
+  { key: "standard", flightOff: false, arrivalOff: false, glowOff: false, lit: true,  flat: false, device: false },
 ];
 
 export const DEFAULT_GRAPHICS_PRESET = "standard";
@@ -33,7 +35,8 @@ export function detectGraphicsPreset(now) {
       !!now.arrivalOff === p.arrivalOff &&
       !!now.glowOff === p.glowOff &&
       !!now.lit === p.lit &&
-      !!now.flat === p.flat
+      !!now.flat === p.flat &&
+      !!now.device === p.device
     ) {
       return p.key;
     }

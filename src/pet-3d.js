@@ -20,6 +20,7 @@
 // ------------------------------------------------------------------------------------
 import * as THREE from "../vendor/three.module.min.js";
 import { isPet3dEnabledSetting, setPet3dEnabledSetting } from "./pet-3d-setting.js";
+import { isDeviceLight } from "./device-light.js";
 
 // 立体データを持っているペット。無い名前は今までどおりスプライトで描く。
 const MODEL_URLS = {
@@ -279,7 +280,7 @@ function 全部しまう() {
  * @param {HTMLElement} sceneEl .scene の要素（画面座標 → 場面座標の変換に使う）
  */
 export function syncPet3d(sceneEl) {
-  if (!enabled || !sceneEl) {
+  if (!enabled || !sceneEl || isDeviceLight()) {
     if (slots.length) 全部しまう();
     return false;
   }

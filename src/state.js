@@ -213,6 +213,13 @@ export function hydrateState(newState) {
   for (const fn of listeners) fn(state);
 }
 
+// 【続き1231】端末に控えた盤を起こす（落ちた後に途中の対戦へ戻る時。match-save.js）。
+// 🔴 この後に作る札の番号が、控えの札と重ならないように進めておく。
+export function adoptSavedState(saved) {
+  for (const t of saved.tokens) nextId = Math.max(nextId, (Number(String(t.id).split("-").pop()) || 0) + 1);
+  hydrateState(saved);
+}
+
 // stateの中身は変えず、listeners（main.jsのrender()）にだけ「今すぐ再描画して」と伝える。
 // setOnlineMode(true)の直後にonline.jsが呼ぶことで、サーバーからの最初の取得（非同期・
 // ネットワーク往復あり）を待たずに、その場でセットアップウィザード等のボタンを隠す

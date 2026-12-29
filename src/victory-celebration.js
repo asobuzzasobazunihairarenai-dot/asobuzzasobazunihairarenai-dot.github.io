@@ -57,7 +57,8 @@ function resumeBoard3dForCelebration() {
 
 // 演出フラグの保険タイマー（dismiss が呼ばれなかった時に必ず元へ戻すため）。
 let celebrationSafetyTimer = null;
-import { isFlightAnimationDisabled } from "./motion-prefs.js";
+import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
+import { isDeviceLight } from "./device-light.js";
 import { isTouchPrimaryDevice } from "./device-detect.js";
 import { getState } from "./state.js";
 import { waitForBoardAnimation } from "./anim-gate.js";
@@ -259,7 +260,7 @@ export async function playVictoryCelebration(player, opts = {}) {
   // 出なくなる方が実害が大きいため）。通常は下の dismiss() で解除される。
   celebrationSafetyTimer = setTimeout(() => setCelebrationActive(false), 180000);
   const s = readSettings();
-  const light = isFlightAnimationDisabled() || prefersReducedMotion();
+  const light = isFlightAnimationDisabled() || isArrivalEffectDisabled() || isDeviceLight() || prefersReducedMotion();
   const sp = light ? 3.2 : s.speed; // 動きを減らす設定なら一気に短く
   const ms = (base) => Math.round(base / sp);
 

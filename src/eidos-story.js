@@ -269,7 +269,7 @@ let storyPracticeMode = false;
 
 async function startStoryBattle(stage, { practice = false } = {}) {
   storyPracticeMode = practice;
-  setEidosStoryStage(stage);
+  setEidosStoryStage(stage, practice);
   setStoryDifficultyOverride(stage === "advanced" ? "advanced" : "intermediate");
   try {
     const { startCpuBattle, runCpuBattleSetup } = await import("./cpu-battle.js");
@@ -339,6 +339,23 @@ async function startStoryBattle(stage, { practice = false } = {}) {
     await teardownStoryBattle();
     goHome();
   }
+}
+
+// 【続き1231】途中だったエイドス戦へ戻る（match-resume.js）。勝った後・負けた後は、今までと同じ続きへ進む。
+export async function resumeStoryBattle(控え) {
+  const { stage, practice } = 控え.物語;
+  const { openHomeScreen } = await import("./home-screen.js");
+  homeOpener = () => openHomeScreen();
+  storyPracticeMode = practice;
+  setEidosStoryStage(stage, practice);
+  setStoryDifficultyOverride(stage === "advanced" ? "advanced" : "intermediate");
+  try {
+    await (await import("./cpu-battle.js")).resumeCpuBattle(控え);
+  } catch (err) {
+    await teardownStoryBattle();
+    throw err;
+  }
+  if (stage === "intermediate") (await import("./eidos-coach.js")).startEidosCoach();
 }
 
 // エイドス物語戦の後始末（CPU戦フラグ・難易度オーバーライド・ステージ・相手表示をリセット）。

@@ -299,8 +299,13 @@ let eidosStoryStage = null;
 export function getEidosStoryStage() {
   return eidosStoryStage;
 }
-export function setEidosStoryStage(v) {
+let eidosStoryPractice = false; // 物語メニューからの練習か（続き1231。途中の対戦へ戻る時に要る）
+export function isEidosStoryPractice() {
+  return eidosStoryPractice;
+}
+export function setEidosStoryStage(v, practice = false) {
   eidosStoryStage = v || null;
+  eidosStoryPractice = !!v && practice;
 }
 let eidosStoryResultHandler = null;
 export function registerEidosStoryResultHandler(fn) {

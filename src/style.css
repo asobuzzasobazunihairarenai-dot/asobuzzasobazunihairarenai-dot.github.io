@@ -426,6 +426,37 @@ body.is-tablet-device .cpu-ranked-prompt-off input { width: 1.5rem; height: 1.5r
   border: 1px solid rgba(220, 110, 110, 0.65);
   color: inherit;
 }
+/* 【続き1231】ボタンの上に足す1行（印つき）と、控えめな3つ目の答え。色は窓から継ぐ（明暗2テーマ）。 */
+.so7-confirm-modal-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin-top: 1rem;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.so7-confirm-modal-check input {
+  width: 1.2em;
+  height: 1.2em;
+  cursor: pointer;
+}
+.so7-confirm-modal-third {
+  margin-top: 0.8rem;
+  padding: 0.4rem 1rem;
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.75;
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+body.is-phone-device .so7-confirm-modal-check,
+body.is-tablet-device .so7-confirm-modal-check { font-size: 1.6rem; margin-top: 1.4rem; }
+body.is-phone-device .so7-confirm-modal-third,
+body.is-tablet-device .so7-confirm-modal-third { font-size: 1.5rem; padding: 0.8rem 1.6rem; }
 .so7-confirm-modal-buttons {
   display: flex;
   gap: 0.8rem;

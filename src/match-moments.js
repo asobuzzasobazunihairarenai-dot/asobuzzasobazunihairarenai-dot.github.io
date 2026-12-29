@@ -16,6 +16,12 @@ export function resetMoments() {
   門 = [];
 }
 
+export const exportMoments = () => ({ 回, 門 });
+export function importMoments(r) {
+  回 = r?.回 ?? [];
+  門 = r?.門 ?? [];
+}
+
 // いまロックしている札（色の番号 → カードの番号）。数え方は locked-colors.js が唯一の正
 function いまのロック() {
   const { tokens, activePlayers } = getState();

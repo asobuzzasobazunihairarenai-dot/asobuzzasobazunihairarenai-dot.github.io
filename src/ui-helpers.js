@@ -306,13 +306,16 @@ export function showNoticeModal(文, { 見出し = null, onClose = null } = {}) 
 //   ⚠【#873・続き889】`覆いで閉じない: true` を渡すと、**外側を押しても閉じない**
 //     （ボタンか ✕ を押すまで残る）。「これから始まる対局がどうなるか」を決める問いなど、
 //     うっかり外を触って既定へ流れると困る所で使う。既定は今までどおり閉じる。
-export function showConfirmModal(文, { 見出し = null, はい = null, いいえ = null, 覆いで閉じない = false, 絵 = null } = {}) {
+//   【続き1231】主役: true … 「はい」が危なくない方（赤でなく金の板にする）。添え物: ボタンの上に足す行。
+//     もう1つ: { 文, 押した } … 「今後表示しない」など、控えめな3つ目の答え（押すと、いいえと同じ扱いで閉じる）。
+export function showConfirmModal(文, { 見出し = null, はい = null, いいえ = null, 覆いで閉じない = false, 絵 = null, 主役 = false, 添え物 = null, もう1つ = null } = {}) {
   const 既に = document.getElementById("so7-confirm-modal");
   if (既に) 既に.remove();
   return new Promise((resolve) => {
     let 済み = false;
     const modal = document.createElement("div");
     modal.id = "so7-confirm-modal";
+    if (主役) modal.classList.add("is-inviting");
     const finish = (v) => {
       if (済み) return;
       済み = true;
@@ -351,7 +354,19 @@ export function showConfirmModal(文, { 見出し = null, はい = null, いい�
     // ⚠ 「やめる」を先に置く（押し間違えても危ない方へ行かない）。
     row.appendChild(no);
     row.appendChild(yes);
+    if (添え物) modal.appendChild(添え物);
     modal.appendChild(row);
+    if (もう1つ) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "so7-confirm-modal-third";
+      b.textContent = もう1つ.文;
+      b.addEventListener("click", () => {
+        もう1つ.押した();
+        finish(false);
+      });
+      modal.appendChild(b);
+    }
     const onKey = (e) => {
       if (e.key === "Escape") finish(false);
     };

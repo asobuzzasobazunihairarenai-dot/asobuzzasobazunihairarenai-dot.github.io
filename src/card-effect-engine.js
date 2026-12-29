@@ -459,6 +459,31 @@ export function resetHandEffectUsage() {
   wealthBonusForAllUntilTurn = null; // 1st EDITION（全員の財力＋1）: 対局・ケース間に漏らさない
 }
 
+// 【続き1231】途中の対戦へ戻る時のために、「このターンは」の覚え書きを書き出す・戻す（match-save.js）。
+// 🔴 上の resetHandEffectUsage に消す物を足したら、ここにも足す（忘れると、戻った後だけ決まりが緩む）。
+//    割り込みの窓と到達の手札先（interruptWindow / arrivalHandRedirect）は、効果の途中だけの物なので要らない。
+const 覚え書きの表 = {
+  handEffectUsage, handEffectDisabledUntilTurn, lockDisabledUntilTurn, peaceWishPending, pieceLastCell, movedFromByPlayer,
+  cardOpenedUntilTurn, cardOrientationSeat, movementBoostUntilTurn, moveOpenSuppressedUntilTurn, movementDisabledUntilTurn, contactDisabledUntilTurn,
+};
+export function exportEffectMemory() {
+  return {
+    表: Object.fromEntries(Object.entries(覚え書きの表).map(([k, m]) => [k, [...m]])),
+    phoenix: [phoenixCostTurnNumber, [...phoenixCostCardIds]],
+    serial: handEffectSerial,
+    wealth: wealthBonusForAllUntilTurn,
+  };
+}
+export function importEffectMemory(m) {
+  resetHandEffectUsage();
+  for (const [k, 表] of Object.entries(覚え書きの表)) for (const [a, b] of m?.表?.[k] ?? []) 表.set(a, b);
+  phoenixCostTurnNumber = m?.phoenix?.[0] ?? -1;
+  phoenixCostCardIds.clear();
+  for (const id of m?.phoenix?.[1] ?? []) phoenixCostCardIds.add(id);
+  handEffectSerial = m?.serial ?? 0;
+  wealthBonusForAllUntilTurn = m?.wealth ?? null;
+}
+
 // ───────────────────── 1st EDITION の【状況】カード ─────────────────────
 // 🔴 5種（治安悪化・フェスティバル・建設バブル・経済成長・デプレッション＝**30枚**）の共通の形。
 //   到達すると「このカードを場の中央に表向きで置く」だけで、本体の効果は

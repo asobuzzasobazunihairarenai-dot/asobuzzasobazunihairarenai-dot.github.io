@@ -11,7 +11,7 @@
 
 import { isOnlineMode, getSelfSeat } from "./online.js";
 import { broadcastMatchStatEvent, onMatchStatEvents } from "./online.js";
-import { resetMoments } from "./match-moments.js";
+import { exportMoments, importMoments, resetMoments } from "./match-moments.js";
 
 // cardUsage: { [cardId]: 使用回数 }。ユーザー要望「対戦終了時に、全体MVPカード・自分MVP
 // カード（この対戦で最も使われたカード）を表示したい」用に、cardId別の使用回数も持つ。
@@ -40,6 +40,18 @@ export function resetMatchStats() {
   lockHistory = [];
   resetMoments();
   対局の始まり = Date.now();
+}
+
+// 【続き1231】途中の対戦へ戻る時のための書き出しと戻し（match-save.js）。
+export function exportMatchStats() {
+  return { stats, lockHistory, 経過: 対局の始まり == null ? null : Date.now() - 対局の始まり, 名場面: exportMoments() };
+}
+export function importMatchStats(r) {
+  resetMatchStats();
+  stats = r?.stats ?? {};
+  lockHistory = r?.lockHistory ?? [];
+  対局の始まり = r?.経過 == null ? null : Date.now() - r.経過; // 閉じていた間は数えない
+  importMoments(r?.名場面);
 }
 
 // 対局開始からの経過分数（最低1分）。始まりが分からなければ null。

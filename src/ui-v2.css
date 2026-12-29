@@ -4013,3 +4013,11 @@ body.ui-v2 #ranked-practice-banner .ranked-practice-chip:not(#_) { background: r
 
 /* 対戦の後の4つのボタンは、幅をそろえて2列に */
 body.ui-v2 #post-game-panel .pgp-four:not(#_) { display: grid !important; grid-template-columns: 1fr 1fr; }
+
+/* ═════════ 【続き1231】「はい」が危なくない問い（途中の対戦へ戻る／重い演出を減らす） ═════════ */
+body.ui-v2 :is(#so7-confirm-modal, #so7-notice-modal):not(#_) { background-color: rgba(14, 12, 10, 0.965) !important; color: #ece4d2; }
+body.ui-v2 #so7-confirm-modal.is-inviting .so7-notice-modal-body { text-align: center; font-size: 1.05rem; }
+body.ui-v2.is-phone-device #so7-confirm-modal.is-inviting .so7-notice-modal-body { font-size: 1.8rem; }
+body.ui-v2 #so7-confirm-modal.is-inviting :is(.so7-confirm-modal-yes, .so7-notice-modal-ok):not(#_) { min-width: 9em; border-radius: 0 !important; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 700; }
+body.ui-v2 #so7-confirm-modal.is-inviting .so7-confirm-modal-yes:not(#_) { background: linear-gradient(#f8e09c, #d9a93f) !important; border: 1px solid #f0cf90 !important; color: #2a1c05 !important; }
+body.ui-v2 #so7-confirm-modal.is-inviting .so7-notice-modal-ok:not(#_) { background: rgba(9, 10, 14, 0.6) !important; border: 1px solid rgba(240, 207, 144, 0.55) !important; color: #f0cf90 !important; }

@@ -9,6 +9,8 @@
 // この設定は**アカウントに同期しない**（端末の性能に依る設定なので、端末ごとに決まるのが
 // 自然。2D表示と同じ考え方）。
 
+import { isDeviceLight, onDeviceLightChange } from "./device-light.js"; // 何も import しない葉
+
 const KEY = "so7-board-3d-enabled";
 
 // 2026-09-05から既定ON。iPhone/iPadのチカチカ・強制終了がこの描画で解消したことを実機で
@@ -50,6 +52,12 @@ const LIT_KEY = "so7-board-3d-lit";
 // ⚠ 光の計算をやめていた理由は #348「iPhoneの画面が熱い」。ユーザーが実機で見て判断した
 // うえでONにしているが、**熱が気になるようなら管理者モードのスイッチで戻せる**
 // （この関数の既定を false に戻すのは1行）。明るさの既定は 4（続き546 でユーザーが決めた値）。
+/** 盤面を実際に光らせるか（「重い演出だけ減らす」の間は光らせない）。 */
+export const isBoard3dLitNow = () => isBoard3dLit() && !isDeviceLight();
+onDeviceLightChange(() => {
+  litChangeHandler?.();
+  invalidateBoard3d();
+});
 export function isBoard3dLit() {
   try {
     const v = localStorage.getItem(LIT_KEY);

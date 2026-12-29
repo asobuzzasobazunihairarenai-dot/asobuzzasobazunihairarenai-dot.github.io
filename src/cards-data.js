@@ -225,6 +225,15 @@ export function getDeckNormalCards() {
   山札の写し = { 鍵, list };
   return list;
 }
+// 【続き1231】途中の対戦へ戻る時に、山札一覧の顔ぶれを引き直さない（match-save.js）。
+export function exportDeckList() {
+  return getDeckNormalCards().map((c) => [c.id, c.count]);
+}
+/** ⚠ 版（card-set.js の lockCardSetForGame）を決めた後に呼ぶ。 */
+export function importDeckList(list) {
+  const 札 = (list ?? []).map(([id, count]) => CARD_BY_ID.has(id) && { ...CARD_BY_ID.get(id), count }).filter(Boolean);
+  if (札.length) 山札の写し = { 鍵: 山札の鍵(), list: 札 };
+}
 function 山札を組む() {
   // 🔴【続き725】マイ山札。**色ごとの合計は標準と同じまま**、その色の中の内訳だけ差し替える。
   //   ⚠ オンラインでは my-stack.js 側が黙っている（山札を組むのはサーバーだけなので）。

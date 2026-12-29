@@ -29,7 +29,8 @@ import { isCpuBattleActive, isSelfCpuSubstituted, getCpuDifficulty, getCpuPlayer
 // ユーザー要望2026-09-02「ログにCPUが何モードかなど様々な前提条件を入れておくのが今後に活かせる」。
 // 不具合の再現条件になりやすい設定（CPUの強さ・2D表示・自動処理・演出オフ等）を、報告に必ず添える。
 import { isFlatten2dMode, isIso25dMode } from "./tablet-2d-mode.js";
-import { isFlightAnimationDisabled, isArrivalEffectDisabled, isContinuousGlowDisabled } from "./motion-prefs.js";
+import { isFlightAnimationDisabled, isArrivalEffectDisabled, getContinuousGlowSetting } from "./motion-prefs.js";
+import { isDeviceLight } from "./device-light.js";
 import { isAutoPhaseSkipEnabled } from "./auto-phase-skip-setting.js";
 import { getLang } from "./i18n.js";
 import { isAutoProcessingEnabled } from "./card-effect-engine.js";
@@ -771,7 +772,8 @@ function gatherContext() {
         autoPhaseSkip: (() => { try { return isAutoPhaseSkipEnabled(); } catch { return null; } })(), // 自動送り
         noFlightAnim: (() => { try { return isFlightAnimationDisabled(); } catch { return null; } })(),
         noArrivalEffect: (() => { try { return isArrivalEffectDisabled(); } catch { return null; } })(),
-        noContinuousGlow: (() => { try { return isContinuousGlowDisabled(); } catch { return null; } })(),
+        deviceLight: (() => { try { return isDeviceLight(); } catch { return null; } })(), // 重い演出だけ減らす（この端末）
+        noContinuousGlow: (() => { try { return getContinuousGlowSetting(); } catch { return null; } })(),
         cellConfirm: (() => { try { return isCellConfirmEnabled(); } catch { return null; } })(), // 「このマスでいいですか？」
         lang: (() => { try { return getLang(); } catch { return null; } })(),
         theme: document.body.classList.contains("theme-light") ? "light" : "dark",

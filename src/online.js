@@ -58,9 +58,12 @@ import { setLockAreaBarVisible } from "./lock-area-bar.js";
 import { setLockColorVisible } from "./lock-color.js";
 import { setSoundVolume, setBgmVolume } from "./sound.js";
 import { setFlatten2dMode } from "./tablet-2d-mode.js";
+import { setDeviceLight } from "./device-light.js";
 import { setAutoProcessingEnabled } from "./card-effect-engine.js";
 import { setActionConfirmEnabled } from "./action-confirm-prefs.js";
 import {
+  applyReduceGlow,
+  hasMotionChoiceHere,
   setFlightAnimationDisabled,
   setArrivalEffectDisabled,
   setContinuousGlowDisabled,
@@ -2030,7 +2033,9 @@ export async function loadMyPreferences() {
   // 列追加が済むまでSELECTに含めていなかった（未実行環境で丸ごと読み込み失敗する
   // リスクのため）。2D表示・カード効果自動処理も同じ列追加が前提。
   if (typeof data.sound_volume_bgm === "number") setBgmVolume(data.sound_volume_bgm / 100);
-  if (typeof data.flatten_2d_mode === "boolean") setFlatten2dMode(data.flatten_2d_mode);
+  // 【続き1231】見た目の重さ（平らな表示と、下の3つの演出）は、この端末で選んだ値が先
+  const 端末で選んだ = hasMotionChoiceHere();
+  if (!端末で選んだ && typeof data.flatten_2d_mode === "boolean") setFlatten2dMode(data.flatten_2d_mode);
   // カード効果自動処理は「部屋（対局）ごとの共通設定」に変更した（ユーザー要望「自動処理
   // モードは部屋にいる人全員共通に。常にONで開始」）。以前はここでso7_user_profilesの
   // 個人保存値を毎ログインで適用していたため、過去に一度OFFにした人は既定ONのはずが
@@ -2039,11 +2044,15 @@ export async function loadMyPreferences() {
   // 対局中の変更は既存の全員承認フロー（requestAutoProcessingToggle）で全員一致させる。
   if (typeof data.opponent_base_timer_visible === "boolean") setOpponentBaseTimerVisible(data.opponent_base_timer_visible);
   if (typeof data.action_confirm_enabled === "boolean") setActionConfirmEnabled(data.action_confirm_enabled);
-  if (typeof data.flight_animation_disabled === "boolean") setFlightAnimationDisabled(data.flight_animation_disabled);
-  if (typeof data.arrival_effect_disabled === "boolean") setArrivalEffectDisabled(data.arrival_effect_disabled);
-  if (typeof data.continuous_glow_disabled === "boolean") {
-    setContinuousGlowDisabled(data.continuous_glow_disabled);
-    document.body.classList.toggle("reduce-glow", data.continuous_glow_disabled);
+  if (!端末で選んだ) {
+    if (typeof data.flight_animation_disabled === "boolean") setFlightAnimationDisabled(data.flight_animation_disabled);
+    if (typeof data.arrival_effect_disabled === "boolean") setArrivalEffectDisabled(data.arrival_effect_disabled);
+    if (typeof data.continuous_glow_disabled === "boolean") {
+      setContinuousGlowDisabled(data.continuous_glow_disabled);
+      applyReduceGlow();
+    }
+    // 前に「軽め」「いちばん軽い」を選んだ人は、いまの同じ段（描き続ける物も減らす）にそろえる
+    if (data.flight_animation_disabled && data.arrival_effect_disabled && data.continuous_glow_disabled) setDeviceLight(true);
   }
   for (const [column, cssVar] of Object.entries(PREFERENCE_DURATION_VARS)) {
     if (typeof data[column] === "number") {

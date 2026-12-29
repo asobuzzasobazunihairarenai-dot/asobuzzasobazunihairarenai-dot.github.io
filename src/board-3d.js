@@ -34,7 +34,7 @@ import {
   setBoard3dTransformNoter,
   setBoard3dFlusher,
   setBoard3dAnimTracker,
-  isBoard3dLit,
+  isBoard3dLitNow,
   setBoard3dLitChangeHandler,
   getBoard3dLight,
   setBoard3dLightChangeHandler,
@@ -51,6 +51,7 @@ import { registerBlackboxProbe } from "./crash-blackbox.js";
 // 【続き1114】立体ペット。board-3d の WebGL に相乗りして描く（新しい文脈は作らない）。
 import { syncPet3d, drawPets3d, petsNeedRedraw, releasePet3d, getPet3dGroup } from "./pet-3d.js";
 import { syncGrayWorld, releaseGrayWorld } from "./gray-world.js";
+import { isDeviceLight } from "./device-light.js"; // 【続き1231】重い演出だけ減らす
 // 【続き1163】カード・山・マットの質感（厚み・つや・空押し・箔・布目）。何も import しない葉。
 import { applyFinish, prepareFinish } from "./card-finish.js";
 // 【続き1163】駒の立体と質感（彫り込み・つや）。three.js 以外を import しない葉。
@@ -856,7 +857,7 @@ const QUAD = new THREE.PlaneGeometry(1, 1);
 function makeQuadMaterial() {
   // forceSinglePass: 平らな板なので、裏と表の2回に分けて描く必要が無い（分けると、板1枚ごとに毎回準備をやり直す）
   const common = { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true };
-  return isBoard3dLit()
+  return isBoard3dLitNow()
     ? new THREE.MeshStandardMaterial({ ...common, roughness: 0.72, metalness: 0.0 })
     : new THREE.MeshBasicMaterial(common);
 }
@@ -869,7 +870,7 @@ let keyLight = null;
 let fillLight = null;
 function applyLightRig() {
   if (!scene) return;
-  const want = isBoard3dLit();
+  const want = isBoard3dLitNow();
   // 🔴【#616・2026-11-13】**別の場面（scene）に残っている光源を「在る」と数えない。**
   //   これが「勝利演出から戻ると盤面が真っ黒」の正体だった。renderer を作り直すと
   //   scene は新品になるのに lightRig はモジュールに残るので、ここが
@@ -1223,7 +1224,7 @@ function rebuild() {
   // 【続き1157】盤のまわりの世界（背景に「色を失った世界」を選んでいる時だけ）。
   // 読み終わったらもう一度ここを通す（その時に置かれる）。
   try {
-    syncGrayWorld(rootGroup, table, document.body.classList.contains("table-bg-world"), () => { needsRebuild = true; }, scheduleRender);
+    syncGrayWorld(rootGroup, table, document.body.classList.contains("table-bg-world") && !isDeviceLight(), () => { needsRebuild = true; }, scheduleRender);
   } catch (err) {
     /* 世界が描けなくても盤面は描き続ける */
   }
@@ -1317,7 +1318,7 @@ function syncCamera() {
   // （盤面拡大などスケールが変わっても自動で追随する）。iOSのメモリを考えて上限は2倍のまま。
   const stageScale = W > 0 && rect.width > 0 ? rect.width / W : 1;
   lastStageScale = stageScale;
-  const dpr = Math.min((window.devicePixelRatio || 1) * stageScale, 2);
+  const dpr = Math.min((window.devicePixelRatio || 1) * stageScale, isDeviceLight() ? 1.2 : 2);
   if (canvasEl.width !== Math.round(W * dpr) || canvasEl.height !== Math.round(H * dpr)) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(W, H, false);

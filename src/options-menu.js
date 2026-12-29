@@ -61,6 +61,7 @@ import {
 } from "./cpu-battle-state.js";
 import { SHORTCUT_TARGETS, getShortcut, setShortcut, registerShortcutSettingsOpener } from "./player-buttons.js";
 import { createBackdrop, showConfirmModal } from "./ui-helpers.js";
+import { isDeviceLight, setDeviceLight } from "./device-light.js";
 import {
   isFlightAnimationDisabled,
   setFlightAnimationDisabled,
@@ -68,6 +69,9 @@ import {
   setArrivalEffectDisabled,
   isContinuousGlowDisabled,
   setContinuousGlowDisabled,
+  applyReduceGlow,
+  getContinuousGlowSetting,
+  rememberMotionHere,
   isOpponentBaseTimerVisible,
   setOpponentBaseTimerVisible,
 } from "./motion-prefs.js";
@@ -1816,7 +1820,8 @@ export function initOptionsMenu() {
           const いまの値 = () => ({
             flightOff: isFlightAnimationDisabled(),
             arrivalOff: isArrivalEffectDisabled(),
-            glowOff: isContinuousGlowDisabled(),
+            glowOff: getContinuousGlowSetting(),
+            device: isDeviceLight(),
             lit: isBoard3dLit(),
             flat: isFlatten2dMode(),
           });
@@ -1832,22 +1837,21 @@ export function initOptionsMenu() {
             const i = 行 && 行.querySelector("input");
             if (i) i.checked = v; // ⚠ change は起こさない（下の onChange が走ると二重に保存する）
           };
+          // 【続き1231】見た目の重さは端末ごと。アカウントには送らない（スマホで軽くして PC まで軽くならないように）
+          const この端末に覚える = () => {
+            applyReduceGlow();
+            rememberMotionHere();
+          };
           const 段を当てる = (key) => {
             const p = getGraphicsPreset(key);
             if (!p) return;
             setFlightAnimationDisabled(p.flightOff);
             setArrivalEffectDisabled(p.arrivalOff);
             setContinuousGlowDisabled(p.glowOff);
-            document.body.classList.toggle("reduce-glow", p.glowOff);
+            setDeviceLight(p.device);
             setBoard3dLit(p.lit);
             setFlatten2dMode(p.flat);
-            // ⚠ 保存は**1回だけ**（つまみごとに送ると、1回の操作で4回も通信する）
-            saveMyPreference({
-              flight_animation_disabled: p.flightOff,
-              arrival_effect_disabled: p.arrivalOff,
-              continuous_glow_disabled: p.glowOff,
-              flatten_2d_mode: p.flat,
-            });
+            この端末に覚える();
             つまみを合わせる(段の行.flight, p.flightOff);
             つまみを合わせる(段の行.arrival, p.arrivalOff);
             つまみを合わせる(段の行.glow, p.glowOff);
@@ -1873,20 +1877,19 @@ export function initOptionsMenu() {
           content.appendChild(段の箱);
           段の行.flight = buildCheckboxRow(t("opt.chk.disableFlight"), isFlightAnimationDisabled(), (checked) => {
             setFlightAnimationDisabled(checked);
-            saveMyPreference({ flight_animation_disabled: checked });
+            この端末に覚える();
             段の印を更新();
           });
           content.appendChild(段の行.flight);
           段の行.arrival = buildCheckboxRow(t("opt.chk.disableArrival"), isArrivalEffectDisabled(), (checked) => {
             setArrivalEffectDisabled(checked);
-            saveMyPreference({ arrival_effect_disabled: checked });
+            この端末に覚える();
             段の印を更新();
           });
           content.appendChild(段の行.arrival);
-          段の行.glow = buildCheckboxRow(t("opt.chk.disableGlow"), isContinuousGlowDisabled(), (checked) => {
+          段の行.glow = buildCheckboxRow(t("opt.chk.disableGlow"), getContinuousGlowSetting(), (checked) => {
             setContinuousGlowDisabled(checked);
-            document.body.classList.toggle("reduce-glow", checked);
-            saveMyPreference({ continuous_glow_disabled: checked });
+            この端末に覚える();
             段の印を更新();
           });
           content.appendChild(段の行.glow);
@@ -1915,7 +1918,7 @@ export function initOptionsMenu() {
           // 実体はtablet-2d-mode.jsで管理者モードのトグルと共有している（同じ状態）。
           段の行.flat = buildCheckboxRow(t("opt.chk.flatten2d"), isFlatten2dMode(), (checked) => {
             setFlatten2dMode(checked);
-            saveMyPreference({ flatten_2d_mode: checked });
+            この端末に覚える();
             段の印を更新(); // 【続き1077】段の印も合わせる
           });
           管理者へ寄せる(段の行.flat);
@@ -1939,7 +1942,9 @@ export function initOptionsMenu() {
             setFlightAnimationDisabled(false);
             setArrivalEffectDisabled(false);
             setContinuousGlowDisabled(false);
-            document.body.classList.remove("reduce-glow");
+            setDeviceLight(false);
+            applyReduceGlow();
+            rememberMotionHere();
             // ⚠【続き963】平らな2D表示は「🔐 管理者用」へ移したので、ここでは戻さない
             //   （行の無いセクションの「戻す」がその設定を変えるのは分かりにくい）。
             //   戻す口は管理者用タブの「戻す」が引き継いでいる。

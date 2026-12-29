@@ -26,6 +26,7 @@ import { setAutoProcessingEnabled } from "./card-effect-engine.js";
 import {
   setCpuBattleActive,
   setSeatLoadout,
+  setCurrentCpuRank,
   clearSeatLoadouts,
   getCpuPlayerCount,
   isCpuBlackWhiteEnabled,
@@ -37,7 +38,7 @@ import {
 } from "./cpu-battle-state.js";
 // 【#626】右下のタイマーボタンから、CPU戦のタイマーをその場で切れるようにする。
 import { registerLocalTimerToggle } from "./timer-toggle.js";
-import { resetGame, setupMyDeckMode, applySeatNoir } from "./state.js";
+import { resetGame, setupMyDeckMode, applySeatNoir, adoptSavedState } from "./state.js";
 // 🔴【続き883】ノワールのお試し（期間限定）。期間と「聞くべきか」はあちらが持つ。
 import { shouldOfferNoir, buildNoirPicture, NOIR_TRIAL_UNTIL } from "./noir-trial.js";
 import { showConfirmModal } from "./ui-helpers.js";
@@ -141,6 +142,29 @@ export async function startCpuBattle(count = getCpuPlayerCount()) {
   // 起動時の既定盤面（テスト用に4人が座った状態）を空にしておく。こうすると close() で
   // 盤面を見せた瞬間に4人がちらつかず、空の盤面から配布演出を見せられる。
   resetGame();
+}
+
+// 【続き1231】途中だったCPU戦へ戻る（match-resume.js）。盤と、盤の外で覚えていた物を控え（match-save.js）から戻す。
+// 盤を入れると、フェイズの進行（phase-automation.js の restorableTurnPhase）がそのフェイズの頭から始める。
+export async function resumeCpuBattle(控え) {
+  const { restoreMatchMemory, setResumingMatch } = await import("./match-save.js");
+  setResumingMatch(true);
+  try {
+    await startCpuBattle(控え.state.activePlayers.length);
+    changeIdentitiesTogether(() => {
+      for (const [seat, 人] of Object.entries(控え.人)) {
+        setPlayerName(seat, 人.name || "");
+        setPlayerAvatar(seat, 人.avatar ?? null);
+      }
+    });
+    for (const [seat, 装い] of Object.entries(控え.装い)) setSeatLoadout(seat, 装い);
+    setCurrentCpuRank(控え.段, 控え.強さ);
+    lockCardSetForGame(控え.版);
+    restoreMatchMemory(控え);
+    adoptSavedState(控え.state);
+  } finally {
+    setResumingMatch(false);
+  }
 }
 
 // CPU戦を後始末する（eidos-story.jsのteardownStoryBattleを一般化した版）。ランク戦の

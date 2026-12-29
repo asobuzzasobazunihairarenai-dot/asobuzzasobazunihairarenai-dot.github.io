@@ -117,6 +117,7 @@ import {
   isContractBrandLockCostUnpayable,
   forceEndCurrentPhase,
   registerContractBrandHandler,
+  registerPhaseStartHook,
   registerMyDeckDrawAnnouncer,
   setSetupRevealActive,
   isSetupRevealActive,
@@ -420,6 +421,7 @@ import {
 } from "./state.js";
 import { initOnlineUi, openOnlinePanel, isOnlineIntentActive } from "./online-ui.js";
 import { initOpeningScreen, previewOpeningAuras } from "./opening-screen.js";
+import { isResumingMatch, registerTurnEndDiscardMemory, saveCpuMatch } from "./match-save.js";
 import { maybeShowFirstRunBgmModal } from "./first-run-bgm.js";
 import { maybeShowOpeningSetupModal } from "./opening-setup-modal.js";
 import { isTrialEntry } from "./trial-entry.js";
@@ -24538,6 +24540,13 @@ function markDiscardAtTurnEnd(player, tokenIds) {
   for (const id of tokenIds) set.add(id);
   pendingTurnEndDiscards.set(player, set);
 }
+registerTurnEndDiscardMemory({
+  export: () => [...pendingTurnEndDiscards].map(([p, ids]) => [p, [...ids]]),
+  import: (一覧) => {
+    pendingTurnEndDiscards.clear();
+    for (const [p, ids] of 一覧 ?? []) pendingTurnEndDiscards.set(p, new Set(ids));
+  },
+});
 async function flushPendingTurnEndDiscards(player) {
   const set = pendingTurnEndDiscards.get(player);
   if (!set || set.size === 0) return;
@@ -27362,6 +27371,7 @@ subscribe(() => {
   }
   if (matchIntroShownForMatch || isTutorialBattleActive()) return;
   matchIntroShownForMatch = true;
+  if (isResumingMatch()) return; // 途中の対戦へ戻った時は、紹介を出し直さない（続き1231）
   void (async () => {
     try {
       const { isPseudoCpuIncludeSelf } = await import("./admin.js");
@@ -27478,6 +27488,7 @@ window.addEventListener("so7:preview-gate-break", () => {
 registerGateInvasionCpuChecker((seat) => isCpuSelectingNow(seat));
 // 黒の契約の烙印の★(a)「ロックしないなら1枚ドローしてよい」（ユーザー要望2026-08-09）。
 registerContractBrandHandler(offerContractBrandDrawIfNoLock);
+registerPhaseStartHook(saveCpuMatch); // 【続き1231】途中の対戦の控え
 registerMyDeckDrawAnnouncer(announceMyDeckDraw);
 // ユーザー要望2026-08-08: ゲート侵攻で自ゲートのカードを回収した時、何を得たかを回収した本人の
 // 画面だけに中央で大きく見せる（1枚ずつ、閉じる/タイムアップで次へ）。
@@ -28882,3 +28893,7 @@ export async function debugFocusCameraOnCell(row, col, zoom = null) {
   await focusCameraOnElement(el, { zoom: zoom ?? tu.openZoom, ms: 300, yaw: tu.openYaw, tilt: tu.openTilt });
   return true;
 }
+
+// 【続き1231】途中で終わった対戦へ戻るかを聞く／重い端末を見つける。どちらも起動の後から読む。
+void import("./match-resume.js").then((m) => m.offerMatchResume()).catch((err) => console.error("match-resume", err));
+void import("./heavy-watch.js").then((m) => m.initHeavyWatch()).catch((err) => console.error("heavy-watch", err));

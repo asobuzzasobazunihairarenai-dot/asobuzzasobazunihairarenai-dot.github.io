@@ -55,6 +55,38 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-29",
+    summary: [
+      "途中で終わった対戦へ、続きから戻れるようになりました",
+      "動きが重い時に、軽くするかをアプリが聞きます",
+      "背景「青の国」の名前が「青の国　ドゥエン」になりました",
+    ],
+    summaryEn: [
+      "You can go back to a match that was cut off",
+      "The app now offers to lighten itself when it struggles",
+      "The Blue Country is now called Duen, the Blue Country",
+    ],
+    kinds: ["play", "play", "look"],
+    items: [
+      "CPU戦やエイドスとの対戦の途中でアプリが閉じてしまっても、次に開いた時に「続きから戻る」を選べます。戻る所は、そのフェイズの始めです。オンライン対戦も、まだ続いていれば、開いた時にすぐ案内が出ます。",
+      "対戦中にカクつきが続くと、重い演出だけを減らすかを1度だけ聞きます。背景の立体や光り続ける演出、長い勝利の場面を減らし、カードの動きや短い演出は残します。オプションの「見た目の重さ」からも選べて、いつでも戻せます。見た目の重さは、スマホとパソコンで別々に覚えます。",
+      "物語に出てくる国の名前に合わせました。景色は変わっていません。",
+    ],
+    itemsEn: [
+      "If the app closes in the middle of a CPU match or a battle with Eidos, you can choose to go back the next time you open it. You return to the start of the phase you were in. If an online match is still going, you are told about it as soon as you open the app.",
+      "When a match keeps stuttering, the app asks once whether to cut only the heavy effects. It removes the 3D scenery, the constant glow and the long victory scene, and keeps card movement and short effects. You can also choose this under Graphics weight in Options and switch back anytime. Your phone and your computer now remember this separately.",
+      "The name now matches the country in the story. The scenery is the same.",
+    ],
+    fixes: [
+      "「到達・ロックの光る演出をやめる」を選んでいても、勝利の長い演出が出ていた",
+      "スマホで演出を軽くすると、パソコンの演出まで軽くなっていた",
+    ],
+    fixesEn: [
+      "The long victory scene still played with arrival and lock effects turned off",
+      "Lightening the effects on a phone also lightened them on your computer",
+    ],
+  },
+  {
     date: "2026-12-28",
     summary: ["対戦の背景に「青の国」が加わりました", "物語の動画ができました", "盤の舞台が、荒野の神殿になりました", "勝利の演出が、大きく変わりました", "効果音を、ひと通り作り直しました", "お知らせで、まだ読んでいないものが分かるようになりました", "ランキングが、1回押すだけで開くようになりました", "マイデッキの一覧で、駒が立体のキューブになりました", "5枚のカードに、そのカードらしい演出が付きました", "観戦中のボタンが、すっきり見やすくなりました"],
     summaryEn: ["A new match background: The Blue Country", "The story is now a film", "The board now stands in a temple in the wasteland", "The victory scene has been remade", "Many of the sound effects have been remade", "The news page now shows which items you have not read", "Rankings now open with a single press", "My Decks now shows your piece as a solid cube", "Five cards now have playful scenes of their own", "The spectator controls are now tidy and easy to read"],

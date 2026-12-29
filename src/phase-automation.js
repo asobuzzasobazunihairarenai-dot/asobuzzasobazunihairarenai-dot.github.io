@@ -289,12 +289,19 @@ function persistTurnPhase(player, phase, moveActionTakenFlag = false) {
 function restorableTurnPhase(player) {
   const st = getState();
   const rec = st.turnPhase;
-  if (!rec || rec.player !== player) return null;
+  if (!rec || rec.player !== player || rec === 起こした記録) return null;
   if (st.turnPlayer !== player) return null;
   if (rec.turnNumber != null && st.turnNumber != null && rec.turnNumber !== st.turnNumber) return null;
   if (rec.phase !== "hand" && rec.phase !== "move") return null;
   return rec;
 }
+
+// 【続き1231】フェイズが始まった瞬間を知らせる先（match-save.js が、途中の対戦の控えを取る）。
+let onPhaseStart = null;
+export function registerPhaseStartHook(fn) {
+  onPhaseStart = fn;
+}
+let 起こした記録 = null; // 控えから戻ったCPU戦で、一度使った記録（同じ番の終わりに、もう一度そのフェイズへ戻さない）
 
 // currentPhaseが「どの席のフェイズか」。通常プレイでは常に自分の席だが、ローカルCPU戦では
 // A/C両方の席を順に駆動するため、ターンが変わったのに前のターンのcurrentPhaseが残って
@@ -1452,6 +1459,7 @@ function enterPhase__inner(phase, player) {
   currentPhase = phase;
   phaseOwner = player; // このフェイズがどの席のものか（ターン境界のリセット判定に使う。#19）
   phaseTurnNumber = getState().turnNumber ?? null; // 【続き1097】どのターンのものか
+  onPhaseStart?.(phase, player);
   // 🔴【B-2・2026-11-10】**案内板の発光は currentPhase と同じ所で更新する。**
   //   それまでは下の announcePhase() の後にしか無く、**自動でスキップされるフェイズ**
   //   （ロックできる札が無い／使える手札が無い）は早期 return でそこへ辿り着かなかった。
@@ -1907,6 +1915,7 @@ export function reconcilePhaseAutomation() {
     // （記録が無い＝まだロックフェイズの人、または前のターンの記録なら従来通りロックから）。
     const restored = restorableTurnPhase(player);
     if (restored) {
+      if (!isOnlineMode()) 起こした記録 = restored;
       enterPhase(restored.phase, player);
       if (restored.phase === "move" && restored.moveActionTaken) markPhaseMoveActionTaken("restore");
       return;

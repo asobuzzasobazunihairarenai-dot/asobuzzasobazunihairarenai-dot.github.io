@@ -76,6 +76,7 @@ export const MATCH_HEALTH_見る = {
   "diag-edge-error": "サーバー（Edge Function）が断った",
   "diag-lock-click-failed": "ロックに置けなかった",
   "diag-resume-failed": "対局への復帰に失敗した",
+  "diag-match-resume-failed": "開き直した時の「続きから戻る」に失敗した（続き1231）",
   "diag-stats-submit-failed": "戦績の登録に失敗した",
   "diag-stats-abort": "戦績の登録を打ち切った",
   "diag-board3d-blank": "盤面が何も描かれていない時間があった",
