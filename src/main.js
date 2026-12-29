@@ -1,6 +1,8 @@
 // Phase 1: 盤面・手札・山札等を描画し、駒とカードをドラッグ操作で自由に動かせるようにする。
 // ルール処理は行わない（ユドナリウムコネクトのような手動サンドボックス）。
 
+import { playPieceTrail } from "./piece-trail.js"; // 【続き1241】駒の軌跡
+import { getTrailForSeat, registerPieceTrailHelpers, applyTrailFromProfile } from "./piece-trails.js";
 import { getDecoForSeat, registerPieceDecoHelpers, applyDecoFromProfile } from "./piece-decos.js"; // 【続き1233】駒装飾
 import { paintPieceFaces } from "./piece-solid.js"; // 【続き1163】駒の彫り込み
 import {
@@ -559,6 +561,7 @@ import {
   registerSelfAsStatsPlayer,
   collectionTransport,
   fetchMyPieceDeco,
+  fetchMyPieceTrail,
 } from "./online.js";
 import { fetchStatsProfile, getTierInfo } from "./stats-profile.js";
 import { setRankRingOrbitContainer, startRankRingOrbit } from "./rank-ring-orbit.js";
@@ -7930,8 +7933,23 @@ function pieceMoveStyleOf(name) {
 // 通り道に残る光の軌跡（ユーザー要望「試練の儀式などの連続移動では通り道に光の軌跡が
 // うっすらあるとかっこいい？」）。1回の移動ごとに細い光の帯を1本置き、ゆっくり消す。
 // 連続で動くと帯が重なって「通ってきた道」になる。連続移動の時だけ少し濃く・長く残す。
-function spawnPieceMoveTrail(from, to, size, color, durationMs, chained) {
+// 【続き1241】その人が選んだ軌跡。出せた時だけ true（出せない時は、下の細い光）
+function 選んだ軌跡を出す({ player, from, to }, color, ms) {
+  const key = getTrailForSeat(player);
+  if (!key || !canPlayBoardScene()) return false;
+  try {
+    const 着 = boardSpot(to), 発 = boardSpot(from);
+    if (!着 || !発) return false;
+    const squash = impactSquash(findLocationElement(document.getElementById("game-table"), to).getBoundingClientRect());
+    return playPieceTrail(key, { from: 発, to: 着, cell: 着.cell, squash, color: impactColors(color)[0], ms, track: () => boardSpot(to) });
+  } catch (err) {
+    console.warn("駒の軌跡を出せなかった", err);
+    return false;
+  }
+}
+function spawnPieceMoveTrail(from, to, size, color, durationMs, chained, 道 = null) {
   if (isArrivalEffectDisabled()) return;
+  if (道 && 選んだ軌跡を出す(道, color, durationMs)) return;
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const len = Math.hypot(dx, dy);
@@ -8159,7 +8177,7 @@ function playPieceHopGhost(fromRect, toRect, token, durationMs, opts = {}) {
   w /= 角度.k;
   h /= 角度.k;
 
-  spawnPieceMoveTrail(from, to, h, token.color, durationMs, !!opts.trail);
+  spawnPieceMoveTrail(from, to, h, token.color, durationMs, !!opts.trail, opts.fromLocation && opts.toLocation && { player: token.player, from: opts.fromLocation, to: opts.toLocation });
 
   // 影（盤面に落ちる楕円）。ゴーストより先に置いて、必ず駒の下になるようにする。
   // ワープは浮かないので影は出さない。
@@ -9649,7 +9667,7 @@ async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {
       //   ＝`findLocationElement` が何も返さず、カメラ追従が丸ごと効かなかった。
       const 尾の始点 = stageClientToLocal(fromRect.left + fromRect.width / 2, fromRect.top + fromRect.height / 2);
       const 尾の終点 = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
-      spawnPieceMoveTrail(尾の始点, 尾の終点, stageDelta(fromRect.height), token.color, durationMs, chained);
+      spawnPieceMoveTrail(尾の始点, 尾の終点, stageDelta(fromRect.height), token.color, durationMs, chained, { player: token.player, from: fromLocation, to });
       const 動いた = await playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName, お辞儀);
       if (!動いた) {
         // 動かせなかった時はゴーストに落とす（WebGLが止まっている端末など）。
@@ -27517,6 +27535,7 @@ subscribe(() => {
 
 registerPetHelpers({ render });
 registerPieceDecoHelpers({ render });
+registerPieceTrailHelpers({ render });
 // ログイン直後（online.jsのloadMyPreferences）に、保存済みの名前・アバター・駒スキンを
 // ローカルの表示側（player-identity.js/piece-skins.js）へ反映する。部屋に入る前は
 // getSelfSeat()が常に"A"を返すため、ここではまだ「A」という固定座席への適用でよい
@@ -28664,6 +28683,7 @@ onAuthChange((user) => {
     // 初回から相手にも反映される。ユーザー報告「開始時に相手のペットが反映されない」対応）。
     pushMyPetToProfile();
     void fetchMyPieceDeco().then(applyDecoFromProfile);
+    void fetchMyPieceTrail().then(applyTrailFromProfile);
   }
   if (!wasLoggedInForDailyBonus && isLoggedIn) {
     claimDailyLoginBonus()

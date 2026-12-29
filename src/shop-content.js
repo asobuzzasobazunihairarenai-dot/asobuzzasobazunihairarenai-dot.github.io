@@ -14,6 +14,7 @@ import { getPlaymatShopItems } from "./playmat.js";
 import { getBackgroundShopItems } from "./background.js";
 import { getPetShopItems } from "./pet-skins.js";
 import { getDecoShopItems } from "./piece-deco-data.js";
+import { getTrailShopItems } from "./piece-trail-data.js";
 import { getAvatarShopItems } from "./player-identity.js";
 import { isItemUnlocked } from "./online.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
@@ -22,6 +23,7 @@ import { t } from "./ui-text.js"; // UI英語化フェーズ13
 export const SHOP_CATEGORIES = [
   { key: "piece-skin", labelKey: "shop.cat.pieceSkin", items: getSkinShopItems() },
   { key: "piece-deco", labelKey: "shop.cat.pieceDeco", items: getDecoShopItems() },
+  { key: "piece-trail", labelKey: "shop.cat.pieceTrail", items: getTrailShopItems() },
   { key: "card-back", labelKey: "shop.cat.cardBack", items: getCardBackShopItems() },
   { key: "playmat", labelKey: "shop.cat.playmat", items: getPlaymatShopItems() },
   { key: "background", labelKey: "shop.cat.background", items: getBackgroundShopItems() },

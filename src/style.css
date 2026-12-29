@@ -10470,7 +10470,8 @@ body.diagnostic-flatten-3d.is-touch-device #hand-shuffle-button {
 #playmat-picker-modal,
 #background-picker-modal,
 #pet-picker-modal,
-#piece-deco-modal {
+#piece-deco-modal,
+#piece-trail-modal {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -20933,6 +20934,7 @@ body.is-phone-device #card-back-skin-modal,
 body.is-phone-device #playmat-picker-modal,
 body.is-phone-device #pet-picker-modal,
 body.is-phone-device #piece-deco-modal,
+body.is-phone-device #piece-trail-modal,
 /* 【続き1188】同じ家族の取り残し（贈る相手・フレンド・段位の説明。字が実画面で6px前後だった） */
 body.is-phone-device #gift-picker-modal,
 body.is-phone-device #friends-modal,
@@ -20971,6 +20973,7 @@ body.is-phone-device #card-back-skin-modal,
 body.is-phone-device #playmat-picker-modal,
 body.is-phone-device #pet-picker-modal,
 body.is-phone-device #piece-deco-modal,
+body.is-phone-device #piece-trail-modal,
 body.is-phone-device #background-picker-modal,
 body.is-phone-device #gift-picker-modal,
 body.is-phone-device #friends-modal,
@@ -25546,6 +25549,7 @@ body.theme-light #my-deck-page-toast,
 body.theme-light #opening-login-info-modal,
 body.theme-light #pet-picker-modal,
 body.theme-light #piece-deco-modal,
+body.theme-light #piece-trail-modal,
 body.theme-light #phase-guide-modal,
 body.theme-light #piece-skin-modal,
 body.theme-light #playmat-picker-modal,

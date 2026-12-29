@@ -4114,8 +4114,8 @@ export function onMatchRecordedEvents(fn) {
 // 無い）。C（自分の対面）→B（左）→D（右）の順で埋める。
 const PREVIEW_SEAT_ORDER = ["C", "B", "D"];
 
-// 駒装飾の列（続き1233）。無い環境では、1度断られた後は聞かない。
-let 装飾の列がある = true;
+// 駒装飾と軌跡の列（続き1233・1241）。無い環境では、1度断られた列は聞かない（新しい列から順に外す）。
+const 足した列 = [", piece_deco", ", piece_trail"];
 /** プロフィールの駒装飾。undefined＝分からない（列が無い・通信できない・まだ1度も選んでいない）、""＝なし */
 export async function fetchMyPieceDeco() {
   if (!cachedUser) return undefined;
@@ -4123,13 +4123,20 @@ export async function fetchMyPieceDeco() {
   return error ? undefined : data?.piece_deco ?? undefined;
 }
 
+/** プロフィールの駒の軌跡。返す物の意味は上と同じ */
+export async function fetchMyPieceTrail() {
+  if (!cachedUser) return undefined;
+  const { data, error } = await client.from("so7_user_profiles").select("piece_trail").eq("user_id", cachedUser.id).maybeSingle();
+  return error ? undefined : data?.piece_trail ?? undefined;
+}
+
 async function updateIdentityRoster(gameId) {
   const 席を読む = (列) =>
     client.from("so7_game_seats").select("seat, user_id, display_name, avatar, piece_skin_index, pet_index, card_back_set_index, joined_at" + 列).eq("game_id", gameId).order("joined_at", { ascending: true });
-  let { data: seatRows, error } = await 席を読む(装飾の列がある ? ", piece_deco" : "");
-  if (error?.code === "42703" && 装飾の列がある) {
-    装飾の列がある = false;
-    ({ data: seatRows, error } = await 席を読む(""));
+  let { data: seatRows, error } = await 席を読む(足した列.join(""));
+  while (error?.code === "42703" && 足した列.length) {
+    足した列.pop();
+    ({ data: seatRows, error } = await 席を読む(足した列.join("")));
   }
   if (error) {
     // pet_indexカラムがまだ追加されていない環境（SQLマイグレーション未適用）ではここで
@@ -4151,6 +4158,7 @@ async function updateIdentityRoster(gameId) {
         pieceSkinIndex: r.piece_skin_index ?? 0,
         petIndex: typeof r.pet_index === "number" ? r.pet_index : null,
         pieceDeco: r.piece_deco || null,
+        pieceTrail: r.piece_trail || null,
         cardBackSetIndex: typeof r.card_back_set_index === "number" ? r.card_back_set_index : null,
         userId: r.user_id,
       };
@@ -4168,6 +4176,7 @@ async function updateIdentityRoster(gameId) {
       pieceSkinIndex: r.piece_skin_index ?? 0,
       petIndex: typeof r.pet_index === "number" ? r.pet_index : null,
       pieceDeco: r.piece_deco || null,
+      pieceTrail: r.piece_trail || null,
       userId: r.user_id,
     };
   });
@@ -4177,7 +4186,7 @@ async function updateIdentityRoster(gameId) {
 
 // 名前・アバター・駒スキンは隠すべき情報ではないため、so7-apply-action Edge Functionを
 // 経由させず、joinRoom()と同じ「クライアントから直接テーブルへ書き込む」パターンを踏襲する。
-export async function updateMyIdentity({ name, avatar, pieceSkinIndex, petIndex, pieceDeco } = {}) {
+export async function updateMyIdentity({ name, avatar, pieceSkinIndex, petIndex, pieceDeco, pieceTrail } = {}) {
   return withLog("プレイヤー情報の更新", async () => {
     const user = await getCurrentUser();
     if (!user) return;
@@ -4187,6 +4196,7 @@ export async function updateMyIdentity({ name, avatar, pieceSkinIndex, petIndex,
     if (pieceSkinIndex !== undefined) patch.piece_skin_index = pieceSkinIndex;
     if (petIndex !== undefined) patch.pet_index = petIndex;
     if (pieceDeco !== undefined) patch.piece_deco = pieceDeco ?? ""; // 必ず単独で送る（列が無い環境で、ほかの更新を巻き込まない）
+    if (pieceTrail !== undefined) patch.piece_trail = pieceTrail ?? ""; // これも単独で送る
     if (Object.keys(patch).length === 0) return;
 
     // ユーザーごとの永続プロフィールへは、部屋に入っているかどうかに関わらず常に反映する
@@ -4220,6 +4230,7 @@ export async function updateMyIdentity({ name, avatar, pieceSkinIndex, petIndex,
         ...(pieceSkinIndex !== undefined ? { pieceSkinIndex } : {}),
         ...(petIndex !== undefined ? { petIndex } : {}),
         ...(pieceDeco !== undefined ? { pieceDeco } : {}),
+        ...(pieceTrail !== undefined ? { pieceTrail } : {}),
       };
     }
 

@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-29",
     summary: [
+      "ショップに「軌跡」が8種類。駒が動いた跡に光が残ります",
       "エイドスが、まばたきをして話しかけてきます",
       "対戦の名場面を、本物の盤の上で見返せます",
       "カードの効果に合わせて、盤のカードが動きます",
@@ -73,6 +74,7 @@ export const CHANGELOG = [
       "背景「青の国」の名前が「青の国　ドゥエン」になりました",
     ],
     summaryEn: [
+      "Eight piece trails are now in the shop",
       "Eidos now blinks, moves and speaks to you",
       "Key moments now play again on the real board",
       "Cards on the board now move with card effects",
@@ -88,8 +90,9 @@ export const CHANGELOG = [
       "The app now offers to lighten itself when it struggles",
       "The Blue Country is now called Duen, the Blue Country",
     ],
-    kinds: ["look", "look", "look", "look", "look", "look", "look", "look", "play", "look", "play", "play", "play", "look"],
+    kinds: ["look", "look", "look", "look", "look", "look", "look", "look", "look", "play", "look", "play", "play", "play", "look"],
     items: [
+      "駒が動いた跡に短く残る「軌跡」を、ショップの新しい棚に並べました。彗星、波紋、足あと、織り糸、星くず、墨、七色の帯、かけらの8種類です。駒装飾と一緒に使えて、オンライン対戦では相手の画面にも出ます。選ぶのはマイページの「軌跡」です。",
       "エイドスとの対戦で、エイドスがまばたきをしたり、こちらを見たりします。手番が来た時、接触した時、あと1色になった時などに、画面の左上に現れて短く一言話します。一言は、設定の「エイドスとの対戦中に、エイドスが一言話す」を外すと消せます。",
       "対戦の後の「名場面を見る」で、ゲート侵攻、1ターンで何色も増やした場面、最後の1色のロックが、盤の上でもう一度演じられます。大事な所ではカメラが寄ります。画面に触れると次の場面へ進みます。演出を減らしている時は、今までどおり絵で出ます。",
       "到達したり手札から使ったりした時、まわりのカードが立体で動きます。跳ぶ効果では波のように跳ね上がり、入れ替える効果では波がぐるりと回り、囲む効果では起き上がって閉じます。ファーストカードとエターナルカードでは、もっと大きな波が盤に広がります。待ち時間は増えません。「重い演出だけ減らす」を選んでいる時は動きません。",
@@ -106,6 +109,7 @@ export const CHANGELOG = [
       "物語に出てくる国の名前に合わせました。景色は変わっていません。",
     ],
     itemsEn: [
+      "The shop has a new shelf of trails, which appear briefly where your piece has moved: Comet, Ripples, Footprints, Woven Threads, Stardust, Brushstroke, Seven Bands and Shards. You can use one together with a charm, and your opponents see it in online matches. Choose yours under Trail on My Page.",
       "In matches against Eidos, he now blinks and looks around. He appears at the top left and says a short line at moments such as the start of his turn, a contact, or when one color is left. You can turn the lines off in Settings.",
       "Choose Watch the key moments after a match to see a gate break, a turn that added several colors, or the final lock play out again on the board, with the camera moving in for the big moments. Tap to skip to the next one. If you have cut down the effects, they appear as pictures as before.",
       "When a card triggers on arrival or is played from hand, the cards around it move in 3D. Jumping effects send out a wave, swapping effects send one around in a circle, and trapping effects make the cards rise and close in. First and Eternal cards send an even bigger wave across the board. Nothing takes longer than before. The cards stay still if you chose to cut only the heavy effects.",

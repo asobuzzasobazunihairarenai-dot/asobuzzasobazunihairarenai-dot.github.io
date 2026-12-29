@@ -4970,6 +4970,14 @@ insert into so7_shop_prices (item_key, cost) values
   ('piece-skin:7', 80),
   ('piece-skin:8', 120),
   ('piece-skin:9', 120),
+  ('piece-trail:comet', 250),
+  ('piece-trail:ink', 150),
+  ('piece-trail:ripple', 150),
+  ('piece-trail:seven', 250),
+  ('piece-trail:shards', 250),
+  ('piece-trail:stars', 250),
+  ('piece-trail:steps', 150),
+  ('piece-trail:weave', 150),
   ('playmat:black', 60),
   ('playmat:black-aged', 100),
   ('playmat:blue', 80),
@@ -6359,3 +6367,28 @@ revoke all on function public.so7_copy_piece_deco() from public, anon, authentic
 drop trigger if exists so7_seat_piece_deco on public.so7_game_seats;
 create trigger so7_seat_piece_deco before insert on public.so7_game_seats
   for each row execute function public.so7_copy_piece_deco();
+
+-- ============================================================================
+-- 【続き1241】駒の軌跡（駒が動いた跡に残る絵）。作りは続き1233 の駒装飾と同じ。何度流しても同じ。
+-- ============================================================================
+alter table public.so7_user_profiles add column if not exists piece_trail text;
+alter table public.so7_game_seats add column if not exists piece_trail text;
+
+create or replace function public.so7_copy_piece_trail()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.piece_trail is null then
+    select p.piece_trail into new.piece_trail from so7_user_profiles p where p.user_id = new.user_id;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.so7_copy_piece_trail() from public, anon, authenticated;
+
+drop trigger if exists so7_seat_piece_trail on public.so7_game_seats;
+create trigger so7_seat_piece_trail before insert on public.so7_game_seats
+  for each row execute function public.so7_copy_piece_trail();

@@ -34,6 +34,8 @@ import { openPlaymatPicker, getSelectedPlaymatPath } from "./playmat.js";
 import { openBackgroundPicker, getSelectedBackgroundPath } from "./background.js";
 import { openPieceDecoPicker, getSelectedDeco } from "./piece-decos.js";
 import { decoImage } from "./piece-deco-data.js";
+import { openPieceTrailPicker, getSelectedTrail } from "./piece-trails.js";
+import { trailImage } from "./piece-trail-data.js";
 import { openPetPicker, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc } from "./pet-skins.js";
 import { applyProfileLayout } from "./profile-layout-editor.js";
 
@@ -474,11 +476,13 @@ export async function renderMyPageBody(body, close) {
     cosmeticsGrid.appendChild(b);
   };
   // thumbSrcFn: 今選択中のアイテムの画像パス（無し/取得不可なら null → 「なし」表示）。
-  addCosmetic(t("mypage.L380"), () => openPieceSkinPicker(), () => getSkinImagePath(getMyPieceColor() || "red"));
+  const 棚が狭い = isUiV2() && !!body.closest("#profile-page"); // 棚が7つ並ぶので、短い名前にする
+  addCosmetic(t(棚が狭い ? "mypage.skinShort" : "mypage.L380"), () => openPieceSkinPicker(), () => getSkinImagePath(getMyPieceColor() || "red"));
   addCosmetic(t("deco.shelf"), () => openPieceDecoPicker(), () => (getSelectedDeco() ? decoImage(getSelectedDeco()) : null));
-  addCosmetic(t("mypage.L381"), () => openCardBackSkinPicker(), () => backImagePath("normal", getCardBackSetIndex()));
-  addCosmetic(t(isUiV2() && body.closest("#profile-page") ? "mypage.matShort" : "mypage.L382"), () => openPlaymatPicker(), () => getSelectedPlaymatPath());
-  addCosmetic(t("mypage.L383"), () => openBackgroundPicker(), () => getSelectedBackgroundPath());
+  addCosmetic(t("trail.shelf"), () => openPieceTrailPicker(), () => (getSelectedTrail() ? trailImage(getSelectedTrail()) : null));
+  addCosmetic(t(棚が狭い ? "mypage.backShort" : "mypage.L381"), () => openCardBackSkinPicker(), () => backImagePath("normal", getCardBackSetIndex()));
+  addCosmetic(t(棚が狭い ? "mypage.matShort" : "mypage.L382"), () => openPlaymatPicker(), () => getSelectedPlaymatPath());
+  addCosmetic(t(棚が狭い ? "mypage.sceneShort" : "mypage.L383"), () => openBackgroundPicker(), () => getSelectedBackgroundPath());
   addCosmetic(t("mypage.L384"), () => openPetPicker(), () => {
     const o = PET_OPTIONS[getSelectedPetIndex()];
     return o?.sprite ? petSpriteSrc(o.sprite, "front", "static") : null;
