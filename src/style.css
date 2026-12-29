@@ -35655,6 +35655,15 @@ body:not(.opening-screen-active) :is(#so7-notice-modal, #so7-confirm-modal) .mod
 #match-film::before, #match-film::after { content: ""; position: absolute; left: 0; right: 0; height: 6.5%; background: #000; z-index: 5; pointer-events: none; }
 #match-film::before { top: 0; }
 #match-film::after { bottom: 0; }
+/* 【続き1239】本物の盤の上で演じている間は、幕を透かす */
+#match-film.is-live { background: none; }
+/* 題字は下の黒い帯の中に置く（盤の手前のロックエリアを隠さない） */
+#match-film.is-live::after { display: none; }
+#match-film.is-live .mf-caption { right: 0; bottom: 0; height: 11%; padding: 0 4%; max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: calc(var(--h) * 0.03); background: #000; animation: none; }
+#match-film.is-live .mf-kicker { flex: none; }
+#match-film.is-live .mf-title { font-size: calc(var(--h) * 0.05); min-width: 0; }
+.is-replay-hidden { visibility: hidden !important; }
+.is-replay-hidden * { visibility: hidden !important; }
 #match-film .mf-mark { position: absolute; top: 0; right: 3%; height: 6.5%; display: flex; align-items: center; z-index: 6; color: #f0d699; font-size: calc(var(--h) * 0.03); letter-spacing: 0.2em; }
 #match-film .mf-scene { position: absolute; inset: 0; animation: mf-in 0.35s ease-out; }
 #match-film .mf-back { position: absolute; inset: -6%; background: center / cover no-repeat; filter: brightness(0.42) saturate(0.8); animation: mf-drift 7s linear both; }

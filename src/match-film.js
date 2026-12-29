@@ -15,6 +15,7 @@ import { playGateShatter, GATE_HITS, GATE_SHATTER_MS } from "./card-impact.js";
 import { crestMark } from "./effect-fx.js";
 import { playGateBreak, playSceneSound } from "./sound.js";
 import { t } from "./ui-text.js";
+import { canReplay, playReplay, leaveReplay } from "./match-replay.js";
 
 const 長さ = { gate: 3100, gain: 2900, last: 2900 };
 const 七色 = ["red", "orange", "yellow", "green", "blue", "pink", "purple"];
@@ -55,9 +56,28 @@ export function playMatchFilm(場面, { onClose = null } = {}) {
   let 番 = -1;
   let 時計 = null;
   let 出した時 = 0;
+  let 再演中 = null;
+  // 【続き1239】盤の上で演じている間は、盤のほかを隠す（後から出る光や、飛ぶ札は隠さない）
+  let 隠した = [];
+  const 盤だけにする = (する) => {
+    if (する === !!隠した.length) return;
+    隠した.forEach((el) => el.classList.remove("is-replay-hidden"));
+    隠した = する ? [...document.body.children].filter((el) => el !== 幕 && el.id !== "scene") : [];
+    隠した.forEach((el) => el.classList.add("is-replay-hidden"));
+    幕.classList.toggle("is-live", する);
+  };
+  const 再演をやめる = () => {
+    if (!再演中) return;
+    再演中.止める();
+    再演中 = null;
+    leaveReplay();
+  };
 
   const 閉じる = () => {
     clearTimeout(時計);
+    再演をやめる();
+    盤だけにする(false);
+    番 = -1;
     幕.classList.add("is-leaving");
     幕.style.pointerEvents = "none";
     setTimeout(() => {
@@ -72,11 +92,18 @@ export function playMatchFilm(場面, { onClose = null } = {}) {
   };
   const ターン = (s) => (s.turn > 0 ? t("mf.turn", { n: s.turn }) : "");
 
+  const 題 = (s) => {
+    if (s.kind === "gate") return t("mf.gate", { name: getPlayerName(s.attacker) });
+    if (s.kind === "gain") return t("mf.gain", { n: s.cards.length });
+    const 名 = s.cards.map((c) => getCardName(c.cardId) || getCardDefinition(c.cardId)?.name).filter(Boolean);
+    return 名.length === 1 ? t("mf.last", { name: 名[0] }) : t("mf.lastMany");
+  };
+
   const 作る = {
     gate(s, el) {
       箱("mf-back", el).style.backgroundImage = `url("${getHomeScene().path}")`;
       人(s.attacker, el, "is-left");
-      見出し(el, ターン(s), t("mf.gate", { name: getPlayerName(s.attacker) }));
+      見出し(el, ターン(s), 題(s));
       if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
       const 前 = new Set(document.querySelectorAll(".card-impact-canvas"));
       const 守る色 = 駒色(s.defender);
@@ -87,12 +114,11 @@ export function playMatchFilm(場面, { onClose = null } = {}) {
     },
     gain(s, el) {
       札を並べる(s, el);
-      見出し(el, ターン(s), t("mf.gain", { n: s.cards.length }));
+      見出し(el, ターン(s), 題(s));
     },
     last(s, el) {
       札を並べる(s, el);
-      const 名 = s.cards.map((c) => getCardName(c.cardId) || getCardDefinition(c.cardId)?.name).filter(Boolean);
-      見出し(el, ターン(s), 名.length === 1 ? t("mf.last", { name: 名[0] }) : t("mf.lastMany"));
+      見出し(el, ターン(s), 題(s));
     },
     finale(s, el) {
       箱("mf-back", el).style.backgroundImage = `url("${getHomeScene().path}")`;
@@ -142,9 +168,18 @@ export function playMatchFilm(場面, { onClose = null } = {}) {
     番 = n;
     出した時 = performance.now();
     const s = 場面[n];
+    再演をやめる();
     今?.remove();
     今 = 箱(`mf-scene is-${s.kind}`, null);
     幕.prepend(今);
+    const 演じる = !!s.replay && canReplay();
+    盤だけにする(演じる);
+    if (演じる) {
+      見出し(今, ターン(s), 題(s));
+      const これ = (再演中 = playReplay(s.replay));
+      void これ.終わり.then(() => 再演中 === これ && 出す(n + 1));
+      return;
+    }
     作る[s.kind](s, 今);
     if (n < 場面.length - 1) 時計 = setTimeout(() => 出す(n + 1), 長さ[s.kind] ?? 2600);
   };

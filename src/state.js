@@ -204,7 +204,26 @@ export function setOnlineTransport(fn) {
 }
 
 // online.jsがサーバーから取得した最新状態を、そのままローカルのstateとして採用する。
+// 【続き1239】名場面の再演（match-replay.js）の間だけ、getState() が過去の盤を返す。
+// 🔴 listeners には知らせない（勝敗・時計・記録・通信が、過去の盤を本物と思わないように）。描き直しは呼ぶ側がする。
+// 🔴 対局の側で何か動く時は、必ず先に本物へ戻す（dispatch・hydrateState・notifyListeners・applyRemotePriorityPatch の4つの入口）。
+let 本物の盤 = null, 再演を止める = null;
+export function showReplayState(past, onAbort) {
+  本物の盤 ??= state;
+  再演を止める = onAbort;
+  state = past;
+}
+export function endReplayState() {
+  if (!本物の盤) return;
+  state = 本物の盤;
+  本物の盤 = null;
+  const 知らせる = 再演を止める;
+  再演を止める = null;
+  知らせる?.();
+}
+
 export function hydrateState(newState) {
+  endReplayState();
   // 🔴【続き791】オンラインは state がサーバーから来るので、入れ替わりは**ここでしか**見えない。
   //   ⚠ 見逃したら忘れたまま（＝聞かない）。盤面は正しいので安全側。
   const 前の山 = state.piles;
@@ -226,6 +245,7 @@ export function adoptSavedState(saved) {
 // （body.is-online-modeクラスの反映）ようにするため。これが無いと、部屋に参加した直後の
 // わずかな間だけローカル専用のボタンがまだ押せてしまうことがあった。
 export function notifyListeners() {
+  endReplayState();
   for (const fn of listeners) fn(state);
 }
 
@@ -1026,6 +1046,7 @@ function reduce(current, action) {
 }
 
 function dispatch(action) {
+  endReplayState();
   logAction("dispatch", action);
   const 前の山 = state.piles;
   state = reduce(state, action);
@@ -1201,6 +1222,7 @@ export function setPriorityState(patch) {
 // hydrateState()自体が既に持つ「サーバー由来の状態をactionを介さず直接適用する」という
 // 前例の延長。
 export function applyRemotePriorityPatch(patch) {
+  endReplayState();
   state = {
     ...state,
     ...(patch.player !== undefined ? { priorityPlayer: patch.player } : {}),

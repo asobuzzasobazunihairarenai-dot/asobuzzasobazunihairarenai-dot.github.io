@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-29",
     summary: [
+      "対戦の名場面を、本物の盤の上で見返せます",
       "カードの効果に合わせて、盤のカードが動きます",
       "決着が近づくと、対戦の音楽が盛り上がります",
       "お正月は、ホームに初日の出が昇ります",
@@ -71,6 +72,7 @@ export const CHANGELOG = [
       "背景「青の国」の名前が「青の国　ドゥエン」になりました",
     ],
     summaryEn: [
+      "Key moments now play again on the real board",
       "Cards on the board now move with card effects",
       "The match music builds as the finish draws near",
       "A New Year sunrise comes to the home screen",
@@ -84,8 +86,9 @@ export const CHANGELOG = [
       "The app now offers to lighten itself when it struggles",
       "The Blue Country is now called Duen, the Blue Country",
     ],
-    kinds: ["look", "look", "look", "look", "look", "look", "play", "look", "play", "play", "play", "look"],
+    kinds: ["look", "look", "look", "look", "look", "look", "look", "play", "look", "play", "play", "play", "look"],
     items: [
+      "対戦の後の「名場面を見る」で、ゲート侵攻、1ターンで何色も増やした場面、最後の1色のロックが、盤の上でもう一度演じられます。大事な所ではカメラが寄ります。画面に触れると次の場面へ進みます。演出を減らしている時は、今までどおり絵で出ます。",
       "到達したり手札から使ったりした時、まわりのカードが立体で動きます。跳ぶ効果では波のように跳ね上がり、入れ替える効果では波がぐるりと回り、囲む効果では起き上がって閉じます。ファーストカードとエターナルカードでは、もっと大きな波が盤に広がります。待ち時間は増えません。「重い演出だけ減らす」を選んでいる時は動きません。",
       "だれかが5色そろえると低い弦の音が、6色そろえる（あと1色になる）と太鼓の音が、対戦の曲に重なります。相手がそろえた時も鳴るので、追いつめられた時は音でも分かります。色が減れば、静かに戻ります。",
       "1月1日から7日まで、ホームの景色が初日の出になります。青の国では金色の日が街の向こうから昇り、灰色の世界では荒野の地平線が白く明けます。対戦の始まりの朝も、初日の出の光になります。",
@@ -100,6 +103,7 @@ export const CHANGELOG = [
       "物語に出てくる国の名前に合わせました。景色は変わっていません。",
     ],
     itemsEn: [
+      "Choose Watch the key moments after a match to see a gate break, a turn that added several colors, or the final lock play out again on the board, with the camera moving in for the big moments. Tap to skip to the next one. If you have cut down the effects, they appear as pictures as before.",
       "When a card triggers on arrival or is played from hand, the cards around it move in 3D. Jumping effects send out a wave, swapping effects send one around in a circle, and trapping effects make the cards rise and close in. First and Eternal cards send an even bigger wave across the board. Nothing takes longer than before. The cards stay still if you chose to cut only the heavy effects.",
       "When any player reaches five colors, low strings join the match music. At six colors, one short of winning, drums join too. It also plays when your opponent gets there, so you can hear the danger. If they lose a color, the music calms down again.",
       "From January 1 to 7, the home screen shows the first sunrise of the year. In the Blue Country a golden sun rises beyond the city, and in the Colorless World the horizon turns white with dawn. The morning at the start of each match is lit by the same sunrise.",

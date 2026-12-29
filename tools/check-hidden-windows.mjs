@@ -43,7 +43,7 @@ await 起();let k=0,次は新しく=false;const 札=()=>場==="game"&&p.evaluate
 for(const[名,式]of 列){if(++k%14===0||次は新しく){次は新しく=false;await 起();await 札();}
  await p.evaluate(()=>{window.__前=new Set(document.querySelectorAll("body, body *"));window.__e=null;});
  await p.evaluate(`(()=>{(async()=>{${式}})().catch(e=>window.__e=String(e).slice(0,160));})()`).catch(e=>console.log("評価",名,String(e).slice(0,100)));await p.waitForTimeout(900);
- const r=await p.evaluate((ph)=>{
+ const 見る=()=>p.evaluate((ph)=>{
   const 題=/modal|panel|popup|picker|menu|banner|page|chooser|choice|start-player-announce|start-player-reveal|ceremony|match-history|match-film|title-unlock|eidos-coach/, 窓=[...document.querySelectorAll("body *")].filter(e=>!window.__前.has(e)&&(window.__前.has(e.parentElement)||e.parentElement.matches("#home-match-choice"))&&見える窓(e));
   function 見える窓(e){return 題.test(e.id+" "+e.className)&&!/backdrop|pw-|glow/.test(e.id+" "+e.className)&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getBoundingClientRect().width>30;}
   const 箱=[...new Set([...窓,...[...document.querySelectorAll("#contact-approval-modal,#final-lock-approval-banner,#timer-toggle-approval-banner,#auto-processing-toggle-approval-banner,#deck-viewer-panel,#help-panel")].filter(e=>見える窓(e)&&!window.__見えた?.has(e))])];
@@ -56,6 +56,7 @@ for(const[名,式]of 列){if(++k%14===0||次は新しく){次は新しく=false;
     let 巻=false;for(let x=e;x&&x!==document.body;x=x.parentElement)if(/auto|scroll/.test(getComputedStyle(x).overflowY)&&x.scrollHeight>x.clientHeight+2)巻=true;
     if(!巻&&(q.left<W.left-2||q.right>W.right+2||q.top<W.top-2||q.bottom>W.bottom+2))出.push("画面の外 "+字);}}
   return{n:箱.map(e=>e.id||e.className).slice(0,3).join(" "),出:[...new Set(出)],e:window.__e};},ph).catch(e=>({e:String(e).slice(0,100),出:[]}));
+ let r=await 見る();for(let k=0;k<4&&!r.n;k++){await p.waitForTimeout(700);r=await 見る();} // 混んだ端末では、窓がまだ現れる途中のことがある
  if(["contact","finallock","timerask","autoask","postgame","options","postgame2","rematch","pghistory","spectate","spectateopen","spectatepub","afk","practice","pack","packseal"].includes(名))次は新しく=true; // 盤の状態に残る物は、次をまっさらから
  if(r.n)開いた++;if(r.出.length)悪++;
  console.log(r.出.length?"NG":"OK",型,場,名,r.n||"(窓は無い)",r.e||"");for(const x of r.出.slice(0,6))console.log("     "+x);

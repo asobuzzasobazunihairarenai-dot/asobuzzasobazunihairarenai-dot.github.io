@@ -243,7 +243,7 @@ import { registerVictoryCameraFocus, syncVictoryCubeToCamera, isVictoryCelebrati
 import { showActionTicker } from "./action-ticker.js";
 import { formatTitle } from "./titles.js"; // 称号（続き313）
 import { recordContactMade, recordCardUsed, recordLockSnapshot, initMatchStatsTracker, resetMatchStats } from "./match-stats-tracker.js";
-import { noteTurnLocks, noteGateBreak } from "./match-moments.js";
+import { noteTurnLocks, noteGateBreak, registerReplayStage } from "./match-moments.js";
 import { initPseudoCpuPrompt } from "./pseudo-cpu-prompt.js";
 import { registerVictoryHelpers } from "./post-game-panel.js";
 import { announceTurnChange } from "./turn-announce.js";
@@ -19728,6 +19728,35 @@ async function playFinalLockCameraPreview() {
   await cameraHome(700);
   return true;
 }
+// 【続き1239】名場面の再演（match-replay.js）に渡す部品。どれも対局中と同じ演出で、盤の状態は変えない。
+registerReplayStage({
+  ready: () => canPlayBoardScene() && isBoard3dPainting() && !isFlightAnimationDisabled() && !isContinuousGlowDisabled(),
+  render,
+  rectOf(loc, id) {
+    const table = document.getElementById("game-table");
+    const el = loc.zone === "cell" || loc.zone === "lock" ? findLocationElement(table, loc)
+      : loc.zone === "hand" ? document.querySelector(`.hand-card[data-token-id="${id}"]`) ?? document.querySelector(`.hand-area[data-player="${loc.player}"]`)
+      : table.querySelector(`.stack[data-pile="${loc.zone}"]`);
+    const r = el?.getBoundingClientRect();
+    if (!(r?.width > 1)) return null;
+    const w = Math.min(r.width, r.height); // 手札の並びは横長なので、真ん中に札1枚ぶん
+    return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - w) / 2, width: w, height: w };
+  },
+  fly: (from, to, cardId, up) => flyGhost(from, to, up && cardId ? getCardImagePath(cardId) : getCardBackImagePath(null), up ? "setup-fly-card" : "setup-fly-card is-facedown", 460, { cardId: up ? cardId : null }).done,
+  hop: (id, from) => playPieceMoveAnimation(id, from),
+  lock: (cardId, loc) => triggerLockEffect(cardId, loc),
+  gate: (a, d) => playGateBreakEffect(a, d, true),
+  arrive(loc) {
+    const 札 = findTopCardAt(loc); // 再演中は、過去の盤の一番上を返す
+    if (札?.faceUp) することの見せ場(札.cardId, "arrive", loc);
+  },
+  focus(at, zoom) {
+    const loc = at.gate ? { zone: "cell", ...GATE_POSITIONS[SEAT_TO_SIDE[at.gate]] } : at;
+    const el = findLocationElement(document.getElementById("game-table"), loc);
+    return el ? focusCameraOnElement(el, { zoom, ms: 600 }) : null;
+  },
+  home: () => void cameraHome(400),
+});
 window.addEventListener("so7:preview-final-lock", () => {
   void playFinalLockCameraPreview();
 });
