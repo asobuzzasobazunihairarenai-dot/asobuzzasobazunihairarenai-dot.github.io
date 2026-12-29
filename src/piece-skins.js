@@ -40,7 +40,7 @@ const PREVIEW_FALLBACK_COLOR = COLORS[0];
 // 既にこれを選んでいた人は標準へ読み替える（normalizeSkinIndex）。画像自体は残してあるので、
 // 戻したくなったらこの配列に 11 を足すだけで復活する。
 const RETIRED_SKIN_VARIANTS = [11];
-const SKIN_VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14]; // 0=標準（assets/pieces/${color}.webp）
+const SKIN_VARIANTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]; // 15〜22＝続き1233（素材の質感つき。piece-solid.js の 仕上げ）。0=標準（assets/pieces/${color}.webp）
 // 一覧から外したバリエーションが保存値として残っていたら標準(0)として扱う。
 function normalizeSkinIndex(idx) {
   return typeof idx === "number" && RETIRED_SKIN_VARIANTS.includes(idx) ? 0 : idx;
@@ -62,6 +62,7 @@ function skinLabel(variant) {
 // so7_award_match_currency参照、が基準）。実際の値は後で調整すること。
 function getSkinCost(idx) {
   if (idx === 0) return 0;
+  if (idx >= 15) return 150; // 続き1233（ユーザー判断）
   // 大航海時代風/遊びの王様風(8,9)と動くスキン(12〜14)は特別扱いで少し高め。
   // 0thオリジナル/リメイク(10,11)は静止画のため通常価格。
   const animated = idx === 12 || idx === 13 || idx === 14;

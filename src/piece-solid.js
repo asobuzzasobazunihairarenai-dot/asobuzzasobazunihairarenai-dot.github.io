@@ -284,6 +284,8 @@ const FRAGMENT = /* glsl */ `
 uniform sampler2D art;   // rgb: 絵、a: 1 = 表面 / 0 = 溝の底
 uniform float opacity;
 uniform float bright;
+uniform vec4 finish;     // x: 面の金属らしさ / y: 線（溝）の金属らしさ / z: つや（1 = 今までどおり） / w: 線が光る強さ
+uniform float fuzz;      // 布や石のように、つやが無く縁がふわっと明るい
 varying vec3 vP;
 varying vec3 vN;
 varying vec3 vT;
@@ -378,9 +380,12 @@ void main() {
   away = normalize(away + (vP - vec3(0.0, 0.0, 0.5)) * vec3(1.15, 0.95, 0.25)); // 近い照明の映り込み＝面の中で流れる
   float fresnel = 0.045 + 0.955 * pow(1.0 - max(0.0, dot(n, V)), 5.0);
   float gloss = mix(1.0, 0.22, carved);
-  color += studio(away) * (fresnel + 0.02) * gloss;
+  float metal = mix(finish.x, finish.y, smoothstep(0.35, 0.7, carved));
+  color = mix(color, base * (0.16 + 0.5 * lambert) + base * studio(away) * 1.5, metal);
+  color += studio(away) * (fresnel + 0.02) * gloss * finish.z * (1.0 - metal * 0.6);
+  color += base * base * finish.w * mix(0.06, 1.0, carved) + base * fuzz * 0.55 * pow(1.0 - facing, 1.6);
   vec3 h = normalize(KEY + V);
-  color += vec3(1.0, 0.96, 0.88) * (pow(max(0.0, dot(n, h)), 90.0) * 0.75 + pow(max(0.0, dot(n, h)), 14.0) * 0.07) * mix(0.35, 1.0, shade);
+  color += vec3(1.0, 0.96, 0.88) * (pow(max(0.0, dot(n, h)), 90.0) * 0.75 + pow(max(0.0, dot(n, h)), 14.0) * 0.07) * mix(0.35, 1.0, shade) * finish.z;
 
   // 白い駒の白飛びを抑える（明るい所だけ、なだらかに頭打ち）
   color = mix(color, 0.72 + 0.28 * (1.0 - exp(-(color - 0.72) / 0.28)), step(0.72, color));
@@ -391,7 +396,7 @@ void main() {
 /** 駒の立体を作る。url の絵が用意できている時だけ呼ぶこと */
 export function createPieceSolid() {
   const material = new THREE.ShaderMaterial({
-    uniforms: { art: { value: null }, opacity: { value: 1 }, bright: { value: 1 } },
+    uniforms: { art: { value: null }, opacity: { value: 1 }, bright: { value: 1 }, finish: { value: new THREE.Vector4(0, 0, 1, 0) }, fuzz: { value: 0 } },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     transparent: true,
@@ -402,6 +407,9 @@ export function createPieceSolid() {
   mesh.matrixAutoUpdate = false;
   return mesh;
 }
+
+// 番号ごとの仕上げ [面の金属, 線の金属, つや, 線の光, けば]。無い番号は、今までの樹脂の駒
+const 仕上げ = { 15: [0.1, 0, 2, 0.5, 0.5], 16: [0.55, 1, 1, 0.15, 0], 17: [0, 0, 0.04, 0.5, 0], 18: [0, 0, 1.5, 0.7, 0], 19: [0, 0, 1.5, 0, 0], 20: [0.8, 0, 0.7, 1.6, 0], 21: [0, 0, 0, 0, 0.8], 22: [0, 0.8, 0.25, 0.1, 0] };
 
 export function dressPieceSolid(mesh, url, { opacity = 1, bright = 1 } = {}, anisotropy = 4) {
   const art = loadArt(url);
@@ -419,6 +427,9 @@ export function dressPieceSolid(mesh, url, { opacity = 1, bright = 1 } = {}, ani
   mesh.material.uniforms.art.value = art.tex;
   mesh.material.uniforms.opacity.value = opacity;
   mesh.material.uniforms.bright.value = bright;
+  const 仕 = 仕上げ[/-(\d+)\.webp$/.exec(url)?.[1]] ?? [0, 0, 1, 0, 0];
+  mesh.material.uniforms.finish.value.set(仕[0], 仕[1], 仕[2], 仕[3]);
+  mesh.material.uniforms.fuzz.value = 仕[4];
   mesh.material.opacity = opacity;
   return true;
 }

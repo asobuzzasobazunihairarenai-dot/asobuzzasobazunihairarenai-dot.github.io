@@ -1,6 +1,7 @@
 // Phase 1: 盤面・手札・山札等を描画し、駒とカードをドラッグ操作で自由に動かせるようにする。
 // ルール処理は行わない（ユドナリウムコネクトのような手動サンドボックス）。
 
+import { getDecoForSeat, registerPieceDecoHelpers, applyDecoFromProfile } from "./piece-decos.js"; // 【続き1233】駒装飾
 import { paintPieceFaces } from "./piece-solid.js"; // 【続き1163】駒の彫り込み
 import {
   initAdminMode,
@@ -557,6 +558,7 @@ import {
   isGateInvasionPending,
   registerSelfAsStatsPlayer,
   collectionTransport,
+  fetchMyPieceDeco,
 } from "./online.js";
 import { fetchStatsProfile, getTierInfo } from "./stats-profile.js";
 import { setRankRingOrbitContainer, startRankRingOrbit } from "./rank-ring-orbit.js";
@@ -1612,6 +1614,16 @@ function buildCubePiece(color, seat) {
   }
   // 【続き1163】紋様を彫り込んだ見た目にする（盤面は board-3d.js が立体で、それ以外はここで貼る絵で）
   if (!isJewelPieceSeat(seat)) paintPieceFaces(piece, skinPath);
+  // 【続き1233】駒装飾。立体は board-3d.js が描く。平らな表示（WebGL なし）では、上から見た絵を重ねる
+  const 装飾 = getDecoForSeat(seat);
+  if (装飾) {
+    piece.dataset.pieceDeco = 装飾;
+    piece.dataset.pieceDecoColor = color;
+    const 絵 = document.createElement("i");
+    絵.className = "piece-deco-top";
+    絵.style.backgroundImage = `url("assets/decos/top-${装飾}.webp")`;
+    piece.appendChild(絵);
+  }
 
   // 🔴【#587・2026-11-12】ジュエルの駒だけに足す「光の受け皿」。
   //   報告「自ターンにジュエルの周りに透明な立方体の枠が見える」の正体は**光**だった。
@@ -7925,14 +7937,45 @@ function spawnPieceMoveTrail(from, to, size, color, durationMs, chained) {
 //     ずれ量はマスの offsetLeft/offsetTop の差＝**盤面の中の座標**なので、遠近も傾きも
 //     WebGL が正しく掛けてくれる（ゴーストのように自分で rotateX する必要が無い）。
 //   返り値: 動かせたら true（呼び出し元はゴーストを作らない）、無理なら false。
-async function playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName) {
+// 【続き1233】駒装飾を付けた駒も、影武者を使わずこの道を通る（影武者は DOM の立方体なので、跳んでいる間だけ装飾が消えていた）。
+function 盤の中で動かす駒か(el) {
+  return !!el && (el.classList.contains("is-jewel-piece") || !!(el.dataset.pieceDeco && el.dataset.pieceArt));
+}
+// 跳ぶ・ワープする途中の形。影武者（piece-hop-* の keyframes）と同じ動きを、盤の座標で作る
+const 跳びの曲線 = (x) => {
+  // cubic-bezier(0.32, 0, 0.24, 1)
+  let a = 0, b = 1, u = x;
+  for (let i = 0; i < 14; i++) {
+    u = (a + b) / 2;
+    const px = 3 * (1 - u) * (1 - u) * u * 0.32 + 3 * (1 - u) * u * u * 0.24 + u * u * u;
+    if (px < x) a = u;
+    else b = u;
+  }
+  return u * u * (3 - 2 * u);
+};
+const 折れ線 = (q, 点) => {
+  for (let i = 1; i < 点.length; i++) if (q <= 点[i][0]) return 点[i - 1][1] + ((点[i][1] - 点[i - 1][1]) * (q - 点[i - 1][0])) / (点[i][0] - 点[i - 1][0]);
+  return 0;
+};
+function 跳ぶ形(q, dx, dy, 高さ, styleName, bow) {
+  if (styleName === "warp") {
+    const s = Math.max(0.03, Math.abs(1 - 2 * q)), 先 = q >= 0.5 ? 0 : 1;
+    return `translate3d(${dx * 先}px, ${dy * 先}px, 0px) scale3d(${s.toFixed(3)}, ${s.toFixed(3)}, ${(1 + (1 - s) * 0.9).toFixed(3)})`;
+  }
+  const st = pieceMoveStyleOf(styleName), 残り = 1 - 跳びの曲線(q), 向き = (Math.atan2(-dy, -dx) * 180) / Math.PI;
+  const 傾き = bow ? 折れ線(q, [[0, 0], [0.28, 40], [0.72, 32], [1, 0]]) : st.lean * 折れ線(q, [[0, 0], [0.22, -1], [0.62, -0.7], [0.9, 0.35], [1, 0]]);
+  const z = Math.sin(Math.PI * q) * 高さ * st.height * 1.28;
+  return `translate3d(${(dx * 残り).toFixed(2)}px, ${(dy * 残り).toFixed(2)}px, ${z.toFixed(2)}px) rotateZ(${向き.toFixed(1)}deg) rotateY(${傾き.toFixed(1)}deg) rotateZ(${(-向き).toFixed(1)}deg)`;
+}
+async function playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName, bow = false) {
   try {
     const table = document.getElementById("game-table");
     if (!table || !isBoard3dPainting()) return false; // WebGLが描いていない時はゴーストのまま
     const srcCell = findLocationElement(table, fromLocation);
     const 引く = () => table.querySelector(".piece[data-token-id=" + JSON.stringify(String(pieceId)) + "]");
     let el = 引く();
-    if (!srcCell || !el || !el.classList.contains("is-jewel-piece")) return false;
+    if (!srcCell || !盤の中で動かす駒か(el)) return false;
+    const 宝石 = el.classList.contains("is-jewel-piece");
     const destCell = el.closest(".cell");
     if (!destCell) return false;
     const dx = srcCell.offsetLeft - destCell.offsetLeft;
@@ -7941,8 +7984,17 @@ async function playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName)
     const 高さ = el.offsetHeight || 0;
     // ワープは「浮かない」演出なので山なりにしない（ゴースト版と同じ扱い）。
     const 山 = styleName === "warp" ? 0 : 高さ * 1.15;
-    trackBoard3dAnim(el, true);
+    const 形 = (比) => (宝石 ? `translate3d(${dx * (1 - 比)}px, ${dy * (1 - 比)}px, ${Math.sin(Math.PI * 比) * 山}px)` : 跳ぶ形(比, dx, dy, 高さ, styleName, bow));
+    // 相手の駒は呼ぶ側が先に隠している。本物を動かすので、**出発点へずらしてから**見せる（着地点に一瞬出ないように）。
+    const 始める = () => {
+      el.style.transition = "none"; // .piece は transform をなめらかに追うので、切らないと遅れて付いてくる
+      el.style.transform = 形(Math.min(1, (performance.now() - t0) / Math.max(1, durationMs)));
+      setupPendingTokenIds.delete(pieceId);
+      el.classList.remove("is-setup-pending");
+      trackBoard3dAnim(el, true);
+    };
     const t0 = performance.now();
+    始める();
     await new Promise((resolve) => {
       // 🔴 rAF は画面が見えていない間は進まない（#360）ので、実時間の保険を必ず置く。
       const 保険 = setTimeout(() => resolve(), durationMs + 1200);
@@ -7954,11 +8006,10 @@ async function playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName)
         if (いま && いま !== el) {
           try { trackBoard3dAnim(el, false); } catch (err) {}
           el = いま;
-          trackBoard3dAnim(el, true);
+          始める();
         }
         if (!el || !el.isConnected) { 終わる(); return; }
-        const z = Math.sin(Math.PI * 比) * 山;
-        el.style.transform = "translate3d(" + (dx * (1 - 比)) + "px, " + (dy * (1 - 比)) + "px, " + z + "px)";
+        el.style.transform = 形(比);
         if (比 >= 1) { el.style.transform = ""; 終わる(); return; }
         requestAnimationFrame(進む);
       };
@@ -7966,6 +8017,8 @@ async function playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName)
     });
     try { if (el) el.style.transform = ""; } catch (err) {}
     try { trackBoard3dAnim(el, false); } catch (err) {}
+    const 旧 = el;
+    requestAnimationFrame(() => { if (旧 && !旧.style.transform) 旧.style.transition = ""; });
     return true;
   } catch (err) {
     console.error("playJewelHopInBoard failed", err);
@@ -7990,7 +8043,11 @@ async function playSwapSlideInBoard(aId, bId, durationMs) {
     let elB = 引く(bId);
     if (!elA || !elB) return false;
     // どちらかが宝石の駒でなければ、見た目が揃わないので影武者のまま（混ぜない）。
-    if (!elA.classList.contains("is-jewel-piece") || !elB.classList.contains("is-jewel-piece")) return false;
+    // 【続き1233】片方でも装飾が付いていれば、両方とも盤の中で動かす（どちらも WebGL が描いている時だけ）。
+    const 宝石 = (e) => e.classList.contains("is-jewel-piece"), 描ける = (e) => 宝石(e) || !!e.dataset.pieceArt;
+    const 装飾あり = !!(elA.dataset.pieceDeco || elB.dataset.pieceDeco);
+    if (!(宝石(elA) && 宝石(elB)) && !(装飾あり && 描ける(elA) && 描ける(elB))) return false;
+    elA.style.transition = elB.style.transition = "none";
     const cellA = elA.closest(".cell");
     const cellB = elB.closest(".cell");
     if (!cellA || !cellB) return false;
@@ -8011,6 +8068,7 @@ async function playSwapSlideInBoard(aId, bId, durationMs) {
           if (いま && いま !== 旧) {
             try { trackBoard3dAnim(旧, false); } catch (err) {}
             if (id === aId) elA = いま; else elB = いま;
+            いま.style.transition = "none";
             trackBoard3dAnim(いま, true);
           }
         }
@@ -9538,7 +9596,7 @@ async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {
   // してはいけない。その場合は隠す/戻すの操作だけを飛ばし、跳ねる動きは同じものを使う。
   // 🔴【#545 / #549】ジュエルの駒は**隠さずに本物を動かす**（下の playJewelHopInBoard）。
   //   隠してしまうと WebGL が描く相手が居なくなるので、ここで分ける。
-  const ジュエル = !!pieceEl.classList.contains("is-jewel-piece") && isBoard3dPainting();
+  const ジュエル = 盤の中で動かす駒か(pieceEl) && isBoard3dPainting();
   const managePending = !animOpts.skipPendingHide && !ジュエル;
   if (managePending) {
     setSetupPendingTokenIds(new Set([pieceId]));
@@ -9568,7 +9626,7 @@ async function playPieceMoveAnimation__inner(pieceId, fromLocation, animOpts = {
       const 尾の始点 = stageClientToLocal(fromRect.left + fromRect.width / 2, fromRect.top + fromRect.height / 2);
       const 尾の終点 = stageClientToLocal(toRect.left + toRect.width / 2, toRect.top + toRect.height / 2);
       spawnPieceMoveTrail(尾の始点, 尾の終点, stageDelta(fromRect.height), token.color, durationMs, chained);
-      const 動いた = await playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName);
+      const 動いた = await playJewelHopInBoard(pieceId, fromLocation, durationMs, styleName, お辞儀);
       if (!動いた) {
         // 動かせなかった時はゴーストに落とす（WebGLが止まっている端末など）。
         setSetupPendingTokenIds(new Set([pieceId]));
@@ -27395,6 +27453,7 @@ subscribe(() => {
 });
 
 registerPetHelpers({ render });
+registerPieceDecoHelpers({ render });
 // ログイン直後（online.jsのloadMyPreferences）に、保存済みの名前・アバター・駒スキンを
 // ローカルの表示側（player-identity.js/piece-skins.js）へ反映する。部屋に入る前は
 // getSelfSeat()が常に"A"を返すため、ここではまだ「A」という固定座席への適用でよい
@@ -28541,6 +28600,7 @@ onAuthChange((user) => {
     // ローカルのペット選択をプロフィールへ書き戻す（対局開始時の座席作成でコピーされ、
     // 初回から相手にも反映される。ユーザー報告「開始時に相手のペットが反映されない」対応）。
     pushMyPetToProfile();
+    void fetchMyPieceDeco().then(applyDecoFromProfile);
   }
   if (!wasLoggedInForDailyBonus && isLoggedIn) {
     claimDailyLoginBonus()

@@ -57,6 +57,8 @@ export const CHANGELOG = [
   {
     date: "2026-12-29",
     summary: [
+      "駒に付ける「駒装飾」が12種できました",
+      "新しい駒スキンが8種加わりました",
       "ショップに「背景」の棚ができました",
       "称号を手に入れた時の演出ができました",
       "七色の試練の始めに、遊び方が出ます",
@@ -65,6 +67,8 @@ export const CHANGELOG = [
       "背景「青の国」の名前が「青の国　ドゥエン」になりました",
     ],
     summaryEn: [
+      "12 charms you can put on your piece",
+      "8 new piece skins",
       "The shop now has a Scenes shelf",
       "Earning a title now has its own scene",
       "The Seven-Color Trial now opens with how to play",
@@ -72,8 +76,10 @@ export const CHANGELOG = [
       "The app now offers to lighten itself when it struggles",
       "The Blue Country is now called Duen, the Blue Country",
     ],
-    kinds: ["play", "look", "play", "play", "play", "look"],
+    kinds: ["look", "look", "play", "look", "play", "play", "play", "look"],
     items: [
+      "王冠・リボン・光の翼・めぐる衛星・足元の紋章陣などを、自分の駒に付けられます。ショップの「駒装飾」で買い、マイページの「駒装飾」で選びます。動かない物は150セヴル、動く物は250セヴルです。オンラインでは相手の画面にも出ます。",
+      "水晶・金細工・神殿の石・星空・白磁と金継ぎ・黒鉄と光・ぬいぐるみ・古書の革の8種です。それぞれ7色あり、素材ごとに光り方も変わります。1つ150セヴルです。",
       "対戦とホームの景色を変えられる「青の国　ドゥエン」を、300セヴルで買えます。「色を失った世界」は今までどおり無料です。",
       "新しい称号を手に入れた後にホームへ戻ると、七色の光が集まって称号が現れます。その場で「この称号をつける」を選べます。",
       "何ターン以内に何をすればよいか、のこりの色はどれかを、始まる前に見られます。次から出さないこともでき、画面の上の「？」でいつでも読み返せます。",
@@ -82,6 +88,8 @@ export const CHANGELOG = [
       "物語に出てくる国の名前に合わせました。景色は変わっていません。",
     ],
     itemsEn: [
+      "Put a crown, a ribbon, wings of light, orbiting moons, a crest circle and more on your piece. Buy them under Charms in the shop and choose one on My Page. Still ones cost 150 Sevl and moving ones 250. Online opponents see them too.",
+      "Crystal, Goldwork, Temple Stone, Starry Sky, Mended Porcelain, Black Iron, Plush and Old Book Leather. Each comes in seven colors and catches the light in its own way. 150 Sevl each.",
       "You can buy Duen, the Blue Country, a new view for matches and the home screen, for 300 Sevl. The Colorless World stays free.",
       "When you return home after earning a new title, seven lights gather and reveal it. You can put it on right there.",
       "Before the trial begins you can see the goal, the turn limit and which colors are left. You can turn it off, and the ? at the top brings it back any time.",

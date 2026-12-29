@@ -32,6 +32,8 @@ import { openPieceSkinPicker, getSkinImagePath, getMyPieceColor } from "./piece-
 import { openCardBackSkinPicker, getCardBackSetIndex, backImagePath } from "./card-back-skins.js";
 import { openPlaymatPicker, getSelectedPlaymatPath } from "./playmat.js";
 import { openBackgroundPicker, getSelectedBackgroundPath } from "./background.js";
+import { openPieceDecoPicker, getSelectedDeco } from "./piece-decos.js";
+import { decoImage } from "./piece-deco-data.js";
 import { openPetPicker, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc } from "./pet-skins.js";
 import { applyProfileLayout } from "./profile-layout-editor.js";
 
@@ -473,6 +475,7 @@ export async function renderMyPageBody(body, close) {
   };
   // thumbSrcFn: 今選択中のアイテムの画像パス（無し/取得不可なら null → 「なし」表示）。
   addCosmetic(t("mypage.L380"), () => openPieceSkinPicker(), () => getSkinImagePath(getMyPieceColor() || "red"));
+  addCosmetic(t("deco.shelf"), () => openPieceDecoPicker(), () => (getSelectedDeco() ? decoImage(getSelectedDeco()) : null));
   addCosmetic(t("mypage.L381"), () => openCardBackSkinPicker(), () => backImagePath("normal", getCardBackSetIndex()));
   addCosmetic(t(isUiV2() && body.closest("#profile-page") ? "mypage.matShort" : "mypage.L382"), () => openPlaymatPicker(), () => getSelectedPlaymatPath());
   addCosmetic(t("mypage.L383"), () => openBackgroundPicker(), () => getSelectedBackgroundPath());

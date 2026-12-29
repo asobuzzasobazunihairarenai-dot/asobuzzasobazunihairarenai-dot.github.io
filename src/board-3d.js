@@ -55,6 +55,7 @@ import { isDeviceLight } from "./device-light.js"; // 【続き1231】重い演�
 // 【続き1163】カード・山・マットの質感（厚み・つや・空押し・箔・布目）。何も import しない葉。
 import { applyFinish, prepareFinish } from "./card-finish.js";
 // 【続き1163】駒の立体と質感（彫り込み・つや）。three.js 以外を import しない葉。
+import { placeDeco, hideDeco, pruneDecos, decoMeshes, orderDecos, tickDecos } from "./piece-deco-3d.js"; // 【続き1233】駒装飾
 import { createPieceSolid, dressPieceSolid, getPieceSolidInfo, isPieceSolidReady, releasePieceTextures } from "./piece-solid.js";
 
 let renderer = null;
@@ -1111,6 +1112,7 @@ function placeJewel(pieceEl, table) {
   const やめる = () => {
     const m = jewelMeshByElement.get(pieceEl);
     if (m) m.visible = false;
+    hideDeco(pieceEl);
     return false;
   };
   const color = pieceEl.dataset.jewelColor;
@@ -1152,6 +1154,7 @@ function placeJewel(pieceEl, table) {
     mesh.geometry = geo; // 色が変わった（席の入れ替え等）
   }
   const m = localMatrixTo(pieceEl, table);
+  const 装飾の行列 = m.clone().multiply(new THREE.Matrix4().makeTranslation(w / 2, h / 2, 0));
   // 立体は単位の箱（x,y ∈ [-0.5,0.5]・z は駒の幅を 1 とした高さ）で組んであるので、
   // 中心へずらして w・h・H を掛ける＝底が盤の面に触れる。
   m.multiply(new THREE.Matrix4().makeTranslation(w / 2, h / 2, 0));
@@ -1174,6 +1177,7 @@ function placeJewel(pieceEl, table) {
   //      （scratchpad の白塗り版）で**白い天面が1枚も見えない**ことから分かった（続き677）。
   mesh.material.side = THREE.FrontSide;
   mesh.visible = true;
+  placeDeco(pieceEl, rootGroup, 装飾の行列, w, h, H * JEWEL_TOP_Z, mesh.userData.sortZ, mesh.userData.domIndex, vis.opacity, 装飾の絵が届いた);
   return true;
 }
 
@@ -1183,6 +1187,7 @@ function placeSolid(pieceEl, table) {
   const hide = () => {
     const m = solidMeshByElement.get(pieceEl);
     if (m) m.visible = false;
+    hideDeco(pieceEl);
     return false;
   };
   const url = pieceEl.dataset.pieceArt;
@@ -1210,12 +1215,19 @@ function placeSolid(pieceEl, table) {
   if (!dressPieceSolid(mesh, url, { opacity: vis.opacity, bright: Math.max(0, Math.min(4, vis.brightness)) }, スマホか() ? 2 : 4)) return hide();
   mesh.userData.art = url;
   m.multiply(new THREE.Matrix4().makeTranslation(w / 2, h / 2, 0));
+  const 装飾の行列 = m.clone();
   m.multiply(new THREE.Matrix4().makeScale(w, h, H));
   mesh.matrix.copy(m);
   mesh.userData.sortZ = (base + lifted.elements[14]) / 2;
   mesh.userData.domIndex = 1e6 + m.elements[13] / 1e3; // 同じ高さなら、手前に居る駒ほど後（＝手前）に描く
   mesh.visible = true;
+  placeDeco(pieceEl, rootGroup, 装飾の行列, w, h, H, mesh.userData.sortZ, mesh.userData.domIndex, vis.opacity, 装飾の絵が届いた);
   return true;
+}
+
+function 装飾の絵が届いた() {
+  needsDraw = true;
+  scheduleRender();
 }
 
 function rebuild() {
@@ -1261,6 +1273,7 @@ function rebuild() {
     solidMeshByElement.delete(el);
   }
   releasePieceTextures(liveArts);
+  pruneDecos(new Set([...seenJewels, ...seenSolids]));
   for (const [el, mesh] of jewelMeshByElement) {
     if (seenJewels.has(el)) continue;
     rootGroup.remove(mesh);
@@ -1377,7 +1390,7 @@ function scheduleRender() {
 const _center = new THREE.Vector3();
 const _world = new THREE.Matrix4();
 function allMeshes() {
-  return [...meshByElement.values(), ...shapeMeshByElement.values(), ...jewelMeshByElement.values(), ...solidMeshByElement.values()];
+  return [...meshByElement.values(), ...shapeMeshByElement.values(), ...jewelMeshByElement.values(), ...solidMeshByElement.values(), ...decoMeshes()];
 }
 
 let needsSort = true;
@@ -1414,6 +1427,7 @@ function sortByDepth() {
   const SAME_PLANE = 0.5;
   list.sort((a, b) => (Math.abs(a.z - b.z) > SAME_PLANE ? a.z - b.z : a.i - b.i));
   for (let i = 0; i < list.length; i++) list[i].mesh.renderOrder = i;
+  orderDecos();
 }
 
 // 実機での重さを見るための計測（管理者モードの表示・不具合報告用）。ヘッドレスのテスト環境は
@@ -1826,6 +1840,7 @@ function frame() {
   } catch (err) {
     /* 立体ペットで落ちても盤面は描き続ける */
   }
+  if (tickDecos(スマホか())) needsDraw = true; // 動く駒装飾（毎秒20〜30コマまで）
   sortByDepth();
   // #348: 何も変わっていなければ、前のフレームと同じ絵なので描かない（発熱対策）。
   if (!needsDraw) return;

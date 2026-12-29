@@ -10469,7 +10469,8 @@ body.diagnostic-flatten-3d.is-touch-device #hand-shuffle-button {
 #card-back-skin-modal,
 #playmat-picker-modal,
 #background-picker-modal,
-#pet-picker-modal {
+#pet-picker-modal,
+#piece-deco-modal {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -20931,6 +20932,7 @@ body.is-phone-device #piece-skin-modal,
 body.is-phone-device #card-back-skin-modal,
 body.is-phone-device #playmat-picker-modal,
 body.is-phone-device #pet-picker-modal,
+body.is-phone-device #piece-deco-modal,
 /* 【続き1188】同じ家族の取り残し（贈る相手・フレンド・段位の説明。字が実画面で6px前後だった） */
 body.is-phone-device #gift-picker-modal,
 body.is-phone-device #friends-modal,
@@ -20968,6 +20970,7 @@ body.is-phone-device #piece-skin-modal,
 body.is-phone-device #card-back-skin-modal,
 body.is-phone-device #playmat-picker-modal,
 body.is-phone-device #pet-picker-modal,
+body.is-phone-device #piece-deco-modal,
 body.is-phone-device #background-picker-modal,
 body.is-phone-device #gift-picker-modal,
 body.is-phone-device #friends-modal,
@@ -25542,6 +25545,7 @@ body.theme-light #my-deck-owner-tooltip,
 body.theme-light #my-deck-page-toast,
 body.theme-light #opening-login-info-modal,
 body.theme-light #pet-picker-modal,
+body.theme-light #piece-deco-modal,
 body.theme-light #phase-guide-modal,
 body.theme-light #piece-skin-modal,
 body.theme-light #playmat-picker-modal,
@@ -35719,3 +35723,8 @@ body .so7-modal-backdrop.is-over-film:not(#a#b#c#d#e#f#g#h) { background: none !
 #victory-modal .victory-modal-next { position: absolute; right: 2.4rem; bottom: 1.6rem; font-size: 1.35rem; letter-spacing: 0.08em; color: #fff3d6; animation: vf-next 2.4s 0.7s ease-in-out infinite both; }
 body.is-phone-device #victory-modal .victory-modal-next { font-size: 2rem; }
 @keyframes vf-next { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* 【続き1233】駒装飾。立体は WebGL が描く。平らな表示の時だけ、上から見た絵を駒に重ねる */
+.piece-deco-top { display: none; }
+/* 手でつまんでいる間など、盤の外に置く駒の複製は WebGL が描かないので、ここも絵で見せる */
+body:not(.board-3d-on) .piece-deco-top, .drag-ghost .piece-deco-top, .piece-hop-ghost .piece-deco-top { display: block; position: absolute; left: 50%; top: 50%; width: 250%; height: 250%; background: center / contain no-repeat; pointer-events: none; transform: translate(-50%, -50%) translateZ(calc(var(--piece-height) + 1px)); }

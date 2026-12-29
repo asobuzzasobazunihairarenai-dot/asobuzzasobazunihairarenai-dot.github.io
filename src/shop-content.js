@@ -13,6 +13,7 @@ import { getCardBackShopItems } from "./card-back-skins.js";
 import { getPlaymatShopItems } from "./playmat.js";
 import { getBackgroundShopItems } from "./background.js";
 import { getPetShopItems } from "./pet-skins.js";
+import { getDecoShopItems } from "./piece-deco-data.js";
 import { getAvatarShopItems } from "./player-identity.js";
 import { isItemUnlocked } from "./online.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
@@ -20,6 +21,7 @@ import { t } from "./ui-text.js"; // UI英語化フェーズ13
 // label は多言語化のため labelKey（ui-text.js のキー）で持ち、表示側（shop.js）が t() で解決する。
 export const SHOP_CATEGORIES = [
   { key: "piece-skin", labelKey: "shop.cat.pieceSkin", items: getSkinShopItems() },
+  { key: "piece-deco", labelKey: "shop.cat.pieceDeco", items: getDecoShopItems() },
   { key: "card-back", labelKey: "shop.cat.cardBack", items: getCardBackShopItems() },
   { key: "playmat", labelKey: "shop.cat.playmat", items: getPlaymatShopItems() },
   { key: "background", labelKey: "shop.cat.background", items: getBackgroundShopItems() },

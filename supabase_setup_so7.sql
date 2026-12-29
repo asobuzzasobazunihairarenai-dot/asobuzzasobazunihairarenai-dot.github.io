@@ -4936,13 +4936,33 @@ insert into so7_shop_prices (item_key, cost) values
   ('pet:noxael', 300),
   ('pet:poyon', 300),
   ('pet:rubel', 300),
+  ('piece-deco:butterfly', 250),
+  ('piece-deco:cat', 250),
+  ('piece-deco:circle', 250),
+  ('piece-deco:cloud', 250),
+  ('piece-deco:crown', 150),
+  ('piece-deco:flag', 250),
+  ('piece-deco:halo', 150),
+  ('piece-deco:hat', 150),
+  ('piece-deco:ribbon', 150),
+  ('piece-deco:satellite', 250),
+  ('piece-deco:swords', 250),
+  ('piece-deco:wings', 250),
   ('piece-skin:0', 0),
   ('piece-skin:1', 80),
   ('piece-skin:10', 80),
   ('piece-skin:12', 120),
   ('piece-skin:13', 120),
   ('piece-skin:14', 120),
+  ('piece-skin:15', 150),
+  ('piece-skin:16', 150),
+  ('piece-skin:17', 150),
+  ('piece-skin:18', 150),
+  ('piece-skin:19', 150),
   ('piece-skin:2', 80),
+  ('piece-skin:20', 150),
+  ('piece-skin:21', 150),
+  ('piece-skin:22', 150),
   ('piece-skin:3', 80),
   ('piece-skin:4', 80),
   ('piece-skin:5', 80),
@@ -6310,3 +6330,32 @@ begin
     end;
   end loop;
 end $$;
+
+-- ============================================================================
+-- 【続き1233】駒装飾（王冠・翼など、駒に付ける飾り）
+--   so7_user_profiles.piece_deco … その人が付けている物の名前（''＝なし、null＝まだ選んでいない）
+--   so7_game_seats.piece_deco    … その対局の席。相手の画面にも出すため
+-- 席の行を作る関数は3つあるので、関数は触らず、行ができる時にプロフィールから写す。
+-- 何度流しても同じ。
+-- ============================================================================
+alter table public.so7_user_profiles add column if not exists piece_deco text;
+alter table public.so7_game_seats add column if not exists piece_deco text;
+
+create or replace function public.so7_copy_piece_deco()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.piece_deco is null then
+    select p.piece_deco into new.piece_deco from so7_user_profiles p where p.user_id = new.user_id;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.so7_copy_piece_deco() from public, anon, authenticated;
+
+drop trigger if exists so7_seat_piece_deco on public.so7_game_seats;
+create trigger so7_seat_piece_deco before insert on public.so7_game_seats
+  for each row execute function public.so7_copy_piece_deco();

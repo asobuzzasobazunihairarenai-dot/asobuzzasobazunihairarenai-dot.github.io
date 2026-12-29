@@ -435,6 +435,15 @@ function 店を並べる(category, items) {
   const 飾る = (item) => {
     選んだ品[category.key] = item.itemKey;
     台.replaceChildren(buildItemCard(item));
+    if (item.movingImagePath) {
+      // 動く駒装飾は、台の上だけ動く絵にする（読めるまでは止まった絵のまま）
+      const 動 = new Image();
+      動.onload = () => {
+        const 今の絵 = 台.querySelector(".shop-item-thumb img");
+        if (今の絵 && 選んだ品[category.key] === item.itemKey) 今の絵.src = 動.src;
+      };
+      動.src = item.movingImagePath;
+    }
     台.querySelector(".shop-item-price-owned")?.prepend(t("shop.ribbon.owned"));
     for (const b of 棚.children) {
       const 今 = b.dataset.key === item.itemKey;
