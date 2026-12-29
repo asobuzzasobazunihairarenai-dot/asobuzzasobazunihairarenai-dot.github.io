@@ -35670,7 +35670,6 @@ body:not(.opening-screen-active) :is(#so7-notice-modal, #so7-confirm-modal) .mod
 
 /* ═══════════ 【続き1215】対局の名場面（match-film.js） ═══════════
    大きさは全部 --h（画面の高さ）から。後ろは必ず暗いので、文字色は決め打ち。 */
-.match-personal-result-share .mf-open { margin-right: 0.6rem; }
 #match-film { position: fixed; inset: 0; z-index: 10720; overflow: hidden; background: #050609; cursor: pointer; animation: mf-in 0.3s ease-out; }
 #match-film.is-leaving { opacity: 0; transition: opacity 0.25s ease-in; }
 #match-film::before, #match-film::after { content: ""; position: absolute; left: 0; right: 0; height: 6.5%; background: #000; z-index: 5; pointer-events: none; }
@@ -35753,6 +35752,24 @@ body .so7-modal-backdrop.is-over-film:not(#a#b#c#d#e#f#g#h) { background: none !
 #victory-modal .victory-modal-next { position: absolute; right: 2.4rem; bottom: 1.6rem; font-size: 1.35rem; letter-spacing: 0.08em; color: #fff3d6; animation: vf-next 2.4s 0.7s ease-in-out infinite both; }
 body.is-phone-device #victory-modal .victory-modal-next { font-size: 2rem; }
 @keyframes vf-next { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* ==== 続き1243: 勝利の場面を動画にして保存する画面（victory-video.js） ==== */
+.match-personal-result-share { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; } /* 名場面・勝利の動画・画像の共有が並ぶ */
+#victory-video { position: fixed; inset: 0; z-index: 10730; background: #050609; display: flex; flex-direction: column; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; animation: mf-in 0.3s ease-out; }
+/* 作っている間は、後ろの画面を描かせない（ぼかしのある窓が残っていると、何倍も遅くなる） */
+body:has(> #victory-video) > :not(#victory-video) { visibility: hidden !important; }
+#victory-video .vv-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#victory-video :is(.vf-canvas, .vv-video) { max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; }
+#victory-video .vv-foot { flex: none; position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1.2rem; padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); color: #f3ead6; }
+#victory-video .vv-line { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgba(255, 255, 255, 0.12); }
+#victory-video .vv-line i { display: block; height: 100%; width: 0; background: #f0cf90; }
+#victory-video .vv-text { font-size: 15px; line-height: 1.5; }
+#victory-video .vv-btn { min-width: 8rem; min-height: 44px; padding: 0 1.4rem; font-family: inherit; font-size: 16px; font-weight: 600; color: #f3ead6; background: rgba(20, 20, 26, 0.8); border: 1px solid rgba(240, 207, 144, 0.55); cursor: pointer; }
+#victory-video .vv-btn.is-main { background: linear-gradient(180deg, #f2d79c, #c99a4b); color: #1b1408; border-color: #f7e3b4; }
+/* スマホは画面全体が約0.43倍で出るので、そのぶん大きく */
+body.is-phone-device #victory-video .vv-text { font-size: 30px; }
+body.is-phone-device #victory-video .vv-btn { min-width: 16rem; min-height: 92px; font-size: 36px; }
+body.is-phone-device #victory-video .vv-foot { gap: 1rem 2.4rem; }
 
 /* 【続き1233】駒装飾。立体は WebGL が描く。平らな表示の時だけ、上から見た絵を駒に重ねる */
 .piece-deco-top { display: none; }

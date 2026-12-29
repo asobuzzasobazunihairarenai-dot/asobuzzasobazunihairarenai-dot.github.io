@@ -293,7 +293,7 @@ import {
   getCardBackSetColorVar,
 } from "./card-back-skins.js";
 import { openPlaymatPicker, registerPlaymatHelpers, getSelectedPlaymatPath, setSelectedPlaymatId } from "./playmat.js";
-import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundPath, getSelectedFloorPath, setSelectedBackgroundId, setWorldRound, getVictoryStage } from "./background.js";
+import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundPath, getSelectedFloorPath, setSelectedBackgroundId, setWorldRound, getVictoryStage, getGameScene } from "./background.js";
 import { openPetPicker, registerPetHelpers, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc, pushMyPetToProfile } from "./pet-skins.js";
 // 【続き495】対戦開始前の紹介に出す段位バッジ（ランク戦のときだけ）。
 import { buildRankBadgeImage, rankName } from "./rank-badge.js";
@@ -575,6 +575,8 @@ import {
   startHeartbeat,
   stopHeartbeat,
   setTensionLevel,
+  registerGameScene,
+  followGameScene,
   playPulseThump,
   playSceneSound,
   playLockSnap,
@@ -25723,6 +25725,7 @@ function buildTurnRoundCounter() {
 
 function updateTurnRoundCounter() {
   setWorldRound(getState().roundNumber); // 【続き1235】立体の世界の時間（朝・昼・夕方・夜）
+  followGameScene(); // 【続き1243】曲と環境音も、背景と時間に合わせる
   if (!turnRoundCounterEl) return;
   const { turnNumber, roundNumber } = getState();
   if (!turnNumber) {
@@ -27426,6 +27429,7 @@ registerTutorialBattleHelpers({
   },
 });
 initTutorialAutoStart();
+registerGameScene(getGameScene); // 対局の曲は背景ごとに違う（続き1243）
 initGameBgmAutoStart();
 initSoundUnlock(); // iOS等で効果音を鳴らすため、最初の操作でAudioContextをアンロック＆事前ロード
 initScreenWakeLock(); // スマホ/タブレットの自動画面オフを防ぐ（wake-lock.js、対応環境のみ）

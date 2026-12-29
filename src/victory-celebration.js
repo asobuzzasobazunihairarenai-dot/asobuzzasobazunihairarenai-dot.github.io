@@ -85,7 +85,7 @@ import { releaseAllCardDissolves } from "./card-dissolve.js";
 
 // 盤面パレット(--color-*)はくすみ気味なので、演出用に彩度を上げた色を使う
 // （card-dissolve.js の DISSOLVE_HEX と同じ考え方・同じ値）。
-const VIVID = {
+export const VIVID = {
   red: "#ff405c", orange: "#ff8a32", yellow: "#ffd84a", green: "#42e58a",
   blue: "#49a8ff", pink: "#ff74c8", purple: "#a875ff",
 };

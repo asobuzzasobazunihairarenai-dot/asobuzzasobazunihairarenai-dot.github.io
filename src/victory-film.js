@@ -101,13 +101,13 @@ const shaft = (color) =>
  * host: 置く場所 / view: {w,h} / names, colors: 7色の名前と光の色 / own: 勝者の色 / pieceSrc: 駒の絵 / gemSrc: 宝石のキューブの絵（標準の駒の時だけ）
  * 用意できなければ null（呼ぶ側は今までの演出で見せる）。
  */
-export async function createVictoryFilm({ host, view, names, colors, own = "#fff0cf", pieceSrc, gemSrc = null, mobile = false, stage = {} }) {
+export async function createVictoryFilm({ host, view, names, colors, own = "#fff0cf", pieceSrc, gemSrc = null, mobile = false, stage = {}, dpr: fixedDpr = 0, over = null, clock = null }) {
   const [plate, gem, piece] = await Promise.all([preloadVictoryFilm(stage.plate).then((img) => img || preloadVictoryFilm()), gemSrc ? load(gemSrc) : null, load(pieceSrc)]);
   if (!plate || !(gem || piece) || !host.isConnected) return null;
   const cube = gem || buildCube(piece);
   const { w: W, h: H } = view;
   const U = Math.min(H / 720, W / 900); // 絵の単位（高さ720の時に1）
-  const dpr = Math.min(mobile ? 1.5 : 1.25, window.devicePixelRatio || 1, 1600 / W);
+  const dpr = fixedDpr || Math.min(mobile ? 1.5 : 1.25, window.devicePixelRatio || 1, 1600 / W);
   const canvas = document.createElement("canvas");
   canvas.className = "vf-canvas";
   canvas.width = Math.round(W * dpr);
@@ -425,18 +425,20 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
   let restAt = Infinity; // これを過ぎたら最後の1枚で止める
   const frame = () => {
     if (T.stopped) return;
-    const now = performance.now();
+    const now = stamp();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (T.reveal) light(now);
     else altar(now);
+    over?.(ctx, now); // 動画に残す時、カードと勝者と文字を同じ1枚に描き足す（victory-video.js・続き1243）
     // 結果の画面の後ろに数分残るので、見せ終わったら最後の1枚で止める（発熱対策）
-    if (now < restAt) raf = requestAnimationFrame(frame);
+    if (now < restAt && !clock) raf = requestAnimationFrame(frame);
   };
-  const stamp = () => performance.now();
+  const stamp = clock || (() => performance.now()); // clock を渡すと、時計は呼ぶ側が進める（1コマずつ描く時）
   return {
     el: canvas,
     cube: C,
     spots,
+    draw: frame,
     enter() { T.enter = stamp(); host.prepend(canvas); frame(); },
     gather(ms) { T.gather = stamp(); T.gatherMs = Math.max(200, ms); },
     pulse(power) { T.beats.push({ at: stamp(), power }); },

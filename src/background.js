@@ -122,6 +122,12 @@ export function setWorldRound(round) {
   worldRound = next;
 }
 
+// 【続き1243】対局の曲と環境音が見る、いまの背景と時間（0=朝 1=昼 2=夕方 3=夜）。
+// 🔴 背景を足す時は、sound.js の GAME_SCENES にも曲と環境音を書く（書いていない背景は、灰色の世界の曲だけになる）。
+export function getGameScene() {
+  return { id: selectedBackgroundId, time: Math.floor((worldRound - 1) / ROUNDS_PER_TIME) % TIME_NAMES.length };
+}
+
 // 盤の下に敷く床の絵。立体の世界を選んでいる時は床を敷かない（null）。
 export function getSelectedFloorPath() {
   const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);

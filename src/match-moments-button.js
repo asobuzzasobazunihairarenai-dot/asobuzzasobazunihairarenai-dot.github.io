@@ -3,6 +3,38 @@
 // 画面（match-film.js）は押された時に初めて読む。押さない人には何も増えない。
 import { buildMoments } from "./match-moments.js";
 import { t } from "./ui-text.js";
+import { getState } from "./state.js";
+import { COLORS, SEAT_TO_SIDE } from "./board-layout.js";
+import { VIVID } from "./victory-celebration.js";
+import { getVictoryStage } from "./background.js";
+import { getSkinImagePath } from "./piece-skins.js";
+import { getCardImagePath } from "./cards-data.js";
+import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
+
+// 【続き1243】「勝利の動画を作る」ボタン。7色そろえて勝った時だけ。録画できない端末では出さない。
+export function buildVictoryVideoButton(winner, className) {
+  if (typeof VideoEncoder === "undefined" && (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream)) return null;
+  const { tokens } = getState();
+  const locked = COLORS.map((_, i) => tokens.find((k) => k.kind === "card" && k.location.zone === "lock" && k.location.side === SEAT_TO_SIDE[winner] && k.location.index === i));
+  if (locked.some((k) => !k)) return null;
+  const own = tokens.find((k) => k.kind === "piece" && k.player === winner)?.color;
+  const pieceSrc = getSkinImagePath(own || "red", winner);
+  const gem = COLORS.indexOf(own);
+  const material = { // 盤が片づく前に、いまの姿で控える
+    names: COLORS, colors: COLORS.map((c) => VIVID[c]), own: VIVID[own] || "#fff0cf",
+    pieceSrc, gemSrc: gem >= 0 && pieceSrc === `assets/pieces/${own}.webp` ? `assets/home/cube-${gem}.webp` : null,
+    stage: getVictoryStage(), cards: locked.map((k) => getCardImagePath(k.cardId)), avatar: getPlayerAvatar(winner), name: getPlayerName(winner),
+  };
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = `${className} vv-open`;
+  b.textContent = t("vv.button");
+  b.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    (await import("./victory-video.js")).openVictoryVideo(material);
+  });
+  return b;
+}
 
 export function buildMomentsButton(勝者, className) {
   let 場面 = [];

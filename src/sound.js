@@ -551,23 +551,38 @@ export function stopTitleFilmSound(durationMs = 600) {
 // 方式にする。
 let gameBgmAudio = null;
 let gameBgmGain = null;
+let gameBgmName = ""; // いまの曲。背景ごとに違う（続き1243）
+const gameBgmTracks = new Map(); // 名前 → { audio, gain }。一度作った物は使い回す
 let gameBgmPlayFailLogs = 0;
 const gameBgmTarget = () => Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-game-bgm")));
 
-// --- 【続き1237】対局の曲の盛り上がり --------------------------------------------
-// 曲はそのままで、上に音を重ねる。誰かが5色そろえたら低い弦、6色（あと1色）なら低い太鼓も。
-// 弦は「ド」だけの長い音。曲の低い音は「ド」と「ラ♭」を行き来するので、どこに重ねても濁らない。
-// 🔴 曲を差し替えたら、弦の音の高さも合うかを必ず測る。
+// --- 【続き1237・1243】対局の曲と、その上に重ねる音 ------------------------------
+// 曲は背景ごとに違う。上に、決着が近づいた時の音（tension）と、背景と時間に合わせた環境音（ambience）を重ねる。
+// tension は、誰かが5色そろえたら1段目、6色（あと1色）で2段目。数字はその段での大きさ（0＝鳴らさない）。
+// 弦は「ド」の長い音。灰色の世界の曲は低い音が「ド」と「ラ♭」を行き来するので、どこに重ねても濁らない。
+//   青の国の曲は和音が次々に変わり、何半音ずらしても濁る所が出る（測って確かめた）ので、弦を使わず太鼓だけ。
+// 🔴 曲を差し替えたり背景を足したりしたら、弦の音の高さが合うかを必ず測る。
 // 音のファイルは、前後に0.5秒ずつ余白（続きの音）が付いている。輪は 0.25秒目から length 秒ぶん。
 //   余白ごと繰り返すとつなぎ目が二重になるので、loopStart / loopEnd を必ず使う。
-const TENSION_LAYERS = [
-  { path: "assets/sounds/tension-strings.mp3", length: 24.5508, from: 1 },
-  { path: "assets/sounds/tension-drum.mp3", length: 24.48, from: 2 },
-];
+// 環境音は曲より約16dB小さく作ってある（長く鳴る音は、大きいとうるさい）。時間は 朝・昼・夕方・夜 の順。
+const LOOP_LENGTH = { "tension-strings": 24.5508 }; // 書いていない物は 24.48
+const GAME_SCENES = {
+  world: { bgm: "game-bgm", tension: { "tension-strings": [1, 1], "tension-drum": [0, 1] }, ambience: ["ambience-wind", "ambience-wind", "ambience-wind", "ambience-wind"] },
+  blue: { bgm: "blue-bgm", tension: { "tension-drum": [0.5, 1] }, ambience: ["ambience-blue-day", "ambience-blue-day", "ambience-blue-dusk", "ambience-blue-night"] },
+};
+let readGameScene = null; // main.js が渡す。{ id: 背景, time: 0〜3 }（sound.js から background.js を読むと輪になる）
+export function registerGameScene(fn) {
+  readGameScene = fn;
+}
+const gameScene = () => {
+  const now = readGameScene?.() ?? {};
+  const scene = GAME_SCENES[now.id];
+  return scene ? { ...scene, ambience: scene.ambience[now.time ?? 0] } : { ...GAME_SCENES.world, ambience: null }; // 平らな背景は曲だけ
+};
 let tensionLevel = 0; // 0=ふつう 1=誰かが5色 2=誰かが6色。盤を見て main.js が決める
 let gameBgmOn = false;
 let tensionMaster = null; // 曲と同じ音量のつまみ
-const tensionPlaying = new Map(); // path → { gain, src }
+const tensionPlaying = new Map(); // 名前 → { gain, src, volume }
 
 export function setTensionLevel(level) {
   if (level === tensionLevel) return;
@@ -575,32 +590,53 @@ export function setTensionLevel(level) {
   applyTension();
 }
 
+// 盤を描き直すたびに呼ばれる。背景か時間が変わっていれば、曲と環境音を合わせる
+let followedScene = "";
+export function followGameScene() {
+  if (!gameBgmOn) return;
+  const { bgm, ambience } = gameScene();
+  if (followedScene === bgm + ambience) return;
+  followedScene = bgm + ambience;
+  if (bgm !== gameBgmName) playGameBgm();
+  else applyTension(6);
+}
+
 function applyTension(fadeOutSec = 1.5) {
-  const volume = gameBgmTarget();
-  if (tensionMaster && audioCtx) tensionMaster.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.1);
-  for (const layer of TENSION_LAYERS) {
-    const want = gameBgmOn && volume > 0 && tensionLevel >= layer.from;
-    const now = tensionPlaying.get(layer.path);
-    if (want && !now) void startTensionLayer(layer);
-    else if (!want && now) {
-      tensionPlaying.delete(layer.path);
-      if (!now.src) continue; // まだ読み込み中。読み終わった時に、消されていれば鳴らさない
-      now.gain.gain.cancelScheduledValues(audioCtx.currentTime);
-      now.gain.gain.setTargetAtTime(0, audioCtx.currentTime, fadeOutSec / 4);
-      now.src.stop(audioCtx.currentTime + fadeOutSec * 1.6);
+  const master = gameBgmTarget();
+  if (tensionMaster && audioCtx) tensionMaster.gain.setTargetAtTime(master, audioCtx.currentTime, 0.1);
+  const want = new Map();
+  if (gameBgmOn && master > 0) {
+    const { tension, ambience } = gameScene();
+    if (tensionLevel) for (const [name, volumes] of Object.entries(tension)) if (volumes[tensionLevel - 1]) want.set(name, volumes[tensionLevel - 1]);
+    if (ambience) want.set(ambience, 1);
+  }
+  for (const [name, now] of [...tensionPlaying]) {
+    if (want.has(name)) continue;
+    tensionPlaying.delete(name);
+    if (!now.src) continue; // まだ読み込み中。読み終わった時に、消されていれば鳴らさない
+    now.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+    now.gain.gain.setTargetAtTime(0, audioCtx.currentTime, fadeOutSec / 4);
+    now.src.stop(audioCtx.currentTime + fadeOutSec * 1.6);
+  }
+  for (const [name, volume] of want) {
+    const now = tensionPlaying.get(name);
+    if (!now) void startTensionLayer(name, volume);
+    else if (now.volume !== volume) {
+      now.volume = volume;
+      now.gain?.gain.setTargetAtTime(volume, audioCtx.currentTime, 1.2);
     }
   }
 }
 
-async function startTensionLayer(layer) {
-  const mine = {};
-  tensionPlaying.set(layer.path, mine);
+async function startTensionLayer(name, volume) {
+  const mine = { volume };
+  tensionPlaying.set(name, mine);
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
     // 5秒ほどで消える効果音と違って大きい（1つ約5MB）ので、使う間だけ持つ。終わればそのまま捨てられる
-    const buffer = await ctx.decodeAudioData(await (await fetch(layer.path)).arrayBuffer());
-    if (tensionPlaying.get(layer.path) !== mine) return; // 読み込む間に、もう要らなくなった
+    const buffer = await ctx.decodeAudioData(await (await fetch(`assets/sounds/${name}.mp3`)).arrayBuffer());
+    if (tensionPlaying.get(name) !== mine) return; // 読み込む間に、もう要らなくなった
     if (!tensionMaster) {
       tensionMaster = ctx.createGain();
       tensionMaster.gain.value = gameBgmTarget();
@@ -608,23 +644,24 @@ async function startTensionLayer(layer) {
     }
     mine.gain = ctx.createGain();
     mine.gain.gain.value = 0;
-    mine.gain.gain.setTargetAtTime(1, ctx.currentTime, 1.2); // ゆっくり入る
+    mine.gain.gain.setTargetAtTime(mine.volume, ctx.currentTime, 1.2); // ゆっくり入る
     mine.src = ctx.createBufferSource();
     mine.src.buffer = buffer;
     mine.src.loop = true;
     mine.src.loopStart = 0.25;
-    mine.src.loopEnd = 0.25 + layer.length;
+    mine.src.loopEnd = 0.25 + (LOOP_LENGTH[name] ?? 24.48);
     mine.src.connect(mine.gain).connect(tensionMaster);
     mine.src.start(0, 0.25);
   } catch (err) {
-    if (tensionPlaying.get(layer.path) === mine) tensionPlaying.delete(layer.path); // 曲だけで続ける
+    if (tensionPlaying.get(name) === mine) tensionPlaying.delete(name); // 曲だけで続ける
   }
 }
 
 // ⓘ 使っていない: 実測の台が、いま重なっている音とその大きさを読む口（アプリからは呼ばない）。
 export const debugTension = () => ({
   level: tensionLevel,
-  layers: [...tensionPlaying].map(([path, p]) => [path.split("/").pop(), +(p.gain?.gain.value ?? 0).toFixed(2)]),
+  bgm: gameBgmAudio && !gameBgmAudio.paused ? gameBgmName : null,
+  layers: [...tensionPlaying].map(([name, p]) => [name, +(p.gain?.gain.value ?? 0).toFixed(2)]),
   master: +(tensionMaster?.gain.value ?? 0).toFixed(2),
 });
 
@@ -632,10 +669,18 @@ export function playGameBgm() {
   stopOtherBgms("game");
   gameBgmOn = true;
   applyTension();
-  if (!gameBgmAudio) {
-    gameBgmAudio = createBgmAudio("game-bgm");
-    gameBgmAudio.loop = true;
-    gameBgmGain = attachGainNode(gameBgmAudio);
+  const { bgm } = gameScene();
+  if (gameBgmName !== bgm) {
+    if (gameBgmAudio && !gameBgmAudio.paused) fadeOutAndPause(gameBgmAudio); // 対局中に背景を選び直した時
+    let track = gameBgmTracks.get(bgm);
+    if (!track) {
+      const audio = createBgmAudio(bgm);
+      audio.loop = true;
+      gameBgmTracks.set(bgm, (track = { audio, gain: attachGainNode(audio) }));
+    }
+    gameBgmName = bgm;
+    gameBgmAudio = track.audio;
+    gameBgmGain = track.gain;
   }
   gameBgmAudio.currentTime = 0;
   // 弾かれた時は理由を残す（#343: 自動再生の制限＝NotAllowedError か、それ以外かを見分けるため）。
@@ -1012,6 +1057,48 @@ function getPerSoundVolume(cssVar) {
 let victoryBgmAudio = null;
 let victoryBgmGain = null;
 let victoryBgmFadeIntervalId = null;
+// 【続き1243】勝利の動画に入れる音を、先に1本へ混ぜる。端末からは鳴らさず、録画にだけ流す（音を消している人の動画にも入る）。
+// list: [{ name: 効果音の名前, at: 秒, gain }]。作れなければ null（音の無い動画になる）。
+export async function renderVideoMix(list, { bgmAt, length }) {
+  const ctx = getAudioContext();
+  if (!ctx || typeof OfflineAudioContext === "undefined") return null;
+  try {
+    const rate = 44100;
+    const off = new OfflineAudioContext(2, Math.ceil(length * rate), rate);
+    const read = async (path) => off.decodeAudioData(await (await fetch(path)).arrayBuffer());
+    const put = (buffer, at, volume) => {
+      const src = off.createBufferSource(), g = off.createGain();
+      src.buffer = buffer;
+      g.gain.value = volume;
+      src.connect(g).connect(off.destination);
+      src.start(Math.max(0, at), Math.max(0, -at));
+      return g;
+    };
+    const bgm = read("assets/sounds/victory-bgm.m4a").catch(() => read("assets/sounds/victory-bgm.mp3")).then((b) => {
+      const g = put(b, bgmAt, 0.45);
+      g.gain.setValueAtTime(0.45, length - 1.2);
+      g.gain.linearRampToValueAtTime(0, length - 0.05);
+    });
+    await Promise.all([bgm, ...list.map(async ({ name, at, gain = 1 }) => {
+      const def = SOUND_DEFS[name];
+      put(await read(def.path), at, getPerSoundVolume(def.cssVar) * gain * 0.7);
+    })]);
+    const buffer = await off.startRendering();
+    return {
+      buffer,
+      prepare() {
+        const out = ctx.createMediaStreamDestination(), src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(out);
+        return { stream: out.stream, start: () => src.start(), stop: () => { try { src.stop(); } catch { /* もう終わっている */ } } };
+      },
+    };
+  } catch (err) {
+    console.warn("動画の音を作れなかった", err);
+    return null;
+  }
+}
+
 export function playVictoryBgm(loop = false) {
   stopOtherBgms("victory");
   const volume = Math.min(1, Math.max(0, masterBgmVolume * getPerSoundVolume("--sound-volume-victory-bgm")));

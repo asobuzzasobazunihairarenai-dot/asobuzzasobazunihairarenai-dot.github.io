@@ -14,7 +14,7 @@
 // 始まったこと（＝勝者のロック済み色数が7から減った）を全クライアントが検知したら、
 // このパネルは自動で閉じる。
 
-import { buildMomentsButton } from "./match-moments-button.js";
+import { buildMomentsButton, buildVictoryVideoButton } from "./match-moments-button.js";
 import { subscribe, getState } from "./state.js";
 import { setIconLabel } from "./ui-icons.js";
 import {
@@ -699,10 +699,12 @@ export function showCpuBattleEndPanel({ winnerSeat, 記録 = null, 段位 = null
   }
 
   const 名場面 = buildMomentsButton(winnerSeat, "match-personal-result-share-btn");
-  if (名場面) {
+  const 勝利の動画 = buildVictoryVideoButton(winnerSeat, "match-personal-result-share-btn");
+  if (名場面 || 勝利の動画) {
     const 名場面の行 = document.createElement("div");
+    名場面の行.className = "match-personal-result-share";
     名場面の行.style.cssText = "text-align: center; margin: -0.2rem 0 0.9rem;";
-    名場面の行.appendChild(名場面);
+    名場面の行.append(...[名場面, 勝利の動画].filter(Boolean));
     panelEl.appendChild(名場面の行);
   }
 

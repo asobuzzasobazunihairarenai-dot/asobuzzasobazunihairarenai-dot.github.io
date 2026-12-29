@@ -20,7 +20,7 @@ import { applyAvatarContent } from "./avatar-render.js";
 import { getMatchStats, getMostUsedCardOverall, getMostUsedCardForSeat, getLockHistory, getLocalMatchDurationMinutes } from "./match-stats-tracker.js";
 // 【続き1063】この対局の見どころ（葉。DOM も i18n も触らない純粋な関数）。
 import { buildMatchHighlights } from "./match-highlights.js";
-import { buildMomentsButton } from "./match-moments-button.js";
+import { buildMomentsButton, buildVictoryVideoButton } from "./match-moments-button.js";
 // 【続き1063】共有画像。戦績システムへ登録する証拠画像と**同じ関数**を使う
 //   （写しを作らない＝#477 の家族）。見どころを渡した時だけ下に帯が増える。
 import { generateVictorySummaryCanvas } from "./victory-summary-image.js";
@@ -343,6 +343,8 @@ export function showMatchPersonalResultModal({ activePlayers, winnerSeat }) {
     });
     const 名場面 = buildMomentsButton(winnerSeat, "match-personal-result-share-btn");
     if (名場面) shareRow.appendChild(名場面);
+    const 勝利の動画 = buildVictoryVideoButton(winnerSeat, "match-personal-result-share-btn");
+    if (勝利の動画) shareRow.appendChild(勝利の動画);
     shareRow.appendChild(shareBtn);
     modal.appendChild(shareRow);
 
