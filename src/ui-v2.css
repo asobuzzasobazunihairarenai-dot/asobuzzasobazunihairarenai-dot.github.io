@@ -3241,6 +3241,8 @@ body.ui-v2 .is-world-page #shop-panel-filter:not(#_):not(#_) { min-height: 3rem;
 body.ui-v2 .is-world-page #shop-panel-tabs:not(#_) { position: absolute; z-index: 4; left: 36rem; right: 1.6rem; top: calc(var(--page-top-safe) + 7.6rem); width: auto; height: auto; display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; gap: 0.6rem; margin: 0; padding: 0; background: none; border: none; box-shadow: none; overflow: visible; }
 body.ui-v2 .is-world-page #shop-panel-tabs > button:not(#_) { flex: none; width: auto; min-height: 0; margin: 0; padding: 0.7rem 0.3rem; background: none; border: none; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; color: #d9d2c3; font-family: inherit; font-size: max(1.7rem, calc(var(--mf) - 0.1rem)); font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 body.ui-v2 .is-world-page #shop-panel-tabs > button::before { display: none; }
+/* 棚が9つ在る。指の画面は字が大きいので、左へ広げて収める（字は小さくしない） */
+body.ui-v2:is(.is-phone-device, .is-tablet-device) .is-world-page #shop-panel-tabs:not(#_) { left: 32rem; right: 1.2rem; }
 body.ui-v2 .is-world-page #shop-panel-tabs > button.is-active:not(#_) { color: #fff; border-bottom-color: var(--c); text-shadow: 0 0 1rem var(--c); }
 body.ui-v2 .is-world-page #shop-panel-status:not(#_) { position: absolute; z-index: 6; left: 1.6rem; bottom: 0.5rem; width: 33rem; margin: 0; padding: 0; background: none; border: none; text-align: center; color: #f0cf90; font-size: var(--mf); font-weight: 600; text-shadow: 0 0 0.6rem #000; }
 body.ui-v2 .is-world-page #shop-panel-status.is-error:not(#_) { color: #ff9d8c; }
