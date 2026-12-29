@@ -3,12 +3,12 @@
 //
 // 🔴 「世界に色が戻った」とは見せない（ユーザー確定）。景色は最後まで灰色で、何が起きたかは白い光で隠す。
 // 🔴 色に属性は無い。どの色も同じ光の帯・輪・粒にする。
+// 【続き1242】舞台は選んでいる背景で変わる（background.js の getVictoryStage が決めて、呼ぶ側が渡す）。光とキューブの動きはどの舞台も同じ。
 // ⚠ 葉（card-impact / effect-fx / crash-blackbox だけに依存）。座標は host の中の座標。画面に見えている間、下の盤は休ませてよい。
 import { buildCube } from "./hex-cube.js";
 import { glow, sprite, taper, rnd, clamp01, TAU } from "./card-impact.js";
 import { crestMark } from "./effect-fx.js";
 
-const PLATE = "assets/world/victory-altar.webp";
 const easeOut = (t) => 1 - (1 - clamp01(t)) ** 3;
 const smooth = (t) => { const u = clamp01(t); return u * u * (3 - 2 * u); };
 const load = (src) => new Promise((ok) => {
@@ -17,8 +17,31 @@ const load = (src) => new Promise((ok) => {
   img.onerror = () => ok(null);
   img.src = src;
 });
-let plateReady = null;
-export const preloadVictoryFilm = () => (plateReady ??= load(PLATE).then((img) => { if (!img) plateReady = null; return img; }));
+const ALTAR = "assets/world/victory-altar.webp";
+let ready = { src: "", img: null }; // 覚えておくのは1枚だけ
+export const preloadVictoryFilm = (src = ALTAR) => {
+  if (ready.src !== src || !ready.img) {
+    const next = { src, img: load(src).then((img) => { if (!img && ready === next) ready = { src: "", img: null }; return img; }) };
+    ready = next;
+  }
+  return ready.img;
+};
+
+// 舞い上がる古い本のページ（青の国の舞台だけ）。文字は読めない線で描く。表と、影になった裏の2枚
+const page = (dark) =>
+  sprite(`vf-page-${dark}`, 96, (c) => {
+    const d = c.createLinearGradient(0, 0, 72, 96);
+    d.addColorStop(0, dark ? "#8e8168" : "#f4e8c9");
+    d.addColorStop(1, dark ? "#5f5647" : "#cdb98d");
+    c.fillStyle = d;
+    c.beginPath();
+    c.translate(12, 0); // 紙は 72x96。正方形の絵の真ん中に置く
+    c.moveTo(3, 5); c.lineTo(66, 2); c.lineTo(69, 30); c.lineTo(66, 58); c.lineTo(70, 93); c.lineTo(30, 91); c.lineTo(4, 94); c.lineTo(6, 50);
+    c.closePath();
+    c.fill();
+    c.fillStyle = dark ? "rgba(40,34,26,.35)" : "rgba(84,66,40,.5)";
+    for (let i = 0; i < 9; i++) c.fillRect(13, 16 + i * 8, [46, 40, 47, 31, 45, 42, 47, 38, 22][i], 2.2);
+  });
 
 // 中心から放射する光の筋（1回だけ描いて、回しながら重ねる）
 const rays = (key, count, paint) =>
@@ -78,8 +101,8 @@ const shaft = (color) =>
  * host: 置く場所 / view: {w,h} / names, colors: 7色の名前と光の色 / own: 勝者の色 / pieceSrc: 駒の絵 / gemSrc: 宝石のキューブの絵（標準の駒の時だけ）
  * 用意できなければ null（呼ぶ側は今までの演出で見せる）。
  */
-export async function createVictoryFilm({ host, view, names, colors, own = "#fff0cf", pieceSrc, gemSrc = null, mobile = false }) {
-  const [plate, gem, piece] = await Promise.all([preloadVictoryFilm(), gemSrc ? load(gemSrc) : null, load(pieceSrc)]);
+export async function createVictoryFilm({ host, view, names, colors, own = "#fff0cf", pieceSrc, gemSrc = null, mobile = false, stage = {} }) {
+  const [plate, gem, piece] = await Promise.all([preloadVictoryFilm(stage.plate).then((img) => img || preloadVictoryFilm()), gemSrc ? load(gemSrc) : null, load(pieceSrc)]);
   if (!plate || !(gem || piece) || !host.isConnected) return null;
   const cube = gem || buildCube(piece);
   const { w: W, h: H } = view;
@@ -103,6 +126,9 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
   const amount = mobile ? 0.6 : 1;
   const motes = Array.from({ length: Math.round(90 * amount) }, (_, i) => ({ c: i % 7, a: rnd(0, TAU), r: rnd(240, 620), wait: rnd(0, 0.55), s: rnd(5, 15) }));
   const embers = Array.from({ length: Math.round(70 * amount) }, (_, i) => ({ c: i % 7, x: rnd(0, 1), u: rnd(0, 1), v: rnd(0.04, 0.13), s: rnd(3, 11), ph: rnd(0, TAU) }));
+  // ページは左手前（崩れた大書庫）から舞い上がり、キューブのまわりを巡る
+  const pages = stage.pages ? Array.from({ length: Math.round(46 * amount) }, (_, i) => ({ wait: rnd(0, 1.5), way: rnd(1.5, 2.6), a: rnd(0, TAU), r: rnd(0.5, 1.05), v: rnd(0.22, 0.5), s: rnd(20, 44) * (i % 9 ? 1 : 1.7), flip: rnd(1.6, 3.4), ph: rnd(0, TAU), x: rnd(-0.04, 0.16) })) : [];
+  const back = stage.back || ["#8d8496", "#262536", "#07080f"];
   const cracks = Array.from({ length: 19 }, (_, i) => ({ lines: shatter((i / 19) * TAU + rnd(-0.12, 0.12), rnd(1.6, 4.6)), color: colors[i % 7] }));
   const white = rays("w", 26, () => "#ffffff"), seven = rays("7", 28, (i) => colors[i % 7]);
   // 使う絵は先に描いておく（出る瞬間に固まらないように、1つずつ間を空けて）
@@ -139,6 +165,29 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
     // 祭壇の床が下に残るように、下を合わせて寄る
     ctx.drawImage(plate, C.x - pw / 2, H - ph + (ph - H) * 0.12, pw, ph);
   };
+  // ページ1枚。くるくる返りながら、裏になった時は影の色になる
+  const leaf = (x, y, s, turn, f, a) => {
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    ctx.scale(1, Math.abs(f) < 0.06 ? 0.06 : f);
+    ctx.globalAlpha = Math.min(1, a);
+    ctx.drawImage(page(f < 0), -s / 2, -s / 2, s, s);
+    ctx.restore();
+  };
+  const flyPages = (now, e, g, burst) => {
+    ctx.globalCompositeOperation = "source-over";
+    for (const p of pages) {
+      const u = (e - p.wait) / p.way;
+      if (u <= 0) continue;
+      const on = smooth(u), a = p.a + e * p.v * (1 + 2.2 * smooth(g)), R = p.r * (1 - 0.5 * smooth(g)) * (1 + 2 * burst);
+      const x = (W * p.x) * (1 - on) + (C.x + Math.cos(a) * W * 0.5 * R) * on;
+      const y = H * 1.06 * (1 - on) + (C.y - H * 0.06 + Math.sin(a) * H * 0.4 * R) * on - Math.sin(on * Math.PI) * H * 0.1;
+      leaf(x, y, p.s * U * (0.7 + 0.3 * on), p.ph + e * 0.5, Math.cos(e * p.flip + p.ph), clamp01(u * 5) * 0.92);
+    }
+    ctx.globalCompositeOperation = "lighter";
+  };
   // i番の光の帯の、u（0=カード 1=キューブ）での位置。渦を巻いて近づく
   const ribbon = (i, side, u) => {
     const s = spots[i], dx = s.x - C.x, dy = (s.y - C.y) * 1.25, e = smooth(u);
@@ -172,7 +221,7 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
       scene(zoom * 1.045);
       ctx.restore();
     }
-    ctx.globalAlpha = clamp01(0.16 + 0.42 * smooth(g) + 0.1 * charge);
+    ctx.globalAlpha = clamp01(0.16 + (stage.dim || 0) + (stage.dim == null ? 0.42 : 0.26) * smooth(g) + 0.1 * charge);
     ctx.fillStyle = "#04050b";
     ctx.fillRect(-20, -20, W + 40, H + 40);
     ctx.globalCompositeOperation = "lighter";
@@ -190,6 +239,7 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
       ctx.restore();
       mark(s.x, s.y, 300 * U, glow(colors[i]), 0.3 * fall * hold);
     });
+    if (pages.length) flyPages(now, e, g, T.burst ? clamp01((now - T.burst) / T.burstMs) : 0);
     // 光の帯: カードからキューブへ、渦を巻いて
     if (g > 0 && g < 1.25) {
       names.forEach((_, i) => {
@@ -307,9 +357,9 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
     const d = ctx.createRadialGradient(HX, HY, 0, HX, HY, Math.hypot(W, H) * 0.62);
     d.addColorStop(0, "#fffaf0");
     d.addColorStop(0.16, "#f3e6cb");
-    d.addColorStop(0.34, "#8d8496");
-    d.addColorStop(0.62, "#262536");
-    d.addColorStop(1, "#07080f");
+    d.addColorStop(0.34, back[0]);
+    d.addColorStop(0.62, back[1]);
+    d.addColorStop(1, back[2]);
     ctx.fillStyle = d;
     ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = "lighter";
@@ -344,6 +394,14 @@ export async function createVictoryFilm({ host, view, names, colors, own = "#fff
       const m = crestMark(name, colors[i]);
       if (m) { mark(x, y, s * 0.92, m, on); mark(x, y, s * 0.92, m, on * 0.6); }
     });
+    if (pages.length) { // 弾けたページが、勝者のまわりへゆっくり降りてくる
+      ctx.globalCompositeOperation = "source-over";
+      for (const p of pages) {
+        const u = (p.ph / TAU + e * p.v * 0.22) % 1, x = ((p.a / TAU) * 1.1 - 0.05) * W;
+        leaf(x + Math.sin(p.ph + e * 0.7) * 34 * U, H * (u * 1.24 - 0.12), p.s * U, p.ph + e * 0.35, Math.cos(e * p.flip * 0.5 + p.ph), 0.8 * smooth((Math.abs(x - HX) / W - 0.12) / 0.16));
+      }
+      ctx.globalCompositeOperation = "lighter";
+    }
     for (const p of embers) {
       const u = (p.u + e * p.v) % 1;
       mark(p.x * W + Math.sin(p.ph + u * 9) * 16 * U, H * (1.04 - u * 1.1), p.s * U * 1.8, glow(colors[p.c]), Math.sin(u * Math.PI) * 0.9);

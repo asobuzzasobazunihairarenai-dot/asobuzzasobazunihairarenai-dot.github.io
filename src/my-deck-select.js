@@ -12,6 +12,7 @@ import { t } from "./ui-text.js"; // UI英語化フェーズ10
 import { isUiV2 } from "./ui-v2.js";
 import { dressPageWorld } from "./page-world.js"; // 【続き1209】荒野の全画面ページ
 import { diveIntoMatch } from "./match-dive.js";
+import { setPendingDeckLook } from "./cpu-battle-state.js";
 import { getAllDecks, makeRandomDeck, createDeck, validateDeck, deckTotal, FIRST_COLORS } from "./my-deck.js";
 
 const MDS_COLOR_HEX = {
@@ -43,6 +44,8 @@ function resolveDeck(deck, random = false) {
     pieceSkinIndex: typeof deck.pieceSkinIndex === "number" ? deck.pieceSkinIndex : null,
     petIndex: typeof deck.petIndex === "number" ? deck.petIndex : null,
     cardBackSetIndex: typeof deck.cardBackSetIndex === "number" ? deck.cardBackSetIndex : null,
+    pieceDeco: typeof deck.pieceDeco === "string" ? deck.pieceDeco : null,
+    pieceTrail: typeof deck.pieceTrail === "string" ? deck.pieceTrail : null,
     random,
   };
 }
@@ -51,6 +54,7 @@ function finish(resolved) {
   if (resolvedOnce) return;
   resolvedOnce = true;
   clearInterval(countdownTimer);
+  setPendingDeckLook({ pieceDeco: resolved?.pieceDeco ?? null, pieceTrail: resolved?.pieceTrail ?? null });
   const cb = onResolvedCb;
   // 【続き1213】選んだらそのまま対戦が始まる入口だけ、盤へ飛び込む
   if (選んだら飛び込む) void diveIntoMatch(closeDeckSelect).then(() => cb?.(resolved));

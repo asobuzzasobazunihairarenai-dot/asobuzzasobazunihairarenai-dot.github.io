@@ -7,6 +7,7 @@ import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
 import { setIconLabel } from "./ui-icons.js";
 import { getSelfSeat, getSyncedIdentity, isItemUnlocked, isSpectatingGame, openShop, updateMyIdentity } from "./online.js";
 import { t } from "./ui-text.js";
+import { getSeatLoadout } from "./cpu-battle-state.js";
 import { PIECE_DECOS, decoImage, findDeco as 品 } from "./piece-deco-data.js";
 
 const 印 = "so7-piece-deco";
@@ -50,11 +51,18 @@ export function applyDecoFromProfile(key) {
 
 export function getDecoForSeat(seat) {
   if (!seat) return null;
+  // マイデッキ戦では、そのデッキで選んだ物が先（""＝なし・null＝いつもの物）
+  const デッキ = getSeatLoadout(seat)?.pieceDeco;
+  if (typeof デッキ === "string") {
+    const d = 品(デッキ);
+    return d && (seat !== getSelfSeat() || isItemUnlocked(d.itemKey)) ? d.key : null;
+  }
   if (!isSpectatingGame() && seat === getSelfSeat()) return getSelectedDeco();
   return 品(getSyncedIdentity(seat)?.pieceDeco)?.key ?? null;
 }
 
-export function openPieceDecoPicker() {
+/** onSelect を渡すと、マイデッキの物を選ぶ画面になる（先頭に「いつもの物」が付き、自分の設定は変えない）。 */
+export function openPieceDecoPicker({ selectedKey, onSelect = null } = {}) {
   const modal = document.createElement("div");
   modal.id = "piece-deco-modal";
   modal.className = "piece-skin-modal";
@@ -68,12 +76,30 @@ export function openPieceDecoPicker() {
   title.textContent = t("deco.title");
   const grid = document.createElement("div");
   grid.className = "piece-skin-modal-grid pet-picker-grid";
-  const いま = getSelectedDeco();
+  const いま = onSelect ? selectedKey ?? null : getSelectedDeco() ?? "";
+  if (onSelect) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "piece-skin-swatch pet-picker-swatch";
+    b.classList.toggle("is-selected", いま === null);
+    const face = document.createElement("span");
+    face.className = "pet-picker-emoji";
+    setIconLabel(face, "people", "");
+    const label = document.createElement("span");
+    label.className = "pet-picker-label";
+    label.textContent = t("deck.look.usual");
+    b.append(face, label);
+    b.addEventListener("click", () => {
+      close();
+      onSelect(null);
+    });
+    grid.appendChild(b);
+  }
   for (const d of [null, ...PIECE_DECOS]) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "piece-skin-swatch pet-picker-swatch";
-    b.classList.toggle("is-selected", (d?.key ?? null) === いま);
+    b.classList.toggle("is-selected", (d?.key ?? "") === いま);
     const locked = !!d && !isItemUnlocked(d.itemKey);
     b.classList.toggle("is-locked", locked);
     let face;
@@ -94,6 +120,7 @@ export function openPieceDecoPicker() {
     b.addEventListener("click", () => {
       close();
       if (locked) openShop?.("piece-deco");
+      else if (onSelect) onSelect(d?.key ?? "");
       else setSelectedDeco(d?.key ?? null);
     });
     grid.appendChild(b);

@@ -4,6 +4,7 @@ import { createModalCloseX, createBackdrop } from "./ui-helpers.js";
 import { setIconLabel } from "./ui-icons.js";
 import { getSelfSeat, getSyncedIdentity, isItemUnlocked, isSpectatingGame, openShop, updateMyIdentity } from "./online.js";
 import { t } from "./ui-text.js";
+import { getSeatLoadout } from "./cpu-battle-state.js";
 import { PIECE_TRAILS, trailImage, findTrail as 品 } from "./piece-trail-data.js";
 
 const 印 = "so7-piece-trail";
@@ -47,11 +48,18 @@ export function applyTrailFromProfile(key) {
 
 export function getTrailForSeat(seat) {
   if (!seat) return null;
+  // マイデッキ戦では、そのデッキで選んだ物が先（""＝なし・null＝いつもの物）
+  const デッキ = getSeatLoadout(seat)?.pieceTrail;
+  if (typeof デッキ === "string") {
+    const d = 品(デッキ);
+    return d && (seat !== getSelfSeat() || isItemUnlocked(d.itemKey)) ? d.key : null;
+  }
   if (!isSpectatingGame() && seat === getSelfSeat()) return getSelectedTrail();
   return 品(getSyncedIdentity(seat)?.pieceTrail)?.key ?? null;
 }
 
-export function openPieceTrailPicker() {
+/** onSelect を渡すと、マイデッキの物を選ぶ画面になる（先頭に「いつもの物」が付き、自分の設定は変えない）。 */
+export function openPieceTrailPicker({ selectedKey, onSelect = null } = {}) {
   const modal = document.createElement("div");
   modal.id = "piece-trail-modal";
   modal.className = "piece-skin-modal";
@@ -65,12 +73,30 @@ export function openPieceTrailPicker() {
   title.textContent = t("trail.title");
   const grid = document.createElement("div");
   grid.className = "piece-skin-modal-grid pet-picker-grid";
-  const いま = getSelectedTrail();
+  const いま = onSelect ? selectedKey ?? null : getSelectedTrail() ?? "";
+  if (onSelect) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "piece-skin-swatch pet-picker-swatch";
+    b.classList.toggle("is-selected", いま === null);
+    const face = document.createElement("span");
+    face.className = "pet-picker-emoji";
+    setIconLabel(face, "people", "");
+    const label = document.createElement("span");
+    label.className = "pet-picker-label";
+    label.textContent = t("deck.look.usual");
+    b.append(face, label);
+    b.addEventListener("click", () => {
+      close();
+      onSelect(null);
+    });
+    grid.appendChild(b);
+  }
   for (const d of [null, ...PIECE_TRAILS]) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "piece-skin-swatch pet-picker-swatch";
-    b.classList.toggle("is-selected", (d?.key ?? null) === いま);
+    b.classList.toggle("is-selected", (d?.key ?? "") === いま);
     const locked = !!d && !isItemUnlocked(d.itemKey);
     b.classList.toggle("is-locked", locked);
     let face;
@@ -91,6 +117,7 @@ export function openPieceTrailPicker() {
     b.addEventListener("click", () => {
       close();
       if (locked) openShop?.("piece-trail");
+      else if (onSelect) onSelect(d?.key ?? "");
       else setSelectedTrail(d?.key ?? null);
     });
     grid.appendChild(b);

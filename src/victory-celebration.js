@@ -25,6 +25,7 @@
 
 import { COLORS, SEAT_TO_SIDE } from "./board-layout.js";
 import { playSound, stopGameBgm, playVictoryChime, playVictoryChimeChord, getVictoryChimeStyle, playSceneSound, playVictoryImpact, playPulseThump, playLockSnap, playPillarRise, playStoneHush } from "./sound.js";
+import { getVictoryStage } from "./background.js";
 import { createVictoryFilm } from "./victory-film.js"; // 後半の荒野の場面（続き1222）
 import { isUiV2 } from "./ui-v2.js";
 import { getSkinImagePath } from "./piece-skins.js";
@@ -1207,7 +1208,7 @@ async function prepareFilm(root, player, s) {
   }
   const film = await createVictoryFilm({
     host: root, view: { w: viewW(), h: viewH() }, names: COLORS, colors: COLORS.map((c) => VIVID[c]), own: VIVID[own] || "#fff0cf",
-    pieceSrc: src, gemSrc: gem >= 0 && src === `assets/pieces/${own}.webp` ? `assets/home/cube-${gem}.webp` : null, mobile: s.mobile,
+    pieceSrc: src, gemSrc: gem >= 0 && src === `assets/pieces/${own}.webp` ? `assets/home/cube-${gem}.webp` : null, mobile: s.mobile, stage: getVictoryStage(),
   });
   if (film) film.boxes = boxes;
   return film;

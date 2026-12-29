@@ -4184,6 +4184,19 @@ async function updateIdentityRoster(gameId) {
   for (const fn of rosterChangeListeners) fn();
 }
 
+/** 【続き1242】この対戦の間だけの駒装飾・軌跡（マイデッキの物）を、自分の席の行にだけ書く。プロフィールは変えない。 */
+export async function updateMySeatLook({ pieceDeco = null, pieceTrail = null } = {}) {
+  if (!cachedUser || !currentGameId) return;
+  const patch = {};
+  if (typeof pieceDeco === "string") patch.piece_deco = pieceDeco;
+  if (typeof pieceTrail === "string") patch.piece_trail = pieceTrail;
+  if (!Object.keys(patch).length) return;
+  const { error } = await client.from("so7_game_seats").update(patch).eq("game_id", currentGameId).eq("user_id", cachedUser.id);
+  if (error) throw error;
+  if (currentSeat && roster[currentSeat]) Object.assign(roster[currentSeat], "piece_deco" in patch ? { pieceDeco: pieceDeco || null } : {}, "piece_trail" in patch ? { pieceTrail: pieceTrail || null } : {});
+if (broadcastChannel) broadcastChannel.send({ type: "broadcast", event: "identity_changed", payload: {} });
+}
+
 // 名前・アバター・駒スキンは隠すべき情報ではないため、so7-apply-action Edge Functionを
 // 経由させず、joinRoom()と同じ「クライアントから直接テーブルへ書き込む」パターンを踏襲する。
 export async function updateMyIdentity({ name, avatar, pieceSkinIndex, petIndex, pieceDeco, pieceTrail } = {}) {

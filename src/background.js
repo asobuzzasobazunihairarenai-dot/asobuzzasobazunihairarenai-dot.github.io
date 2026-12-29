@@ -26,7 +26,7 @@ export const BACKGROUND_OPTIONS = [
   // style.css の body.table-bg-world（WebGL が無い時）が描く。絵は tools/make-gray-world.py が作る。
   { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world3.webp", dark: true, world: true, mesh: "assets/world/gray-world3.json", home: "assets/home/wasteland.webp", times: "assets/backgrounds/gray-world3-", shade: GRAY_SHADE, newYear: { home: "assets/home/wasteland-newyear.webp", shade: [1.02, 1.02, 1.02] } },
   // 【続き1230】2つめの世界（ユーザー案）。絵と立体は tools/make-blue-country.py が作る。🔴 path と mesh は必ず同じ回の組。
-  { id: "blue", labelKey: "bg.blue", path: "assets/backgrounds/blue-country2.webp", dark: true, world: true, mesh: "assets/world/blue-country.json", home: "assets/home/blue-country.webp", times: "assets/backgrounds/blue-country2-", shade: BLUE_SHADE, newYear: { home: "assets/home/blue-country-newyear.webp", shade: [1.08, 0.92, 0.74] } },
+  { id: "blue", labelKey: "bg.blue", path: "assets/backgrounds/blue-country2.webp", dark: true, world: true, mesh: "assets/world/blue-country.json", home: "assets/home/blue-country.webp", times: "assets/backgrounds/blue-country2-", shade: BLUE_SHADE, victory: { times: "assets/world/victory-blue-", dim: [0.02, 0.08, -0.02, -0.16], pages: true, back: ["#9fb4dc", "#1d2f5c", "#050912"] }, newYear: { home: "assets/home/blue-country-newyear.webp", shade: [1.08, 0.92, 0.74] } },
   // ユーザー指定の既定背景（assets/backgrounds/gray.webp、元は画像素材/背景/灰.webp）。
   // 選択保存の無い人はこれで開始する（下のselectedBackgroundId初期値＝"gray"）。
   { id: "gray", labelKey: "bg.gray", path: "assets/backgrounds/gray.webp" },
@@ -98,6 +98,16 @@ export function getSelectedWorld() {
     shade: sunrise ? option.newYear.shade : option.shade[time],
     slow: worldRoundSlow,
   };
+}
+
+// 【続き1242】勝利の場面の舞台（ユーザー判断: 勝利演出は背景によって変わる。ショップでは売らない）。
+// 🔴 背景を足す時は、盤の絵・立体・ホームの絵と一緒に、この舞台の絵（1440x810・大きな床が下の2割に来る構図）も作る。
+//   書いていない背景は、灰色の荒野の祭壇になる。times があれば、勝った時の時間の絵を使う。
+export function getVictoryStage() {
+  const v = BACKGROUND_OPTIONS.find((o) => o.id === selectedBackgroundId)?.victory;
+  if (!v) return { plate: "assets/world/victory-altar.webp" };
+  const time = Math.floor((worldRound - 1) / ROUNDS_PER_TIME) % TIME_NAMES.length;
+  return { ...v, plate: `${v.times}${TIME_NAMES[time]}.webp`, dim: v.dim[time] }; // dim＝光を見せるために景色を暗くする量の足し引き（夜は元が暗い）
 }
 
 // 【続き1235】いま何周目か。main.js が盤を描き直すたびに伝える（対戦の外は1周目＝朝）。

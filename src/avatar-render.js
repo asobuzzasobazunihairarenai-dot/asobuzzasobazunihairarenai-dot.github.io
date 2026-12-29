@@ -48,6 +48,8 @@ export function getEnragedVariant(avatar) {
   if (typeof avatar !== "string") return avatar;
   const m = avatar.match(/^(.*-(?:front|left|right))(\.[a-zA-Z0-9]+)$/);
   if (!m) return avatar;
+  // 氷海王の正面だけ、初めに入れた絵が別の人の物だった。差し替えたので名前が違う（端末の控えに残った古い絵を使わせない）
+  if (m[1].endsWith("avatar-blue-ice-sea-king-front")) return `${m[1]}2-enraged${m[2]}`;
   return `${m[1]}-enraged${m[2]}`;
 }
 

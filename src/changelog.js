@@ -55,6 +55,36 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-30",
+    summary: [
+      "勝利の演出が、選んだ背景で変わります",
+      "CPU戦の相手が、まばたきをして一言話します",
+      "マイデッキごとに、駒装飾と軌跡を選べます",
+    ],
+    summaryEn: [
+      "The victory scene now follows your background",
+      "CPU opponents now blink, breathe and speak",
+      "Pick a charm and a trail for each of your decks",
+    ],
+    kinds: ["look", "look", "play"],
+    items: [
+      "背景に「青の国　ドゥエン」を選んでいると、勝利の舞台が大壁の上になります。朝・昼・夕方・夜で空と街の明かりが変わり、大書庫の本のページが舞い上がります。色を失った世界では、今までどおり荒野の祭壇です。",
+      "CPU戦に出てくる7つの国の人たちが、左上に現れて短く一言話します。赤の国の剣士、橙の国の狐、黄の国の少年など、それぞれの言葉づかいです。王や旅人の姿も、奥で息をするように動きます。一言は、設定の「CPUとの対戦中に、相手が一言話す」で切れます。",
+      "マイデッキの編集画面に「装飾」と「軌跡」が加わりました。デッキごとに選んでおくと、そのデッキで戦う間だけ、その装いになります。選ばなければ、いつも付けている物のままです。",
+    ],
+    itemsEn: [
+      "With Duen, the Blue Country, as your background, victory now takes place on top of the great wall. The sky and the city lights change from dawn to night, and pages from the great library swirl up. The Colorless World keeps its altar in the wasteland.",
+      "The people of the seven countries you meet in CPU matches now appear at the top left and say a few words, each in their own way: the Swordsman of the Red Country, the Fox of the Orange Country, the Boy of the Yellow Country and more. Kings and travelers also breathe and move behind the board. You can turn the words off in Settings under “Let CPU opponents say a few words during matches”.",
+      "The deck editor now has Charm and Trail. Choose them for a deck and your piece wears them whenever you play with it. If you leave them alone, your usual ones stay on.",
+    ],
+    fixes: [
+      "氷海王の「あと1色」の姿が、別の王の絵になっていたのを直しました",
+    ],
+    fixesEn: [
+      "The Ice Sea King showed another ruler's picture when one color away; fixed",
+    ],
+  },
+  {
     date: "2026-12-29",
     summary: [
       "ショップに「軌跡」が8種類。駒が動いた跡に光が残ります",

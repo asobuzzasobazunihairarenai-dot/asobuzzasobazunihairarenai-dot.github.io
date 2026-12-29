@@ -14,6 +14,8 @@ _f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "make-gray-world.p
 exec(open(_f, encoding="utf8").read().split("# ---- はるか下の荒野")[0])
 random.seed(21)
 HOME = os.environ.get("VIEW") == "home"
+VSKY = {"dawn": (.62, .40, .46), "newyear": (.7, .44, .24), "noon": (.24, .36, .56), "dusk": (.62, .26, .13), "night": (.022, .04, .10)}[os.environ.get("TIME") or "noon"]  # 勝利の舞台の、地平線の空の色
+VIC = os.environ.get("VIEW") == "victory"  # 勝った時の舞台（続き1242）。大壁の上から、街と大書庫を見わたす。1440x810 の blue-victory[-時間].png
 # 時間帯（続き1235）。TIME=dawn|noon|dusk|night で同じ街を別の光で描く（何も付けなければ昼）。立体の形はどれも同じ。
 #   日は貴族の街（左）から昇り、小屋の街（右）へ沈む。夜は貴族の側だけ明かりが並び、小屋の側は火がいくつか在るだけ。
 TIME = os.environ.get("TIME") or "noon"
@@ -284,7 +286,7 @@ for (x, y, e) in ((*PL, 170), (9.2, -3.2, 85), (12.4, 6.4, 95), (14.2, -1.4, 80)
     for k in range(7 if e > 40 else 4): t = U(0, TAU); d = U(.3, .55); person(x + C(t) * d, y + SN(t) * d, z)
 for i in range(44):  # 大壁の足もとに寄りかかる小屋
     x = 2.5 + abs(random.gauss(0, .5)); y = random.choice((U(4.6, 34), U(-15, -4.6))); shack(x, y, U(-8.8, -5.6), U(-.1, .1), U(.2, .3), U(.18, .26), U(.28, .42))
-if HOME:  # ホームの景色だけに見える、遠くの街
+if HOME or VIC:  # ホームと勝利の舞台だけに見える、遠くの街
     def rise(x, y): return WL + 5.2 * max(0, min(1, (y - 26) / 62)) * max(0, min(1, (-x - 8) / 30))  # 貴族の街は丘を登る
     B("pave", -62, 106, -10, WL - .03, 58.4, 68); B("mud", 62, 110, -14, -11.8, 59, 66)
     y = 29.0
@@ -349,7 +351,7 @@ def material(name, col, var=.2, rough=.75, kind="", metal=0.0, emit=0.0):
         bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .55 if kind != "water" else .12; bp.inputs["Distance"].default_value = .014 if kind != "water" else .02; L.new(noise(7, 3) if kind == "water" else hgt, bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
     # 霧: 遠いほど・低いほど。流れるむらを付ける
-    ln = n.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; L.new(POS, ln.inputs[0]); right = rng(P_[0], 1, 9, .06, .16); low = ma("MULTIPLY", rng(P_[2], -7.6, -10.6, 0, 1), right); fog = ma("MULTIPLY", ma("MAXIMUM", low, rng(ln.outputs["Value"], *((24, 125, 0, .93) if HOME else (19, 52, 0, .96)))), rng(noise(.16, 4), .34, .66, .55, 1.2)); fog = ma("MINIMUM", fog, .97)
+    ln = n.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; L.new(POS, ln.inputs[0]); right = rng(P_[0], 1, 9, .06, .16); low = ma("MULTIPLY", rng(P_[2], -7.6, -10.6, 0, 1), right); fog = ma("MULTIPLY", ma("MAXIMUM", low, rng(ln.outputs["Value"], *((24, 125, 0, .93) if HOME or VIC else (19, 52, 0, .96)))), rng(noise(.16, 4), .34, .66, .55, 1.2)); fog = ma("MINIMUM", fog, .97)
     e = n.new("ShaderNodeEmission"); e.inputs[0].default_value = (*AIR, 1); ms = n.new("ShaderNodeMixShader"); L.new(fog, ms.inputs[0]); L.new(b.outputs[0], ms.inputs[1]); L.new(e.outputs[0], ms.inputs[2]); L.new(ms.outputs[0], out.inputs[0]); return m
 DEF = dict(floor=((.27, .28, .305), .14, .62, "stone"), wall=((.33, .345, .375), .14, .72, "block"), wall2=((.2, .2, .205), .22, .85, "block"), trim=((.37, .385, .415), .1, .55, "stone"), pave=((.2, .21, .235), .16, .55, "pave"), roof=((.04, .135, .4), .24, .4, "tile"), slate=((.07, .1, .16), .25, .45, "tile"), carpet=((.02, .07, .25), .12, .95, ""),
   water=((.006, .01, .016), 0, .05, "water"), glass=((.02, .03, .05), .1, .12, ""), dark=((.018, .018, .022), .2, .7, ""), iron=((.03, .032, .038), .2, .42, "", .7), gold=((.5, .35, .13), .12, .32, "", .9), tree=((.028, .042, .045), .3, .95, ""), noble=((.05, .09, .2), .3, .8, ""), cloak=((.05, .045, .042), .4, .95, ""),
@@ -391,15 +393,15 @@ sun_(.5 if RISE else 1.7 if HOME else SKY[0][0], *SKY[0][1:]); sun_(.3 if TIME =
 for x, y, z, e, col, s in LIGHTS: q = bpy.data.lights.new("p", "POINT"); q.energy = e * SKY[4][x > 0]; q.color = col; q.shadow_soft_size = s; o = bpy.data.objects.new("p", q); o.location = (x, y, z); S.collection.objects.link(o)
 cd = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cd); S.collection.objects.link(co); S.camera = co
 co.location = CAM; co.rotation_euler = (math.radians(PITCH), 0, 0); cd.sensor_width = 36; cd.lens = 36 * P / (SW * OVER); cd.shift_y = -(SH / 2 - AX) / (SW * OVER); cd.clip_end = 200
-if HOME:
-    co.location = (0, -8.441, 2.293); co.rotation_euler = (math.radians(90 - 5.26), 0, 0); cd.lens = 23.94; cd.shift_y = 0
+if HOME or VIC:
+    if HOME: co.location = (0, -8.441, 2.293); co.rotation_euler = (math.radians(90 - 5.26), 0, 0); cd.lens = 23.94; cd.shift_y = 0
     # 空: 重く曇った夜明け前。上ほど暗い（題字とキューブを読みやすく）。照らす光は今までどおり一様
     n = w.node_tree.nodes; L = w.node_tree.links; tc = n.new("ShaderNodeTexCoord"); sp = n.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Generated"], sp.inputs[0]); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.6, 1.6, 7); L.new(tc.outputs["Generated"], mp.inputs[0]); nz = n.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 1.7; nz.inputs["Detail"].default_value = 9; nz.inputs["Distortion"].default_value = .5; L.new(mp.outputs[0], nz.inputs["Vector"])
     def mr(s, *q):
         x = n.new("ShaderNodeMapRange"); x.interpolation_type = "SMOOTHSTEP"
         for i, k in enumerate(q): x.inputs[i + 1].default_value = k
         L.new(s, x.inputs[0]); return x.outputs[0]
-    mu = n.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(mr(sp.outputs[2], 0, .5, 1, .16), mu.inputs[0]); L.new(mr(nz.outputs[0], .34, .7, .55, 1.25), mu.inputs[1]); b2 = n.new("ShaderNodeBackground"); b2.inputs[0].default_value = (*AIR, 1); L.new(mu.outputs[0], b2.inputs[1])
+    mu = n.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(mr(sp.outputs[2], 0, .5, 1, .16), mu.inputs[0]); L.new(mr(nz.outputs[0], .34, .7, .55, 1.25), mu.inputs[1]); b2 = n.new("ShaderNodeBackground"); b2.inputs[0].default_value = (*(VSKY if VIC else AIR), 1); L.new(mu.outputs[0], b2.inputs[1])
     if RISE:  # 日の丸い光・そのまわりの金・雲のふち
         dt = n.new("ShaderNodeVectorMath"); dt.operation = "DOT_PRODUCT"; L.new(tc.outputs["Generated"], dt.inputs[0]); dt.inputs[1].default_value = SUN; ca = lambda d: C(math.radians(d))
         def lit(src, col, e): b = n.new("ShaderNodeBackground"); b.inputs[0].default_value = (*col, 1); L.new(src, b.inputs[1]); b.inputs[1].default_value = e; return b.outputs[0]
@@ -409,14 +411,18 @@ if HOME:
         sky = add(lit(mul(mr(dt.outputs["Value"], ca(58), ca(3), 0, .62), mul(cl, low)), (1.0, .42, .13), 1), lit(mul(mr(dt.outputs["Value"], ca(15), ca(1.6), 0, .75), cl), (1.0, .66, .28), 1)); sky = add(sky, lit(mr(dt.outputs["Value"], ca(2.1), ca(1.8), 0, 9), (1.0, .82, .5), 1))
         ad = n.new("ShaderNodeAddShader"); L.new(b2.outputs[0], ad.inputs[0]); L.new(sky, ad.inputs[1]); b2 = ad
     lp = n.new("ShaderNodeLightPath"); ms = n.new("ShaderNodeMixShader"); L.new(lp.outputs["Is Camera Ray"], ms.inputs[0]); L.new(bg.outputs[0], ms.inputs[1]); L.new(b2.outputs[0], ms.inputs[2]); L.new(ms.outputs[0], n["World Output"].inputs[0])
+if VIC:
+    vc = [float(q) for q in (os.environ.get("CAMV") or "0,-9.6,2.15,94,22").split(",")]
+    co.location = vc[:3]; co.rotation_euler = (math.radians(vc[3]), 0, 0); cd.lens = vc[4]; cd.shift_y = 0
 S.render.engine = "CYCLES"; S.cycles.samples = SPP; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.cycles.transparent_max_bounces = 8; S.cycles.sample_clamp_indirect = 3; S.cycles.device = "CPU"; S.render.threads_mode = "FIXED"; S.render.threads = max(1, (os.cpu_count() or 4) - 3)
 S.view_settings.view_transform = "Standard"; S.render.resolution_x = W; S.render.resolution_y = round(W * SH / SW); S.render.filepath = os.path.join(OUT, f"blue-country-home{'' if TIME == 'noon' else '-' + TIME}.png" if HOME else "blue-country.png" if TIME == "noon" else f"blue-country-{TIME}.png"); S.render.image_settings.file_format = "PNG"
+if VIC: S.render.resolution_y = round(W * 9 / 16); S.render.filepath = os.path.join(OUT, f"blue-victory-{TIME}.png")
 S.use_nodes = True; t = S.node_tree; t.nodes.clear(); rl = t.nodes.new("CompositorNodeRLayers"); gl = t.nodes.new("CompositorNodeGlare"); gl.glare_type = "BLOOM"; cp = t.nodes.new("CompositorNodeComposite"); t.links.new(rl.outputs[0], gl.inputs[0]); t.links.new(gl.outputs[0], cp.inputs[0])
 for k, q in (("Threshold", 1.0), ("Strength", .55), ("Size", .42)):
     if k in gl.inputs: gl.inputs[k].default_value = q
 print("面", sum(len(o.data.polygons) for o in det), "幕", len(objs))
 if SPP: bpy.ops.render.render(write_still=True); print("描けた")
-if HOME or os.environ.get("NOBAKE"): sys.exit(0)
+if HOME or VIC or os.environ.get("NOBAKE"): sys.exit(0)
 # ================= 頂点の色を焼いて、粗い立体を書き出す（絵の視点から写らない所に使う。色つき）=================
 S.use_nodes = False
 def split(o, cuts): bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True); bm.to_mesh(o.data); bm.free()

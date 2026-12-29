@@ -8,6 +8,8 @@ import { isUiV2 } from "./ui-v2.js";
 import { dressPageWorld } from "./page-world.js"; // 【続き1211】荒野のページ
 import { getCardImagePath, getCardDefinition } from "./cards-data.js";
 import { setIconLabel } from "./ui-icons.js";
+import { decoImage } from "./piece-deco-data.js";
+import { trailImage } from "./piece-trail-data.js";
 import { getCardName, getCardNote } from "./card-text.js"; // UI英語化フェーズ10: 表示用のカード名
 
 // 表示用のカード名（英語のカードテキストがあればそれ、無ければ日本語の原名）。
@@ -489,6 +491,20 @@ function refreshSettingsRow() {
       setIconLabel(petFace, "paw", "");
     }
   }
+  for (const [kind, key, 絵] of [
+    ["deco", currentDeck.pieceDeco, decoImage],
+    ["trail", currentDeck.pieceTrail, trailImage],
+  ]) {
+    const face = settingsEl.querySelector(`.mdb-setting-${kind} .mdb-setting-face`);
+    if (!face) continue;
+    face.innerHTML = "";
+    if (key) {
+      const im = document.createElement("img");
+      im.src = 絵(key);
+      im.alt = "";
+      face.appendChild(im);
+    } else setIconLabel(face, key === "" ? "ban" : "people", "");
+  }
 }
 function buildSettingsRow() {
   const wrap = document.createElement("div");
@@ -605,6 +621,27 @@ function buildSettingsRow() {
     });
   });
   wrap.appendChild(backBtn);
+
+  // 【続き1242】駒装飾と軌跡。選ばなければ、いつも付けている物のまま
+  for (const [kind, 鍵, 開く] of [
+    ["deco", "pieceDeco", async (o) => (await import("./piece-decos.js")).openPieceDecoPicker(o)],
+    ["trail", "pieceTrail", async (o) => (await import("./piece-trails.js")).openPieceTrailPicker(o)],
+  ]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `mdb-setting-btn mdb-setting-${kind}`;
+    b.innerHTML = `<span class="mdb-setting-face"></span><span class="mdb-setting-label">${t(`mdb.setting.${kind}`)}</span>`;
+    b.addEventListener("click", () => {
+      void 開く({
+        selectedKey: currentDeck[鍵] ?? null,
+        onSelect: (key) => {
+          currentDeck[鍵] = key;
+          refreshSettingsRow();
+        },
+      });
+    });
+    wrap.appendChild(b);
+  }
 
   settingsEl = wrap;
   refreshSettingsRow();

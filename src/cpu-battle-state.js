@@ -36,6 +36,17 @@ export function getSeatLoadout(seat) {
 export function clearSeatLoadouts() {
   seatLoadouts = {};
 }
+// 【続き1242】オンラインのマイデッキ戦で、選んだデッキの駒装飾・軌跡を自分の席の行へ書くまで預かる
+// （駒スキンなどはサーバーが書くが、この2つは自分の席の行へ自分で書く。main.js が受け取る）。
+let pendingDeckLook = null;
+export function setPendingDeckLook(look) {
+  pendingDeckLook = look;
+}
+export function takePendingDeckLook() {
+  const look = pendingDeckLook;
+  pendingDeckLook = null;
+  return look;
+}
 
 // --- CPU戦のプレイ人数（2〜4人。続き226） ------------------------------------------------------
 // ユーザー要望2026-08-19「CPU戦の3人・4人対戦」。あなた(A)＋CPU(残りの座席)で、AUTO_SEATS_BY_COUNT

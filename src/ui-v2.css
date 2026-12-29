@@ -3765,7 +3765,7 @@ body.ui-v2 #my-deck-page .mdb-col-card-count { padding: 0.1rem 0.7rem; border-ra
 body.ui-v2 #my-deck-page .mdb-col-card-sp { border-radius: 0; font-size: 1.5rem; }
 body.ui-v2 #my-deck-page .mdb-col-card-pips { gap: 0.5rem; min-height: 1rem; }
 body.ui-v2 #my-deck-page .mdb-col-card-pip { width: 0.8rem; height: 0.8rem; }
-body.ui-v2 #my-deck-page #mdb-settings:not(#_) { position: absolute; z-index: 3; left: 57rem; right: 3rem; top: calc(var(--page-top-safe) + 9.6rem); gap: 0.9rem; padding: 0; background: none; border: none; }
+body.ui-v2 #my-deck-page #mdb-settings:not(#_) { position: absolute; z-index: 3; left: 57rem; right: 3rem; top: calc(var(--page-top-safe) + 9.6rem); gap: 0.9rem 0.7rem; padding: 0; background: none; border: none; }
 body.ui-v2 #my-deck-page .mdb-setting-color { flex: 1 0 100%; flex-wrap: wrap; gap: 0.4rem; }
 body.ui-v2 #my-deck-page .mdb-setting-label { color: #e4dccb; font-size: 1.6rem; }
 body.ui-v2 #my-deck-page .mdb-setting-color > .mdb-setting-label { flex: 1 0 100%; }
@@ -3773,9 +3773,9 @@ body.ui-v2 #my-deck-page .mdb-first-picks { flex-wrap: nowrap; gap: 0.5rem; }
 body.ui-v2 #my-deck-page .mdb-first-card { width: 3.8rem; height: 3.8rem; }
 body.ui-v2 #my-deck-page .mdb-first-pick-random:not(#_) { height: 3.8rem; padding: 0 0.7rem; border-radius: 0; color: #f0cf90; font-family: inherit; font-size: 1.5rem; white-space: nowrap; }
 body.ui-v2 #my-deck-page .mdb-first-pick.is-selected { border-color: #f8e09c; box-shadow: 0 0 1.2rem rgba(248, 224, 156, 0.8); }
-body.ui-v2 #my-deck-page .mdb-setting-btn:not(#_) { flex: 1 1 0; justify-content: center; min-height: 4rem; padding: 0.3rem 0.6rem; background: rgba(9, 10, 14, 0.6); border: 1px solid rgba(240, 207, 144, 0.45); border-radius: 0; font-family: inherit; }
+body.ui-v2 #my-deck-page .mdb-setting-btn:not(#_) { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 0.2rem; padding: 0.35rem 0.1rem 0.45rem; background: rgba(9, 10, 14, 0.6); border: 1px solid rgba(240, 207, 144, 0.45); border-radius: 0; font-family: inherit; }
 body.ui-v2 #my-deck-page :is(.mdb-setting-thumb, .mdb-setting-face) { flex: none; width: 3rem; height: 3rem; background: none; border-radius: 0; font-size: 2rem; }
-body.ui-v2 #my-deck-page #mdb-deck-panel:not(#_) { position: absolute; z-index: 3; left: 57rem; right: 3rem; top: calc(var(--page-top-safe) + 22.4rem); bottom: 0; height: auto; min-height: 0; background: none; border: none; }
+body.ui-v2 #my-deck-page #mdb-deck-panel:not(#_) { position: absolute; z-index: 3; left: 57rem; right: 3rem; top: calc(var(--page-top-safe) + 24.2rem); bottom: 0; height: auto; min-height: 0; background: none; border: none; }
 body.ui-v2 #my-deck-page #mdb-deck-panel-title:not(#_) { padding: 0 0 0.4rem; border-bottom: 1px solid rgba(240, 207, 144, 0.4); color: #f0cf90; font-size: 1.8rem; }
 body.ui-v2 #my-deck-page #mdb-deck-body { gap: 1.4rem; padding: 0.8rem 0 0; }
 body.ui-v2 #my-deck-page #mdb-deck-case:not(#_) { width: 13rem; padding: 0.6rem; border-color: rgba(240, 207, 144, 0.55); border-radius: 0; background: none; }

@@ -239,6 +239,9 @@ function normalizeDeck(d) {
       d.firstColor === NOIR_FIRST_COLOR ? 0 : typeof d.pieceSkinIndex === "number" ? d.pieceSkinIndex : null,
     petIndex: typeof d.petIndex === "number" ? d.petIndex : null,
     cardBackSetIndex: typeof d.cardBackSetIndex === "number" ? d.cardBackSetIndex : null,
+    // 【続き1242】駒装飾と軌跡。null＝自分がいつも付けている物のまま／""＝なし／鍵＝その物
+    pieceDeco: typeof d.pieceDeco === "string" ? d.pieceDeco : null,
+    pieceTrail: typeof d.pieceTrail === "string" ? d.pieceTrail : null,
     // メインカードは実際にデッキに入っている時だけ有効（抜けたら自動フォールバックに戻す）。
     mainCardId: typeof d.mainCardId === "string" && cards[d.mainCardId] ? d.mainCardId : null,
   };

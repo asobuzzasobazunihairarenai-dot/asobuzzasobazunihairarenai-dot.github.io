@@ -28,6 +28,7 @@ import {
   setSeatLoadout,
   setCurrentCpuRank,
   clearSeatLoadouts,
+  takePendingDeckLook,
   getCpuPlayerCount,
   isCpuBlackWhiteEnabled,
   isCpuBoostEnabled,
@@ -308,7 +309,10 @@ export async function runCpuBattleSetup({
       pieceSkinIndex: deckA.pieceSkinIndex,
       petIndex: deckA.petIndex,
       cardBackSetIndex: deckA.cardBackSetIndex,
+      pieceDeco: deckA.pieceDeco,
+      pieceTrail: deckA.pieceTrail,
     });
+    takePendingDeckLook(); // オンライン用の預かり物は、ここでは使わない
   }
   // 開始色（ファーストカード）を A に反映（デッキに色があれば。おまかせデッキも resolveDeck で
   // ランダム色が確定しているので常に色が入る）。C はノワールへ差し替わるので指定しない。

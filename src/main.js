@@ -293,7 +293,7 @@ import {
   getCardBackSetColorVar,
 } from "./card-back-skins.js";
 import { openPlaymatPicker, registerPlaymatHelpers, getSelectedPlaymatPath, setSelectedPlaymatId } from "./playmat.js";
-import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundPath, getSelectedFloorPath, setSelectedBackgroundId, setWorldRound } from "./background.js";
+import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundPath, getSelectedFloorPath, setSelectedBackgroundId, setWorldRound, getVictoryStage } from "./background.js";
 import { openPetPicker, registerPetHelpers, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc, pushMyPetToProfile } from "./pet-skins.js";
 // 【続き495】対戦開始前の紹介に出す段位バッジ（ランク戦のときだけ）。
 import { buildRankBadgeImage, rankName } from "./rank-badge.js";
@@ -447,6 +447,7 @@ import {
   resetTimeoutStreak,
   getSeatLoadout,
   setSeatLoadout,
+  takePendingDeckLook,
 } from "./cpu-battle-state.js";
 import {
   chooseMoveCandidate,
@@ -562,6 +563,7 @@ import {
   collectionTransport,
   fetchMyPieceDeco,
   fetchMyPieceTrail,
+  updateMySeatLook,
 } from "./online.js";
 import { fetchStatsProfile, getTierInfo } from "./stats-profile.js";
 import { setRankRingOrbitContainer, startRankRingOrbit } from "./rank-ring-orbit.js";
@@ -19564,7 +19566,7 @@ function playReachScene(seat) {
     const rect = findLocationElement(document.getElementById("game-table"), { zone: "lock", side, index: 空き })?.getBoundingClientRect();
     if (!rect || spots().length === 0) return false;
     const strong = !リーチを見せた席.has(seat);
-    if (isUiV2()) void preloadVictoryFilm(); // 勝利の場面の景色を、先に読んでおく（続き1222）
+    if (isUiV2()) void preloadVictoryFilm(getVictoryStage().plate); // 勝利の場面の景色を、先に読んでおく（続き1222）
     if (!playReachGather({ spots, colors: 並び.map((i) => impactColors(COLORS[i])[0]), squash: impactSquash(rect), strong })) return false;
     リーチを見せた席.add(seat);
     playReachRise({ burstMs: strong ? REACH_BURST_MS : 260, strong });
@@ -28037,7 +28039,10 @@ subscribe(() => {
         typeof ident.petIndex === "number" ||
         typeof ident.cardBackSetIndex === "number")
     ) {
-      const key = `${seat}:${ident.pieceSkinIndex}:${ident.petIndex}:${ident.cardBackSetIndex}`;
+      // 【続き1242】デッキの駒装飾・軌跡は、自分の席の行へ自分で書く（相手の画面にも同じ物が出る）
+      const look = takePendingDeckLook();
+      if (look) updateMySeatLook(look).then(render, (err) => console.warn("デッキの装飾を席へ書けなかった", err));
+      const key = `${seat}:${ident.pieceSkinIndex}:${ident.petIndex}:${ident.cardBackSetIndex}:${ident.pieceDeco}:${ident.pieceTrail}`;
       if (key !== myDeckLoadoutKey) {
         myDeckLoadoutKey = key;
         myDeckLoadoutSeat = seat;
@@ -28045,6 +28050,8 @@ subscribe(() => {
           pieceSkinIndex: ident.pieceSkinIndex ?? 0,
           petIndex: ident.petIndex,
           cardBackSetIndex: ident.cardBackSetIndex,
+          pieceDeco: ident.pieceDeco ?? "",
+          pieceTrail: ident.pieceTrail ?? "",
         });
         render();
       }
