@@ -138,6 +138,29 @@ const VERBS = {
     };
   },
 };
+// 【続き1238】同じ「していること」に、盤のカードが応える動き（board-3d.js の waveBoardCards が毎コマ呼ぶ）。
+//   (中心から何マスか, 横, 縦, ミリ秒, 何枚目か) → [浮く高さ（カード1枚＝1）, 前後の傾き, 左右の傾き（度）]
+const lean = (dx, dy, d, deg) => [(-dy / d) * deg, (dx / d) * deg]; // 正＝中心から外へ起き上がる
+const hop = (q) => (q <= 0 || q >= 1 ? 0 : Math.sin(Math.PI * q));
+const MOVES = {
+  jump: (d, dx, dy, ms) => { const b = hop((ms - 190 - d * 70) / 340); return [(b * 0.75) / (1 + d * 0.22), ...lean(dx, dy, d, b * 26)]; }, // 波が外へ走る
+  gather: (d, dx, dy, ms) => { const w = smooth((ms - (3 - d) * 60) / 320) * (1 - smooth((ms - 620) / 220)); return [w * 0.36, ...lean(dx, dy, d, -w * 32)]; }, // 中心へ引かれる
+  drop: (d, dx, dy, ms) => { const q = (ms - 230 - d * 70) / 420, b = hop(q * 2.6), u = hop((q - 0.3) / 0.7); return [(u * 0.95) / (1 + d * 0.22), ...lean(dx, dy, d, u * 20 - b * 20)]; }, // 内へ傾いて沈み、はね返る
+  swap: (d, dx, dy, ms) => { const b = hop((ms - ((Math.atan2(dy, dx) / TAU + 1) % 1) * 400) / 360); return [b * 0.6, ...lean(dx, dy, d, b * 22)]; }, // 波が一周する
+  chance: (d, dx, dy, ms, n) => { const w = smooth(ms / 260) * (1 - smooth((ms - 560) / 260)); return [w * (0.42 + 0.2 * Math.sin(ms / 85 + n * 2.4)), Math.sin(ms / 70 + n * 1.7) * w * 20, Math.cos(ms / 65 + n * 2.9) * w * 20]; }, // 浮いて、ばらばらに震える
+  build: (d, dx, dy, ms) => { const b = hop((ms - 40 - ((Math.atan2(dy, dx) / TAU + 1) % 1) * 272) / 420); return d < 1.6 ? [b * 1.1, -b * 34, 0] : [b * 0.3, 0, 0]; }, // 1枚ずつ立ち上がる
+  draw: (d, dx, dy, ms) => { const b = hop((ms - 40 - Math.abs(dx) * 90 - d * 30) / 440); return [(b * 1.5) / (0.6 + d * 0.5), -b * 20, 0]; }, // まっすぐ上へ抜ける
+  close: (d, dx, dy, ms) => { const w = smooth((ms - (2.6 - d) * 90) / 260) * (1 - smooth((ms - 540) / 130)); return [w * 0.45, ...lean(dx, dy, d, w * 40)]; }, // 壁のように起き上がって、閉じる
+  // choose（パーティー）は、着いた時に駒が跳ねる演出があるので持たない
+};
+export const WAVE_LIFE = 1050;
+// ファースト・エターナルの見せ場で、盤の端まで走る大波。強さ1＝エターナル。fast は同じ対局の2回目から
+export const greatWave = (強さ, fast = 1) => (d, dx, dy, ms) => {
+  const b = hop((ms * fast - 160 - d * 85) / 420);
+  return [(b * 1.15 * 強さ) / (1 + d * 0.1), ...lean(dx, dy, d, b * 34 * 強さ)];
+};
+export const moveOf = (verb) => MOVES[verb] ?? null;
+
 // 何をしているか。書いていない所は、もう自分の演出を持っている（置く札は紋章が飛ぶ・白と黒を「置く」演出・割り込みの演出）
 const 到達 = {
   "red-jump-pad": "jump", "red-counter-lock": "draw", "orange-mass-change": "swap", "orange-harvest-sow": "gather",

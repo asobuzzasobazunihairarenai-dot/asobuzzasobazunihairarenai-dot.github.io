@@ -313,12 +313,12 @@ import { buildIconButtonContent, wireIconButtonClick, openIconDetailModal, onIco
 import { buildAvatarUploadSection } from "./avatar-upload.js";
 import { isLockAreaBarVisible, setLockAreaBarVisible } from "./lock-area-bar.js";
 import { isLockColorVisible } from "./lock-color.js";
-import { isArrivalEffectDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
+import { isArrivalEffectDisabled, isContinuousGlowDisabled, isFlightAnimationDisabled } from "./motion-prefs.js";
 import { pinToBoard, updateBoardPins } from "./board-pin.js"; // 【#1080】画面に置いた演出を盤のマスに貼り付ける
 import { playFaceCut, FACE_CUT_MS, playVersusClash } from "./climax-fx.js";
 import { playDrawTrail, playTurnRun, playFootfall, playRefillWhirl } from "./turn-fx.js";
 import { playCardScene, hasCardScene } from "./card-scenes.js";
-import { verbOf, playVerbScene } from "./verb-scenes.js";
+import { verbOf, playVerbScene, moveOf, greatWave, WAVE_LIFE } from "./verb-scenes.js";
 import { playQuip, STAMP_HIT_MS } from "./card-quips.js";
 import { playArrivalScene, playWhiteRite, playBlackRite, playDiscardWave, playSigilRise, playSigilFlight, SIGIL_FLY_MS, crestMark } from "./effect-fx.js";
 import { playShieldBlock, SHIELD_HIT_MS, playTimeStop, playFinalLockHush, playLockBreak, LOCK_SNAP_MS, playLockDrag, playShadowGrab, playCardSlip } from "./duel-fx.js";
@@ -608,7 +608,7 @@ function cardDisplayName(cardId) {
   return getCardName(cardId) || getCardDefinition(cardId)?.name || cardId;
 }
 import { isBoardIllustOnly } from "./board-card-display.js";
-import { invalidateBoard3d, flushBoard3d, noteBoard3dTransform, trackBoard3dAnim, isBoard3dPainting } from "./board-3d-setting.js";
+import { invalidateBoard3d, flushBoard3d, noteBoard3dTransform, trackBoard3dAnim, isBoard3dPainting, waveBoard3dCards } from "./board-3d-setting.js";
 // 🔴【続き978】盤面の層が端末の予算を超えないようにする物差し（墜落 #933・#944 の対策）。
 //   ⚠ 何も import しない葉。詳しい経緯は board-layer-budget.js の頭に書いてある。
 import { boardLayerMB, boardLayerBudgetMB } from "./board-layer-budget.js";
@@ -4064,6 +4064,24 @@ function 見せ場に集中する(ms) {
     if (Date.now() >= 見せ場の終わり - 30) document.body.classList.remove("card-scene-on");
   }, ms);
 }
+// 【続き1238】at のまわりのカードが、効果に応えて動く（絵だけ。当たり判定・枠・文字は動かない）。待たせない。
+// 平面表示・光り続ける演出を切った人・「重い演出だけ減らす」の人では動かさない。
+function 盤が応える(form, at, 範囲, ms) {
+  if (!form || at?.zone !== "cell" || isContinuousGlowDisabled()) return false;
+  const cards = () => {
+    const table = document.getElementById("game-table"), 列 = [];
+    // 駒が乗っているカードは動かさない（浮くと駒を突き抜ける）
+    const 駒の下 = new Set(getState().tokens.filter((tk) => tk.kind === "piece" && tk.location?.zone === "cell").map((tk) => tk.location.row * 7 + tk.location.col));
+    for (let row = 0; row < 7; row++) for (let col = 0; col < 7; col++) {
+      if (駒の下.has(row * 7 + col)) continue;
+      const dx = col - at.col, dy = row - at.row, d = Math.hypot(dx, dy);
+      const el = d > 0 && d <= 範囲 ? findLocationElement(table, { zone: "cell", row, col })?.querySelector(".board-card") : null;
+      if (el) 列.push({ el, dx, dy });
+    }
+    return 列;
+  };
+  return waveBoard3dCards(cards, form, ms);
+}
 // 【続き1216】通常カード。カードごとではなく「していること」ごとの短い形（verb-scenes.js）を、使った人の足元に出す。
 function することの見せ場(cardId, from, at) {
   if (cardId === "pink-party" && from === "arrive") return 遊び心を出す("party", null, { at }); // 【続き1228】
@@ -4073,6 +4091,7 @@ function することの見せ場(cardId, from, at) {
     const track = () => boardSpot(at), spot = track();
     if (!spot) return false;
     const squash = impactSquash(findLocationElement(document.getElementById("game-table"), at).getBoundingClientRect());
+    盤が応える(moveOf(verb), at, 2.9, WAVE_LIFE);
     return playVerbScene(verb, { ...spot, squash, track, color: impactColors(getCardDefinition(cardId)?.color)[0], seven: COLORS.map((c) => impactColors(c)[0]) });
   } catch (err) {
     console.warn("していることの見せ場を出せなかった", err); // 飾りなので、対局は止めない
@@ -4119,6 +4138,8 @@ function カードの見せ場(cardId, { seat, at, from } = {}) {
         seats: 席.map(手札).filter(Boolean), from: from ? boardSpot(from) : 山("deck") ?? spot,
       }) || 出た;
     }
+    const 大物 = cardId.startsWith("eternal-");
+    if (出た) 盤が応える(greatWave(大物 ? 1 : 0.65, quick ? 1.7 : 1), at ?? (足元?.zone === "cell" ? 足元 : 盤), 大物 ? 9 : 4.3, quick ? 800 : 1300);
     if (出た) 見せ場に集中する(quick ? 750 : 1250); // 消え際に次の窓が重なるのはよい
     return 出た;
   } catch (err) {

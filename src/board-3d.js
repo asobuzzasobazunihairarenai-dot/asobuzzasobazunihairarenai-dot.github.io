@@ -34,6 +34,7 @@ import {
   setBoard3dTransformNoter,
   setBoard3dFlusher,
   setBoard3dAnimTracker,
+  setBoard3dWaver,
   isBoard3dLitNow,
   setBoard3dLitChangeHandler,
   getBoard3dLight,
@@ -1233,6 +1234,7 @@ function 装飾の絵が届いた() {
 function rebuild() {
   const table = getTable();
   if (!table || !rootGroup) return;
+  releaseWave(); // 板の行列はこの後すべて置き直されるので、波は次のコマで取り直す
   // 【続き1157】盤のまわりの世界（背景に「色を失った世界」を選んでいる時だけ）。
   // 読み終わったらもう一度ここを通す（その時に置かれる）。
   try {
@@ -1561,6 +1563,60 @@ export function trackAnimElement(el, on) {
   needsSort = true;
   if (!on) needsRebuild = true; // 追いかけ終わりは、正しい重なり順へ戻すために1回作り直す
 }
+// --- 【続き1238】盤のカードが効果に応えて動く -------------------------------------
+// 🔴 上の trackAnimElement を何枚ものカードに使わない。1枚ごとに画面から位置を読み直すので、
+//    24枚で1コマ約1秒かかった。ここでは、もう持っている板の行列を直接動かす（DOM は一切読まない）。
+// DOM の側は動かないので、当たり判定・枠・文字はそのまま。終われば必ず元の行列へ戻す。
+// cards: () => [{ el, dx, dy }]（dx, dy は中心のマスから何マスか） / form(d, dx, dy, ms, n) → [浮く高さ, 前後の傾き, 左右の傾き]（高さはカード1枚＝1、傾きは度）
+let wave = null;
+export function waveBoardCards(cards, form, ms) {
+  if (!active || isBoard3dSuspended()) return false;
+  endWave();
+  wave = { cards, form, ms, t0: 0, list: null };
+  needsDraw = true;
+  return true;
+}
+function releaseWave() {
+  for (const o of wave?.list ?? []) for (const [mesh, base] of o.meshes) { mesh.matrix.copy(base); delete mesh.userData.sortZ; }
+  if (wave) wave.list = null;
+}
+function endWave() {
+  if (!wave) return;
+  releaseWave();
+  wave = null;
+  needsSort = needsDraw = true;
+}
+const _spin = new THREE.Matrix4(), _tilt = new THREE.Matrix4(), _eye = new THREE.Vector3();
+function tickWave(now) {
+  if (!wave) return;
+  wave.t0 ||= now;
+  const ms = now - wave.t0;
+  if (ms >= wave.ms) return endWave();
+  if (!wave.list) {
+    const depth = (m) => _eye.setFromMatrixPosition(m).applyMatrix4(rootGroup.matrix).distanceTo(camera.position);
+    wave.list = [];
+    wave.cards().forEach(({ el, dx, dy }, n) => {
+      const face = meshByElement.get(el);
+      if (!face?.visible) return;
+      const meshes = [face, shapeMeshByElement.get(el)].filter(Boolean).map((mesh) => [mesh, mesh.matrix.clone()]);
+      const e = face.matrix.elements;
+      wave.list.push({ meshes, dx, dy, n, d: Math.hypot(dx, dy), size: Math.hypot(e[4], e[5], e[6]), x: e[12], y: e[13], far: depth(face.matrix) });
+    });
+    // 中心のマスより奥のカードは、浮いても駒の手前へは出さない
+    wave.eye = wave.list.reduce((s, o) => s + o.far, 0) / (wave.list.length || 1);
+  }
+  for (const o of wave.list) {
+    const [lift, rx, ry] = wave.form(o.d, o.dx, o.dy, ms, o.n);
+    const z = lift * o.size;
+    _spin.makeTranslation(o.x, o.y, z).multiply(_tilt.makeRotationX((rx * Math.PI) / 180)).multiply(_tilt.makeRotationY((ry * Math.PI) / 180)).multiply(_tilt.makeTranslation(-o.x, -o.y, 0));
+    for (const [mesh, base] of o.meshes) {
+      mesh.matrix.multiplyMatrices(_spin, base);
+      mesh.userData.sortZ = z < 0.5 ? 0 : o.far > wave.eye ? 1 : z;
+    }
+  }
+  needsSort = needsDraw = true;
+}
+
 const EMPTY_SHAPE_SPECS = new Map();
 function refreshTracked(table) {
   if (!trackedEls.size || !table) return false;
@@ -1831,6 +1887,7 @@ function frame() {
       needsSort = true;
     }
   }
+  tickWave(performance.now());
   if (needsSort) needsDraw = true; // 盤面の変形が変わった（syncCamera）か作り直した（rebuild）
   // 【続き1114】立体ペットを置き直す。動いていればこのコマは描き直す。
   try {
@@ -2299,6 +2356,7 @@ function reconcileBoard3dActive() {
     setBoard3dFlusher(flushNow);
     // 【続き677】動いているものを毎コマ追いかける口を開ける（main.js から trackBoard3dAnim で呼ぶ）。
     setBoard3dAnimTracker(trackAnimElement);
+    setBoard3dWaver(waveBoardCards);
     // 【試作 2026-09-29】「盤面に光を当てる」を切り替えたら、材質は板ごとに作って**使い回して
     // いる**ので、全部捨てて作り直させる（次の rebuild() で makeQuadMaterial が新しい材質を
     // 作る）。光源も足し外しする。
@@ -2338,6 +2396,8 @@ function reconcileBoard3dActive() {
     setBoard3dTransformNoter(null);
     setBoard3dFlusher(null);
     setBoard3dAnimTracker(null);
+    setBoard3dWaver(null);
+    wave = null;
     unsubscribe?.();
     unsubscribe = null;
     // 【#278】文脈が失われた後にもここを通る（handleContextLost）ので、GPU側の後片付けは

@@ -202,6 +202,18 @@ export function trackBoard3dAnim(el, on) {
     /* 追いかけに失敗しても演出そのものは止めない */
   }
 }
+// 【続き1238】盤のカードを効果に応えて動かす口（board-3d.js の waveBoardCards）。平面表示の時は無い＝何もしない。
+let waver = null;
+export function setBoard3dWaver(fn) {
+  waver = typeof fn === "function" ? fn : null;
+}
+export function waveBoard3dCards(cards, form, ms) {
+  try {
+    return waver?.(cards, form, ms) ?? false;
+  } catch (err) {
+    return false; // 飾りなので、演出そのものは止めない
+  }
+}
 export function setBoard3dFlusher(fn) {
   flusher = typeof fn === "function" ? fn : null;
 }

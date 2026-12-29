@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-29",
     summary: [
+      "カードの効果に合わせて、盤のカードが動きます",
       "決着が近づくと、対戦の音楽が盛り上がります",
       "お正月は、ホームに初日の出が昇ります",
       "対戦の背景に、朝・昼・夕方・夜ができました",
@@ -70,6 +71,7 @@ export const CHANGELOG = [
       "背景「青の国」の名前が「青の国　ドゥエン」になりました",
     ],
     summaryEn: [
+      "Cards on the board now move with card effects",
       "The match music builds as the finish draws near",
       "A New Year sunrise comes to the home screen",
       "Match backgrounds now pass through morning, noon, evening and night",
@@ -82,8 +84,9 @@ export const CHANGELOG = [
       "The app now offers to lighten itself when it struggles",
       "The Blue Country is now called Duen, the Blue Country",
     ],
-    kinds: ["look", "look", "look", "look", "look", "play", "look", "play", "play", "play", "look"],
+    kinds: ["look", "look", "look", "look", "look", "look", "play", "look", "play", "play", "play", "look"],
     items: [
+      "到達したり手札から使ったりした時、まわりのカードが立体で動きます。跳ぶ効果では波のように跳ね上がり、入れ替える効果では波がぐるりと回り、囲む効果では起き上がって閉じます。ファーストカードとエターナルカードでは、もっと大きな波が盤に広がります。待ち時間は増えません。「重い演出だけ減らす」を選んでいる時は動きません。",
       "だれかが5色そろえると低い弦の音が、6色そろえる（あと1色になる）と太鼓の音が、対戦の曲に重なります。相手がそろえた時も鳴るので、追いつめられた時は音でも分かります。色が減れば、静かに戻ります。",
       "1月1日から7日まで、ホームの景色が初日の出になります。青の国では金色の日が街の向こうから昇り、灰色の世界では荒野の地平線が白く明けます。対戦の始まりの朝も、初日の出の光になります。",
       "対戦の背景に「時間」ができました。みんなの番が2周するごとに、朝から昼、夕方、夜へとゆっくり移り、1局でだいたい1日が過ぎます。青の国では、夕日が小屋の街を赤く染め、夜は大書庫に明かりが灯ります。灰色の世界では、影の向きと明るさが変わります。盤とカードの見やすさは、どの時間でも変わりません。「重い演出だけ減らす」を選んでいる時は、昼のままです。",
@@ -97,6 +100,7 @@ export const CHANGELOG = [
       "物語に出てくる国の名前に合わせました。景色は変わっていません。",
     ],
     itemsEn: [
+      "When a card triggers on arrival or is played from hand, the cards around it move in 3D. Jumping effects send out a wave, swapping effects send one around in a circle, and trapping effects make the cards rise and close in. First and Eternal cards send an even bigger wave across the board. Nothing takes longer than before. The cards stay still if you chose to cut only the heavy effects.",
       "When any player reaches five colors, low strings join the match music. At six colors, one short of winning, drums join too. It also plays when your opponent gets there, so you can hear the danger. If they lose a color, the music calms down again.",
       "From January 1 to 7, the home screen shows the first sunrise of the year. In the Blue Country a golden sun rises beyond the city, and in the Colorless World the horizon turns white with dawn. The morning at the start of each match is lit by the same sunrise.",
       "Match backgrounds now have a time of day. Every two rounds, morning slowly turns to noon, then evening, then night, so one match lasts about a day. In the Blue Country, the setting sun turns the poor quarter red, and lights come on around the great library at night. In the Colorless World, the shadows and the brightness change. The board and cards stay just as easy to read at any time. If you have chosen to cut only the heavy effects, it stays noon.",
