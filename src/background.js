@@ -10,13 +10,22 @@ import { saveMyPreference, isItemUnlocked, openShop } from "./online.js";
 import { t } from "./ui-text.js";
 import { setThumbSrc } from "./image-thumbs.js"; // UI英語化フェーズ13
 
+// 【続き1235】立体の世界の「時間」。2周（ラウンド）ごとに 朝→昼→夕方→夜 と進み、1局がほぼ1日になる。
+//   数字は 2026-12-29 に、実際に遊ばれた48戦を数えて決めた（1局はだいたい6〜10周）。
+//   path が昼の絵。ほかの3枚は times + "dawn.webp" など（tools/make-*.py が同じ視点で描く）。立体の形は共通。
+//   *_SHADE は、絵の外（カメラが大きく動いた時だけ見える所）の色に掛ける、時間ごとの明るさと色。
+const TIME_NAMES = ["dawn", "noon", "dusk", "night"];
+const ROUNDS_PER_TIME = 2;
+const BLUE_SHADE = [[1.01, 0.85, 0.9], [1.23, 1.23, 1.21], [1.24, 0.93, 0.75], [0.45, 0.52, 0.64]];
+const GRAY_SHADE = [[0.77, 0.78, 0.78], [1, 1, 1], [0.74, 0.74, 0.75], [0.49, 0.47, 0.49]];
+
 export const BACKGROUND_OPTIONS = [
   // 【続き1157】色を失った異世界（このゲームの舞台）。1枚の床ではなく、盤のまわりに立つ立体。
   // world: true の背景は .table-background-bg を使わず、gray-world.js（WebGL）と
   // style.css の body.table-bg-world（WebGL が無い時）が描く。絵は tools/make-gray-world.py が作る。
-  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world3.webp", dark: true, world: true, mesh: "assets/world/gray-world3.json", home: "assets/home/wasteland.webp" },
+  { id: "world", labelKey: "bg.world", path: "assets/backgrounds/gray-world3.webp", dark: true, world: true, mesh: "assets/world/gray-world3.json", home: "assets/home/wasteland.webp", times: "assets/backgrounds/gray-world3-", shade: GRAY_SHADE },
   // 【続き1230】2つめの世界（ユーザー案）。絵と立体は tools/make-blue-country.py が作る。🔴 path と mesh は必ず同じ回の組。
-  { id: "blue", labelKey: "bg.blue", path: "assets/backgrounds/blue-country.webp", dark: true, world: true, mesh: "assets/world/blue-country.json", home: "assets/home/blue-country.webp" },
+  { id: "blue", labelKey: "bg.blue", path: "assets/backgrounds/blue-country2.webp", dark: true, world: true, mesh: "assets/world/blue-country.json", home: "assets/home/blue-country.webp", times: "assets/backgrounds/blue-country2-", shade: BLUE_SHADE },
   // ユーザー指定の既定背景（assets/backgrounds/gray.webp、元は画像素材/背景/灰.webp）。
   // 選択保存の無い人はこれで開始する（下のselectedBackgroundId初期値＝"gray"）。
   { id: "gray", labelKey: "bg.gray", path: "assets/backgrounds/gray.webp" },
@@ -76,7 +85,26 @@ applyBackgroundTone();
 // 立体の世界の絵と形（gray-world.js が読む）。立体でない背景なら null。
 export function getSelectedWorld() {
   const option = BACKGROUND_OPTIONS.find((b) => b.id === selectedBackgroundId);
-  return option.world ? { image: option.path, mesh: option.mesh } : null;
+  if (!option.world) return null;
+  const time = Math.floor((worldRound - 1) / ROUNDS_PER_TIME) % TIME_NAMES.length;
+  return {
+    image: TIME_NAMES[time] === "noon" ? option.path : `${option.times}${TIME_NAMES[time]}.webp`,
+    mesh: option.mesh,
+    shade: option.shade[time],
+    slow: worldRoundSlow,
+  };
+}
+
+// 【続き1235】いま何周目か。main.js が盤を描き直すたびに伝える（対戦の外は1周目＝朝）。
+// 周回は盤の状態に入っているので、オンラインでは全員が同じ時間を見て、途中の対戦へ戻っても同じ時間になる。
+// 1周進んだ時だけ、ゆっくり移る。新しい対戦・途中から戻った時は、すぐその時間にする。
+let worldRound = 1;
+let worldRoundSlow = false;
+export function setWorldRound(round) {
+  const next = Math.max(1, round || 1);
+  if (next === worldRound) return;
+  worldRoundSlow = next === worldRound + 1;
+  worldRound = next;
 }
 
 // 盤の下に敷く床の絵。立体の世界を選んでいる時は床を敷かない（null）。

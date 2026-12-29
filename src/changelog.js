@@ -57,6 +57,7 @@ export const CHANGELOG = [
   {
     date: "2026-12-29",
     summary: [
+      "対戦の背景に、朝・昼・夕方・夜ができました",
       "駒に付ける「駒装飾」が12種できました",
       "新しい駒スキンが8種加わりました",
       "ショップに「背景」の棚ができました",
@@ -67,6 +68,7 @@ export const CHANGELOG = [
       "背景「青の国」の名前が「青の国　ドゥエン」になりました",
     ],
     summaryEn: [
+      "Match backgrounds now pass through morning, noon, evening and night",
       "12 charms you can put on your piece",
       "8 new piece skins",
       "The shop now has a Scenes shelf",
@@ -76,8 +78,9 @@ export const CHANGELOG = [
       "The app now offers to lighten itself when it struggles",
       "The Blue Country is now called Duen, the Blue Country",
     ],
-    kinds: ["look", "look", "play", "look", "play", "play", "play", "look"],
+    kinds: ["look", "look", "look", "play", "look", "play", "play", "play", "look"],
     items: [
+      "対戦の背景に「時間」ができました。みんなの番が2周するごとに、朝から昼、夕方、夜へとゆっくり移り、1局でだいたい1日が過ぎます。青の国では、夕日が小屋の街を赤く染め、夜は大書庫に明かりが灯ります。灰色の世界では、影の向きと明るさが変わります。盤とカードの見やすさは、どの時間でも変わりません。「重い演出だけ減らす」を選んでいる時は、昼のままです。",
       "王冠・リボン・光の翼・めぐる衛星・足元の紋章陣などを、自分の駒に付けられます。ショップの「駒装飾」で買い、マイページの「駒装飾」で選びます。動かない物は150セヴル、動く物は250セヴルです。オンラインでは相手の画面にも出ます。",
       "水晶・金細工・神殿の石・星空・白磁と金継ぎ・黒鉄と光・ぬいぐるみ・古書の革の8種です。それぞれ7色あり、素材ごとに光り方も変わります。1つ150セヴルです。",
       "対戦とホームの景色を変えられる「青の国　ドゥエン」を、300セヴルで買えます。「色を失った世界」は今までどおり無料です。",
@@ -88,6 +91,7 @@ export const CHANGELOG = [
       "物語に出てくる国の名前に合わせました。景色は変わっていません。",
     ],
     itemsEn: [
+      "Match backgrounds now have a time of day. Every two rounds, morning slowly turns to noon, then evening, then night, so one match lasts about a day. In the Blue Country, the setting sun turns the poor quarter red, and lights come on around the great library at night. In the Colorless World, the shadows and the brightness change. The board and cards stay just as easy to read at any time. If you have chosen to cut only the heavy effects, it stays noon.",
       "Put a crown, a ribbon, wings of light, orbiting moons, a crest circle and more on your piece. Buy them under Charms in the shop and choose one on My Page. Still ones cost 150 Sevl and moving ones 250. Online opponents see them too.",
       "Crystal, Goldwork, Temple Stone, Starry Sky, Mended Porcelain, Black Iron, Plush and Old Book Leather. Each comes in seven colors and catches the light in its own way. 150 Sevl each.",
       "You can buy Duen, the Blue Country, a new view for matches and the home screen, for 300 Sevl. The Colorless World stays free.",

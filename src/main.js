@@ -291,7 +291,7 @@ import {
   getCardBackSetColorVar,
 } from "./card-back-skins.js";
 import { openPlaymatPicker, registerPlaymatHelpers, getSelectedPlaymatPath, setSelectedPlaymatId } from "./playmat.js";
-import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundPath, getSelectedFloorPath, setSelectedBackgroundId } from "./background.js";
+import { openBackgroundPicker, registerBackgroundHelpers, getSelectedBackgroundPath, getSelectedFloorPath, setSelectedBackgroundId, setWorldRound } from "./background.js";
 import { openPetPicker, registerPetHelpers, getSelectedPetIndex, PET_OPTIONS, petSpriteSrc, petPortraitSrc, pushMyPetToProfile } from "./pet-skins.js";
 // 【続き495】対戦開始前の紹介に出す段位バッジ（ランク戦のときだけ）。
 import { buildRankBadgeImage, rankName } from "./rank-badge.js";
@@ -25640,6 +25640,7 @@ function buildTurnRoundCounter() {
 }
 
 function updateTurnRoundCounter() {
+  setWorldRound(getState().roundNumber); // 【続き1235】立体の世界の時間（朝・昼・夕方・夜）
   if (!turnRoundCounterEl) return;
   const { turnNumber, roundNumber } = getState();
   if (!turnNumber) {

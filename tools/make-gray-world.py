@@ -257,10 +257,13 @@ ec = n.new("ShaderNodeCombineColor"); L.new(math2("MULTIPLY", glow, .95), ec.inp
 mix = n.new("ShaderNodeMixShader"); L.new(amt, mix.inputs[0]); L.new(bs.outputs[0], mix.inputs[1]); L.new(em.outputs[0], mix.inputs[2]); L.new(mix.outputs[0], out.inputs[0])
 for o in objs + det: o.data.materials.append(mat)
 # ---- 光: 左奥からの低い日ざし（長い影）＋右手前の弱い照り返し＋曇り空 ----
-w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.46, .5, .58, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .2
+# 時間帯（続き1235）。GTIME=dawn|noon|dusk|night。🔴 色は付けない（夕焼けの赤を出さないのはユーザー判断）。日の向き・影の長さ・明るさだけで分ける
+GT = {"dawn": (5.6, .06, -34, -70, .22), "noon": (8.6, .03, -40, -52, .2), "dusk": (6.4, .05, -20, 64, .15), "night": (1.0, .05, -30, 26, .075)}[os.environ.get("GTIME") or "noon"]
+w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.46, .5, .58, 1); w.node_tree.nodes["Background"].inputs[1].default_value = GT[4]
+em.inputs[1].default_value = {"dawn": 1.5, "noon": 1, "dusk": .8, "night": .32}[os.environ.get("GTIME") or "noon"]  # 霧の明るさ
 def sun_(e, ang, rx, ry):
     q = bpy.data.lights.new("sun", "SUN"); q.energy = e; q.angle = ang; o = bpy.data.objects.new("sun", q); o.rotation_euler = (math.radians(rx), math.radians(ry), 0); S.collection.objects.link(o)
-sun_(8.6, .03, -40, -52); sun_(.4, .6, 38, 40)
+sun_(*GT[:4]); sun_(.4 if GT[0] > 8 else .15, .6, 38, 40)
 # ---- カメラ ----
 cd = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cd); S.collection.objects.link(co); S.camera = co
 co.location = CAM; co.rotation_euler = (math.radians(PITCH), 0, 0); cd.sensor_width = 36; cd.lens = 36 * P / (SW * OVER); cd.shift_y = -(SH / 2 - AX) / (SW * OVER); cd.clip_end = 200
@@ -272,6 +275,7 @@ S.render.threads_mode = "FIXED"; S.render.threads = max(1, (os.cpu_count() or 4)
 S.view_settings.view_transform = "Standard"
 S.render.resolution_x = W; S.render.resolution_y = round(W * SH / SW); S.render.filepath = os.path.join(OUT, "gray-world.png"); S.render.image_settings.file_format = "PNG"
 if SPP: bpy.ops.render.render(write_still=True)
+if os.environ.get("NOBAKE"): sys.exit(0)  # 時間帯の絵だけが要る時（立体はどの時間も同じ物を使う）
 # ---- 頂点の色を焼く。絵の視点から写らない所（対戦開始の一周で見える手前側の地面や台の裏）に使う ----
 # 🔴 形は変えない（平らなまま割るだけ）。上の絵と立体がずれると映写が合わなくなる。
 def split(o, cuts):

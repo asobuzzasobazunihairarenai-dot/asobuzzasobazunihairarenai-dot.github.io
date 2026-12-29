@@ -29,7 +29,8 @@ void main() { vWorld = position; vShade = shade; gl_Position = projectionMatrix 
 // 絵を描いた時の視点から、この点が絵のどこに写っていたかを求める。
 const FRAG = `
 precision highp float;
-uniform sampler2D map; uniform vec3 eye; uniform vec2 pitch; uniform vec4 lens;
+uniform sampler2D map; uniform sampler2D mapNext; uniform vec3 shadeNow; uniform vec3 shadeNext; uniform float turn; // turn＝次の時間への進み（0〜1）
+uniform vec3 eye; uniform vec2 pitch; uniform vec4 lens;
 uniform vec4 wave; uniform vec4 tint; // wave = 中心x, 中心y, 広がり, 強さ / tint = 色, 虹か
 varying vec3 vWorld; varying vec3 vShade;
 void main() {
@@ -39,10 +40,11 @@ void main() {
   vec2 uv = vec2(0.5 + lens.x * v.x / depth, 0.5 + lens.y * up / depth + lens.z);
   // 絵の外（カメラが大きく動いた時だけ見える）は、縁の色を引き延ばさず、焼いておいた頂点の色へ。
   // 🔴 溶け切るのは縁（0.5）の手前。外まで続けると縁の1列が伸びて縞になる（続き1230）。
-  vec3 baked = vShade;
+  vec3 baked = min(vShade * mix(shadeNow, shadeNext, turn), 1.0);
   vec2 over = max(abs(uv - 0.5) - 0.43, 0.0);
   float fade = clamp(1.0 - length(over) * 15.0, 0.0, 1.0);
-  vec3 seen = mix(baked, texture2D(map, clamp(uv, 0.002, 0.998)).rgb, fade);
+  vec2 at = clamp(uv, 0.002, 0.998);
+  vec3 seen = mix(baked, mix(texture2D(map, at).rgb, texture2D(mapNext, at).rgb, turn), fade);
   // 絵の視点から見えなかった面（対戦開始の一周で裏へ回った時の台の裏側など）には、映すものが無い。
   // そのまま映すと絵が縞に伸びるので、面の向きを見て頂点の色にする。
   float facing = dot(normalize(cross(dFdx(vWorld), dFdy(vWorld))), normalize(eye - vWorld));
@@ -64,8 +66,16 @@ void main() {
   gl_FragColor = vec4(stone, 1.0);
 }`;
 
+async function loadPicture(path) {
+  const texture = await new THREE.TextureLoader().loadAsync(path);
+  texture.colorSpace = THREE.NoColorSpace; // 描き方は色を変換しない＝絵のままの色で出す
+  texture.generateMipmaps = false; // 縮小版の控えを作らない（メモリ 1/3 ぶん）
+  texture.minFilter = THREE.LinearFilter;
+  return texture;
+}
+
 async function build(world) {
-  const [res, texture] = await Promise.all([fetch(world.mesh), new THREE.TextureLoader().loadAsync(world.image)]);
+  const [res, texture] = await Promise.all([fetch(world.mesh), loadPicture(world.image)]);
   if (!res.ok) throw new Error("gray-world: 立体を読めない " + res.status);
   const d = await res.json();
   const pos = new Float32Array(d.v.length);
@@ -76,9 +86,6 @@ async function build(world) {
   const shade = d.c3 ? new Uint8Array(d.c3) : Uint8Array.from({ length: d.c.length * 3 }, (_, i) => Math.min(255, d.c[(i / 3) | 0] * [0.985, 0.995, 1.03][i % 3]));
   geometry.setAttribute("shade", new THREE.BufferAttribute(shade, 3, true));
   geometry.setIndex(d.i);
-  texture.colorSpace = THREE.NoColorSpace; // 下の描き方は色を変換しない＝絵のままの色で出す
-  texture.generateMipmaps = false; // 縮小版の控えを作らない（メモリ 1/3 ぶん）
-  texture.minFilter = THREE.LinearFilter;
   const [sw, sh] = d.stage;
   const a = (d.pitch * Math.PI) / 180;
   const material = new THREE.ShaderMaterial({
@@ -87,6 +94,10 @@ async function build(world) {
     side: THREE.DoubleSide,
     uniforms: {
       map: { value: texture },
+      mapNext: { value: texture },
+      shadeNow: { value: new THREE.Vector3(...world.shade) },
+      shadeNext: { value: new THREE.Vector3(...world.shade) },
+      turn: { value: 0 },
       wave: { value: new THREE.Vector4(0, 0, 0, 0) },
       tint: { value: new THREE.Vector4(1, 1, 1, 0) },
       eye: { value: new THREE.Vector3(...d.cam) },
@@ -99,6 +110,7 @@ async function build(world) {
   m.matrixAutoUpdate = false;
   m.frustumCulled = false;
   m.renderOrder = -1000000; // いちばん先に描く
+  m.userData.image = world.image; // いま映している絵
   // 盤の板は深度を書かず描く順だけで重なる。世界の深度が残っていると盤が負けるので消す。
   m.onAfterRender = (r) => { r.clearDepth(); };
   return m;
@@ -137,6 +149,7 @@ export function syncGrayWorld(rootGroup, table, wanted, requestRebuild, requestD
     }
     return;
   }
+  followTime(world);
   // 盤の中心（.playmat-bg は拡大が掛かるが、中心は動かない）。
   let x = mat.offsetWidth / 2;
   let y = mat.offsetHeight / 2;
@@ -148,6 +161,45 @@ export function syncGrayWorld(rootGroup, table, wanted, requestRebuild, requestD
   mesh.matrixWorldNeedsUpdate = true;
   if (mesh.parent !== rootGroup) rootGroup.add(mesh);
   document.body.classList.add("gray-world-on"); // CSS 側の同じ絵を下げる
+}
+
+// 【続き1235】時間が進んだら、次の時間の絵を読んで、いまの絵からゆっくり移す。
+// 絵を2枚持つのは移る間だけ（終われば前の絵を捨てる）。盤を描いてもらうのも、その間の1秒に14回だけ。
+// 移っている途中でさらに進んだ時は、終わってから続ける。絵を読めなければ、いまの時間のまま（対戦は止めない）。
+const TURN_MS = 5000;
+let turning = false;
+async function followTime(world) {
+  if (turning || !mesh || world.image === mesh.userData.image) return;
+  turning = true;
+  const m = mesh;
+  try {
+    const next = await loadPicture(world.image);
+    if (m !== mesh) { next.dispose(); return; } // 読んでいる間に、世界ごと外された
+    const u = m.material.uniforms;
+    u.mapNext.value = next;
+    u.shadeNext.value.set(...world.shade);
+    const start = performance.now();
+    for (let p = 0; world.slow && p < 1 && m === mesh; ) {
+      p = Math.min(1, (performance.now() - start) / TURN_MS);
+      u.turn.value = p * p * (3 - 2 * p);
+      drawBoard?.();
+      await new Promise((r) => setTimeout(r, 70));
+    }
+    if (m !== mesh) return; // 絵は dispose() が捨てている
+    u.map.value.dispose();
+    u.map.value = next;
+    u.shadeNow.value.copy(u.shadeNext.value);
+    u.turn.value = 0;
+    m.userData.image = world.image;
+    drawBoard?.();
+  } catch (err) {
+    m.userData.image = world.image; // 同じ失敗を繰り返さない。次の時間でまた試す
+    console.warn("gray-world: 次の時間の絵を読めない", err?.message || err);
+  } finally {
+    turning = false;
+  }
+  const now = getSelectedWorld();
+  if (m === mesh && now?.mesh === shownMesh) followTime(now);
 }
 
 // 札が着地した時の色の波（card-impact.js の強い版と同時）。detail: { x, y, colors }
@@ -184,6 +236,7 @@ function stepWave(now) {
 function dispose(m) {
   m.geometry.dispose();
   m.material.uniforms.map.value.dispose();
+  m.material.uniforms.mapNext.value.dispose();
   m.material.dispose();
 }
 

@@ -14,7 +14,17 @@ _f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "make-gray-world.p
 exec(open(_f, encoding="utf8").read().split("# ---- はるか下の荒野")[0])
 random.seed(21)
 HOME = os.environ.get("VIEW") == "home"
-AIR = (.036, .056, .092) if HOME else (.055, .085, .135)  # 遠くの空気の色
+# 時間帯（続き1235）。TIME=dawn|noon|dusk|night で同じ街を別の光で描く（何も付けなければ昼）。立体の形はどれも同じ。
+#   日は貴族の街（左）から昇り、小屋の街（右）へ沈む。夜は貴族の側だけ明かりが並び、小屋の側は火がいくつか在るだけ。
+TIME = os.environ.get("TIME") or "noon"
+#        日の強さ, ぼけ, 傾き2つ, 色 / 空の色, 強さ / 遠くの空気 / 光る物 blue win warm fire / 灯り 左, 右 / もやの濃さ
+SKY = {
+    "dawn": ((6.6, .05, -34, -66, (1.0, .60, .50)), ((.56, .50, .84), .50), (.40, .28, .36), (6, .4, 2.0, 7), (.5, .3), 1.9),
+    "noon": ((7.4, .025, -34, -46, (1.0, .96, .90)), ((.40, .54, .80), .62), (.17, .23, .33), (6, .2, 1.6, 8), (.6, .3), .8),
+    "dusk": ((10.0, .05, -16, 63, (1.0, .50, .19)), ((.52, .37, .56), .36), (.27, .135, .10), (10, 1.6, 3.2, 14), (1.1, .6), 1),
+    "night": ((.5, .04, -26, 24, (.5, .68, 1.0)), ((.12, .2, .46), .17), (.012, .022, .05), (14, 5.0, 1.3, 8), (2.0, .3), .8),
+}[TIME]
+AIR = (.036, .056, .092) if HOME else SKY[2]  # 遠くの空気の色
 C, SN, R9 = math.cos, math.sin, math.pi / 2
 G = {}
 def M(k): return G.setdefault(k, Many())
@@ -190,6 +200,18 @@ for i in range(520):  # 床に散った本と、崩れた円蓋の石
         for k in range(random.randrange(1, 5)): B(random.choice(("book1", "book2", "book3", "book4")), x, y, zz + k * .026, zz + k * .026 + .024, .045, .032, U(0, 3))
 SC("wall", LX, LY, [(LR + 1.0, WL), (LR + .7, WL + .3), (LR + .2, WL + .31), (LR + .2, DZ)], 28); SC("roof", LX, LY, [((LR + .05) * C(f * R9 / 6), DZ + DH * SN(f * R9 / 6)) for f in range(6)], 28)
 for i in range(16): t = TAU * i / 16; lamp(LX + C(t) * (LR + .86), LY + SN(t) * (LR + .86), WL + .1, .4)
+# 【続き1235】大書庫を飾る明かり（円蓋の軒と骨・石段のふち）。昼は目立たず、夕方から灯る。乱数は使わない＝ほかの物の並びを変えない
+for i in range(56):
+    t = TAU * i / 56
+    if not gone(t): cone("win", LX + C(t) * (LR + .37), LY + SN(t) * (LR + .37), DZ - .06, .034, .07, 6, .012)
+for i in range(0, 20, 2):
+    t = TAU * i / 20
+    for j in range(1, 20, 2):
+        if not bite(t, (j + .5) / 20, -.2): cone("win", *dp(t, (j + .5) / 20, LR + .1), .03, .06, 6, .01)
+for i in range(44): t = TAU * i / 44; cone("win", LX + C(t) * (LR + .985), LY + SN(t) * (LR + .985), WL + .1, .026, .06, 6, .012)
+if TIME in ("dusk", "night"):
+    for i in range(10): t = TAU * i / 10; glow(LX + C(t) * (LR + 1.25), LY + SN(t) * (LR + 1.25), WL + .6, 5 if TIME == "night" else 2.5, (.3, .54, 1.0), .2)
+    for y in (-6.5, -3.4, -.6, 2.2, 9.5): glow(-7.9, y, WL + .7, 4 if TIME == "night" else 2, (.3, .54, 1.0), .2)
 # ================= 右: 小屋のひしめく街 =================
 def gz(x, y): return -9.3 - .1 * max(0, x - 4) + .75 * MN.noise(Vector((x * .19, y * .19, 4))) + .3 * MN.noise(Vector((x * .5, y * .5, 8)))
 def slab(n, to, k, d=0):
@@ -332,12 +354,12 @@ DEF = dict(floor=((.27, .28, .305), .14, .62, "stone"), wall=((.33, .345, .375),
   mud=((.085, .072, .062), .35, .9, ""), mudw=((.24, .205, .17), .25, .95, "mudbrick"), wood=((.155, .105, .072), .35, .88, "plank"), wood2=((.085, .06, .044), .35, .9, "plank"), tin=((.2, .205, .215), .35, .55, "wave", .2), tin2=((.23, .115, .068), .35, .75, "wave", .15), thatch=((.22, .175, .11), .35, .97, "plank"), cloth=((.34, .31, .27), .35, .95, ""), cloth2=((.055, .075, .13), .3, .95, ""),
   book1=((.03, .085, .23), .4, .7, ""), book2=((.12, .1, .085), .4, .7, ""), book3=((.2, .185, .16), .3, .7, ""), book4=((.05, .05, .075), .4, .7, ""))
 MT = {k: material(k, *v) for k, v in DEF.items()}
-for k, c_, e_ in (("blue", BLUE, 9), ("win", (.3, .54, 1.0), .8), ("warm", (1.0, .47, .15), 4.2), ("fire", (1.0, .36, .07), 22)): MT[k] = material(k, c_, emit=e_)
+for k, c_, e_ in (("blue", BLUE, SKY[3][0]), ("win", (.3, .54, 1.0), SKY[3][1]), ("warm", (1.0, .47, .15), SKY[3][2]), ("fire", (1.0, .36, .07), SKY[3][3])): MT[k] = material(k, c_, emit=e_)
 for k, m in G.items(): m.done(k).data.materials.append(MT[k])
 for o in objs: o.data.materials.append(MT[o["k"]])
 def mist(z, x0, x1, y0, y1, a_, seed):  # 低くただよう煙と霧
     o = mesh("mist", [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], det); m = bpy.data.materials.new("mist"); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; L = nt.links; n.clear(); g = n.new("ShaderNodeNewGeometry"); mp = n.new("ShaderNodeMapping"); mp.inputs["Location"].default_value = (seed, seed, 0); mp.inputs["Scale"].default_value = (.24, .4, 1); L.new(g.outputs["Position"], mp.inputs[0]); t = n.new("ShaderNodeTexNoise"); t.inputs["Scale"].default_value = 1; t.inputs["Detail"].default_value = 7; t.inputs["Distortion"].default_value = .7; L.new(mp.outputs[0], t.inputs["Vector"]); r = n.new("ShaderNodeMapRange"); r.interpolation_type = "SMOOTHSTEP"
-    for i, k in enumerate((.46, .78, 0, a_)): r.inputs[i + 1].default_value = k
+    for i, k in enumerate((.46, .78, 0, min(.8, a_ * SKY[5]))): r.inputs[i + 1].default_value = k
     L.new(t.outputs[0], r.inputs[0]); tr = n.new("ShaderNodeBsdfTransparent"); d = n.new("ShaderNodeBsdfDiffuse"); d.inputs[0].default_value = (.5, .52, .56, 1); ms = n.new("ShaderNodeMixShader"); L.new(r.outputs[0], ms.inputs[0]); L.new(tr.outputs[0], ms.inputs[1]); L.new(d.outputs[0], ms.inputs[2]); ou = n.new("ShaderNodeOutputMaterial"); L.new(ms.outputs[0], ou.inputs[0]); o.data.materials.append(m); o.visible_shadow = False
 mist(-8.3, 4.3, 40, -16, 44, .22, 3); mist(-7.4, 9, 40, 2, 44, .16, 17); mist(-6.0, -40, -4.2, 9, 44, .22, 31)
 if HOME:  # 床の7つの光の輪（真ん中が赤、右手前から 橙・黄・緑・青・桃・紫）
@@ -359,10 +381,10 @@ if HOME:  # 床の7つの光の輪（真ん中が赤、右手前から 橙・黄
         glow(x, y - .1, .62 if i == 0 else .3, 75 if i == 0 else 30, CT[i], .2)
     for k, m in G.items(): m.done(k).data.materials.append(MT[k])
 # ================= 光・カメラ =================
-w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (.3, .42, .66, 1); bg.inputs[1].default_value = .2 if HOME else .42
+w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (*SKY[1][0], 1); bg.inputs[1].default_value = .2 if HOME else SKY[1][1]
 def sun_(e, ang, rx, ry, col): q = bpy.data.lights.new("s", "SUN"); q.energy = e; q.angle = ang; q.color = col; o = bpy.data.objects.new("s", q); o.rotation_euler = (math.radians(rx), math.radians(ry), 0); S.collection.objects.link(o)
-sun_(1.7 if HOME else 5.4, .025, -34, -50, (1.0, .95, .88)); sun_(.3, .6, 38, 40, (.6, .75, 1.0))  # 左奥からの低い日。大壁の影が右の街に落ちる
-for x, y, z, e, col, s in LIGHTS: q = bpy.data.lights.new("p", "POINT"); q.energy = e; q.color = col; q.shadow_soft_size = s; o = bpy.data.objects.new("p", q); o.location = (x, y, z); S.collection.objects.link(o)
+sun_(1.7 if HOME else SKY[0][0], *SKY[0][1:]); sun_(.3 if TIME == "noon" else .12, .6, 38, 40, (.6, .75, 1.0))  # 左奥からの低い日。大壁の影が右の街に落ちる
+for x, y, z, e, col, s in LIGHTS: q = bpy.data.lights.new("p", "POINT"); q.energy = e * SKY[4][x > 0]; q.color = col; q.shadow_soft_size = s; o = bpy.data.objects.new("p", q); o.location = (x, y, z); S.collection.objects.link(o)
 cd = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cd); S.collection.objects.link(co); S.camera = co
 co.location = CAM; co.rotation_euler = (math.radians(PITCH), 0, 0); cd.sensor_width = 36; cd.lens = 36 * P / (SW * OVER); cd.shift_y = -(SH / 2 - AX) / (SW * OVER); cd.clip_end = 200
 if HOME:
@@ -376,7 +398,7 @@ if HOME:
     mu = n.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(mr(sp.outputs[2], 0, .5, 1, .16), mu.inputs[0]); L.new(mr(nz.outputs[0], .34, .7, .55, 1.25), mu.inputs[1]); b2 = n.new("ShaderNodeBackground"); b2.inputs[0].default_value = (*AIR, 1); L.new(mu.outputs[0], b2.inputs[1])
     lp = n.new("ShaderNodeLightPath"); ms = n.new("ShaderNodeMixShader"); L.new(lp.outputs["Is Camera Ray"], ms.inputs[0]); L.new(bg.outputs[0], ms.inputs[1]); L.new(b2.outputs[0], ms.inputs[2]); L.new(ms.outputs[0], n["World Output"].inputs[0])
 S.render.engine = "CYCLES"; S.cycles.samples = SPP; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.cycles.transparent_max_bounces = 8; S.cycles.sample_clamp_indirect = 3; S.cycles.device = "CPU"; S.render.threads_mode = "FIXED"; S.render.threads = max(1, (os.cpu_count() or 4) - 3)
-S.view_settings.view_transform = "Standard"; S.render.resolution_x = W; S.render.resolution_y = round(W * SH / SW); S.render.filepath = os.path.join(OUT, "blue-country-home.png" if HOME else "blue-country.png"); S.render.image_settings.file_format = "PNG"
+S.view_settings.view_transform = "Standard"; S.render.resolution_x = W; S.render.resolution_y = round(W * SH / SW); S.render.filepath = os.path.join(OUT, "blue-country-home.png" if HOME else "blue-country.png" if TIME == "noon" else f"blue-country-{TIME}.png"); S.render.image_settings.file_format = "PNG"
 S.use_nodes = True; t = S.node_tree; t.nodes.clear(); rl = t.nodes.new("CompositorNodeRLayers"); gl = t.nodes.new("CompositorNodeGlare"); gl.glare_type = "BLOOM"; cp = t.nodes.new("CompositorNodeComposite"); t.links.new(rl.outputs[0], gl.inputs[0]); t.links.new(gl.outputs[0], cp.inputs[0])
 for k, q in (("Threshold", 1.0), ("Strength", .55), ("Size", .42)):
     if k in gl.inputs: gl.inputs[k].default_value = q
@@ -396,5 +418,5 @@ bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); o = bpy.
 srgb = lambda x: 12.92 * x if x <= .0031308 else 1.055 * min(x, 1) ** (1 / 2.4) - .055
 c3 = [max(0, min(255, round(255 * srgb(q)))) for k in o.data.color_attributes[0].data for q in k.color[:3]]
 bpy.context.view_layer.update(); o.data.calc_loop_triangles(); V = [round(q * 1000) for v in o.data.vertices for q in o.matrix_world @ v.co]; I = [k for q in o.data.loop_triangles for k in q.vertices]
-json.dump({"unit": 1000, "cam": CAM, "pitch": PITCH, "persp": P, "axisY": AX, "stage": [SW, SH], "over": OVER, "v": V, "i": I, "c3": c3}, open(os.path.join(OUT, "blue-country.json"), "w"), separators=(",", ":"))
+json.dump({"unit": 1000, "cam": CAM, "pitch": PITCH, "persp": P, "axisY": AX, "stage": [SW, SH], "over": OVER, "v": V, "i": I, "c3": c3}, open(os.path.join(OUT, "blue-country.json" if TIME == "noon" else f"blue-country-{TIME}.json"), "w"), separators=(",", ":"))
 print("頂点", len(V) // 3, "三角", len(I) // 3)
