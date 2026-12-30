@@ -481,6 +481,7 @@ const GROUPS = [
       { key: "--sound-volume-card-draw", label: "カードを抜き取る", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       { key: "--sound-volume-arrival-effect", label: "到達効果", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       { key: "--sound-volume-lock", label: "ロック", unit: "%", min: 0, max: 100, step: 5, default: 80 },
+      { key: "--sound-volume-voice", label: "相手の声", unit: "%", min: 0, max: 100, step: 5, default: 100 },
       { key: "--sound-volume-turn-switch", label: "ターン切替", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       { key: "--sound-volume-swap", label: "入れ替え（マスチェンジ）", unit: "%", min: 0, max: 100, step: 5, default: 80 },
       { key: "--sound-volume-jump", label: "ジャンプ（ジャンプ台）", unit: "%", min: 0, max: 100, step: 5, default: 80 },

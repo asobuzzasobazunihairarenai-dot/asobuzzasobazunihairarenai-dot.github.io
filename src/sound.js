@@ -657,6 +657,41 @@ async function startTensionLayer(name, volume) {
   }
 }
 
+// 【続き1246】相手（エイドス）の声。大きさは「効果音の音量」と一緒。使う時に読み、鳴り終われば捨てる。
+// 読むのに手間取ったら（0.8秒）鳴らさない＝文字だけ先に出て、声が遅れて来るのを防ぐ。
+const VOICE_DIR = "assets/sounds/voice/";
+let voiceNow = null;
+export async function playVoice(name) {
+  stopVoice();
+  if (typeof document !== "undefined" && document.hidden) return false;
+  const volume = Math.min(1, masterVolume * getPerSoundVolume("--sound-volume-voice"));
+  const ctx = volume > 0 ? getAudioContext() : null;
+  if (!ctx) return false;
+  const mine = (voiceNow = { src: null });
+  try {
+    const from = performance.now();
+    const buffer = await ctx.decodeAudioData(await (await fetch(`${VOICE_DIR}${name}.mp3`)).arrayBuffer());
+    if (voiceNow !== mine || document.hidden || ctx.state !== "running" || performance.now() - from > 800) return false;
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    mine.src = ctx.createBufferSource();
+    mine.src.buffer = buffer;
+    mine.src.connect(gain).connect(ctx.destination);
+    mine.src.start();
+    return true;
+  } catch {
+    return false; // 声が出なくても、文字は出ている
+  }
+}
+export function stopVoice() {
+  try {
+    voiceNow?.src?.stop();
+  } catch {
+    /* もう鳴り終わっている */
+  }
+  voiceNow = null;
+}
+
 // ⓘ 使っていない: 実測の台が、いま重なっている音とその大きさを読む口（アプリからは呼ばない）。
 export const debugTension = () => ({
   level: tensionLevel,

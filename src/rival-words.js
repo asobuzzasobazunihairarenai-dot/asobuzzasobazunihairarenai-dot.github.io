@@ -14,9 +14,12 @@ import { isContinuousGlowDisabled } from "./motion-prefs.js";
 import { onStandEvent } from "./opponent-stands.js";
 import { getPlayerAvatar } from "./player-identity.js";
 import { getState } from "./state.js";
+import { getLang } from "./i18n.js";
+import { playVoice, stopVoice } from "./sound.js";
 import { t } from "./ui-text.js";
 
 const KEY = "so7-rival-words-off";
+const 声KEY = "so7-rival-voice-off";
 const 間 = 14000;
 const 出ている長さ = 3000;
 const 数 = { turn: 3, hit: 2, attack: 2, near: 1, watch: 1 };
@@ -48,6 +51,32 @@ export function setRivalWordsOn(on) {
   if (!on) 片づける();
 }
 
+// 声（続き1246）。いまはエイドスだけ。1つのセリフに読み方が2つあり、交互に使う（同じ音を続けて鳴らさない）。
+// 🔴 セリフ（ui-text.js の rival.*）を変えたら、assets/sounds/voice/ の声も作り直す。ファイル名も変えること。
+export function isRivalVoiceOn() {
+  try {
+    return localStorage.getItem(声KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+export function setRivalVoiceOn(on) {
+  try {
+    if (on) localStorage.removeItem(声KEY);
+    else localStorage.setItem(声KEY, "1");
+  } catch {
+    /* 覚えられなくても困らない */
+  }
+  if (!on) stopVoice();
+}
+const 読み方 = new Map(); // "turn-1" → 次に使う方
+function 声を出す(kind, n) {
+  const 名 = `${kind}-${n}`;
+  const 次 = 読み方.get(名) ?? (Math.random() < 0.5 ? "a" : "b");
+  読み方.set(名, 次 === "a" ? "b" : "a");
+  void playVoice(`eidos-${getLang() === "en" ? "en" : "ja"}-${名}${次}`);
+}
+
 let 箱 = null; // { el, art, text }
 let 話した時 = -1e9;
 let 手番の数 = 0;
@@ -61,6 +90,7 @@ let 前の合計 = 0;
 
 function 片づける() {
   clearTimeout(時計);
+  stopVoice();
   if (!箱) return;
   stopPortrait(箱.art);
   箱.el.remove();
@@ -102,7 +132,8 @@ export function sayRivalLine(player, kind, 番 = null) {
   箱.el.classList.add("is-on");
   if (kind === "hit" || kind === "near") setTimeout(() => 箱 && reactPortrait(箱.art, kind === "hit" ? "hit" : "glad"), 180);
   clearTimeout(時計);
-  時計 = setTimeout(() => 箱?.el.classList.remove("is-on"), 出ている長さ);
+  時計 = setTimeout(() => 箱?.el.classList.remove("is-on"), 出ている長さ + (kind === "watch" ? 700 : 0)); // いちばん長いセリフは、声が終わるまで
+  if (getEidosStoryStage() && isRivalVoiceOn()) 声を出す(kind, n);
   話した時 = performance.now();
 }
 

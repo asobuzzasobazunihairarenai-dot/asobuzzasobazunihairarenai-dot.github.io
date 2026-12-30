@@ -18065,6 +18065,7 @@ body.theme-light .home-resume-ask-no { border-color: rgba(120, 100, 60, 0.35); }
   --sound-volume-card-draw: 80%;
   --sound-volume-arrival-effect: 80%;
   --sound-volume-lock: 80%;
+  --sound-volume-voice: 100%;
   --sound-volume-turn-switch: 80%;
   --sound-volume-swap: 80%;
   --sound-volume-jump: 80%;
