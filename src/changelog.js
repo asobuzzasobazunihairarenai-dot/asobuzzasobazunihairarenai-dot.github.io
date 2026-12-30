@@ -64,6 +64,7 @@ export const CHANGELOG = [
       "対戦中に、風や街の音がかすかに聞こえます",
       "勝利の場面を、動画で保存できます",
       "勝利の場面で、勝者が顔を上げて動きます",
+      "物語の動画に、英語の語りの版ができました",
     ],
     summaryEn: [
       "The victory scene now follows your background",
@@ -73,8 +74,9 @@ export const CHANGELOG = [
       "Faint wind and city sounds play during a match",
       "Save your victory scene as a video",
       "The winner now comes alive in the victory scene",
+      "The story film now has English narration",
     ],
-    kinds: ["look", "look", "play", "look", "look", "play", "look"],
+    kinds: ["look", "look", "play", "look", "look", "play", "look", "look"],
     items: [
       "背景に「青の国　ドゥエン」を選んでいると、勝利の舞台が大壁の上になります。朝・昼・夕方・夜で空と街の明かりが変わり、大書庫の本のページが舞い上がります。色を失った世界では、今までどおり荒野の祭壇です。",
       "CPU戦に出てくる7つの国の人たちが、左上に現れて短く一言話します。赤の国の剣士、橙の国の狐、黄の国の少年など、それぞれの言葉づかいです。王や旅人の姿も、奥で息をするように動きます。一言は、設定の「CPUとの対戦中に、相手が一言話す」で切れます。",
@@ -83,6 +85,7 @@ export const CHANGELOG = [
       "対戦の曲の後ろで、選んだ背景に合わせた音がかすかに鳴ります。色を失った世界では荒野の風、青の国では街の音です。青の国の音は、昼・夕方・夜と時間に合わせて変わります。大きさは「BGMの音量」と一緒に変わります。",
       "7色をそろえて勝負がついた後の画面に、「勝利の動画を作る」が加わりました。そろえた7枚が集まり、勝者が現れるまでを、約10秒の音つきの動画にします。できた動画は、その場で見て、保存や共有ができます。端末によっては、ボタンが出ないことがあります。",
       "7色をそろえて勝った時、光の中に現れる勝者が動くようになりました。伏せた顔を上げて正面を見すえ、炎がひときわ強くなります。「勝利の動画」の中でも、同じように動きます。写真や絵文字のアバターは、今までどおり動きません。",
+      "アプリの言語を英語にしていると、タイトルの「物語」の動画が英語の語りで流れます。日本語の時は、今までどおり日本語の語りです。",
     ],
     itemsEn: [
       "With Duen, the Blue Country, as your background, victory now takes place on top of the great wall. The sky and the city lights change from dawn to night, and pages from the great library swirl up. The Colorless World keeps its altar in the wasteland.",
@@ -92,6 +95,7 @@ export const CHANGELOG = [
       "Behind the battle music you can now hear faint sounds that match your background: wind over the wasteland, or the city of the Blue Country. The city changes with the time of day, from noon to dusk to night. Its loudness follows the music volume setting.",
       "After a match is won with all seven colors, you will find a new “Make a victory video” button. It turns the scene, from the seven cards gathering to the winner appearing, into a video of about 10 seconds with sound. You can watch it right away, then save or share it. The button may not appear on some devices.",
       "When someone wins with all seven colors, the winner who appears in the light now moves: they raise their head, look straight ahead, and the flames around them surge. They move the same way in your victory video. Photo and emoji avatars stay still as before.",
+      "With the app set to English, the story film on the title screen is now narrated in English. In Japanese it keeps its original narration.",
     ],
     fixes: [
       "氷海王の「あと1色」の姿が、別の王の絵になっていたのを直しました",

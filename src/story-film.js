@@ -7,8 +7,10 @@
 // 🔴 指で触る端末は、触れた瞬間（pointerdown）には音つきの再生を許さない。その時は音なしで始め、
 //   指を離した時に音を出す（続き1201 と同じ罠）。音量は sound.js の1か所（iPhone は動画の音量を変えられない）。
 // ⚠ 動画を作り直したら、ファイル名と、下の時刻も一緒に直す。
+// 【続き1245】英語表示の人には、英語の語りの版（en）。映像・曲・効果音は日本語版と同じで、行の始まりだけ声に合わせてある。
+//   流す前に言語を変えたら動画も替える。流れている途中なら、字幕だけ替わる（声はそのまま）。読めない時は日本語の版へ落ちる。
 import { t } from "./ui-text.js";
-import { onLangChange } from "./i18n.js";
+import { getLang, onLangChange } from "./i18n.js";
 import { attachStoryFilmSound } from "./sound.js";
 
 const 版 = {
@@ -20,6 +22,15 @@ const 版 = {
       [64.5, 68.4, 15], [68.9, 70.7, 16], [70.7, 72.6, 17], [72.7, 76.5, 18], [77.4, 81.7, 19], [82.5, 84.75, 20], [84.85, 88.05, 21],
       [88.15, 92.6, 22], [92.7, 94.8, 23], [95.5, 98.2, 24],
     ],
+    en: {
+      src: "assets/story/story-full-en-v1.mp4",
+      字幕: [
+        [0.9, 4, 1], [4.15, 7.1, 2], [7.8, 10.9, 3], [11.1, 14.7, 4], [15.7, 21.5, 5], [22.8, 27.6, 6], [30.1, 34, 7],
+        [35.9, 39.2, 8], [39.4, 42.7, 9], [43.6, 46.0, 10], [46.1, 49.7, 11], [51.2, 57.3, 12], [58.9, 61.05, 13], [61.15, 64.3, 14],
+        [64.5, 68.4, 15], [68.9, 70.4, 16], [70.4, 72.6, 17], [72.7, 76.5, 18], [77.4, 81.7, 19], [82.4, 85.35, 20], [85.45, 88, 21],
+        [88.1, 92, 22], [92.1, 94.8, 23], [95.5, 98.2, 24],
+      ],
+    },
   },
   short: {
     src: "assets/story/story-short-v1.mp4", 秒: 36,
@@ -45,7 +56,9 @@ export const shouldAutoPlayStory = () => 初めて;
  * @param {{ 種類: "full"|"short", 初回?: boolean, 終わった: (なぜ: "end"|"skip"|"fail"|"full"|"text") => void }} 設定
  */
 export function createStoryFilm(置き場, { 種類, 初回 = false, 終わった }) {
-  const { src, 秒, 字幕 } = 版[種類];
+  const { 秒 } = 版[種類];
+  const 選ぶ = () => (getLang() === "en" && 版[種類].en) || 版[種類];
+  let 声 = 選ぶ();
   const 短い = 種類 === "short";
   const 箱 = document.createElement("div");
   箱.id = "story-film";
@@ -55,7 +68,7 @@ export function createStoryFilm(置き場, { 種類, 初回 = false, 終わっ�
   映像.setAttribute("playsinline", "");
   映像.preload = "auto";
   映像.disablePictureInPicture = true;
-  映像.src = src;
+  映像.src = 声.src;
   const 文 = document.createElement("p");
   文.className = "story-film-line";
   const 釦 = (key, なぜ, name) => {
@@ -85,6 +98,9 @@ export function createStoryFilm(置き場, { 種類, 初回 = false, 終わっ�
     とばす.textContent = t("storyFilm.skip");
     もう1つ.textContent = t(短い ? "storyFilm.full" : "storyFilm.text");
     前の行 = null;
+    if (始めた || 済んだ || 選ぶ() === 声) return;
+    声 = 選ぶ();
+    映像.src = 声.src;
   });
 
   function 済ませる(なぜ, 知らせる = true) {
@@ -113,12 +129,29 @@ export function createStoryFilm(置き場, { 種類, 初回 = false, 終わっ�
   const 回す = () => {
     番号 = requestAnimationFrame(回す);
     const now = 映像.currentTime;
-    const 行 = 字幕.find(([a, b]) => now >= a - 0.3 && now < b) || null;
+    const 行 = 声.字幕.find(([a, b]) => now >= a - 0.3 && now < b) || null;
     if (行 !== 前の行) {
       前の行 = 行;
       文.classList.toggle("is-on", !!行);
       if (行) 文.textContent = 言葉(行[2]);
     }
+  };
+  /** 映像を流す。音つきを断られた端末では、音なしで始める（音は 音を出す が戻す）。 */
+  const 再生 = () => {
+    映像.muted = false;
+    映像.play()?.catch?.((err) => {
+      if (済んだ || err?.name === "AbortError" || 映像.error) return; // 差し替えた時と、読めなかった時（error の側で片づける）
+      映像.muted = true;
+      映像.play()?.catch?.((e2) => { if (e2?.name !== "AbortError" && !映像.error) 済ませる("fail"); });
+    });
+  };
+  const 読めない = () => {
+    if (済んだ) return;
+    if (映った時 || 声 === 版[種類]) { 済ませる("fail"); return; }
+    声 = 版[種類];
+    映像.src = 声.src;
+    進んだ = [0, performance.now()];
+    if (始めた) 再生();
   };
   const 映った = () => {
     if (映った時 || 済んだ) return;
@@ -132,6 +165,7 @@ export function createStoryFilm(置き場, { 種類, 初回 = false, 終わっ�
     if (映像.currentTime !== 進んだ[0]) 進んだ = [映像.currentTime, performance.now()];
     const 止まり = performance.now() - 進んだ[1];
     箱.classList.toggle("is-waiting", 止まり > 700);
+    if (止まり > 700 && 映った時 && 映像.paused && !映像.ended) 映像.play()?.catch?.(() => {}); // 端末の都合で勝手に止められた時（12秒待って閉じるより、続きから）
     if (止まり > (映った時 ? 12000 : 初回 ? 8000 : 短い ? 4000 : 12000) || 映像.currentTime > 秒 + 1) 済ませる(映った時 ? "end" : "fail");
   }, 250);
   const 隠れた = () => {
@@ -149,7 +183,7 @@ export function createStoryFilm(置き場, { 種類, 初回 = false, 終わっ�
 
   映像.addEventListener("playing", 映った);
   映像.addEventListener("ended", () => 済ませる("end"));
-  映像.addEventListener("error", () => 済ませる("fail"));
+  映像.addEventListener("error", 読めない);
   document.addEventListener("visibilitychange", 隠れた);
   for (const n of ["pointerup", "touchend", "click"]) window.addEventListener(n, 音を出す, true);
   // 【続き1225・#1125】ボタンは隠しておき、画面に触れる（マウスを動かす）と3.5秒だけ出す。指なら、もう一度触れると隠れる。
@@ -180,12 +214,7 @@ export function createStoryFilm(置き場, { 種類, 初回 = false, 終わっ�
       箱.classList.add("is-open");
       音 = attachStoryFilmSound(映像);
       番号 = requestAnimationFrame(回す);
-      映像.muted = false;
-      映像.play()?.catch?.(() => {
-        if (済んだ) return;
-        映像.muted = true;
-        映像.play()?.catch?.(() => 済ませる("fail"));
-      });
+      再生();
     },
     済ませる,
     /** 流さないまま手放す。 */
