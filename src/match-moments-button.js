@@ -12,6 +12,19 @@ import { getCardImagePath } from "./cards-data.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
 
 // 【続き1243】「勝利の動画を作る」ボタン。7色そろえて勝った時だけ。録画できない端末では出さない。
+// 🔴【続き1249】カードの絵には名前も効果文も入っていない（文字はアプリが重ねている）。絵だけだと下半分が白紙になる。
+// 文字を組む場所は1つだけなので、1枚ずつ順に作る。
+async function loadCardFaces(ids, loadImage) {
+  const { bakeCardTextIfNeeded } = await import("./card-dissolve.js");
+  await document.fonts?.ready; // 待たないと、黙って別の書体で描かれる
+  const faces = [];
+  for (const id of ids) {
+    const img = await loadImage(getCardImagePath(id));
+    faces.push(await bakeCardTextIfNeeded(img, id).catch(() => img)); // 描けなくても動画は作る
+  }
+  return faces;
+}
+
 export function buildVictoryVideoButton(winner, className) {
   if (typeof VideoEncoder === "undefined" && (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream)) return null;
   const { tokens } = getState();
@@ -23,7 +36,7 @@ export function buildVictoryVideoButton(winner, className) {
   const material = { // 盤が片づく前に、いまの姿で控える
     names: COLORS, colors: COLORS.map((c) => VIVID[c]), own: VIVID[own] || "#fff0cf",
     pieceSrc, gemSrc: gem >= 0 && pieceSrc === `assets/pieces/${own}.webp` ? `assets/home/cube-${gem}.webp` : null,
-    stage: getVictoryStage(), cards: locked.map((k) => getCardImagePath(k.cardId)), avatar: getPlayerAvatar(winner), name: getPlayerName(winner),
+    stage: getVictoryStage(), loadCards: (loadImage) => loadCardFaces(locked.map((k) => k.cardId), loadImage), avatar: getPlayerAvatar(winner), name: getPlayerName(winner),
   };
   const b = document.createElement("button");
   b.type = "button";

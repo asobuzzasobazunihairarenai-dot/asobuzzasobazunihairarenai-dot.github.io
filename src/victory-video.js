@@ -151,7 +151,7 @@ const pickType = () =>
   ["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "video/mp4;codecs=avc1.4D401F,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x));
 
 /**
- * 材料: { names, colors, own, pieceSrc, gemSrc, stage, cards: 7枚の絵の道, avatar, name }（対局が終わった時の姿。match-moments-button.js が控える）
+ * 材料: { names, colors, own, pieceSrc, gemSrc, stage, loadCards: カード7枚の面（文字入り）を作る関数, avatar, name }（対局が終わった時の姿。match-moments-button.js が控える）
  * 返り値: 動画の Blob。途中でやめたら null。
  */
 async function makeVictory(host, m, signal, onProgress) {
@@ -159,7 +159,7 @@ async function makeVictory(host, m, signal, onProgress) {
   const sec = (ms) => (ms - SKIP) / 1000; // 場面の時刻 → 動画の秒
   const faceSrc = isDrawn ? getEnragedVariant(getAvatarVariant(m.avatar, "front")) : m.avatar;
   const [cards, face, mix] = await Promise.all([
-    Promise.all(m.cards.map(loadImage)),
+    m.loadCards(loadImage),
     loadImage(faceSrc),
     renderVideoMix(
       [

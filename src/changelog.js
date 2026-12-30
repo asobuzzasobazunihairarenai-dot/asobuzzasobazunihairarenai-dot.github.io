@@ -111,9 +111,11 @@ export const CHANGELOG = [
     ],
     fixes: [
       "氷海王の「あと1色」の姿が、別の王の絵になっていたのを直しました",
+      "「勝利の動画」のカードに、名前と効果文が出ていませんでした。",
     ],
     fixesEn: [
       "The Ice Sea King showed another ruler's picture when one color away; fixed",
+      "Card names and effects were missing from the victory video.",
     ],
   },
   {

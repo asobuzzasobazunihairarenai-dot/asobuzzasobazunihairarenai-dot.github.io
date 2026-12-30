@@ -174,7 +174,8 @@ const DISSOLVE_TEXT_SIZE = 433; // カード画像の実寸（#223 以来この�
 //   反映されない。報告「フォントとか配置がおかしい」はその食い違いそのもの。
 //   ⇒ 組版の持ち主（card-renderer.js）に canvas へ写す口を1つ置いて、そこを呼ぶだけにした。
 //   ⚠ ここに組版を書き戻さないこと。直すなら CSS（card-layout-config.js / style.css）を直す。
-async function bakeCardTextIfNeeded(img, cardId) {
+// 勝利の動画（victory-video.js・続き1249）も、カードの面はここで作る。
+export async function bakeCardTextIfNeeded(img, cardId) {
   if (!img || !cardId || !hasNoPrintedFace(cardId)) return img;
   const S = DISSOLVE_TEXT_SIZE;
   const c = document.createElement("canvas");
