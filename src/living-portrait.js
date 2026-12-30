@@ -59,11 +59,13 @@ for (const c of ["red", "orange", "yellow", "green", "blue", "pink", "purple", "
   顔だけ(`protagonist-${c}-front-enraged`, 0.7, [382, 298, 105], 1);
 }
 const 名前 = (src) => /([^/]+)\.[a-z]+(\?.*)?$/i.exec(src || "")?.[1] || "";
+// 勝った時に目の光を強める絵。もともと目が光っている絵だけ（ふつうの目に足すと、白目が飛ぶ）
+const 目が光る = /(king|queen|eidos-noir)-front2?-enraged$|^(red|orange|green|purple)-front-enraged$/;
 export function canLive(src) {
   return Object.hasOwn(地図, 名前(src));
 }
 
-const FRAG = `precision highp float;uniform sampler2D T;uniform vec3 turn,look,rim;uniform vec4 face,pal,mood;uniform vec4 e0,e1,p0,p1;uniform vec4 lows;uniform vec4 fit;uniform vec3 opt;uniform float t;varying vec2 v;
+const FRAG = `precision highp float;uniform sampler2D T;uniform vec3 turn,look,rim;uniform vec4 face,pal,mood;uniform vec4 e0,e1,p0,p1;uniform vec4 lows;uniform vec4 fit;uniform vec3 opt;uniform float t,eye,edge;varying vec2 v;
 vec2 F(vec2 p){return (p-fit.xy)*fit.z+vec2(383.75,208.);}
 float ell(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return max(0.,1.-dot(q,q));}
 float bump(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return exp(-dot(q,q)*1.6);}
@@ -98,11 +100,13 @@ void main(){vec2 p=v*768.;vec2 s=p-D(p);s=p-D(s);s=p-D(s);vec2 q=s;
  float w=headW(q),nx=dep(q+vec2(2.5,0.))-dep(q-vec2(2.5,0.));c.rgb*=1.+w*clamp(-nx*turn.x*5.*(.45+.55*fit.w),-.1-.14*fit.w,.1+.14*fit.w);
  c.rgb+=fit.w*c.a*bump(q,vec2(371.,595.),vec2(40.,46.))*vec3(.30,.24,.62)*((.5+.5*sin(t*1.9))*.55+face.w*1.5)*(.35+c.b*1.6);
  c.rgb+=fit.w*c.a*smoothstep(655.,690.,q.x)*c.rgb*vec3(.4,.5,.9)*(.6+.6*sin(t*2.3-q.y*.03));
+ c.rgb+=eye*c.rgb*(bump(q,vec2(340.,208.),vec2(24.,10.))+bump(q,vec2(427.5,208.),vec2(24.,10.)));
  float a0=0.,g=0.;for(int i=0;i<4;i++){float R=3.+float(i)*4.8;a0+=A(s+vec2(R,R*.3))*A(s+vec2(-R,R*.3))*A(s+vec2(0.,-R));
   float G=5.+float(i)*6.;g+=(A(s+vec2(G,0.))+A(s-vec2(G,0.))+A(s+vec2(0.,G))+A(s-vec2(0.,G)))*.25;}
  a0=pow(clamp(1.-a0*.25,0.,1.),1.5);c.rgb+=c.a*a0*rim*(.34+dot(c.rgb,vec3(.8)));
  c.rgb*=mood.x;c+=vec4(rim,.55)*(1.-c.a)*pow(clamp(g*.25,0.,1.),1.7)*mood.z;
- float fd=(1.-smoothstep(560.,745.,p.y))*smoothstep(0.,60.,p.x)*smoothstep(768.,708.,p.x);gl_FragColor=c*fd;}`;
+ float fd=(1.-smoothstep(560.,745.,p.y))*smoothstep(0.,60.,p.x)*smoothstep(768.,708.,p.x);
+ if(edge>0.)fd*=smoothstep(edge,edge+75.,s.x)*smoothstep(768.-edge,693.-edge,s.x)*smoothstep(.05,.3,c.a);gl_FragColor=c*fd;}`;
 const VERT = "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}";
 
 let 描ける = true; // 一度でも失敗したら、この起動の間は今までの絵に戻す
@@ -141,8 +145,47 @@ function 用意(canvas) {
   return { G, U };
 }
 
-// el: 絵の入れ物（中に img が在る）。同じ絵で何度呼んでもよい。phone は細かさを落とす
-export function animatePortrait(el, src, { color = "", phone = false, size = phone ? 320 : 480 } = {}) {
+// 絵を渡す。phone は小さくしてから
+function 絵を渡す(s, img, src) {
+  let 元 = img;
+  if (s.phone) {
+    元 = document.createElement("canvas");
+    元.width = 元.height = 512;
+    元.getContext("2d").drawImage(img, 0, 0, 512, 512);
+  }
+  const { G } = s;
+  const tex = G.createTexture();
+  G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  G.bindTexture(G.TEXTURE_2D, tex);
+  G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, 元);
+  for (const k of [G.TEXTURE_MIN_FILTER, G.TEXTURE_MAG_FILTER]) G.texParameteri(G.TEXTURE_2D, k, G.LINEAR);
+  for (const k of [G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T]) G.texParameteri(G.TEXTURE_2D, k, G.CLAMP_TO_EDGE);
+  if (s.tex) G.deleteTexture(s.tex);
+  s.tex = tex;
+  s.map = 地図[名前(src)];
+  s.目 = 目が光る.test(名前(src)) ? 1 : 0;
+  s.端 = /^(red|orange|yellow|green|blue|pink|purple)-front-enraged$/.test(名前(src)) ? 96 : 0; // 左右がまっすぐ切れている絵。大きく出すと切れ目が見えるので溶かす
+}
+
+// 【続き1244】勝者の姿を、時刻を決めて1枚ずつ描く（勝利の動画用）。動かせない絵なら null
+export function createVictorPortrait(img, src, size) {
+  if (!描ける || !img || !canLive(src)) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  try {
+    const gl = 用意(canvas);
+    if (!gl) return null;
+    const s = { canvas, ...gl, tex: null, 始: 0, 乱: 0, victor: true };
+    絵を渡す(s, img, src);
+    return { canvas, draw: (sec) => 描く(s, sec * 1000), stop: () => s.G.getExtension("WEBGL_lose_context")?.loseContext() };
+  } catch (err) {
+    console.warn("勝者の姿を動かす準備に失敗", err);
+    return null;
+  }
+}
+
+// el: 絵の入れ物（中に img が在る）。victor は勝利の場面（顔を上げて、力がみなぎる）。同じ絵で何度呼んでもよい。phone は細かさを落とす
+export function animatePortrait(el, src, { color = "", phone = false, size = phone ? 320 : 480, victor = false } = {}) {
   if (!描ける || !canLive(src)) return stopPortrait(el);
   let s = 生きている.get(el);
   if (!s) {
@@ -159,7 +202,7 @@ export function animatePortrait(el, src, { color = "", phone = false, size = pho
       描ける = false;
       return;
     }
-    s = { el, canvas, ...gl, src: "", tex: null, map: null, 始: performance.now(), 乱: Math.random() * 60, turn: 0, turnTo: false, hitAt: -1e9, gladAt: -1e9, nextBlink: 0, blinkAt: -1e9, palBlink: 0, palAt: -1e9, glanceAt: -1e9, nextGlance: 0, glanceTo: 1, rim: [0.6, 0.7, 0.9], phone };
+    s = { el, canvas, ...gl, src: "", tex: null, map: null, 始: performance.now(), 乱: Math.random() * 60, turn: 0, turnTo: false, hitAt: -1e9, gladAt: -1e9, nextBlink: 0, blinkAt: -1e9, palBlink: 0, palAt: -1e9, glanceAt: -1e9, nextGlance: 0, glanceTo: 1, rim: [0.6, 0.7, 0.9], phone, victor };
     canvas.addEventListener("webglcontextlost", () => {
       if (生きている.get(el)?.canvas !== canvas) return; // 自分で片づけた時（stopPortrait）も、この合図が来る
       描ける = false;
@@ -180,22 +223,7 @@ export function animatePortrait(el, src, { color = "", phone = false, size = pho
     img.onload = () => {
       if (s.src !== src || 生きている.get(el) !== s) return; // もう別の絵になった
       try {
-        let 元 = img;
-        if (phone) {
-          元 = document.createElement("canvas");
-          元.width = 元.height = 512;
-          元.getContext("2d").drawImage(img, 0, 0, 512, 512);
-        }
-        const { G } = s;
-        const tex = G.createTexture();
-        G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-        G.bindTexture(G.TEXTURE_2D, tex);
-        G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, 元);
-        for (const k of [G.TEXTURE_MIN_FILTER, G.TEXTURE_MAG_FILTER]) G.texParameteri(G.TEXTURE_2D, k, G.LINEAR);
-        for (const k of [G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T]) G.texParameteri(G.TEXTURE_2D, k, G.CLAMP_TO_EDGE);
-        if (s.tex) G.deleteTexture(s.tex);
-        s.tex = tex;
-        s.map = 地図[名前(src)];
+        絵を渡す(s, img, src);
         描く(s, performance.now());
         el.classList.add("is-living"); // 描けてから、元の絵を隠す
       } catch (err) {
@@ -248,6 +276,22 @@ function 描く(s, now, dt = 0) {
   const { U, G, map } = s;
   if (!map) return;
   const t = (now - s.始) / 1000 + s.乱;
+  if (s.victor) {
+    // 伏せた顔を上げて、正面を見据える。その時に炎と目の光がひときわ強くなり、あとは静かに燃え続ける
+    const e = (now - s.始) / 1000;
+    const 起 = 坂(0.3, 1.7, e);
+    const 猛 = 山(e, 0.5, 1.2, 1.8, 3.8);
+    U("turn", Math.sin(t * 0.62) * 0.35 * 起, (1 - 起) * 0.95 - 起 * 0.3 + Math.sin(t * 0.8) * 0.12, (1 - 起) * -0.03 + Math.sin(t * 0.5) * 0.007);
+    U("look", 0, 0, 0);
+    U("face", 0, 起 * map.smile, (Math.sin(t * 1.55 - 1.2) * 0.5 + 0.5) * 0.9 + 猛 * 1.1, 猛);
+    U("pal", 0, Math.sin(t * 1.55 - 0.5) * -3, 0, 0);
+    U("mood", 1 + 猛 * 0.12, map.aura * (1 + 猛 * 0.8), 0, 0);
+    U("rim", 0, 0, 0); // ふちを光らせない。炎のふちが白くなって、切り抜きに見える
+    U("eye", s.目 * (起 * (0.3 + Math.sin(t * 2.1) * 0.2) + 猛 * 0.8));
+    U("edge", s.端);
+    顔を合わせて写す(s, t);
+    return;
+  }
   s.turn += ((s.turnTo ? 1 : 0) - s.turn) * Math.min(1, dt * 3.2);
   const A = s.turn;
   const h = (now - s.hitAt) / 1000;
@@ -282,6 +326,10 @@ function 描く(s, now, dt = 0) {
   const 光 = 0.42 + A * 0.5 + C * 0.4;
   U("mood", 0.86 + A * 0.18, map.aura, 0.32 + A * 0.4, 0);
   U("rim", s.rim[0] * 光, s.rim[1] * 光, s.rim[2] * 光);
+  顔を合わせて写す(s, t);
+}
+
+function 顔を合わせて写す({ U, G, map, canvas }, t) {
   const [e0, e1] = map.eyes || [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
   const [p0, p1] = map.pal || [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
   U("e0", ...e0.slice(0, 4));
@@ -294,7 +342,7 @@ function 描く(s, now, dt = 0) {
   U("fit", f[0], f[1], 87.5 / f[2], map.own ? 1 : 0);
   U("opt", map.own ? 1 : map.hair, ...(map.tilt || [0, 0]));
   U("t", t % 600);
-  G.viewport(0, 0, s.canvas.width, s.canvas.height);
+  G.viewport(0, 0, canvas.width, canvas.height);
   G.clearColor(0, 0, 0, 0);
   G.clear(G.COLOR_BUFFER_BIT);
   G.drawArrays(G.TRIANGLE_STRIP, 0, 4);
@@ -305,11 +353,11 @@ function 回す(now) {
   if (!生きている.size) return;
   raf = requestAnimationFrame(回す);
   const 間 = now - 前のコマ;
-  const phone = 生きている.values().next().value.phone;
+  const phone = [...生きている.values()].some((s) => s.phone);
   if (間 < (phone ? 48 : 32)) return; // 毎秒20コマ（PCは30）
   前のコマ = now;
   for (const s of [...生きている.values()]) {
     if (!s.el.isConnected) stopPortrait(s.el);
-    else if (見えているか(s.el)) 描く(s, now, Math.min(0.1, 間 / 1000));
+    else if (s.victor ? !document.hidden : 見えているか(s.el)) 描く(s, now, Math.min(0.1, 間 / 1000));
   }
 }

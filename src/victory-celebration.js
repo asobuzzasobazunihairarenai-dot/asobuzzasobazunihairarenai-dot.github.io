@@ -71,6 +71,7 @@ import { buildCardBox } from "./card-face-display.js";
 import { getCardImagePath } from "./cards-data.js";
 import { getPlayerName, getPlayerAvatar } from "./player-identity.js";
 import { applyAvatarContent, getAvatarVariant, getEnragedVariant } from "./avatar-render.js";
+import { animatePortrait } from "./living-portrait.js";
 import { t } from "./ui-text.js";
 import { logAction } from "./action-log.js";
 // 【続き643】全画面 canvas（約23MB）を張った瞬間を墜落の控えに残す。葉モジュールなので循環しない。
@@ -574,7 +575,7 @@ export async function playVictoryCelebration(player, opts = {}) {
     playSound("victoryTitle"); // 【2026-10-31】ここは今まで無音だった
     if (film) {
       film.reveal();
-      buildWinnerStage(root, player);
+      buildWinnerStage(root, player, s.mobile);
     } else buildVictoryText(root, player, s);
     requestAnimationFrame(() => root.classList.add("is-victory"));
     await step(ms(BASE.victoryIn));
@@ -1215,7 +1216,7 @@ async function prepareFilm(root, player, s) {
 }
 
 // 光の中に立つ勝者。7色がそろった時の姿（絵が無いアバターは、写真や絵文字を丸く）。
-function buildWinnerStage(root, player) {
+function buildWinnerStage(root, player, mobile) {
   const box = root.querySelector(".vic-text");
   box.innerHTML = "";
   box.classList.add("is-stage");
@@ -1225,7 +1226,10 @@ function buildWinnerStage(root, player) {
   const figure = document.createElement("div");
   const drawn = typeof avatar === "string" && /assets\/avatars\//.test(avatar);
   figure.className = drawn ? "vf-figure" : "vf-figure is-round";
-  applyAvatarContent(figure, drawn ? getEnragedVariant(getAvatarVariant(avatar, "front")) : avatar, { large: true });
+  const src = drawn ? getEnragedVariant(getAvatarVariant(avatar, "front")) : avatar;
+  applyAvatarContent(figure, src, { large: true });
+  // 【続き1244】勝者が顔を上げ、炎や髪がゆれる。動かせない絵・動かせない端末では、今までの絵のまま
+  if (drawn) animatePortrait(figure, src, { victor: true, phone: mobile, size: mobile ? 400 : 640 });
   const words = document.createElement("div");
   words.className = "vf-words";
   const line = (name, text) => { const el = document.createElement("div"); el.className = name; el.textContent = text; words.appendChild(el); return el; };

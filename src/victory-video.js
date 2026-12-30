@@ -8,6 +8,7 @@
 import { createVictoryFilm } from "./victory-film.js";
 import { getEnragedVariant, getAvatarVariant } from "./avatar-render.js";
 import { renderVideoMix } from "./sound.js";
+import { createVictorPortrait } from "./living-portrait.js";
 import { t } from "./ui-text.js";
 import { writeMp4 } from "./mp4-writer.js";
 import { setBoard3dSuspended } from "./board-3d.js";
@@ -156,9 +157,10 @@ const pickType = () =>
 async function makeVictory(host, m, signal, onProgress) {
   const isDrawn = typeof m.avatar === "string" && /assets\/avatars\//.test(m.avatar);
   const sec = (ms) => (ms - SKIP) / 1000; // 場面の時刻 → 動画の秒
+  const faceSrc = isDrawn ? getEnragedVariant(getAvatarVariant(m.avatar, "front")) : m.avatar;
   const [cards, face, mix] = await Promise.all([
     Promise.all(m.cards.map(loadImage)),
-    loadImage(isDrawn ? getEnragedVariant(getAvatarVariant(m.avatar, "front")) : m.avatar),
+    loadImage(faceSrc),
     renderVideoMix(
       [
         { name: "victoryFan", at: 0 },
@@ -173,6 +175,7 @@ async function makeVictory(host, m, signal, onProgress) {
   ]);
   if (signal.aborted) return null;
   const figure = buildFigure(face, m.avatar, isDrawn, face ? null : await loadImage(m.gemSrc || m.pieceSrc));
+  const alive = isDrawn ? createVictorPortrait(face, faceSrc, figure.width) : null;
   const drawWords = buildWords(m.name);
   const byFrame = await canEncode(mix);
   let start = 0; // 動画の頭の時刻
@@ -201,13 +204,15 @@ async function makeVictory(host, m, signal, onProgress) {
     } else {
       const e = (at - T.reveal) / 1000, k = 1.22 - 0.22 * easeOut(e / 1.5), s = figure.width * k;
       const x = W / 2 - s / 2, y = isDrawn ? 14 + (figure.width - s) * 0.6 : H * 0.16 + (figure.width - s) * 0.6;
+      const winner = alive ? alive.canvas : figure;
+      alive?.draw(e);
       g.globalAlpha = clamp01(e / 0.37);
-      g.drawImage(figure, x, y, s, s);
+      g.drawImage(winner, x, y, s, s);
       const lit = 0.9 * (1 - easeOut((e - 0.2) / 1.1));
       if (lit > 0.01) { // 光の中から現れる
         g.globalCompositeOperation = "lighter";
         g.globalAlpha = lit * clamp01(e / 0.37);
-        g.drawImage(figure, x, y, s, s);
+        g.drawImage(winner, x, y, s, s);
         g.globalCompositeOperation = "source-over";
       }
       drawWords(g, e);
@@ -215,7 +220,10 @@ async function makeVictory(host, m, signal, onProgress) {
     onProgress(clamp01((at - SKIP) / (T.end - SKIP)));
   };
   film = await createVictoryFilm({ host, view: { w: W, h: H }, names: m.names, colors: m.colors, own: m.own, pieceSrc: m.pieceSrc, gemSrc: m.gemSrc, stage: m.stage, dpr: 1, over, clock: byFrame ? () => time : null });
-  if (!film || signal.aborted) return null;
+  if (!film || signal.aborted) {
+    alive?.stop();
+    return null;
+  }
   const events = [
     [T.gather, () => film.gather(T.gatherMs)],
     ...T.pulses.map((ms, k) => [ms, () => film.pulse((k + 1) / 3)]),
@@ -228,6 +236,7 @@ async function makeVictory(host, m, signal, onProgress) {
     return await (byFrame ? encodeFrames(film, events, mix.buffer, signal, (ms) => { time = start + ms; }) : recordLive(film, events, mix, signal));
   } finally {
     film.stop();
+    alive?.stop();
   }
 }
 

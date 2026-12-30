@@ -23,7 +23,7 @@ const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").ma
 // 【続き1240】絵を生きているように動かすのは、光り続ける演出を切っていない・動きを控えていない時だけ
 const 生かす = (avatar) => canLive(avatar) && !isDeviceLight() && !isContinuousGlowDisabled() && !reduced();
 // ホームなどの全画面ページや、覆い切る演出の下では描かない
-const 覆い = "#home-screen, #profile-page, #ranking-page, #codex-page, #my-deck-page, #my-deck-list-page, #opening-screen, .match-intro.is-covering, #match-film";
+const 覆い = "#home-screen, #profile-page, #ranking-page, #codex-page, #my-deck-page, #my-deck-list-page, #opening-screen, .match-intro.is-covering, #match-film, #victory-celebration.is-film, #victory-video";
 setLivingVisibility((art) => !document.hidden && art.closest(".opp-stand")?.style.visibility !== "hidden" && !document.querySelector(覆い));
 
 // 立っている人に起きた事（手番・やられた・攻めた・色が増えた）を知らせる先。一言を言わせるのに使う

@@ -35399,6 +35399,7 @@ body .declare-colors-modal-swatch:not(.is-selected) { border-color: rgba(255, 25
 .living-portrait { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .opp-stand-art.is-living { -webkit-mask-image: none; mask-image: none; }
 .opp-stand-art.is-living .avatar-image { visibility: hidden; animation: none !important; filter: none !important; }
+#victory-celebration .vf-figure.is-living img { visibility: hidden; }
 .opp-stand.card-effect-target-avatar .living-portrait { filter: drop-shadow(0 0 3px #facc15) drop-shadow(0 0 18px #facc15); }
 /* 【続き1240】相手の一言（src/rival-words.js）。左上の空いた所に短く。何も受け止めない */
 #rival-words { position: fixed; left: 0; top: 6.4rem; z-index: 40; width: 32rem; height: 27rem; pointer-events: none; opacity: 0; visibility: hidden; transform: translateX(-3.5rem);
