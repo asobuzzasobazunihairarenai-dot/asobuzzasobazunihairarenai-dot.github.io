@@ -661,7 +661,7 @@ async function startTensionLayer(name, volume) {
 // 読むのに手間取ったら（0.8秒）鳴らさない＝文字だけ先に出て、声が遅れて来るのを防ぐ。
 const VOICE_DIR = "assets/sounds/voice/";
 let voiceNow = null;
-export async function playVoice(name) {
+export async function playVoice(name, 待てる = 800) {
   stopVoice();
   if (typeof document !== "undefined" && document.hidden) return false;
   const volume = Math.min(1, masterVolume * getPerSoundVolume("--sound-volume-voice"));
@@ -671,7 +671,7 @@ export async function playVoice(name) {
   try {
     const from = performance.now();
     const buffer = await ctx.decodeAudioData(await (await fetch(`${VOICE_DIR}${name}.mp3`)).arrayBuffer());
-    if (voiceNow !== mine || document.hidden || ctx.state !== "running" || performance.now() - from > 800) return false;
+    if (voiceNow !== mine || document.hidden || ctx.state !== "running" || performance.now() - from > 待てる) return false;
     const gain = ctx.createGain();
     gain.gain.value = volume;
     mine.src = ctx.createBufferSource();

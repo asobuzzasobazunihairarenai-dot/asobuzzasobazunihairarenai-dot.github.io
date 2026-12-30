@@ -1384,17 +1384,20 @@ export function openHomeScreen() {
   // 🔴【続き1074】**規約への同意が先。** まだの人には、押されるまでこの先のお知らせを
   //   出さない（同意の箱の後ろで、お知らせが何枚も積み上がらないようにするため）。
   //   既に同意している人には何も起きず、今までどおりすぐ下へ進む。
+  // 【続き1248・ユーザー要望】初めての人は、同意したらそのまま案内が始まる（間に窓をはさまない）。
+  // α版のお知らせは案内の後。物語へ進んだ人には、次にホームへ戻った時に出る。
+  const 案内役 = import("./home-guide.js"); // 同意を読んでいる間に読んでおく
+  案内役.then((m) => m.prepareHomeGuide()).catch(() => {});
   void ensureLegalConsent().then(() => {
-    maybeShowAlphaNotice();
-    // 【続き1247】初めての人には、ホームの案内（1回だけ）。見終わるまで、次のお知らせは待つ。
-    const 案内 = import("./home-guide.js")
+    const 案内 = 案内役
       .then((m) => m.maybePlayHomeGuide({
         始める: () => {
           closeHomeScreen();
           startEidosStory({ openHome: () => openHomeScreen() });
         },
       }))
-      .catch((err) => console.error("home guide failed", err));
+      .catch((err) => console.error("home guide failed", err))
+      .then(() => { if (overlayEl) maybeShowAlphaNotice(); });
     // 取得は非同期。α版のお知らせと重ならないよう、少し待ってから出す（α版を閉じた頃に届く）。
     setTimeout(() => void 案内.then(() => { if (overlayEl) maybeShowAnnouncement(); }), 1200);
   });

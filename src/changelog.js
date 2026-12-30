@@ -67,6 +67,7 @@ export const CHANGELOG = [
       "物語の動画に、英語の語りの版ができました",
       "エイドスが、声で話すようになりました",
       "初めての人に、ホームの案内が付きました",
+      "物語チュートリアルのエイドスも、声で話します",
     ],
     summaryEn: [
       "The victory scene now follows your background",
@@ -79,8 +80,9 @@ export const CHANGELOG = [
       "The story film now has English narration",
       "Eidos now speaks aloud",
       "New players now get a short tour of the home screen",
+      "Eidos now speaks aloud in the story tutorial too",
     ],
-    kinds: ["look", "look", "play", "look", "look", "play", "look", "look", "look", "play"],
+    kinds: ["look", "look", "play", "look", "look", "play", "look", "look", "look", "play", "look"],
     items: [
       "背景に「青の国　ドゥエン」を選んでいると、勝利の舞台が大壁の上になります。朝・昼・夕方・夜で空と街の明かりが変わり、大書庫の本のページが舞い上がります。色を失った世界では、今までどおり荒野の祭壇です。",
       "CPU戦に出てくる7つの国の人たちが、左上に現れて短く一言話します。赤の国の剣士、橙の国の狐、黄の国の少年など、それぞれの言葉づかいです。王や旅人の姿も、奥で息をするように動きます。一言は、設定の「CPUとの対戦中に、相手が一言話す」で切れます。",
@@ -90,8 +92,9 @@ export const CHANGELOG = [
       "7色をそろえて勝負がついた後の画面に、「勝利の動画を作る」が加わりました。そろえた7枚が集まり、勝者が現れるまでを、約10秒の音つきの動画にします。できた動画は、その場で見て、保存や共有ができます。端末によっては、ボタンが出ないことがあります。",
       "7色をそろえて勝った時、光の中に現れる勝者が動くようになりました。伏せた顔を上げて正面を見すえ、炎がひときわ強くなります。「勝利の動画」の中でも、同じように動きます。写真や絵文字のアバターは、今までどおり動きません。",
       "アプリの言語を英語にしていると、タイトルの「物語」の動画が英語の語りで流れます。日本語の時は、今までどおり日本語の語りです。",
-      "エイドスと対戦している時の一言に、声が付きました。声だけを切りたい時は、設定の「エイドスの一言に、声をつける」のチェックを外してください。文字は今までどおり出ます。",
+      "エイドスと対戦している時の一言に、声が付きました。声だけを切りたい時は、設定の「エイドスのセリフに、声をつける」のチェックを外してください。文字は今までどおり出ます。",
       "初めてホームを開いた時に、七色の光をまとった案内役が現れて、どこに何があるかを短く教えてくれます。触れると次へ進み、いつでもとばせます。すでに遊んでいる方は、設定の「案内表示」にある「ホームの案内をもう一度見る」から見られます。",
+      "物語チュートリアルと、エイドス戦の前後の会話で、エイドスのセリフに声が付きました。日本語と英語があります。触れて次へ進むと、声もそこで止まります。操作を教える説明は、今までどおり文字だけです。声を切りたい時は、設定の「エイドスのセリフに、声をつける」のチェックを外してください。",
     ],
     itemsEn: [
       "With Duen, the Blue Country, as your background, victory now takes place on top of the great wall. The sky and the city lights change from dawn to night, and pages from the great library swirl up. The Colorless World keeps its altar in the wasteland.",
@@ -104,6 +107,7 @@ export const CHANGELOG = [
       "With the app set to English, the story film on the title screen is now narrated in English. In Japanese it keeps its original narration.",
       "When you play against Eidos, the lines he says during the match are now voiced. To mute only the voice, turn off “Play Eidos's voice for his lines” in the settings; the text will still appear.",
       "The first time you open the home screen, a guide wrapped in seven-colored light appears and briefly shows you what is where. Tap to move on, or skip it at any time. If you already play, you can see it from “See the home screen tour again” in the options.",
+      "Eidos's lines in the story tutorial, and in the talks before and after his matches, are now voiced in Japanese and English. Tap to move on and the voice stops there. How-to-play notes are still text only. To turn the voice off, untick “Play Eidos's voice for his lines” in Settings.",
     ],
     fixes: [
       "氷海王の「あと1色」の姿が、別の王の絵になっていたのを直しました",

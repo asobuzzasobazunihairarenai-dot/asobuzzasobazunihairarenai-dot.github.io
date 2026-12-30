@@ -85,6 +85,27 @@ function 姿を用意する(canvas) {
 }
 
 let いま = null; // 出ている案内の片づけ方
+let 支度 = null; // 先に作っておいた玉 { 玉, 描く }
+
+function 玉を作る() {
+  const 玉 = document.createElement("canvas");
+  玉.className = "hg-orb";
+  玉.width = 玉.height = document.body.classList.contains("is-phone-device") ? 260 : 416;
+  const 描く = 姿を用意する(玉);
+  if (!描く) 玉.classList.add("is-plain");
+  return { 玉, 描く };
+}
+
+/** 【続き1248】描く準備は重い（遅い端末で1秒ほど）ので、利用規約を読んでいる間に済ませる。同意したらすぐ案内が始まる。 */
+export async function prepareHomeGuide() {
+  const { needsHomeGuide } = await import("./first-steps.js");
+  if (!needsHomeGuide()) return;
+  setTimeout(() => {
+    if (支度 || いま || !document.getElementById("legal-consent-modal")) return;
+    支度 = 玉を作る();
+    支度.描く?.(0, 0);
+  }, 500);
+}
 
 /** ホームを案内する。「はじめる」が押されたら true、とばした・あとで・ホームが閉じたら false。 */
 export function playHomeGuide() {
@@ -105,8 +126,8 @@ export function playHomeGuide() {
     const 闇 = 作る("canvas", "hg-dark");
     闇.width = 800;
     闇.height = 450;
-    const 玉 = 作る("canvas", "hg-orb");
-    玉.width = 玉.height = document.body.classList.contains("is-phone-device") ? 260 : 416;
+    const { 玉, 描く } = 支度 || 玉を作る();
+    支度 = null;
     const 帯 = 作る("div", "hg-band");
     const 文 = 作る("p", "hg-text");
     文.setAttribute("aria-live", "polite");
@@ -124,8 +145,6 @@ export function playHomeGuide() {
     document.body.classList.add("home-guide-on"); // 下の「次にやること」を引っ込める
 
     const 静か = isDeviceLight() || isContinuousGlowDisabled() || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const 描く = 姿を用意する(玉);
-    if (!描く) 玉.classList.add("is-plain");
     const 筆 = 闇.getContext("2d");
     let 番 = 0;
     let 前の所 = null;
@@ -266,6 +285,6 @@ export async function maybePlayHomeGuide({ 始める }) {
       if (await playHomeGuide()) 始める();
       return;
     }
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => setTimeout(r, 60));
   }
 }

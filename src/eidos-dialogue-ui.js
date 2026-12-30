@@ -21,6 +21,19 @@
 
 import { resolveEidosPortrait, resolveProtagonistPortrait, resolveSeptPortrait } from "./eidos-portraits.js";
 import { t } from "./ui-text.js"; // UI英語化フェーズ13
+import { getLang } from "./i18n.js";
+import { playVoice, stopVoice } from "./sound.js";
+import { isRivalVoiceOn } from "./rival-words.js";
+
+// 【続き1248】エイドスのセリフに声。ステップIDがそのままファイル名（story-1-1 など。日本語と英語）。
+// 🔴 セリフ（ui-text.js の story.*）を変えたら声も作り直し、この名簿と合わせる。名簿に無いセリフは文字だけ。
+const 声あり = new Set(
+  "1-1 1-3 1-5 1-5b 1-6 1-7 1-8 1-10 1-11a 1-11b 1-12 2-1 2-2 2-4 2-5 3-1 3-2 3-4 3-6 4-1 4-2 5-1 5-2 6-1 6-2 6-3 7-1 7-2 7-4 7-5 7-6 7-7 8-2 8-5 8-6".split(" ")
+);
+function 声の名前(step) {
+  const id = String(step?.id ?? "").toLowerCase();
+  return step?.speaker === t("story.name.eidos") && 声あり.has(id) ? `eidos-${getLang() === "en" ? "en" : "ja"}-story-${id}` : null;
+}
 
 const TYPEWRITER_MS_PER_CHAR = 24;
 
@@ -48,6 +61,7 @@ export function runEidosDialogue(steps, options = {}) {
 
     function cleanup() {
       if (typeTimer) clearTimeout(typeTimer);
+      stopVoice();
       window.removeEventListener("keydown", onKey, true);
       els.root.remove();
       document.body.classList.remove("eidos-dialogue-open");
@@ -101,6 +115,7 @@ export function runEidosDialogue(steps, options = {}) {
       els.name.textContent = speakerLabel || "";
       els.name.style.visibility = speakerLabel ? "" : "hidden";
       fullText = step.text || "";
+      話す(step);
       els.choices.innerHTML = "";
       els.choices.style.display = "none";
       els.hint.style.display = "";
@@ -112,6 +127,16 @@ export function runEidosDialogue(steps, options = {}) {
         startTypewriter(step);
       }
       options.onStepShown?.(step);
+    }
+
+    // 声は文字を待たせない（文字は今までの速さ。触れば次へ進み、声もそこで止まる）。次の声は先に取りに行く。
+    function 話す(step) {
+      const 声 = isRivalVoiceOn() && 声の名前(step);
+      if (声) void playVoice(声, 2500);
+      else stopVoice();
+      const 次 = isRivalVoiceOn() && steps.slice(index + 1).map(声の名前).find(Boolean);
+      // 最後まで受け取って、端末の控えに入れておく
+      if (次) fetch(`assets/sounds/voice/${次}.mp3`).then((r) => r.arrayBuffer()).catch(() => {});
     }
 
     function startTypewriter(step) {
