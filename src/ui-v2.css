@@ -4086,3 +4086,31 @@ body.is-phone-device #title-unlock .tu-name { font-size: 4.4rem; }
 @media (prefers-reduced-motion: reduce) { #title-unlock *, #title-unlock { animation-duration: 0.01s !important; animation-delay: 0s !important; } #title-unlock .tu-rays { animation: tu-on 0.01s forwards !important; } }
 body.ui-v2:not(.is-phone-device) #so7-confirm-modal:has(.dp-intro) { width: min(40rem, 92%); }
 :is(#piece-deco-modal, #piece-trail-modal) .pet-picker-sprite:not(#_) { object-fit: contain; }
+
+/* ── ホームの案内（home-guide.js・続き1247）。光らせる所は canvas で暗さをくり抜く ── */
+body.home-guide-on :is(#home-first-step, #home-resume-match) { visibility: hidden; }
+body.home-guide-on :is(#option-area, #self-status-bug-report) { opacity: 0.3; pointer-events: none; } /* 案内の間は、上のアイコンも押せない */
+#home-guide { position: fixed; inset: 0; z-index: 2650; overflow: hidden; cursor: pointer; outline: none; color: #f6efdc; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif; }
+#home-guide.is-leaving { opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+#home-guide .hg-dark { position: absolute; inset: 0; width: 100%; height: 100%; }
+#home-guide .hg-orb { position: absolute; left: -208px; top: -208px; width: 416px; height: 416px; opacity: 0; will-change: transform; }
+#home-guide .hg-orb.is-plain { background: radial-gradient(circle, #05050a 0 18%, rgba(145, 93, 163, 0.55) 24%, rgba(27, 184, 206, 0.3) 32%, transparent 46%); }
+#home-guide .hg-band { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 3rem 2rem 1.6rem; text-align: center;
+  background: linear-gradient(transparent, rgba(5, 6, 10, 0.9) 42%); }
+#home-guide .hg-text { margin: 0; min-height: 3em; display: grid; place-items: center; white-space: pre-line; font-size: 2.1rem; line-height: 1.5; letter-spacing: 0.06em; text-shadow: 0 0 0.6rem #000; }
+#home-guide .hg-text.is-new { animation: hg-text 0.6s ease both; }
+#home-guide .hg-dots { display: flex; justify-content: center; gap: 0.8rem; margin-top: 1rem; }
+#home-guide .hg-dots i { width: 0.6rem; height: 0.6rem; transform: rotate(45deg); background: rgba(240, 207, 144, 0.28); }
+#home-guide .hg-dots i.is-on { background: #f0cf90; }
+#home-guide .hg-buttons { display: none; justify-content: center; gap: 1.2rem; margin-top: 0.8rem; }
+#home-guide.is-last .hg-buttons { display: flex; }
+#home-guide button { border: 1px solid rgba(240, 207, 144, 0.55); border-radius: 0; background: rgba(9, 10, 14, 0.7); color: #f0cf90; font: inherit; font-size: 1.4rem; padding: 0.6em 1.8em; cursor: pointer; }
+#home-guide .hg-go { min-width: 9em; background: linear-gradient(#f8e09c, #d9a93f); border-color: #f0cf90; color: #2a1c05; font-weight: 700; }
+#home-guide .hg-skip { position: absolute; right: 2rem; bottom: 1.4rem; font-size: 1.2rem; }
+#home-guide.is-last .hg-skip { display: none; }
+#home-guide.is-last .hg-band { background: linear-gradient(transparent, rgba(5, 6, 10, 0.95) 2.6rem); }
+body.is-phone-device #home-guide .hg-text { font-size: 2.7rem; line-height: 1.4; }
+body.is-phone-device #home-guide .hg-band { padding-bottom: 1.2rem; }
+body.is-phone-device #home-guide button { font-size: 1.9rem; }
+@keyframes hg-text { from { opacity: 0; transform: translateY(0.5rem); } }
+@media (prefers-reduced-motion: reduce) { #home-guide .hg-text.is-new { animation: none; } }

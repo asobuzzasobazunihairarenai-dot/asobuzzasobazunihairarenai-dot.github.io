@@ -10,7 +10,7 @@ import { playSound } from "./sound.js";
 const 鍵 = (id) => "so7-titles-known:" + id;
 const 待つ = (ms) => new Promise((r) => setTimeout(r, ms));
 const 空いている = () => document.getElementById("home-screen")
-  && !document.querySelector(".so7-modal-backdrop, #bug-thanks-modal, #so7-confirm-modal, .page-world, #title-unlock");
+  && !document.querySelector(".so7-modal-backdrop, #bug-thanks-modal, #so7-confirm-modal, .page-world, #title-unlock, #home-guide");
 let 調べた時刻 = 0;
 
 export async function maybeCelebrateTitles() {

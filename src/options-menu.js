@@ -1617,6 +1617,14 @@ export function initOptionsMenu() {
         buildCollapsibleSection(
           t("opt.sec.group.guides"),
           (content) => {
+            // 【続き1247】ホームを開いている時だけ（案内はホームの上で行う）
+            if (document.getElementById("home-screen")) {
+              content.appendChild(buildMenuItem(t("opt.btn.homeGuide"), async () => {
+                close();
+                const m = await import("./home-guide.js");
+                if (await m.playHomeGuide()) document.querySelector('#home-screen [data-tile="tutorial"]')?.click();
+              }));
+            }
             // ユーザー要望「ロック前・手札使用前の確認モーダルを全デバイスで出す。モーダルの
             // 『今後表示しない』でオフにでき、ここから再度オンに戻せるように」。
             content.appendChild(

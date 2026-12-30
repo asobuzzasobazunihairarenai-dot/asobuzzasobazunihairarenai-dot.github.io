@@ -52,6 +52,15 @@ export function dismissFirstSteps() {
   setFlag("dismissed");
 }
 
+// 【続き1247】ホームの案内（home-guide.js）を出すか。まだ見ていなくて、まだ一度も遊んでいない人だけ。
+export function needsHomeGuide() {
+  const p = read();
+  return !p.homeGuided && !p.dismissed && !p.cpuPlayed && !p.onlinePlayed && !isEidosProgress("tutorial_completed");
+}
+export function noteHomeGuided() {
+  setFlag("homeGuided");
+}
+
 // 今どの段階か。null なら案内を出さない（全部終わった／✕で消した）。
 export function getFirstStep() {
   const p = read();

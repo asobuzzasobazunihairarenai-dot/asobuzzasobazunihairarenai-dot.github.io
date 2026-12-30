@@ -1386,8 +1386,17 @@ export function openHomeScreen() {
   //   既に同意している人には何も起きず、今までどおりすぐ下へ進む。
   void ensureLegalConsent().then(() => {
     maybeShowAlphaNotice();
+    // 【続き1247】初めての人には、ホームの案内（1回だけ）。見終わるまで、次のお知らせは待つ。
+    const 案内 = import("./home-guide.js")
+      .then((m) => m.maybePlayHomeGuide({
+        始める: () => {
+          closeHomeScreen();
+          startEidosStory({ openHome: () => openHomeScreen() });
+        },
+      }))
+      .catch((err) => console.error("home guide failed", err));
     // 取得は非同期。α版のお知らせと重ならないよう、少し待ってから出す（α版を閉じた頃に届く）。
-    setTimeout(() => void maybeShowAnnouncement(), 1200);
+    setTimeout(() => void 案内.then(() => { if (overlayEl) maybeShowAnnouncement(); }), 1200);
   });
 }
 
