@@ -132,7 +132,6 @@ import { maybeShowAlphaNotice } from "./alpha-notice.js";
 import { ensureLegalConsent } from "./legal-consent.js";
 import { buildPwaInstallBanner } from "./pwa-install.js";
 // ユーザー要望2026-09-02: 管理者が投稿した「全員へのお知らせ」を、ホームで一度だけ出す。
-import { maybeShowAnnouncement } from "./announcement.js";
 // ユーザー要望2026-09-02「ホームのランクマッチのところに“通知をオンにしませんか”的なバッジを」。
 import { shouldSuggestRankedNotify, enableRankedNotifyFromPrompt } from "./ranked-notify.js";
 
@@ -1232,26 +1231,9 @@ function buildTile(tile, 絵なし = false) {
 
 export function openHomeScreen() {
   if (overlayEl) return;
-  // 【続き602・2026-10-20】不具合報告をくれた人へのお礼を、ここで一度だけ見に行く。
-  // 対局中には出さない（手が止まる）し、起動直後の案内モーダルとも重ならない。
-  // 動的import（この画面の起動を重くしない）・投げっぱなし（失敗してもホームは開く）。
-  void import("./bug-report-thanks.js").then((m) => m.maybeShowBugReportThanks()).catch(() => {});
+  // 【続き1251】お礼・贈り物・お知らせは、窓を勝手に開かず、上の細い帯で知らせる（下の startHomeMail）。
   void import("./post-game-panel.js").then((m) => m.dropMinimizedPanel()).catch(() => {}); // #1142
   void import("./title-unlock.js").then((m) => m.maybeCelebrateTitles()).catch(() => {}); // #1140
-  // 🔴【続き1121】**フレンドからの贈り物**が届いていたら、ここで開けてもらう
-  //   （ユーザー要望「贈られた側の画面にでるもらった時の表示を豪華な演出にしたい」）。
-  //   ⚠ **届いていなければ窓は1つも作らない**（通信1回だけで済ませる）。
-  //   ⚠ お礼の窓と重ならないよう、**先に贈り物を全部見せてから**ではなく、
-  //     どちらも「開いていたら出さない」作りなので、取ってくるのが遅い方が後に出る。
-  //   ⚠ 投げっぱなし（失敗してもホームは開く＝続き423 の家族）。
-  void import("./online.js")
-    .then((m) => m.fetchMyGifts())
-    .then(async (gifts) => {
-      if (!gifts || !gifts.length) return;
-      const r = await import("./gift-reveal.js");
-      await r.maybeShowGiftReveal(gifts);
-    })
-    .catch((err) => console.error("gift reveal failed", err));
   // 【#444】届いているフレンド申請の数を、画面上部のマイページアイコンに出し直す
   // （ユーザー要望「フレンドの申請が来ていることが画面上部のどこかでわかるといいかも！」）。
   // 動的import・投げっぱなし（失敗してもホームは開く）。常時の見張りは置かない
@@ -1398,8 +1380,9 @@ export function openHomeScreen() {
       }))
       .catch((err) => console.error("home guide failed", err))
       .then(() => { if (overlayEl) maybeShowAlphaNotice(); });
-    // 取得は非同期。α版のお知らせと重ならないよう、少し待ってから出す（α版を閉じた頃に届く）。
-    setTimeout(() => void 案内.then(() => { if (overlayEl) maybeShowAnnouncement(); }), 1200);
+    void 案内
+      .then(() => import("./home-mail-bar.js").then((m) => { if (overlayEl) m.startHomeMail(overlayEl); }))
+      .catch((err) => console.error("home mail failed", err));
   });
 }
 

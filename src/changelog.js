@@ -56,11 +56,26 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2026-12-31",
+    summary: [
+      "贈り物やお礼は、ホームの上の帯でお知らせします",
+    ],
+    summaryEn: [
+      "Gifts and thank-yous now arrive in a small bar on the home screen",
+    ],
+    kinds: ["play"],
+    items: [
+      "フレンドからの贈り物、不具合報告へのお礼、運営からのお知らせが届くと、ホームの上に細い帯が出ます。「見る」を押すと開きます。✕で閉じた物は、次にホームを開いた時にまた出るので、あとからゆっくり見られます。",
+    ],
+    itemsEn: [
+      "When a gift from a friend, a thank-you for your report or a message from the team arrives, a small bar appears at the top of the home screen. Press “Open” to see it. If you close the bar, it comes back the next time you open the home screen, so nothing is missed.",
+    ],
     fixes: [
       "カウンターロックの「手札を1枚ロックしますか？」が、窓の外を押しただけで消えていたのを直しました",
+      "報告へのお礼の文に、記号が混ざって見えることがあったのを直しました",
     ],
     fixesEn: [
       "Counter Lock's “lock a card?” question no longer vanishes when you press outside it",
+      "Stray symbols no longer appear in thank-you messages for your reports",
     ],
   },
   {

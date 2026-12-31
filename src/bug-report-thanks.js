@@ -6,9 +6,7 @@
 // 「すべて対処済みにする」という一括ボタンがあるので、対処済みを条件にすると**そのボタン
 // 1回で全員に「直りました」という嘘が一斉に飛ぶ**（supabase_setup_so7.sql の設計の勘所②）。
 //
-// 【出す場所】ホーム画面を開いた時（home-screen.js から呼ぶ）。対局中には出さない——
-// 盤面の最中に割り込むと手が止まるし、起動直後は案内モーダル・サウンド設定と重なる
-// （同時に2枚出ると下のモーダルに触れない＝続き574 の教訓）。
+// 【出す場所】ホームの上の帯で知らせ、「見る」を押した時に開く（続き1251）。対局中には出さない。
 //
 // 【見たことの記録はDBに持つ】端末の localStorage ではなくサーバーに記録する。別の端末で
 // 開いた時に二重に出ないため（iOS はホーム画面アプリと Safari で保管場所が別、という
@@ -20,20 +18,15 @@ import { fetchMyFixedBugReports, ackBugReports, getCachedUser } from "./online.j
 //   ⚠ **額はこちらで持たない**——サーバーが返した数をそのまま使う（続き924 の決まり）。
 import { flyCurrencyToBalance, refreshCurrencyDisplay } from "./currency-display.js";
 import { t } from "./ui-text.js";
+import { renderNoticeText } from "./notice-markup.js";
 import { getLang } from "./i18n.js";
 import { getBugReportFixNote } from "./handled-bug-reports.js";
 
-let checkedThisSession = false;
-
-// ホーム画面を開くたびに呼ばれるが、実際に問い合わせるのは1セッションに1回だけ。
-// 対局中に管理者が書いた分は次回の起動で見てもらう（そのために何度も聞きに行かない）。
-export async function maybeShowBugReportThanks() {
-  if (checkedThisSession) return;
-  checkedThisSession = true;
+// まだ見ていないお礼を返す（無ければ空）。出すのは home-mail-bar.js（ホームの上の帯）。
+export async function loadBugReportThanks() {
   try {
-    if (!getCachedUser()) return; // 未ログインには出しようがない
+    if (!getCachedUser()) return []; // 未ログインには出しようがない
     const rows = await fetchMyFixedBugReports();
-    if (!rows.length) return;
     // 【続き603】**何を見せるかはこちらで決める。** DBに書かれた文（管理画面の「📨 お礼を書く」）が
     // あればそれを優先し、無ければコード側（handled-bug-reports.js）の文を使う。
     // 🔴 **どちらにも無い報告は見せない**——ここが「すべて対処済みにする」ボタンで嘘の通知が
@@ -41,20 +34,23 @@ export async function maybeShowBugReportThanks() {
     const lang = getLang();
     const shown = [];
     for (const row of rows) {
-      const fromDb = (row.fixed_note || "").trim();
-      const note = fromDb || getBugReportFixNote(row.id, lang);
-      if (!note) continue;
-      shown.push({ ...row, note });
+      const note = (row.fixed_note || "").trim() || getBugReportFixNote(row.id, lang);
+      if (note) shown.push({ ...row, note });
     }
-    if (!shown.length) return;
-    showThanksModal(shown);
+    return shown;
   } catch (err) {
-    // ここで失敗しても、ホーム画面の表示を止めたりはしない。
-    console.warn("bug-report-thanks: 表示できませんでした", err?.message || err);
+    console.warn("bug-report-thanks: 取れませんでした", err?.message || err);
+    return [];
   }
 }
 
-function showThanksModal(rows) {
+// ⓘ 使っていない: 続き1251 から帯で知らせる。古い版を控えている端末のために残す
+export async function maybeShowBugReportThanks() {
+  const rows = await loadBugReportThanks();
+  if (rows.length) showThanksModal(rows);
+}
+
+export function showThanksModal(rows) {
   if (document.getElementById("bug-thanks-modal")) return;
   const backdrop = document.createElement("div");
   backdrop.className = "so7-modal-backdrop";
@@ -100,7 +96,7 @@ function showThanksModal(rows) {
     item.appendChild(quote);
     const fixed = document.createElement("div");
     fixed.className = "bug-thanks-fixed";
-    fixed.textContent = row.note || row.fixed_note || "";
+    renderNoticeText(fixed, row.note || row.fixed_note || ""); // 文の中の ** を、記号のまま出さない
     item.appendChild(fixed);
     list.appendChild(item);
   }

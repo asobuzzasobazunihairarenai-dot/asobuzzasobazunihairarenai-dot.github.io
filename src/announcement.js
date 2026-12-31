@@ -26,18 +26,26 @@ function markSeen(id) {
   }
 }
 
-// ホーム画面を開いた時に呼ぶ。未読のお知らせがあれば出す。取得に失敗したら何もしない
-// （未ログイン・SQL未実行・通信エラー。アプリの動作は妨げない）。
-export async function maybeShowAnnouncement() {
-  let a = null;
+// まだ読んでいないお知らせを返す（無ければ null）。取得に失敗しても null（アプリの動作は妨げない）。
+export async function loadUnseenAnnouncement() {
   try {
-    a = await fetchLatestAnnouncement();
+    const a = await fetchLatestAnnouncement();
+    return a && a.id && a.id > seenId() ? a : null;
   } catch (err) {
-    return;
+    return null;
   }
-  if (!a || !a.id || a.id <= seenId()) return;
+}
+
+// ホームの上の帯（home-mail-bar.js）で「見る」を押した時。開いた時に初めて「読んだ」とする。
+export function openAnnouncement(a) {
   markSeen(a.id);
   showAnnouncementModal(a);
+}
+
+// ⓘ 使っていない: 続き1251 から帯で知らせる。古い版を控えている端末のために残す
+export async function maybeShowAnnouncement() {
+  const a = await loadUnseenAnnouncement();
+  if (a) openAnnouncement(a);
 }
 
 export function showAnnouncementModal(a) {

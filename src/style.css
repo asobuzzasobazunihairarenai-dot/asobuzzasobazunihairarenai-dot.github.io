@@ -2970,6 +2970,52 @@ body.theme-light #changelog-back {
   padding: 0.5rem 0;
 }
 
+/* 届いた物の帯（home-mail-bar.js）。ホーム画面の中に置く。
+   🔴 右上のアイコンの列より下に。スマホでは列が真ん中まで伸びていて、重なると「見る」が押せない。 */
+#home-mail-bar {
+  position: absolute;
+  top: 3rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.35rem 0.6rem 0.35rem 1.1rem;
+  background: rgba(14, 12, 10, 0.965);
+  border: 1px solid rgba(214, 176, 96, 0.55);
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.6), 0 0 1.4rem rgba(240, 190, 90, 0.16);
+  color: #ece4d2;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  z-index: 40;
+  animation: home-mail-bar-in 0.45s ease-out both;
+}
+@keyframes home-mail-bar-in { from { opacity: 0; transform: translate(-50%, -0.8rem); } }
+#home-mail-bar .home-mail-bar-open {
+  padding: 0.25rem 1.1rem;
+  background: linear-gradient(180deg, #f8e09c, #d9a93f);
+  border: 1px solid #ffe9b0;
+  color: #2a1c05;
+  font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+#home-mail-bar .home-mail-bar-close {
+  padding: 0.1rem 0.5rem;
+  background: none;
+  border: 0;
+  color: #f0cf90;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+body.is-phone-device #home-mail-bar { font-size: 1.7rem; top: 4.4rem; padding: 0.2rem 0.4rem 0.2rem 1.2rem; }
+body.is-phone-device #home-mail-bar .home-mail-bar-open { font-size: 1.7rem; padding: 0.5rem 1.6rem; }
+body.is-phone-device #home-mail-bar .home-mail-bar-close { font-size: 2.2rem; padding: 0.4rem 0.9rem; }
+body:has(#update-available-banner) #home-mail-bar { display: none; }
+
 /* デプロイ検知＆更新案内バナー（update-checker.js）。画面上部中央に固定。閉じられる。 */
 #update-available-banner {
   position: fixed;
