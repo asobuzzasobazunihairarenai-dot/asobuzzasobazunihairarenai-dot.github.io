@@ -55,6 +55,15 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2026-12-31",
+    fixes: [
+      "カウンターロックの「手札を1枚ロックしますか？」が、窓の外を押しただけで消えていたのを直しました",
+    ],
+    fixesEn: [
+      "Counter Lock's “lock a card?” question no longer vanishes when you press outside it",
+    ],
+  },
+  {
     date: "2026-12-30",
     summary: [
       "勝利の演出が、選んだ背景で変わります",

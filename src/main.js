@@ -7497,10 +7497,12 @@ document.addEventListener(
       if (confirmBtn && activeEffectPicker?.type === "option" && typeof activeEffectPicker.resolve === "function") {
         e.preventDefault();
         e.stopPropagation();
+        // 出た直後の押下は、前の窓への押下の続きなので答えにしない（#1144）。
+        if (activeEffectPicker.guard?.()) return;
         const isYes = confirmBtn.classList.contains("contact-approval-approve");
         const picker = activeEffectPicker;
         activeEffectPicker = null;
-        picker.resolve(isYes ? { id: "yes" } : { id: "no" });
+        picker.resolve(isYes ? { id: "yes" } : { id: "no" }, "button");
         return;
       }
     }
@@ -13981,19 +13983,28 @@ function confirmGenericYesNo(title, { yesLabel = t("game.confirm.yesPlain"), noL
   return new Promise((resolve) => {
     let done = false;
     let blockerCheckTimer = null;
-    const finish = (result) => {
+    const 出た時刻 = performance.now();
+    const finish = (result, via = "auto") => {
       // 二重発火（下のpointerdown＋click、またはdocument captureとの重複）を無害化する。
       if (done) return;
       done = true;
+      // だれが答えたか（人のボタン／自動）と、出てから何ミリ秒かを残す（#1144 で要った）。
+      logAction("diag-confirm-answer", { yes: !!result, via, ms: Math.round(performance.now() - 出た時刻) });
       activeEffectPicker = null;
       if (blockerCheckTimer) clearInterval(blockerCheckTimer);
       backdrop.remove();
       modal.remove();
       resolve(result);
     };
-    const backdrop = createBackdrop(() => finish(false), { dim: true, zIndex: 10610 });
+    // 🔴【#1144・続き1250】**窓の外側を押しても「いいえ」と答えたことにしない。**
+    //   直前のお知らせを閉じるために続けて押した2回目が外側に当たり、カウンターロックの
+    //   「手札を1枚ロックしますか？」が0.5秒で「しない」になっていた（一度逃すと取り返しがつかない）。
+    //   どの呼び出し元にも「いいえ」のボタンがあるので、答えはボタンだけで受ける。
+    const backdrop = createBackdrop(() => {}, { dim: true, zIndex: 10610 });
     const modal = document.createElement("div");
     modal.id = "generic-confirm-modal";
+    // 同じ理由で、出た直後（0.35秒）に来た押下は、前の窓への押下の続きとみなして答えにしない。
+    const 早すぎる = () => performance.now() - 出た時刻 < 350;
 
     const titleEl = document.createElement("div");
     titleEl.className = "contact-approval-title";
@@ -14021,14 +14032,15 @@ function confirmGenericYesNo(title, { yesLabel = t("game.confirm.yesPlain"), noL
       // 直後の合成 click や document capture との二重処理を避けるため、既定動作を止める。
       if (ev.cancelable) ev.preventDefault();
       ev.stopPropagation();
-      finish(result);
+      if (早すぎる()) return;
+      finish(result, "button");
     };
     yesBtn.addEventListener("pointerdown", answer(true));
     noBtn.addEventListener("pointerdown", answer(false));
     yesBtn.addEventListener("touchstart", answer(true), { passive: false });
     noBtn.addEventListener("touchstart", answer(false), { passive: false });
-    yesBtn.addEventListener("click", () => finish(true));
-    noBtn.addEventListener("click", () => finish(false));
+    yesBtn.addEventListener("click", () => { if (!早すぎる()) finish(true, "button"); });
+    noBtn.addEventListener("click", () => { if (!早すぎる()) finish(false, "button"); });
     buttons.appendChild(yesBtn);
     buttons.appendChild(noBtn);
     modal.appendChild(buttons);
@@ -14130,7 +14142,8 @@ function confirmGenericYesNo(title, { yesLabel = t("game.confirm.yesPlain"), noL
         { id: "yes", label: yesLabel, usable: true },
         { id: "no", label: noLabel, usable: true },
       ],
-      resolve: (option) => finish(option?.id === "yes"),
+      guard: 早すぎる,
+      resolve: (option, via) => finish(option?.id === "yes", via),
     };
   });
 }

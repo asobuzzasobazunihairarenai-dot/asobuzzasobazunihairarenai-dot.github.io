@@ -1850,6 +1850,10 @@ export const HANDLED_BUG_REPORT_IDS = new Set([
 // ユーザーが管理画面の「📨 お礼を書く」で DB に書いた文がある場合は、**そちらが優先**される
 // （言い回しを変えたくなった時に、コードを触らずに上書きできるように）。
 export const BUG_REPORT_FIX_NOTES = {
+  1144: {
+    ja: "ありがとうございます、おっしゃるとおりでした。カウンターロックで接触を止めた後の「手札を1枚ロックしますか？」は、**窓の外側を押しただけでも「しない」と答えたことになって**いました。直前のお知らせを閉じるために続けて押すと、窓が見える間もなく消えて、ロックの機会を逃していました。これからは「ロックする」か「しない」のボタンを押すまで消えません。",
+    en: "Thank you - you were right. After Counter Lock stopped the contact, pressing anywhere outside the \"Lock 1 card from your hand?\" window counted as \"No\". A second press meant to close the previous notice could dismiss it almost before you saw it, and the chance to lock was lost. The window now stays until you press one of its two buttons.",
+  },
   // ── 2026-12-28（続き1220）──────────────────────────────────────
   1115: {
     ja: "うれしい感想を送ってくださって、ありがとうございます！これからも、もっと楽しく遊べるように良くしていきます。気になることがあれば、いつでも教えてください。",
