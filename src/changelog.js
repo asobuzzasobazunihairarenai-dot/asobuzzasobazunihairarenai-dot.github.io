@@ -55,6 +55,25 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2027-01-01",
+    items: [],
+    itemsEn: [],
+    fixes: [
+      "初めての人にホームを案内する場面が、自動で始まっていなかったのを直しました",
+      "新しい称号を手に入れた時の見せ場が、出ていなかったのを直しました",
+    ],
+    fixesEn: [
+      "The home screen tour for new players now starts by itself, as intended",
+      "The scene for earning a new title now appears",
+    ],
+    devItems: [
+      "閉じた窓の下敷き（display:none）が残っているだけで「窓が開いている」と数えていた。見えているかまで見る isShownOnScreen に揃え、同じ書き方を見つける検査（check-window-open）を足した。",
+    ],
+    devItemsEn: [
+      "Hidden leftovers of closed windows were counted as open windows. All checks now use isShownOnScreen, and a new static check (check-window-open) catches the old pattern.",
+    ],
+  },
+  {
     date: "2026-12-31",
     summary: [
       "贈り物やお礼は、ホームの上の帯でお知らせします",

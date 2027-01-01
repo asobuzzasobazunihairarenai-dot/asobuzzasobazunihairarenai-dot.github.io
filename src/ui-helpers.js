@@ -17,6 +17,18 @@ export function createModalCloseX(onClose) {
   return btn;
 }
 
+/**
+ * 【続き1252】この選び方に当てはまる物が、いま本当に画面に出ているか。
+ * 🔴 「窓が開いているか」を document.querySelector(".so7-modal-backdrop") で聞かない。
+ *   閉じた窓の下敷きは、display:none のまま何枚も残っている（ホームの案内と称号の見せ場が、これで一度も出なかった）。
+ */
+export function isShownOnScreen(selector) {
+  for (const el of document.querySelectorAll(selector)) {
+    if (el.getClientRects().length && getComputedStyle(el).visibility !== "hidden") return true;
+  }
+  return false;
+}
+
 // パネルの外側をクリックした時にも閉じられるようにする、全画面の透明なクリック受け皿。
 // dim:trueにすると背景を薄暗くする（一覧・情報モーダル向け）。省略時は透明のまま
 // （常駐ツールパネル向け。盤面を見ながら調整したいので背景を暗くしたくないケース）。

@@ -131,6 +131,8 @@ jobs:
         run: node tools/check-no-emoji.mjs
       - name: 窓の四隅の飾りが、流れる窓で外れない当て方になっているか
         run: node tools/check-dress-corners.mjs
+      - name: 窓が開いているかを、残った下敷きで取り違えていないか
+        run: node tools/check-window-open.mjs
       - name: 演出の合言葉の綴りが合っているか
         run: node tools/check-cinematic-allows.mjs
       - name: ヘルプの窓が全画面ページの後ろに埋まらないか

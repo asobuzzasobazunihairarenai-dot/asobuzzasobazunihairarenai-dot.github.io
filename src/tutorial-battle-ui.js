@@ -18,6 +18,7 @@ import { buildCardFace } from "./card-renderer.js";
 import { resolveEidosPortrait } from "./eidos-portraits.js";
 import { playSound } from "./sound.js";
 import { t } from "./ui-text.js";
+import { isShownOnScreen } from "./ui-helpers.js";
 
 let stageClientToLocalFn = null;
 let stageDeltaFn = null;
@@ -242,7 +243,7 @@ function 進む() {
 }
 function onKey(e) {
   if ((e.key !== "Enter" && e.key !== " ") || !onNextFn || e.repeat) return;
-  if (document.querySelector(".so7-modal-backdrop")) return; // 確認の窓が開いている間は、そちらのキー
+  if (isShownOnScreen(".so7-modal-backdrop")) return; // 確認の窓が開いている間は、そちらのキー
   e.preventDefault();
   e.stopPropagation();
   進む();

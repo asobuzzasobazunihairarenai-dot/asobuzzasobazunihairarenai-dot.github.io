@@ -8,6 +8,7 @@
 import { isDeviceLight } from "./device-light.js";
 import { isContinuousGlowDisabled } from "./motion-prefs.js";
 import { t } from "./ui-text.js";
+import { isShownOnScreen } from "./ui-helpers.js";
 
 // 光らせる所（タイルの data-tile）と、案内役のいる所。[x, y] は 1600x900 の台の上。
 const 場面 = [
@@ -280,7 +281,7 @@ export async function maybePlayHomeGuide({ 始める }) {
   const ふさがり = "#opening-screen, #story-film, .so7-modal-backdrop, #legal-consent-modal, #bug-thanks-modal, #title-unlock, #home-match-choice";
   while (needsHomeGuide()) {
     if (!home?.isConnected) return;
-    if (!document.hidden && !document.querySelector(ふさがり)) {
+    if (!document.hidden && !isShownOnScreen(ふさがり)) {
       noteHomeGuided();
       if (await playHomeGuide()) 始める();
       return;
