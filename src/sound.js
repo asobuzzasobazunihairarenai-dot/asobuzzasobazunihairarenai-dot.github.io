@@ -677,12 +677,15 @@ export async function playVoice(name, 待てる = 800) {
     mine.src = ctx.createBufferSource();
     mine.src.buffer = buffer;
     mine.src.connect(gain).connect(ctx.destination);
+    mine.src.onended = () => (mine.src = null);
     mine.src.start();
     return true;
   } catch {
     return false; // 声が出なくても、文字は出ている
   }
 }
+/** いま声が鳴っているか（案内役が、話している間だけ光る）。 */
+export const isVoicePlaying = () => !!voiceNow?.src;
 export function stopVoice() {
   try {
     voiceNow?.src?.stop();

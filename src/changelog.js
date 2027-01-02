@@ -55,6 +55,20 @@ import { renderNoticeText } from "./notice-markup.js";
 
 export const CHANGELOG = [
   {
+    date: "2027-01-02",
+    summary: ["ホームの案内役が、声で話します"],
+    summaryEn: ["The home screen guide now speaks"],
+    kinds: ["look"],
+    items: [
+      "初めての人にホームを案内する場面で、案内役が声で話すようになりました。日本語と英語があります。触れて次へ進むと、声もそこで止まります。セリフも、やわらかい口調に直しました。前に遊んだ人も、設定の「案内表示」からもう一度見られます。声だけを切りたい時は、設定の「エイドスと案内役のセリフに、声をつける」のチェックを外してください。",
+    ],
+    itemsEn: [
+      "The guide who shows new players around the home screen now speaks, in Japanese and English. Tap to move on and the voice stops there. You can watch the tour again from the guide settings in Options. To turn off only the voices, uncheck “Play voices for Eidos and the home guide” in Options.",
+    ],
+    devItems: [],
+    devItemsEn: [],
+  },
+  {
     date: "2027-01-01",
     items: [],
     itemsEn: [],

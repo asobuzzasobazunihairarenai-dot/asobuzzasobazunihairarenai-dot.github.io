@@ -4,9 +4,13 @@
 // 🔴 案内役は名乗らない（ユーザー判断）。
 // 🔴 出すのは1回だけ・まだ一度も遊んでいない人だけ（first-steps.js の needsHomeGuide）。設定からいつでも見直せる。
 // 🔴 待たせない: 触ればすぐ次へ。いつでも「とばす」。最後の「はじめる」は、そのまま物語チュートリアルに入る。
+// 🔴 セリフ（ui-text.js の homeGuide.1〜5）を変えたら、声（assets/sounds/voice/guide-<ja|en>-<番号>.mp3）も作り直す。
 // 光らせる所はキューブや左の列の実際の位置を測って決める（並びを変えても追いかける）。
 import { isDeviceLight } from "./device-light.js";
+import { getLang } from "./i18n.js";
 import { isContinuousGlowDisabled } from "./motion-prefs.js";
+import { isRivalVoiceOn } from "./rival-words.js";
+import { isVoicePlaying, playVoice, stopVoice } from "./sound.js";
 import { t } from "./ui-text.js";
 import { isShownOnScreen } from "./ui-helpers.js";
 
@@ -88,6 +92,12 @@ function 姿を用意する(canvas) {
 let いま = null; // 出ている案内の片づけ方
 let 支度 = null; // 先に作っておいた玉 { 玉, 描く }
 
+const 声の名 = (n) => `guide-${getLang() === "en" ? "en" : "ja"}-${n}`;
+// 声を先に受け取って、端末の控えに入れておく
+const 声を取る = (n) => {
+  if (isRivalVoiceOn()) fetch(`assets/sounds/voice/${声の名(n)}.mp3`).then((r) => r.arrayBuffer()).catch(() => {});
+};
+
 function 玉を作る() {
   const 玉 = document.createElement("canvas");
   玉.className = "hg-orb";
@@ -101,6 +111,7 @@ function 玉を作る() {
 export async function prepareHomeGuide() {
   const { needsHomeGuide } = await import("./first-steps.js");
   if (!needsHomeGuide()) return;
+  声を取る(1);
   setTimeout(() => {
     if (支度 || いま || !document.getElementById("legal-consent-modal")) return;
     支度 = 玉を作る();
@@ -187,6 +198,12 @@ export function playHomeGuide() {
       幕.classList.toggle("is-last", 最後);
       if (最後) はじめる.focus({ preventScroll: true });
     };
+    // 声は文字を待たせない。触って次へ進むと、そこで止まる。次の声は先に取っておく。
+    const 話す = () => {
+      if (!isRivalVoiceOn()) return;
+      void playVoice(声の名(番 + 1), 番 ? 2500 : 8000); // 始まりはホームを開いた直後で忙しいので、長めに待つ
+      if (番 < 場面.length - 1) 声を取る(番 + 2);
+    };
     const 闇を塗る = (濃さ, 明るさ) => {
       const 印 = `${番}|${濃さ.toFixed(2)}|${明るさ.toFixed(2)}`;
       if (印 === 済んだ絵 || !筆) return; // 変わらないコマは塗り直さない
@@ -226,12 +243,13 @@ export function playHomeGuide() {
       const y = 間(元[1], 所[1], k) - (静か ? 0 : Math.sin(k * Math.PI) * 32 + Math.sin(今 / 667) * 8);
       玉.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${((番 ? 0.92 : 1.12) * (0.6 + 0.4 * 出)).toFixed(3)})`;
       玉.style.opacity = 出;
-      if (!静か || !済んだ絵) 描く?.(静か ? 7 : (今 - 出た時) / 1000 + 3, u > 0.5 && u < 2.6 && !静か ? 1 : 0);
+      if (!静か || !済んだ絵) 描く?.(静か ? 7 : (今 - 出た時) / 1000 + 3, !静か && ((u > 0.5 && u < 2.6) || isVoicePlaying()) ? 1 : 0);
       闇を塗る(出, なめらか((u - 0.35) / 0.45));
     };
     const 閉じる = (始める) => {
       if (!いま) return;
       いま = null;
+      stopVoice();
       cancelAnimationFrame(輪);
       document.removeEventListener("keydown", 鍵, true);
       window.removeEventListener("resize", 測り直す);
@@ -245,7 +263,9 @@ export function playHomeGuide() {
     };
     const 次へ = () => {
       if (performance.now() - 始めた < 250) return; // 2回続けて触れてしまった分は数えない
-      if (番 < 場面.length - 1) 進む(番 + 1);
+      if (番 >= 場面.length - 1) return;
+      進む(番 + 1);
+      話す();
     };
     const 測り直す = () => {
       const 時 = 始めた;
@@ -270,6 +290,7 @@ export function playHomeGuide() {
     いま = 閉じる;
     幕.focus({ preventScroll: true });
     進む(0);
+    話す();
     輪 = requestAnimationFrame(コマ);
   });
 }
