@@ -56,15 +56,19 @@ import { renderNoticeText } from "./notice-markup.js";
 export const CHANGELOG = [
   {
     date: "2027-01-02",
-    summary: ["ホームの案内役が、声で話します"],
-    summaryEn: ["The home screen guide now speaks"],
-    kinds: ["look"],
+    summary: ["エイドスの説明に、声がつきました", "ホームの案内役が、声で話します"],
+    summaryEn: ["Eidos now explains the game aloud", "The home screen guide now speaks"],
+    kinds: ["look", "look"],
     items: [
+      "チュートリアルと、いちばん易しいエイドス戦の説明で、エイドスが声で話すようになりました。日本語と英語があります。文字は今までどおり待たずに読めて、次へ進むと声もそこで止まります。声だけを切りたい時は、設定の「エイドスと案内役のセリフに、声をつける」のチェックを外してください。",
       "初めての人にホームを案内する場面で、案内役が声で話すようになりました。日本語と英語があります。触れて次へ進むと、声もそこで止まります。セリフも、やわらかい口調に直しました。前に遊んだ人も、設定の「案内表示」からもう一度見られます。声だけを切りたい時は、設定の「エイドスと案内役のセリフに、声をつける」のチェックを外してください。",
     ],
     itemsEn: [
+      "Eidos now speaks the explanations in the tutorial and in the easiest match against Eidos, in Japanese and English. You can still read at your own pace, and the voice stops when you move on. To turn off only the voices, uncheck “Play voices for Eidos and the home guide” in Options.",
       "The guide who shows new players around the home screen now speaks, in Japanese and English. Tap to move on and the voice stops there. You can watch the tour again from the guide settings in Options. To turn off only the voices, uncheck “Play voices for Eidos and the home guide” in Options.",
     ],
+    fixes: ["ホームの案内で、「橙」の言い方がおかしかったのを直しました"],
+    fixesEn: ["Fixed how the Japanese home screen guide pronounces the word for orange"],
     devItems: [],
     devItemsEn: [],
   },

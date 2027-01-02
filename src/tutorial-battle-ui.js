@@ -16,7 +16,9 @@ import { getCardImagePath } from "./cards-data.js";
 import { showCardFace } from "./card-face-display.js";
 import { buildCardFace } from "./card-renderer.js";
 import { resolveEidosPortrait } from "./eidos-portraits.js";
-import { playSound } from "./sound.js";
+import { playSound, playVoice, prepareVoice, stopVoice } from "./sound.js";
+import { isRivalVoiceOn } from "./rival-words.js";
+import { getLang } from "./i18n.js";
 import { t } from "./ui-text.js";
 import { isShownOnScreen } from "./ui-helpers.js";
 
@@ -239,6 +241,7 @@ function 進む() {
   if (!onNextFn || performance.now() - shownAt < DOUBLE_TAP_MS) return;
   const f = onNextFn;
   onNextFn = null;
+  stopVoice();
   f();
 }
 function onKey(e) {
@@ -270,13 +273,22 @@ function 文を入れる(p, text) {
   }
 }
 
+// 【続き1254】セリフの声。文字は待たせない（次のセリフが出るか、次へ進むと止まる）。補足と金色の1行は文字だけ。
+// 🔴 セリフ（ui-text.js の tb.*）を変えたら、声（assets/sounds/voice/eidos-<ja|en>-tb-<名>.mp3）も作り直す。
+const 声の名 = (v) => `eidos-${getLang() === "en" ? "en" : "ja"}-tb-${v}`;
+/** 次のセリフの声を、先に作っておく。 */
+export const prepareTutorialVoice = (v) => isRivalVoiceOn() && v && prepareVoice(声の名(v));
+
 // セリフの土台。pos: "low"（下）| "high"（上・手札やロックエリアを触る時）
 //   eidos: 立ち絵の名前（null なら出さない）/ side: "right" | "left" / small: 小さく立つ
 //   card: 見せるカード / note: 補足 { text, icon } / do: 何をするか（金色の1行）
-function 見せる({ text, note = null, do: act = null, card = null, eidos = "guiding", side = "right", small = false, pos = "low", lesson = null, read = null } = {}) {
+function 見せる({ text, note = null, do: act = null, card = null, eidos = "guiding", side = "right", small = false, pos = "low", lesson = null, read = null, voice = null, nextVoice = null } = {}) {
   ensureUi();
   if (lesson !== null) setLesson(lesson);
-  shownAt = performance.now();
+  const この回 = (shownAt = performance.now());
+  // 同じ文が出たままの場面なので、少し遅れても鳴らす。次の声は、この声が出てから作る（同時に作ると両方遅れる）。
+  const 鳴らす = voice && isRivalVoiceOn() ? playVoice(声の名(voice), 6000) : Promise.resolve(stopVoice());
+  void 鳴らす.then(() => この回 === shownAt && prepareTutorialVoice(nextVoice));
   root.className = ["is-on", pos === "high" ? "is-high" : "is-low", side === "left" && "is-left", small && "is-small", card && "has-card", read && "is-read"].filter(Boolean).join(" ");
   if (eidos) {
     const src = resolveEidosPortrait(side === "left" ? "normal_right" : eidos);
@@ -311,7 +323,7 @@ function 見せる({ text, note = null, do: act = null, card = null, eidos = "gu
 export function showBlockingHint({ onNext, buttonLabel = null, showBack = false, onBack = null, ...opts } = {}) {
   見せる(opts);
   root.classList.add("is-talk");
-  if (opts.read && 読ませる(opts, onNext, () => showBlockingHint({ ...opts, read: { ...opts.read, done: true }, text: opts.read.right, note: opts.read.rightNote ?? null, do: null, onNext, showBack, onBack }))) {
+  if (opts.read && 読ませる(opts, onNext, () => showBlockingHint({ ...opts, read: { ...opts.read, done: true }, text: opts.read.right, voice: opts.read.rightVoice, nextVoice: opts.afterVoice, note: opts.read.rightNote ?? null, do: null, onNext, showBack, onBack }))) {
     if (showBack) 戻るを置く(作る("div", null, el.line, "tb-buttons"), onBack);
     return;
   }
@@ -579,6 +591,7 @@ export function teardownTutorialBattleUi() {
   clearHighlights();
   clearBubbles();
   hideZoom();
+  stopVoice();
   clearTimeout(warningTimer);
   clearInterval(trackTimer);
   trackTimer = null;

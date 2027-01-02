@@ -44,8 +44,10 @@ import {
   showRestartButton,
   showSkipButton,
   teardownTutorialBattleUi,
+  prepareTutorialVoice,
 } from "./tutorial-battle-ui.js";
 import { isBoardAnimationPlaying, isCenterBusyNow } from "./anim-gate.js";
+import { isVoiceBusy } from "./sound.js";
 
 // 5枚ロック演出で使うロック効果アニメ（main.jsのtriggerLockEffect）を注入してもらう
 // （setup-animation.js等と同じ「main.jsから実装を渡してもらう」パターン。循環import回避）。
@@ -116,6 +118,14 @@ async function 演出が終わるまで(余韻 = 0, 上限 = 9000) {
 const ロックの余韻 = 500;
 // 台本の演出を流す入口。最後まで流れたら true、途中でやり直し・終了になっていたら false。
 // どの場面も、演出が終わってから次へ進む（ここ1か所で待つ）。
+// 【続き1254】押さなくても先へ進む所だけ、エイドスが話し終わるのを待つ（声が途中で切れないように。長くても6秒）。
+async function 話し終わるまで(台本の中 = false) {
+  const run = battleRun;
+  const 締切 = performance.now() + 6000;
+  while (run === battleRun && isVoiceBusy() && performance.now() < 締切) await new Promise((r) => setTimeout(r, 80));
+  if (台本の中) 続けてよい(run);
+  return run === battleRun;
+}
 async function runScript(fn) {
   const run = battleRun;
   scriptRunning = true;
@@ -379,6 +389,7 @@ function buildSteps() {
       lesson: 0,
       onEnter: () => setTurnPlayer(SELF_SEAT),
       text: t("tb.move"),
+      voice: "move",
       note: { text: t("tb.moveNote") },
       do: t("tb.doCell"),
       camera: { cell: FRONT_CELL, zoom: 1.35 },
@@ -397,9 +408,10 @@ function buildSteps() {
       kind: "narrate",
       lesson: 1,
       text: t("tb.arrive"),
+      voice: "arrive",
       note: { icon: ARRIVAL_ICON, text: t("tb.arriveIcon") },
       do: t("tb.doRead"),
-      read: { answer: "arrival", wrong: t("tb.arriveWrong"), right: t("tb.arriveRight") },
+      read: { answer: "arrival", wrong: t("tb.arriveWrong"), right: t("tb.arriveRight"), rightVoice: "arriveRight" },
       card: ARRIVAL_CELL.cardId,
       eidos: "battle_calm",
       camera: { cell: FRONT_CELL, zoom: 1.35 },
@@ -409,6 +421,7 @@ function buildSteps() {
       kind: "playerAction",
       lesson: 1,
       text: t("tb.bonus"),
+      voice: "bonus",
       do: t("tb.doCell"),
       camera: { cell: BONUS_FRONT, zoom: 1.35 },
       highlights: [{ selector: cellSel(BONUS_FRONT), strong: true }],
@@ -431,6 +444,7 @@ function buildSteps() {
       kind: "narrate",
       lesson: 1,
       text: t("tb.fizzle"),
+      voice: "fizzle",
       note: { text: t("tb.flipNote") },
       card: ARRIVAL_BONUS_CARD,
       camera: { cell: BONUS_FRONT, zoom: 1.35 },
@@ -446,15 +460,17 @@ function buildSteps() {
       kind: "narrate",
       lesson: 2,
       text: t("tb.goal"),
+      voice: "goal",
       small: true,
       camera: lockCamera,
       highlights: [{ selector: LOCK_AREA_SEL, strong: true }],
     },
-    { kind: "reveal", lesson: 2, tip: t("tb.five"), camera: lockCamera, runReveal: revealFiveLocks },
+    { kind: "reveal", lesson: 2, tip: t("tb.five"), voice: "five", camera: lockCamera, runReveal: revealFiveLocks },
     {
       kind: "narrate",
       lesson: 2,
       text: t("tb.two"),
+      voice: "two",
       small: true,
       camera: lockCamera,
       highlights: slots,
@@ -463,6 +479,7 @@ function buildSteps() {
       kind: "narrate",
       lesson: 2,
       text: t("tb.pass"),
+      voice: "pass",
       note: { text: t("tb.passNote") },
       buttonLabel: t("tb.endTurn"),
       // 相手の番なので、エイドスの駒とアバターへ目を向ける（ユーザー要望2026-08-14）
@@ -473,6 +490,7 @@ function buildSteps() {
       kind: "narrate",
       lesson: 2,
       text: t("tb.order"),
+      voice: "order",
       note: { text: t("tb.orderNote") },
       side: "left", // 右下の案内板を隠さない
       highlights: [{ selector: PHASE_GUIDE_SEL, strong: true, together: true }],
@@ -482,6 +500,7 @@ function buildSteps() {
       kind: "playerAction",
       lesson: 2,
       text: t("tb.lock"),
+      voice: "lock",
       note: { text: t("tb.lockNote") },
       do: t("tb.doPurple"),
       pos: "high",
@@ -496,6 +515,7 @@ function buildSteps() {
       kind: "narrate",
       lesson: 3,
       text: t("tb.hand"),
+      voice: "hand",
       buttonLabel: t("tb.take"),
       eidos: "battle_calm",
       afterNext: deliverTopDeckCard, // 山札の一番上（pink-present）を手札へ
@@ -504,6 +524,7 @@ function buildSteps() {
       kind: "narrate",
       lesson: 3,
       text: t("tb.handRead"),
+      voice: "handRead",
       note: { icon: HAND_EFFECT_ICON, text: t("tb.useIcon") },
       do: t("tb.doRead"),
       card: HAND_EFFECT_CARD,
@@ -514,6 +535,7 @@ function buildSteps() {
       kind: "playerAction",
       lesson: 3,
       text: t("tb.use"),
+      voice: "use",
       do: t("tb.doPresent"),
       card: HAND_EFFECT_CARD,
       pos: "high",
@@ -525,6 +547,7 @@ function buildSteps() {
       kind: "playerAction",
       lesson: 3,
       text: t("tb.place"),
+      voice: "place",
       note: { text: t("tb.placeNote") },
       do: t("tb.doPlace"),
       camera: { cell: CPU_ADJ_CELL, zoom: 1.35 },
@@ -538,6 +561,7 @@ function buildSteps() {
       kind: "playerAction",
       lesson: 4,
       text: t("tb.contact"),
+      voice: "contact",
       note: { text: t("tb.contactNote") },
       do: t("tb.doContact"),
       camera: { cell: CPU_ADJ_CELL, zoom: 1.35 },
@@ -551,15 +575,17 @@ function buildSteps() {
       kind: "narrate",
       lesson: 5,
       text: t("tb.pushed"),
+      voice: "pushed",
       eidos: "battle_calm",
       buttonLabel: t("tb.endTurn"),
       highlights: (state) => cpuPieceAndAvatarHl(state, { strong: true }),
     },
-    { kind: "reveal", lesson: 5, tip: t("tb.leave"), runReveal: scriptCpuLeaveGate },
+    { kind: "reveal", lesson: 5, tip: t("tb.leave"), voice: "leave", runReveal: scriptCpuLeaveGate },
     {
       kind: "playerAction",
       lesson: 5,
       text: t("tb.gate"),
+      voice: "gate",
       note: { text: t("tb.gateNote") },
       do: t("tb.doGate"),
       moveGate: true,
@@ -573,6 +599,7 @@ function buildSteps() {
       kind: "narrate",
       lesson: 5,
       text: t("tb.invade"),
+      voice: "invade",
       note: { text: t("tb.invadeNote") },
       small: true,
       buttonLabel: t("tb.endTurn"),
@@ -589,6 +616,7 @@ function buildSteps() {
       kind: "narrate",
       lesson: 7,
       text: t("tb.win"),
+      voice: "win",
       eidos: "battle_calm",
       small: true,
       camera: lockCamera, // そろった7色を見せる
@@ -626,7 +654,7 @@ function prevBackTarget(index) {
 function showStepUi(step, index) {
   void moveCamera(step.camera ?? null);
   const look = {
-    lesson: step.lesson, note: step.note, card: step.card, eidos: step.eidos, side: step.side, small: step.small, pos: step.pos,
+    lesson: step.lesson, note: step.note, card: step.card, eidos: step.eidos, side: step.side, small: step.small, pos: step.pos, voice: step.voice, nextVoice: step.read?.rightVoice ?? steps[index + 1]?.voice, afterVoice: steps[index + 1]?.voice,
   };
   if (step.kind === "narrate") {
     showBlockingHint({
@@ -707,8 +735,8 @@ async function goToStep(index) {
   if (step.kind === "reveal") {
     void moveCamera(step.camera ?? null);
     hideBlockingHint();
-    if (step.tip) showTip(step.tip, { lesson: step.lesson });
-    if (!(await runScript(step.runReveal))) return;
+    if (step.tip) showTip(step.tip, { lesson: step.lesson, voice: step.voice, nextVoice: steps[index + 1]?.voice });
+    if (!(await runScript(step.runReveal)) || !(await 話し終わるまで())) return;
     hideTip();
     goToStep(index + 1);
     return;
@@ -986,7 +1014,7 @@ async function scriptGateInvasionWin() {
   // （ユーザー報告2026-08-15。正しくは2枚）。
   const stealCount = Math.floor(cpuHand.length / 2);
   if (stealCount > 0) {
-    showTip(t("tb.steal", { n: stealCount }), { lesson: 6, eidos: null });
+    showTip(t("tb.steal", { n: stealCount }), { lesson: 6, eidos: null, voice: "steal", nextVoice: "eternal" });
     await delay(500);
     for (let i = 0; i < stealCount; i++) {
       const card = cpuHand[i];
@@ -1007,8 +1035,10 @@ async function scriptGateInvasionWin() {
   // 同じ3Dフリップ＋色バースト演出(playEternalAcquisitionAnim)を再生してから、実際にロックする
   // （ユーザー要望#103「チュートリアルでもエターナルのフリップ演出を入れてほしい」）。演出が
   // 無効／ヘルパー未注入なら、そのまま即ロックにフォールバックする。
-  showTip(t("tb.eternal"), { lesson: 6, eidos: null });
+  await 話し終わるまで(true);
+  showTip(t("tb.eternal"), { lesson: 6, eidos: null, voice: "eternal" });
   await delay(1700);
+  await 話し終わるまで(true);
   hideTip(); // 獲得の見せ場に文字を重ねない
   // 本番同様「先に7色目をロック」→ 演出がそのカードを着地まで隠す(suppressedEternalLockRender)、
   // の順にする（逆にすると着地前にロックスロットへ先に見えてしまう）。チュートリアル中は
@@ -1225,6 +1255,7 @@ export function startTutorialBattle() {
   savedAutoProcessing = isAutoProcessingEnabled();
   setAutoProcessingEnabled(false);
 
+  prepareTutorialVoice("move"); // 始まった直後は端末が忙しいので、最初の声は先に作り始める
   battleActive = true;
   battleRun++;
   scriptRunning = false;
@@ -1265,6 +1296,7 @@ export function restartTutorialBattle() {
   resetVictoryTracking();
   resetMatchStats();
   resetHandEffectUsage();
+  prepareTutorialVoice("move"); // 始まった直後は端末が忙しいので、最初の声は先に作り始める
   battleActive = true;
   battleRun++;
   scriptRunning = false;

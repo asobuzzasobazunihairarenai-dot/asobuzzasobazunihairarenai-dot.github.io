@@ -24,6 +24,13 @@ for (const [言, 上限, 補足上限] of [["ja", 26, 42], ["en", 58, 84]])
     if (言 === "ja" && 行.some((x) => x.endsWith("。"))) 悪.push(`${k}: セリフの行末に「。」`);
     if (!!note !== !!文[言 === "ja" ? "en" : "ja"][k]?.[1]) 悪.push(`${k}: 補足が片方の言葉にしか無い`);
   }
+// 【続き1254】セリフの声が、日英とも在るか（無くても文字は出るので、気づけない）
+const 声 = path.join(R, "..", "assets", "sounds", "voice");
+const 台本 = fs.readFileSync(path.join(R, "tutorial-battle.js"), "utf8");
+const 台本の声 = [...台本.matchAll(/(?:\bvoice|rightVoice|nextVoice): "(\w+)"/g)].map((m) => `tb-${m[1]}`);
+if (new Set(台本の声).size < 23) 悪.push(`チュートリアルの声を ${new Set(台本の声).size} 個しか読めない`);
+for (const k of new Set([...台本の声, ...条件.map((x) => `coach-${x}`)]))
+  for (const 言 of ["ja", "en"]) if (!fs.existsSync(path.join(声, `eidos-${言}-${k}.mp3`))) 悪.push(`声が無い: eidos-${言}-${k}.mp3`);
 if (悪.length) {
   console.error("❌ エイドス戦の説明\n" + 悪.map((x) => "  " + x).join("\n"));
   process.exit(1);

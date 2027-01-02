@@ -33,6 +33,8 @@ import { attachCardHoverPreview } from "./card-hover-preview.js";
 import { isArrivalBusyNow } from "./arrival-busy-mark.js";
 import { hasAnyoneWon } from "./victory.js";
 import { COACH_TEXT, GATE_LABEL } from "./eidos-coach-text.js";
+import { playVoice, stopVoice } from "./sound.js";
+import { isRivalVoiceOn } from "./rival-words.js";
 
 const 相手 = "C";
 const 鍵 = "so7-coach-never";
@@ -230,6 +232,7 @@ function 閉じる() {
   if (!画面) return;
   画面.remove();
   画面 = null;
+  stopVoice();
   閉じた時刻 = Date.now();
   document.querySelectorAll(".ec-hl").forEach((e) => e.classList.remove("ec-hl"));
   // CPU戦で「自分にも持ち時間」を付けている人の時計は、読んでいた分だけ延ばす
@@ -284,6 +287,7 @@ function 話す(k, { card = null, 光 = [], 門 = null } = {}, 上に = false, c
   押す("ec-never", t("coach.never"), () => もう出さない(k));
   document.body.appendChild(画面);
   markCenterBusy(画面); // 読んでいる間、ほかのお知らせを重ねない
+  if (isRivalVoiceOn()) void playVoice(`eidos-${言葉}-coach-${k}`, 6000); // 【続き1254】セリフだけ声で（補足は文字だけ）。閉じると止まる
   if (!門の所) return;
   const r = 門の所.getBoundingClientRect();
   const l = 行.getBoundingClientRect();

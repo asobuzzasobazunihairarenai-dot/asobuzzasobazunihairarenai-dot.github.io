@@ -661,16 +661,26 @@ async function startTensionLayer(name, volume) {
 // 読むのに手間取ったら（0.8秒）鳴らさない＝文字だけ先に出て、声が遅れて来るのを防ぐ。
 const VOICE_DIR = "assets/sounds/voice/";
 let voiceNow = null;
+const 声を読む = async (ctx, name) => ctx.decodeAudioData(await (await fetch(`${VOICE_DIR}${name}.mp3`)).arrayBuffer());
+let 次の声 = null; // { name, buffer }（1つだけ持つ）
+/** 次に話す声を、すぐ鳴らせる形まで先に作っておく（混んだ端末では、作るのに何秒もかかる）。 */
+export function prepareVoice(name) {
+  if (次の声?.name === name || masterVolume * getPerSoundVolume("--sound-volume-voice") <= 0) return;
+  const ctx = getAudioContext();
+  if (ctx) 次の声 = { name, buffer: 声を読む(ctx, name).catch(() => null) };
+}
 export async function playVoice(name, 待てる = 800) {
   stopVoice();
   if (typeof document !== "undefined" && document.hidden) return false;
   const volume = Math.min(1, masterVolume * getPerSoundVolume("--sound-volume-voice"));
   const ctx = volume > 0 ? getAudioContext() : null;
   if (!ctx) return false;
-  const mine = (voiceNow = { src: null });
+  const mine = (voiceNow = { src: null, 支度中: true });
+  const 先 = 次の声?.name === name ? 次の声.buffer : null;
+  if (先) 次の声 = null;
   try {
     const from = performance.now();
-    const buffer = await ctx.decodeAudioData(await (await fetch(`${VOICE_DIR}${name}.mp3`)).arrayBuffer());
+    const buffer = (先 && (await 先)) || (await 声を読む(ctx, name));
     if (voiceNow !== mine || document.hidden || ctx.state !== "running" || performance.now() - from > 待てる) return false;
     const gain = ctx.createGain();
     gain.gain.value = volume;
@@ -682,10 +692,14 @@ export async function playVoice(name, 待てる = 800) {
     return true;
   } catch {
     return false; // 声が出なくても、文字は出ている
+  } finally {
+    mine.支度中 = false;
   }
 }
 /** いま声が鳴っているか（案内役が、話している間だけ光る）。 */
 export const isVoicePlaying = () => !!voiceNow?.src;
+/** 声が鳴っているか、鳴らす支度の途中か（話し終わるのを待つ所が見る）。 */
+export const isVoiceBusy = () => !!voiceNow?.src || !!voiceNow?.支度中;
 export function stopVoice() {
   try {
     voiceNow?.src?.stop();

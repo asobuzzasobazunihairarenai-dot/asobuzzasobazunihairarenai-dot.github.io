@@ -92,7 +92,7 @@ function 姿を用意する(canvas) {
 let いま = null; // 出ている案内の片づけ方
 let 支度 = null; // 先に作っておいた玉 { 玉, 描く }
 
-const 声の名 = (n) => `guide-${getLang() === "en" ? "en" : "ja"}-${n}`;
+const 声の名 = (n) => (getLang() === "en" ? `guide-en-${n}` : `guide-ja-${n === 2 ? "2b" : n}`); // 2b ＝「橙」の上げ下げを直した物（だいだ＼い）
 // 声を先に受け取って、端末の控えに入れておく
 const 声を取る = (n) => {
   if (isRivalVoiceOn()) fetch(`assets/sounds/voice/${声の名(n)}.mp3`).then((r) => r.arrayBuffer()).catch(() => {});
